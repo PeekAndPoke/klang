@@ -44,7 +44,6 @@ import io.peekandpoke.klang.viz.liveact.headReach
 import io.peekandpoke.klang.viz.liveact.lastIndexAt
 import io.peekandpoke.klang.viz.liveact.mat4
 import io.peekandpoke.klang.viz.liveact.smooth
-import io.peekandpoke.klang.viz.liveact.song.Envelope
 import io.peekandpoke.klang.viz.liveact.song.Part
 import io.peekandpoke.klang.viz.liveact.song.Strum
 import io.peekandpoke.klang.viz.liveact.vec
@@ -87,9 +86,8 @@ private class Pluck(
     override val t: Double,
     val v: Double,
     val d: Double,
-    /** How long its note is held (its gate) and how it sounds (null: unknown): how its strings' light falls. */
+    /** How long its note is held (its gate): how its strings' light falls. */
     val g: Double,
-    val envelope: Envelope?,
     /** The fingers' place along the neck, from the nut: at the frets they press. */
     val along: Double,
     /** The hand's own place along the neck: the middle of the four frets its fingers reach in its position. */
@@ -207,7 +205,7 @@ class StringPlayer(
             field = value
             reach = NoteLight.reach(
                 starts = DoubleArray(value.size) { value[it].t },
-                lasts = DoubleArray(value.size) { NoteLight.lasts(held = value[it].g, envelope = value[it].envelope) },
+                lasts = DoubleArray(value.size) { NoteLight.lasts(held = value[it].g) },
             )
         }
 
@@ -276,7 +274,6 @@ class StringPlayer(
                 v = n.v,
                 d = n.d,
                 g = n.g,
-                envelope = n.env,
                 along = alongOf(fret),
                 hold = alongOf(grip.position + Tuning.SPAN / 2.0),
                 across = acrossOf(fingers.sum().toDouble() / fingers.size),
@@ -345,9 +342,9 @@ class StringPlayer(
         val k = design
 
         var energy = 0.0
-        // a string's light follows its note's sound (NoteLight): its envelope where the band knows it, held as long as
-        // the note is; without one, a fall from the pluck that holds a glow while the note is held, and a quicker one
-        // from where the note ends (the next one at the latest), as the hand damps it
+        // a string's light goes by how long its note is held (NoteLight): full at the pluck, falling at once toward a
+        // glow over the note's length, and a quicker fall from where the note ends (the next one at the latest), as the
+        // hand damps it
         val lit = DoubleArray(k.strings)
         var i = notes.lastIndexAt(t)
 
@@ -356,9 +353,9 @@ class StringPlayer(
             val n = notes[i]
             val age = t - n.t
             val next = notes.getOrNull(i + 1)
-            // held for its gate; without an envelope also not past the next pluck, as a hand damps the string for it
-            val held = if (n.envelope != null) n.g else min(n.g, if (next != null) next.t - n.t else 9.0)
-            val level = NoteLight.level(age = age, held = held, envelope = n.envelope)
+            // held for its gate, and not past the next pluck, as a hand damps the string for it
+            val held = min(n.g, if (next != null) next.t - n.t else 9.0)
+            val level = NoteLight.level(age = age, held = held)
 
             if (age < NoteLight.WINDOW) {
                 energy += n.v * exp(-age / 0.25)

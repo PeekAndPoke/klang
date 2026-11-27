@@ -16,8 +16,8 @@ import kotlin.math.roundToInt
 
 /**
  * One sounding event of a recorded song, as the recorder wrote it: [t] and [d] (its slot) in seconds, [c] in cycles;
- * [g] how long its note is held in seconds (its gate, null: its slot) and [env] how its sound rises and falls (null:
- * unknown).
+ * [g] how long its note is held in seconds (its gate, null: its slot). A key it does not know (the "env" a recording
+ * of 2026-11-27 may carry) is passed over: [Recording.parse] ignores unknown keys.
  */
 @Serializable
 data class RecordedEvent(
@@ -32,7 +32,6 @@ data class RecordedEvent(
     val index: Int? = null,
     val pan: Double? = null,
     val g: Double? = null,
-    val env: Envelope? = null,
 )
 
 /** One render of a song, as recorded beside its audio: its tempo ([rpm], cycles a minute) and every event. */
@@ -54,7 +53,7 @@ data class Recording(
 
 /**
  * One event as the players read it: when, how long ([d] its slot, [g] how long it is held), how hard ([v], 0.25 to 1
- * within its tag), what, and how its sound rises and falls ([env], null: unknown).
+ * within its tag), and what.
  */
 data class SongEvent(
     override val t: Double,
@@ -63,7 +62,6 @@ data class SongEvent(
     val midi: Int?,
     val sound: String?,
     val g: Double = d,
-    val env: Envelope? = null,
 ) : Timed
 
 /** A drum, a cymbal, or the kick. */
@@ -80,7 +78,7 @@ data class Note(override val t: Double, val midi: Int, val v: Double, val d: Dou
 
 /**
  * One pluck or strum of a string player: [midi] is its lowest note, [all] every note that sounds in it; [g] how long it
- * is held, [env] how it sounds (null: unknown), as [SongEvent] has them.
+ * is held, as [SongEvent] has it.
  */
 data class Strum(
     override val t: Double,
@@ -89,7 +87,6 @@ data class Strum(
     val v: Double,
     val all: List<Int>,
     val g: Double = d,
-    val env: Envelope? = null,
 ) : Timed
 
 /**
@@ -209,9 +206,8 @@ class Song(rpm: Double, val grows: Boolean = true, val startsAt: Double = 0.0) {
                         v = min(1.0, max(0.25, (e.gain ?: most) / most)),
                         midi = midiOf(e),
                         sound = e.sound,
-                        // NaN-guard: a gate of no number is the slot, an envelope with one says nothing
+                        // NaN-guard: a gate of no number is the slot
                         g = e.g?.takeIf { it.isFinite() } ?: e.d,
-                        env = e.env?.takeIf { it.known },
                     )
                 )
             }
@@ -393,14 +389,12 @@ class Song(rpm: Double, val grows: Boolean = true, val startsAt: Double = 0.0) {
                     midi = min(last.midi, midi),
                     v = max(last.v, n.v),
                     d = max(last.d, n.d),
-                    // held as long as the longest; sounding as the first that says how (a strum across tags that sound
-                    // apart takes one envelope: the first)
+                    // held as long as the longest
                     g = max(last.g, n.g),
-                    env = last.env ?: n.env,
                     all = if (midi in last.all) last.all else last.all + midi,
                 )
             } else {
-                out.add(Strum(t = n.t, d = n.d, midi = midi, v = n.v, all = listOf(midi), g = n.g, env = n.env))
+                out.add(Strum(t = n.t, d = n.d, midi = midi, v = n.v, all = listOf(midi), g = n.g))
             }
         }
 
