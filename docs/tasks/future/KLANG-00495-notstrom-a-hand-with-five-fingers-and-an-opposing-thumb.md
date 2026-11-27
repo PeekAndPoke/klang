@@ -1,0 +1,91 @@
+# KLANG-00495: notstrom a hand with five fingers and an opposing thumb
+
+> **Status (2026-11-27): IDEA, research done; step 1 (the bones) and step 2 (the test page) started.**
+
+## Why this exists
+
+The maintainer (2026-11-27): "I would like to try and work on a real hand-model with 5 fingers / opposing thumb. I
+would try this independently of the bodies first. So please do a research first if there is anything we can build
+upon or how others do this. Then start working on the 'bones' alone probably... Once we have this model, present it in
+a separate 'page' in the notstrom app. Then we need to think how to incorporate this into the planning code for the
+guitars and trumpet. The marimba and drums only need a 'fist' to hold sticks and mallets."
+
+## What is there today
+
+- Every figure has one hand bone per side (`handL`/`handR`, wrist to the hand's tip, about 15 cm on the 1.78 m base):
+  a flat mitten, no fingers (`klangviz/figures/figure.py`, the six GLBs). A closed hand with fingers, thumb and
+  plectrum sculpted into the mesh was tried and "looked crippled" (the maintainer, 2026-11-16, commit 6d4c101b7).
+- `Rig.reach` is an analytic two-bone IK; every instrument places the wrist with it and aims the hand bone
+  (`rig.point("hand$side", dir)`): strings at the grip on the neck, the trumpet at the valves and the casing, sticks and
+  mallets by `holdStick` (the grip 0.72 of the stick from its tip).
+- `Fingering.kt` already plans grips (`Grip(position, stops)`, one finger per fret over `SPAN` 3); which finger plays
+  a stop is `fret - position`, never used yet. `Trumpet.FINGERS` gives a press per valve.
+
+## Research (2026-11-27; sources to credit when used)
+
+Marks: verified from a source, or from memory (to check before relying on it).
+
+- **Joint set: WebXR Hand Input, 25 joints** (wrist; thumb metacarpal, proximal, distal, tip; each finger metacarpal,
+  proximal, intermediate, distal, tip). The only common set with a metacarpal per finger (the palm's arch and splay)
+  and with the thumb's bones named rightly; a superset of MediaPipe's 21 landmarks. Verified in three.js 0.186's
+  `XRHandPrimitiveModel.js` (MIT).
+- **Proportions** as a share of hand length (wrist crease to the middle fingertip), Buchholz, Armstrong and Goldstein
+  1992, Ergonomics 35(3) (from memory, to verify against the paper):
+
+  | | metacarpal | proximal | middle | distal |
+  |---|---|---|---|---|
+  | thumb | 0.251 | 0.196 | | 0.158 |
+  | index | 0.374 | 0.265 | 0.143 | 0.097 |
+  | middle | 0.373 | 0.277 | 0.170 | 0.108 |
+  | ring | 0.336 | 0.259 | 0.165 | 0.107 |
+  | little | 0.295 | 0.206 | 0.117 | 0.093 |
+
+  A hand is about 10.8 % of stature (about 19 cm at 1.78 m; from memory). Surface measures of 63 men
+  (hrcak.srce.hr/file/43148, open): palm 105 mm; fingers from the MCP crease: middle 79, index 71, ring 73, little 60,
+  thumb 63 mm.
+- **Ranges** (degrees; verified): index MCP 80, PIP 104, DIP 68 (review, Saf Health Work 2014, PMC4372184); thumb CMC
+  palmar abduction 61, radial abduction 63, MCP flexion 60, IP flexion 88 (Barakat et al., PMC3653006); MCP
+  side-to-side about 22 to 32 for the index, wider for the little finger (PMC6436119). The 2nd and 3rd CMC flex about
+  11 and 7; the 4th and 5th more (about 10 to 15 and 20 to 30: from memory), which cups the palm in a fist.
+- **Joints**: MCP two degrees of freedom; PIP and DIP hinges; the thumb's CMC a saddle (two) with a coupled axial
+  rotation of its metacarpal in opposition (about 60 in Santello et al.); thumb MCP and IP hinges; the 4th and 5th
+  metacarpals one small flexion each.
+- **Coupling**: DIP about 2/3 of PIP (Lin, Wu and Huang 2000, as cited by Neff and Seidel, AMDO 2006); less for a
+  pressing fingertip (fretting, valves).
+- **Few parameters**: Santello, Flanders and Soechting 1998, "Postural hand synergies for tool use", J Neurosci
+  (PMC6793309): two principal components explain about 84 % of grasp postures; the first a gradual closing, the
+  second a "hook" (MCP extended, PIP flexed). Our parameters: per finger curl, hook and spread; the thumb's
+  opposition and flex; the hand's cup and grip.
+- **Reuse**: three.js `CCDIKSolver` and the XR hand models (MIT) as reference; the WebXR generic-hand GLBs (W3C
+  licence or MIT, confirm the package's own file before bundling); MakeHuman and MPFB reference only; MANO excluded
+  (research only). A small analytic finger solver of our own (DIP coupled to PIP: a two-unknown planar problem) fits
+  `commonMain` with specs.
+- **On instruments**: guitar fretting, ElKoura and Singh 2003, "Handrix" (dgp.toronto.edu); fingering as a least-cost
+  path, Sayegh 1989 (Computer Music Journal 13(3)), the same family as our `Tuning.grips` (whether it is to be credited
+  is the maintainer's call); Radisavljevic and Driessen 2004 (ICMC). Trumpet: index, middle and ring on valves 1 to 3,
+  thumb under the lead pipe between the 1st and 2nd casings, little finger above the ring (JMU Brass Pedagogy). Sticks,
+  matched grip: the fulcrum between the thumb's pad and the index's second joint, the other three wrapped, the butt
+  across the palm (Yamaha). Marimba, Stevens grip: the outer mallet between middle and ring finger, ring and little
+  wrapped; the inner mallet's end in the palm, pinched by thumb and index.
+
+## The plan
+
+1. **The bones alone** (`klangviz/src/commonMain`, plain data, JVM and JS specs): the 25 joints per side, rest offsets
+   from the proportions; a pose of angles per joint within named limits; a shape of few parameters mapped onto it;
+   presets (open, relaxed, fist, stick, Stevens mallets, pick, valves); forward kinematics; a fingertip reach per
+   finger; mirroring left and right.
+2. **A test page in the notstrom app**, its own phase beside "Meet the band": both hands drawn as capsules per bone
+   (instanced, few draws), an orbit camera, sliders for the shape, buttons for the presets.
+3. **Into the band**, each its own step and the maintainer's look first:
+   1. fists for drums and marimba (the hand attached at the wrist; the mitten in `figure.py` shortened to a palm stub
+      and the six GLBs exported again);
+   2. the trumpet: three fingertips on the valve caps, the thumb under the lead pipe, the left hand round the casing;
+   3. guitar and bass: a finger per stop from `Grip`, barres, the thumb behind the neck, the strumming hand's pick;
+      then the motion (a finger lifts just before its next note).
+
+## Decide before implementing
+
+- Whether the hands stay capsules on the figures or get a skinned mesh later.
+- The rest look of the thumb (its pronation out of the palm) and the hand's length, tuned by eye on the test page.
+- Credits (CREDITS.MD and the Credits page) for what lands: the WebXR joint set, the proportions, the ranges, the
+  synergies, the DIP coupling, and the instrument sources above.
