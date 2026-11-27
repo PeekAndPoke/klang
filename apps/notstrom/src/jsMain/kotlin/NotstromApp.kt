@@ -117,9 +117,6 @@ fun Tag.NotstromApp(query: String) = comp(
  * else at 1x ([meetSamples]). Its "Back" (or Escape) unmounts it, everything it made freed, and the start screen is
  * there again; where its figures do not load, the start screen says so ([MEET_FAILED]).
  *
- * The address `?hands` opens the hands' page instead of the start screen ([HandsPage], KLANG-00495): two hands from
- * their bones alone, to judge by eye; its "Back" leads to the start screen. The drawer links to it with `?dev`.
- *
  * The address's switches are the live act's ([Switch]: `?seed=7`, `?still`, `?oversample=2`, `?fog=low` and the rest);
  * `?nostrobe` presets the choice for the stroboscope. The line of text at the top is hidden for visitors; `?dev` shows
  * it, and the look's controls in the drawer ([showSwitches], [showsDev]).
@@ -151,9 +148,6 @@ class NotstromApp(ctx: Ctx<Props>) : Component<NotstromApp.Props>(ctx) {
 
         /** The page "Meet the band" ([MeetTheBandPage]): the band one by one, no sound. */
         Meet,
-
-        /** The hands' page ([HandsPage], `?hands`): two hands from their bones alone, no sound. */
-        Hands,
     }
 
     /**
@@ -196,7 +190,7 @@ class NotstromApp(ctx: Ctx<Props>) : Component<NotstromApp.Props>(ctx) {
     /** This release's name, from the fields baked into the page ([pageRelease]): the figures are asked for with it. */
     private val release: String = pageRelease()
 
-    private var phase: Phase by value(if (showsHands(props.query)) Phase.Hands else Phase.Start)
+    private var phase: Phase by value(Phase.Start)
 
     /** What went wrong at the last start, in plain words; null where nothing did. */
     private var problem: String? by value(null)
@@ -299,8 +293,17 @@ class NotstromApp(ctx: Ctx<Props>) : Component<NotstromApp.Props>(ctx) {
     init {
         lifecycle {
             onUnmount {
+                // The router unmounts the show when the page goes to another path (`/dev/hands`, by the browser's
+                // back): what it made goes with it, or every round trip would leave a running engine behind. The
+                // player is its making's (kept once made): one in flight is cancelled, one made is shut down.
+                playerMaking?.let { giveUp(it) }
+                playerMaking = null
+                player = null
+                figuresFollow?.invoke()
+                figuresFollow = null
                 scope.cancel()
                 stopFading()
+                leaveFullscreen()
             }
         }
     }
@@ -585,15 +588,6 @@ class NotstromApp(ctx: Ctx<Props>) : Component<NotstromApp.Props>(ctx) {
         }
 
         this.problem = problem
-        phase = Phase.Start
-    }
-
-    /** From the hands' page back to the start screen. */
-    private fun leaveHands() {
-        if (phase != Phase.Hands) {
-            return
-        }
-
         phase = Phase.Start
     }
 
@@ -1137,14 +1131,6 @@ class NotstromApp(ctx: Ctx<Props>) : Component<NotstromApp.Props>(ctx) {
                         onBack = { leaveMeet(problem = null) },
                         onFailed = { leaveMeet(problem = MEET_FAILED) },
                     )
-                }
-                Phase.Hands -> div {
-                    css {
-                        put("position", "absolute")
-                        put("inset", "0")
-                    }
-
-                    HandsPage(preset = handsPreset(props.query), onBack = { leaveHands() })
                 }
             }
         }

@@ -12,6 +12,7 @@ import io.peekandpoke.klang.viz.liveact.hands.HandsBench
 import io.peekandpoke.kraft.components.Component
 import io.peekandpoke.kraft.components.Ctx
 import io.peekandpoke.kraft.components.comp
+import io.peekandpoke.kraft.routing.Router.Companion.router
 import io.peekandpoke.kraft.vdom.VDom
 import io.peekandpoke.ultra.html.css
 import io.peekandpoke.ultra.html.onClick
@@ -30,25 +31,25 @@ import org.w3c.dom.events.KeyboardEvent
 import kotlin.math.roundToInt
 
 @Suppress("FunctionName")
-fun Tag.HandsPage(preset: HandPreset?, onBack: () -> Unit) = comp(HandsPage.Props(preset = preset, onBack = onBack)) {
+fun Tag.HandsPage(preset: HandPreset?) = comp(HandsPage.Props(preset = preset)) {
     HandsPage(it)
 }
 
 /**
- * The hands' page (`?hands`, KLANG-00495): both hands drawn from their bones alone ([HandsBench]), to judge the
+ * The hands' page (`/dev/hands`, [Nav.devHands], KLANG-00495): both hands drawn from their bones alone ([HandsBench]), to judge the
  * bones, the joints' limits and the presets by eye before a hand goes into the band. No sound, no test.
  *
  * At the left a panel: which hand the sliders shape (the right, the left or both), whether the left hand mirrors the
  * right one (at first it does), whether the joints' frames are shown, a button for each preset ([HandPreset]), and a
  * slider for each number of the shape ([HandShape]): the thumb's opposition and flex, each finger's curl, hook and
  * spread, the hand's cup and grip, and the last joints' ratio. The camera turns with a drag and comes nearer with the
- * wheel. The way back: a quiet "Back" at the top right, or the Escape key ([Props.onBack]).
+ * wheel. The way back to the show: a quiet "Back" at the top right, or the Escape key ([back]).
  *
- * [Props.preset]: the preset both hands start in (the address's `?hands=fist`), else the relaxed one.
+ * [Props.preset]: the preset both hands start in (the path's `/dev/hands/fist`), else the relaxed one.
  */
 class HandsPage(ctx: Ctx<Props>) : Component<HandsPage.Props>(ctx) {
 
-    data class Props(val preset: HandPreset?, val onBack: () -> Unit)
+    data class Props(val preset: HandPreset?)
 
     /** Which hand the sliders and the presets shape. */
     private enum class Editing(val label: String) {
@@ -69,7 +70,7 @@ class HandsPage(ctx: Ctx<Props>) : Component<HandsPage.Props>(ctx) {
         val key = (event as? KeyboardEvent)?.takeUnless { it.ctrlKey || it.metaKey || it.altKey }?.key
 
         if (key == "Escape") {
-            props.onBack()
+            back()
         }
     }
 
@@ -83,6 +84,11 @@ class HandsPage(ctx: Ctx<Props>) : Component<HandsPage.Props>(ctx) {
                 window.removeEventListener("keydown", onKey)
             }
         }
+    }
+
+    /** To the show, the address's switches kept (`?dev`). */
+    private fun back() {
+        router.navToUri("/${window.location.search}")
     }
 
     /** The shape the sliders show: the left hand's where only it is shaped, else the right one's. */
@@ -127,7 +133,7 @@ class HandsPage(ctx: Ctx<Props>) : Component<HandsPage.Props>(ctx) {
                     put("z-index", "20")
                 }
 
-                plainButton(text = "Back", primary = false) { props.onBack() }
+                plainButton(text = "Back", primary = false) { back() }
             }
         }
     }

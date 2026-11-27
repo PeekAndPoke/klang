@@ -3,6 +3,12 @@ AuthName "Notstrom"
 AuthUserFile /www/htdocs/w0057ac0/klang/notstrom/.htpasswd
 Require valid-user
 
+# The app routes by path (/dev/hands, Nav in nav.kt): every path that is neither a file nor a directory gets the page
+RewriteEngine On
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteRule ^ index.html [L]
+
 # Caching (needs mod_headers; without it the site is served all the same). What carries its content in its name (the
 # bundles' hashes) or in its address (the figures' ?v=<release>) is kept for long, by the browser only (not "public":
 # behind basic auth, a shared cache must not store it); the page, version.json and the audio worklet are asked anew

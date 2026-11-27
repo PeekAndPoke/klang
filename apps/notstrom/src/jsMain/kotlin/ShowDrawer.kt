@@ -497,7 +497,7 @@ class ShowDrawer(ctx: Ctx<Props>) : Component<ShowDrawer.Props>(ctx) {
     /**
      * The look's variants with `?dev`, each a group of buttons ([LookGroup.all]), wrapping; below them the front lamp
      * by hand (the key f), which throws the band's shadows, the show's other keys in a quiet line, and a link to the
-     * hands' page ([HANDS]) in a tab of its own.
+     * hands' page ([Nav.devHands]) in a tab of its own.
      */
     private fun FlowContent.looks() {
         div {
@@ -582,7 +582,7 @@ class ShowDrawer(ctx: Ctx<Props>) : Component<ShowDrawer.Props>(ctx) {
                 put("text-align", "center")
             }
 
-            a(href = "?$HANDS&$DEV", target = "_blank") {
+            a(href = "${Nav.devHands.pattern}?$DEV", target = "_blank") {
                 css {
                     put("color", "#8a93a8")
                 }

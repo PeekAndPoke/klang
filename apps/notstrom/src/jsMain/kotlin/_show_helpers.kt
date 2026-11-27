@@ -116,9 +116,9 @@ fun testSwitches(query: String): Switches =
 /**
  * The address's switches the app decides itself, whatever the address says: the stroboscope (`nostrobe`, the start
  * screen's choice), the line at the top (`nohud`, shown by the app's own `dev`), the frozen time (`t`), and the app's
- * own `notest` and `hands` (the hands' page, [HANDS]). None of them changes what the machine test measures.
+ * own `notest`. None of them changes what the machine test measures.
  */
-val APP_SWITCHES: Set<String> = setOf(Switch.NoStrobe.key, Switch.NoHud.key, Switch.Time.key, DEV, NO_TEST, HANDS)
+val APP_SWITCHES: Set<String> = setOf(Switch.NoStrobe.key, Switch.NoHud.key, Switch.Time.key, DEV, NO_TEST)
 
 /**
  * Whether the machine test's result under the address of [query] may be kept for the next visit ([StoredTest]): only

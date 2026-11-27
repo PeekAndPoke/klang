@@ -1,0 +1,44 @@
+/*
+ * Copyright (C) 2025-2026 The Klangmotor Authors (see AUTHORS.MD)
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+
+package io.peekandpoke.klang.notstrom
+
+import io.peekandpoke.kraft.routing.RootRouterBuilder
+import io.peekandpoke.kraft.routing.Route1
+import io.peekandpoke.kraft.routing.Static
+import kotlinx.browser.window
+
+/**
+ * Notstrom's pages, by path (Kraft's router with the path strategy, as the studio's `Nav`). The show is the root; the
+ * pages for working on the band live under [DEV_BASE] (the maintainer, 2026-11-27: "a dedicated route for dev things
+ * like the hands, maybe /dev/hands"). The address's switches (`?seed=7`, `?dev`) stay switches: they change how a page
+ * looks, not which page it is.
+ *
+ * Every path that is no file is answered with the page (`index.html`): by the site's `.htaccess`, and by the dev
+ * server's history fallback.
+ */
+object Nav {
+    /** The show: the start screen, the tests, the show itself, and "Meet the band" ([NotstromApp]). */
+    val show = Static("/")
+
+    /** The pages for working on the band, all under one base. */
+    const val DEV_BASE = "/dev"
+
+    /** The hands' page ([HandsPage], KLANG-00495), both hands relaxed. */
+    val devHands = Static("$DEV_BASE/hands")
+
+    /** The hands' page with both hands in a preset (`/dev/hands/fist`; another word: relaxed, [handsPreset]). */
+    val devHandsIn = Route1("$DEV_BASE/hands/{preset}")
+}
+
+/** Mounts [Nav]'s pages; any other path shows the show. */
+fun RootRouterBuilder.mountNav() {
+    mount(Nav.show) { NotstromApp(query = window.location.search) }
+
+    mount(Nav.devHands) { HandsPage(preset = null) }
+    mount(Nav.devHandsIn) { HandsPage(preset = handsPreset(it["preset"])) }
+
+    catchAll { NotstromApp(query = window.location.search) }
+}
