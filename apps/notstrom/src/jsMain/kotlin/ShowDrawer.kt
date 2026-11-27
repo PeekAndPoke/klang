@@ -28,6 +28,7 @@ import kotlinx.browser.window
 import kotlinx.html.FlowContent
 import kotlinx.html.InputType
 import kotlinx.html.Tag
+import kotlinx.html.a
 import kotlinx.html.button
 import kotlinx.html.div
 import kotlinx.html.input
@@ -495,7 +496,8 @@ class ShowDrawer(ctx: Ctx<Props>) : Component<ShowDrawer.Props>(ctx) {
 
     /**
      * The look's variants with `?dev`, each a group of buttons ([LookGroup.all]), wrapping; below them the front lamp
-     * by hand (the key f), which throws the band's shadows, and the show's other keys in a quiet line.
+     * by hand (the key f), which throws the band's shadows, the show's other keys in a quiet line, and a link to the
+     * hands' page ([HANDS]) in a tab of its own.
      */
     private fun FlowContent.looks() {
         div {
@@ -571,6 +573,21 @@ class ShowDrawer(ctx: Ctx<Props>) : Component<ShowDrawer.Props>(ctx) {
                 put("text-align", "center")
             }
             +OTHER_KEYS
+        }
+
+        // the hands' page (KLANG-00495), in a tab of its own: the show plays on here
+        div {
+            css {
+                put("font-size", "12px")
+                put("text-align", "center")
+            }
+
+            a(href = "?$HANDS&$DEV", target = "_blank") {
+                css {
+                    put("color", "#8a93a8")
+                }
+                +"The hands' page"
+            }
         }
     }
 

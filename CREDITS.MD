@@ -212,6 +212,29 @@ Visuals and editor effects are powered by these libraries (integrated via Kraft 
   frontwoman's strolls go from place to place by the shortest way of a bend, a straight and a bend, so she leaves
   and reaches every standstill facing the way she stands and never turns on the spot
 
+## The Hands
+
+The band's hands are built from their bones, first on a page of their own in the notstrom app, after the
+anatomy and the motion research below:
+
+- **[WebXR Hand Input](https://www.w3.org/TR/webxr-hand-input-1/)** (W3C): the 25 joints of a hand and their names, the
+  only common set with a metacarpal for every finger and the thumb's bones named rightly
+- **Buchholz, Armstrong and Goldstein**, *"Anthropometric data for describing the kinematics of the human hand"*
+  (Ergonomics, 1992): the bones' lengths as shares of the hand's length (the values still to be checked against the
+  paper)
+- **Santello, Flanders and Soechting**, *"Postural hand synergies for tool use"* (The Journal of Neuroscience, 1998): a
+  grasp is shaped by a few numbers, a gradual closing and a hook, which became each finger's curl and hook
+- **Lin, Wu and Huang** (2000), as cited by **Neff and Seidel** (AMDO, 2006): a finger's last joint bends about two
+  thirds as far as its middle joint
+- **Barakat et al.** ([PMC3653006](https://pmc.ncbi.nlm.nih.gov/articles/PMC3653006/)): how far the thumb's joints turn
+- The review of the fingers' ranges of motion in *Safety and Health at Work* (2014,
+  [PMC4372184](https://pmc.ncbi.nlm.nih.gov/articles/PMC4372184/)): how far the index finger's three joints bend
+- [PMC6436119](https://pmc.ncbi.nlm.nih.gov/articles/PMC6436119/): how far the knuckles move side to side
+- **Yamaha**'s drum lessons: the matched grip, the stick's fulcrum between the thumb's pad and the index
+- **JMU Brass Pedagogy** (James Madison University): the trumpet hand, three fingertips on the valves and the thumb
+  under the lead pipe
+- **Leigh Howard Stevens**: the Stevens grip, two marimba mallets in one hand
+
 ## The Editor
 
 The live coding experience is powered by:

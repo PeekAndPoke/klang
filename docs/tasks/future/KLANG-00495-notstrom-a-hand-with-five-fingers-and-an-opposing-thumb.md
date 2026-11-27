@@ -1,6 +1,8 @@
 # KLANG-00495: notstrom a hand with five fingers and an opposing thumb
 
-> **Status (2026-11-27): IDEA, research done; step 1 (the bones) and step 2 (the test page) started.**
+> **Status (2026-11-27): IDEA. Research done; step 1 (the bones, `klangviz/.../liveact/band/hand/`) and step 2 (the
+> test page, `?hands` in the notstrom app) built and reviewed. Next: tune the look by eye (the thumb reaches short in
+> the stick and Stevens grips, the fist is loose, the palm reads as a knot), then step 3.**
 
 ## Why this exists
 
