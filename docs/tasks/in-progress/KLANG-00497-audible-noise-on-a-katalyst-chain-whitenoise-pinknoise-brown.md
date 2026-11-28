@@ -1,18 +1,6 @@
 # KLANG-00497: Audible noise on a Katalyst chain: whitenoise, pinknoise, brownnoise, dust, crackle
 
-> **Status (2026-11-28): IN PROGRESS.** see below
-
-## Why this exists
-
-## Decide before implementing
-
-## The work
-
-## Acceptance
-
-## History
-
-- 2026-11-28: created.
+> **Status (2026-11-28): IN PROGRESS.** 
 
 ## Why this exists
 
