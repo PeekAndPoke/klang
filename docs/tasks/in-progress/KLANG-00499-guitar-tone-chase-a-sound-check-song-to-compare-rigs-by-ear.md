@@ -30,7 +30,9 @@ chugs, a gallop, a twin lead in thirds, and a lead over chugs. Its switches, one
 | `tuning` | 0: E | down to -4: C |
 | `strings` | 13: every note a chorus of 13 detuned saws | 1: one string |
 | `amps` | 1: both guitars through one amp | 2: an amp for each |
-| `rig` | 0: screamer, high gain, push-pull, snare cut, 4x12 | 1: plain, two gain stages and two lowpasses |
+| `rig` | 0: screamer, high gain, push-pull, snare cut, 4x12 | 1: plain, two gain stages and two lowpasses; 2: the HM-2 into a clean amp |
+| `takes` | 1: each guitar played once | 2: each played twice, the second take through an amp of its own (four takes) |
+| `second`, `under` | 0, 0.70 | the rig of the second take (0, 1 or 2), and how loud it is against the first |
 | `hit`, `room`, `drums` | 0.75, 0.25, 1 | how hard the amp is hit, the room, the beat |
 
 The palm mute is a first sketch from the two knobs the string has (its brightness down to 400 Hz, its decay to
@@ -97,6 +99,48 @@ What it means for the band's rig, to be tried in the sound check: every take is 
 own (no chorus inside a note, no two parts in one clipper; the width comes from separate takes), and the second,
 HM-2 kind of sound is a rig of its own, mixed under the first.
 
+## What the web gave (2026-11-28, a research agent through webq; graded by source)
+
+The sessions of the 1990s are thinly documented: no primary source names the amp, the pedal, the cabinet, the
+microphones, the number of tracks or the EQ of Whoracle, The Jester Race, Colony, Heartwork or Swansong.
+
+- **Tuning:** The Jester Race and Whoracle in C standard, Drop A# on some of Colony (Wikipedia). Heartwork in B
+  standard (a tab site, weak).
+- **Heartwork:** a Peavey 5150 (Mixdown; Wikipedia on Amott), its crunch channel "boosted by a stomp box, albeit not
+  a Tubescreamer" (Mixdown). A retailer's blog says JCM 800s and an HM-2 instead, unsourced. Two or three days went
+  into finding the guitar sound; it came in a small room (Jeff Walker, Metal Hammer).
+- **Studio Fredman, the nearest sourced case** (At The Gates, 1995, Nordstrom in an interview): a distortion pedal
+  into a Peavey amp, two SM57s on small cabinets. His two microphones: one on the cone's centre almost touching the
+  grille, one beside it at 55 degrees, equal faders, the first for the attack, the second for the body.
+- **Tracks:** Nordstrom and Richardson both quad-track the rhythm guitars (interviews; Richardson's from 2011).
+- **EQ:** Richardson records with no EQ, the tone from the amp and the guitar. Common practice, not these records:
+  a highpass at 80 to 120 Hz, a lowpass at 8 to 12 kHz.
+- **The speaker:** a Celestion Vintage 30 covers 70 Hz to 5 kHz, a G12T-75 80 Hz to 5 kHz (the maker).
+- **The Tube Screamer** in front of a high-gain amp: a mid boost and a bass cut, to tighten the low end (Wikipedia;
+  Richardson: "just to tie in the bottom-end").
+- **Not found:** the HM-2's tone curve (the page was blocked), a measured cabinet response, anything with numbers on
+  palm muting, whether these records are scooped or mid-forward.
+
+## The second round of the sound check (2026-11-28)
+
+Built from the hint and the research: `takes` (each guitar played twice, the second take never quite in time, on an
+amp of its own) and the HM-2 rig (a hard clipper, a hump at 90 Hz and a double hump at 960 Hz and 1.3 kHz, into
+the clean preamp, the push-pull power amp and the 4x12). **The humps of the HM-2 are from memory of the pedal, not
+from a source, and not tuned by ear.** The early In Flames recipe on the switches: `strings = 1`, `amps = 2`,
+`takes = 2`, `second = 2`.
+
+Measured on the held chord, as above (one string everywhere):
+
+| Variant | level | 180 | 355 | 710 | 1.4k | 2.8k to 5.6k | hash, 180 to 710 Hz |
+|---|---|---|---|---|---|---|---|
+| two takes, an amp each | -20.7 | -6.7 | -5.9 | -7.9 | -11.1 | -12.0 | -44.3 |
+| four takes, the band's rig | -18.8 | -5.8 | -4.8 | -7.7 | -11.2 | -11.9 | -44.9 |
+| four takes, the second the HM-2 | -18.6 | -7.8 | -5.9 | -6.1 | -12.4 | -13.7 | -44.2 |
+| the HM-2 rig alone | -22.3 | -9.0 | -9.1 | -4.3 | -13.2 | -18.3 | -44.2 |
+
+Four takes stay as clean between the harmonics as one (the hash does not come back), and are 2 dB louder than two.
+The HM-2 rig puts its weight at 710 Hz to 1.4 kHz and takes it from the top.
+
 ## Decide before implementing
 
 - Which switch, by ear, moves the sound toward what the maintainer is after: `strings`, `amps`, `rig`.
@@ -111,6 +155,7 @@ its own.
 
 ## History
 
+- 2026-11-28: the web research in; the sound check's second round: `takes`, and the HM-2 rig.
 - 2026-11-28: the maintainer's hint on the early In Flames sound (two sounds blended, four takes) noted.
 - 2026-11-28: the sound check song built, rendered in seven variants and measured.
 - 2026-11-28: created, on the maintainer's word.
