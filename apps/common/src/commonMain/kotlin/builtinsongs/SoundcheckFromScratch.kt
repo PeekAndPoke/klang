@@ -63,7 +63,7 @@ let drums   =    1    // 1 .. a plain beat under the riffs | 0 .. the guitars al
 // THE STRING  ------------------------------------------------------------------------------------------------------------------------------------------------
 // Three things. The raw wave of a picked string under a pickup. A lowpass that follows the note, open at the pick and closing as the note
 // rings: a low note and a high note get the same share of their harmonics, and the wave loses its edge. And the note
-// dying away. "dark", "pick" and "decay" can be set from the pattern (a palm mute is all three turned down).
+// dying away. "dark", "pick", "decay", "attack" and "turn" can be set from the pattern (a palm mute is all three turned down).
 //
 // The raw wave of a picked string under a pickup, from the physics of an ideal string:
 // - A pickup hears how fast the string moves. A string picked at one point moves as a pulse wave, its width the
@@ -78,6 +78,10 @@ let makeString = (count) => {
   let pDark  = Ign.param("dark",  dark,  "Harmonics a ringing note keeps")
   let pPick  = Ign.param("pick",  pick,  "Hz the pick adds, gone after 0.25 s")
   let pDecay = Ign.param("decay", 5.0,   "Seconds the string rings")
+  // What makes one picked note differ from the next, for the pattern to set: with this much gain the amp flattens
+  // every difference in loudness, so the same note again and again is a machine gun (the maintainer, 2026-11-29).
+  let pAttack = Ign.param("attack", 0.003, "Seconds the pick takes")
+  let pTurn   = Ign.param("turn",   0.0,   "Where in its swing the string is caught, 0 to 1: every note another form")
 
   // The pulse, not as one wave but as its harmonics, each a sine of its own: only so can each lie a little too
   // high, as on a stiff string (number n at n * sqrt(1 + stiff * n * n)). They run apart from the first moment, the
@@ -96,7 +100,7 @@ let makeString = (count) => {
     for (let n = 1; n <= count; n++) {
       let ratio = n * Math.sqrt(1 + stiff * n * n)
       let gain  = Math.sin(n * 3.14159265 * pickAt) / n
-      let phase = late ? place.mul(n * 82.41 / pickup).add(0.25) : 0.25
+      let phase = late ? place.mul(n * 82.41 / pickup).add(pTurn.mul(n)).add(0.25) : pTurn.mul(n).add(0.25)
 
       bank = bank.partial(ratio, gain, phase)
     }
@@ -109,7 +113,7 @@ let makeString = (count) => {
     .onepole(Ign.freq().mul(edge))                                                                   // from the pulse toward the trapezoid,
     .lowpass(coil, 1.5)                                                                              // through the coil
     .lowpass(freq = Ign.freq().times(pDark).add(pPick.adsr(0.001, 0.25, 0.0, 0.05)), q = 0.7)
-    .adsr(0.003, pDecay, 0.0, 0.012, e => e.curves("exp", "exp", "exp"))
+    .adsr(pAttack, pDecay, 0.0, 0.012, e => e.curves("exp", "exp", "exp"))
     .classic()
 }
 

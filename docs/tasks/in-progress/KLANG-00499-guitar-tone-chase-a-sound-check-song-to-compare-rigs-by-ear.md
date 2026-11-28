@@ -415,6 +415,28 @@ Der Schmetterling's first 40 bars now render in 26 s (2.8 times real time), with
 rig. The sound moved with it: 800 Hz to 1.27 kHz 2 dB stronger than with the second takes (the HM-2's humps now
 come from the same take, in step with the first sound).
 
+## The machine gun is back (the maintainer, 2026-11-29)
+
+"Now we have the 'machine gun' back in Schmetterling ... I have no idea what I did in the old sound, to have it
+sound more 'continuous' ... maybe the adsr on the guitar?"
+
+What the old sound had that the new one lost, read from the two versions: the old amp had about 24 dB of gain, so
+what the pattern did to each note came through as loudness: the accents of `guitarDyna` (0.98 against 0.65, on the
+`pregain`), and an attack of 4 to 6 ms that was never the same twice. The new amp has 70 dB. It flattens every
+difference in loudness, the accents were on the notes' velocity and are gone after it, and every note began the
+same way: the same 3 ms, the string caught at the same point of its swing. The same note sixteen times a bar.
+
+Done (the string's side committed, Der Schmetterling's in the working tree):
+
+- The string takes `attack` and `turn` from the pattern (`turn`: where in its swing the string is caught, 0 to 1,
+  so every note has another form).
+- Der Schmetterling's `guitarTouch`: the accents go into the TONE, as on a real guitar under high gain. A soft note
+  is picked duller and darker (`pick` 1000 Hz, `dark` 8, half way to a palm mute), an accent bright and open
+  (4300 Hz, 16); the attack is 4 to 6 ms again; `turn` differs from note to note.
+
+Not measured: whether it is a machine gun is for the ear. The song is as loud as before and renders in 28.7 s for
+its first 40 bars (26 before).
+
 ## Decide before implementing
 
 - Which switch, by ear, moves the sound toward what the maintainer is after: `strings`, `amps`, `rig`.
@@ -429,6 +451,7 @@ its own.
 
 ## History
 
+- 2026-11-29: the machine gun: the accents into the tone, `attack` and `turn` per note.
 - 2026-11-29: too heavy for a laptop: the HM-2 sound into the same amp, harmonics per register, `over`.
 - 2026-11-29: the maintainer's defaults (`hm2 = 0.20`, `gain = 70`); a hole at 1.29 kHz found and fixed: the pickup's holes per string.
 - 2026-11-28: the guitar exported from the second sound check; Der Schmetterling's guitars rewritten on it (uncommitted, for the maintainer's ears).
