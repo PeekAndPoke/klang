@@ -44,6 +44,7 @@ let pick    = 4000    // How much brighter the pick is, in Hz; it is gone after 
 
 // The amp
 let gain    =   70    // dB of gain in front of the clipping. 20 .. crunch | 46 .. high gain | 70 .. the maintainer's by ear
+let boost   =   15    // dB: the SD-1 in front of the amp, drive at 0 and level on full: a broad hump at 750 Hz | 0 .. no pedal
 let tight   =  120    // Hz: no bass below this goes into the gain (what the boost pedal is for)
 let wall    = 5000    // Hz: where the speaker ends
 let bark    =  3.0    // dB: the speaker's peak at 2.7 kHz
@@ -52,7 +53,8 @@ let amps    =    2    // 2 .. an amp for each guitar | 1 .. both guitars through
 
 // The second sound, under the first: the same guitar also through an HM-2 kind of pedal, inside the same amp
 let hm2     = 0.20    // How loud it is against the first: 0 .. none | 0.5 .. under it | 1 .. as loud
-let chain   =   40    // dB of gain in the pedal, before its hard clipping
+let chain   =   60    // dB of gain in the pedal before its clipping: 45 fixed and 8 to 15 from its Dist knob (53 to 60)
+let color   =   15    // dB: the pedal's two tone knobs on full. Their places are known, their height is not: by ear, 15 to 20
 
 // The bass guitar: the roots under the guitars
 let bass    = 0.23    // How loud | 0 .. none
@@ -132,22 +134,37 @@ let speaker = Kat.fn(x => x
   .lowpass(wall, 0.707, x => x.passes(3)))         // and its end
 
 // The second sound, the early In Flames recipe as the maintainer's video tells it: the same guitar also through an HM-2
-// with everything on full, into the CLEAN channel. Alone it is ugly; under the first sound it is the aggression. Two
-// things: the pedal's hard clipping, and its tone knobs on full (a hump down low, a double hump in the upper mids).
-// The humps' places and heights are from memory of the pedal, NOT from a source: a start to turn by ear.
+// with everything on full, into the CLEAN channel. Alone it is ugly; under the first sound it is the aggression.
 // It was a second take through an amp of its own at first; that doubled what the song costs, and a laptop could not
 // play Der Schmetterling (the maintainer, 2026-11-29). Now it is a second way through the same amp, beside the first.
+
+// The SD-1 as a boost (drive at 0, tone at noon, level on full): its gain stage lifts everything above 720 Hz by up to
+// 18 dB and leaves the deep bass alone, its tone stage takes the top down again from about 720 Hz: together a broad
+// hump around 750 Hz. Its own clipping (three diodes, two one way and one the other) is NOT built: where it sets in
+// hangs on the pickup's volts, which this model does not have. From the pedal's circuit as analysis sites give it
+// (KLANG-00499 has the sources); the tone stage's corner is the Tube Screamer's, the SD-1's own was not found.
+let pedal = Kat.fn(x => x.eq(e => e.band(freq = 750, q = 0.4, db = boost)))
+
 let first = Kat.fn(x => x
+  .serial(pedal)
   .mul(stage).shape("tube").highpass(80)           // lopsided, as a tube stage is
   .mul(stage).shape("soft"))                       // and into the next, symmetric
 
+// The HM-2's circuit, as analysis sites give it: two fixed gain stages (45 dB), a soft, lopsided clipper with 8 to
+// 15 dB more, then silicon diodes to ground (a hard clip), the top gone above 6 to 7 kHz; AFTER the clipping its tone
+// knobs, three narrow resonances at 87 Hz, 958 Hz and 1278 Hz (the two upper ones side by side make one wide peak).
+// How many dB the knobs give on full was not found (`color`). Not built: the germanium pair between the clippers that
+// gates the quietest part of the signal.
 let second = Kat.fn(x => x
-  .mul(Math.pow(10, chain / 20)).shape("hard")
+  .mul(Math.pow(10, chain / 20)).shape("asym")
+  .lowpass(6000)
+  .shape("hard")
+  .lowpass(7200)
   .eq(e => e
-    .band(freq =   90, q = 1.0, db =  9.0)         // "color mix L" on full
-    .band(freq =  960, q = 1.6, db = 10.0)         // "color mix H" on full: the chainsaw
-    .band(freq = 1300, q = 2.0, db =  8.0))
-  .mul(0.75 * hm2))                                // as loud as the first (matched by measurement), times `hm2`
+    .band(freq =   87, q = 3.7, db = color)        // "color mix L" on full
+    .band(freq =  958, q = 3.4, db = color)        // "color mix H" on full: the chainsaw,
+    .band(freq = 1278, q = 3.7, db = color))       // its two peaks side by side
+  .mul(0.70 * hm2))                                // as loud as the first (matched by measurement), times `hm2`
 
 export amp = Katalyst(k => k
   .oversampleAtLeast(over, r => r

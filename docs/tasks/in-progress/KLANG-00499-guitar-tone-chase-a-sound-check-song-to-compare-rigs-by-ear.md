@@ -437,6 +437,48 @@ Done (the string's side committed, Der Schmetterling's in the working tree):
 Not measured: whether it is a machine gun is for the ear. The song is as loud as before and renders in 28.7 s for
 its first 40 bars (26 before).
 
+## The two pedals, from their circuits (research of 2026-11-29, through webq)
+
+The maintainer asked how the pedals are modelled and from what knowledge, then for research in depth. What came
+back (no schematic or service note was reached; the numbers are from analysis sites, S, forum quotes, H, and sums
+over part values the researcher remembered, marked so):
+
+**Boss SD-1**
+- A gain stage with three silicon diodes in the op-amp's feedback, two one way and one the other (H; Guitar World
+  agrees on the asymmetry): the clean signal passes and the clipped part is added.
+- That stage works only above 720 Hz (S, Electric Druid: the same in the OD-1, the TS-808 and the SD-1). Its gain
+  at minimum drive is about 8 times, 18 dB (computed from remembered values; Electric Druid's "7.8 is more like the
+  SD-1" supports it), up to about 221 times; below about 90 Hz it is 1.
+- Inside the loop a lowpass at 1.56 kHz at full drive, against 5.6 kHz in the Tube Screamer (S).
+- The tone stage: a lowpass near 720 Hz is sourced for the Tube Screamer only; the SD-1's own values were not
+  found. Wikipedia: "midrange-focused (centered around 800 Hz)".
+- As a boost (drive 0, tone noon, level full), computed: flat under 90 Hz, rising 6 dB an octave to 720 Hz, falling
+  again above: a broad hump of about 15 dB near 700 to 800 Hz.
+- Not found: a schematic, the level's gain, the diodes' voltages, any measured curve, a metal producer's settings.
+
+**Boss HM-2** (S: Electric Druid's analysis of a pedal whose one channel is "practically identical" to the HM-2,
+and a second site)
+- Two fixed transistor stages, 24 and 21 dB; an op-amp clipper "not hugely different from the Tube Screamer" with
+  8 to 15 dB more (the Dist knob), asymmetric; a germanium pair in series that gates the quietest part; silicon
+  diodes to ground, a hard clip. So 53 to 60 dB before the diodes. The top ends at 6 to 7 kHz.
+- The tone knobs come AFTER the clipping, as three resonances: 87 Hz (Q 3.7), and 958 Hz (Q 3.4) with 1278 Hz
+  (Q 3.7) side by side as one wide peak. (The coordinator's guess had the places right, 90, 960 and 1300 Hz, and the
+  peaks two to three times too wide.)
+- Not found: how many dB the knobs give, a curve with everything on full, the output level.
+- Use: "dimed" (Wikipedia); Entombed at Sunlight through a small Peavey combo, tuned to B (Guitar World).
+
+Built into the second sound check's amp:
+
+- `boost` (15 dB): the SD-1 as a boost, a broad peak at 750 Hz (Q 0.4) in front of the gain. Its own clipping is
+  not built: where it sets in hangs on the pickup's volts, which the model does not have.
+- The HM-2 way: `chain` 60 dB into a lopsided soft clip, a lowpass at 6 kHz, a hard clip, a lowpass at 7.2 kHz,
+  then the three resonances at their sourced places and widths, each `color` dB high (15, by ear). The germanium
+  gate is not built. Its level is matched again (0.70).
+
+Measured (dry, no drums, no bass): the boost takes 3 to 4 dB from the bands under 300 Hz and gives 2 to 3 dB at
+500 to 800 Hz; the HM-2 way alone has its weight in two third-octave bands, 1.0 and 1.27 kHz, 12 dB over the
+bands beside them.
+
 ## Decide before implementing
 
 - Which switch, by ear, moves the sound toward what the maintainer is after: `strings`, `amps`, `rig`.
@@ -451,6 +493,7 @@ its own.
 
 ## History
 
+- 2026-11-29: the pedal research in; the SD-1 as a boost and the HM-2 from its circuit built into the amp.
 - 2026-11-29: the machine gun: the accents into the tone, `attack` and `turn` per note.
 - 2026-11-29: too heavy for a laptop: the HM-2 sound into the same amp, harmonics per register, `over`.
 - 2026-11-29: the maintainer's defaults (`hm2 = 0.20`, `gain = 70`); a hole at 1.29 kHz found and fixed: the pickup's holes per string.
