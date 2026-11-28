@@ -58,4 +58,6 @@ val builtInSongModules: Map<String, Song> = mapOf(
     "peekandpoke/final-fantasy-7-prelude" to BuiltInSongs.finalFantasy7Prelude,
     "peekandpoke/small-town-boy" to BuiltInSongs.smallTownBoy,
     "peekandpoke/drunken-sailor" to BuiltInSongs.drunkenSailor,
+    // the guitar being built in KLANG-00499: Der Schmetterling imports it from the sound check
+    "peekandpoke/soundcheck-gitarre" to BuiltInSongs.soundcheckFromScratch,
 )

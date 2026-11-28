@@ -24,6 +24,9 @@ import * from "sprudel"
 
 // Sound check, from scratch (KLANG-00499): one guitar built anew, as little as it can be. Nothing in it is there
 // because it was there before; every line says why it is there. Turn ONE knob, listen again.
+//
+// Der Schmetterling plays this guitar: it imports `string`, `amp`, `hm2Amp` and `hm2` from here. What is turned here
+// is turned there.
 
 let part    =    0    // 0 .. all parts in a row | 1 .. held chord | 2 .. halftones down | 3 .. chugs | 4 .. gallop | 5 .. twin lead | 6 .. lead over chugs
 let tuning  =    0    // 0 .. E | -1 .. D# | -2 .. D | -3 .. C# | -4 .. C
@@ -45,7 +48,7 @@ let bark    =  3.0    // dB: the speaker's peak at 2.7 kHz
 let amps    =    2    // 2 .. an amp for each guitar | 1 .. both guitars through ONE amp (thirds grind against each other)
 
 // The second sound, under the first: each guitar played again, through an HM-2 kind of pedal into a clean amp
-let hm2     = 0.00    // How loud it is against the first: 0 .. none | 0.5 .. under it | 1 .. as loud
+export hm2     = 0.00    // How loud it is against the first: 0 .. none | 0.5 .. under it | 1 .. as loud
 let chain   =   40    // dB of gain in the pedal, before its hard clipping
 
 // The bass guitar: the roots under the guitars
@@ -68,7 +71,7 @@ let drums   =    1    // 1 .. a plain beat under the riffs | 0 .. the guitars al
 // - A pulse is what the IDEAL string gives, and it leaves the amp nothing to add (the maintainer, by ear). Where the
 //   string IS, not how fast it moves, is a trapezoid: the same wave with every harmonic falling off twice as fast.
 //   `edge` goes from the one to the other: the harmonics above `edge` fall off as the trapezoid's.
-let string = (() => {
+export string = (() => {
   let pDark  = Ign.param("dark",  dark,  "Harmonics a ringing note keeps")
   let pPick  = Ign.param("pick",  pick,  "Hz the pick adds, gone after 0.25 s")
   let pDecay = Ign.param("decay", 5.0,   "Seconds the string rings")
@@ -111,7 +114,7 @@ let speaker = Kat.fn(x => x
   .eq(e => e.band(freq = 2700, q = 1.2, db = bark)) // its bark,
   .lowpass(wall, 0.707, x => x.passes(3)))         // and its end
 
-let amp = Katalyst(k => k
+export amp = Katalyst(k => k
   .oversampleAtLeast(8, r => r
     .highpass(tight)
     .mul(stage).shape("tube").highpass(80)         // lopsided, as a tube stage is
@@ -125,7 +128,7 @@ let amp = Katalyst(k => k
 // on full, into the CLEAN channel. Alone it is ugly; under the first sound it is the aggression. Three things: the
 // pedal's hard clipping, its tone knobs on full (a hump down low, a double hump in the upper mids), the same speaker.
 // The humps' places and heights are from memory of the pedal, NOT from a source: a start to turn by ear.
-let hm2Amp = Katalyst(k => k
+export hm2Amp = Katalyst(k => k
   .oversampleAtLeast(8, r => r
     .highpass(tight)
     .mul(Math.pow(10, chain / 20)).shape("hard")

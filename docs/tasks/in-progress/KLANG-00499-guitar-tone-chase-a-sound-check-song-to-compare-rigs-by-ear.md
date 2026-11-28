@@ -329,6 +329,40 @@ accents, the gallop's own rhythm, the harmony's roots under the twin lead. Measu
 band from 40 to 90 Hz stands at -9 to -14 dB of the whole in every part, where the guitars alone leave -14 to
 -37 dB.
 
+## Der Schmetterling on the new guitar (the maintainer, 2026-11-28)
+
+"Can we try to export this guitar sound and import it in Schmetterling ... I do not care about how Schmetterling
+sounds, it can fully change. Please also combine guitar 2 and 3 into one. You could stack() the lines. Then try to
+apply the 'theory' from the video. Meaning: currently the rhythm guitar (2+3) play thirds and other harmonics. We
+should probably try to avoid this and move the third into the lead guitar (guitar 1) to get the rubbing 3rds."
+
+Built (Der Schmetterling's file is changed in the working tree, on top of the maintainer's own uncommitted edit,
+and NOT committed; a copy of the file before the change lies in the coordinator's scratch folder):
+
+- **Export and import.** The second sound check exports `string`, `amp`, `hm2Amp` and `hm2`, and is published as
+  the module `peekandpoke/soundcheck-gitarre` (a module's name is meant to be permanent: to settle before this
+  leaves the workbench). Der Schmetterling imports them. What is turned in the sound check's file is turned in the
+  song.
+- **The old rig is out of Der Schmetterling**: pickups, pedals, preamps, power amps, cabs, `makeGuitar`, the two
+  amps and the two buses. Kokon keeps its own copy.
+- **Guitar 2 and guitar 3 are one guitar** (`guitar23`, their lines stacked, each keeping its tag for the live
+  act), played twice: far left and far right, each take through an amp of its own.
+- **The twin lead:** guitar 1 on the left, the same a third above on the right (`guitar1Third`), each through an
+  amp of its own.
+- The guitars' dynamics (`guitarDyna`) are the notes' velocity now (the old rig's `pregain` is gone); their fader
+  is `guitarLevel` (0.45).
+- With the sound check's `hm2` above 0 every take is played once more through the HM-2 amp.
+
+Where the two lines of the rhythm guitar are NOT a fifth, a fourth or an octave apart (read from the notes; left
+as written, for the maintainer to decide): row 1, second half: a third on steps 3 and 4; row 2, second half: a
+sixth on step 1 and a third on step 4; row 3, second half: thirds on steps 4 and 7, a sixth on step 5; row 4,
+second half: a sixth on step 3, a third on steps 4 and 7, a second on the last. Everything else is a power chord
+split over the two lines.
+
+Measured, the first 40 bars rendered (the whole song, with drums): as loud as before (-16.1 dB against -16.0),
+the band from 180 to 710 Hz 2 dB stronger, 710 Hz to 2.8 kHz 1 to 2 dB weaker, 2.8 to 5.6 kHz 6 dB weaker. The
+render takes longer: 2.4 times real time against 3.8 before (on the JVM; the browser has not been tried).
+
 ## Decide before implementing
 
 - Which switch, by ear, moves the sound toward what the maintainer is after: `strings`, `amps`, `rig`.
@@ -343,6 +377,7 @@ its own.
 
 ## History
 
+- 2026-11-28: the guitar exported from the second sound check; Der Schmetterling's guitars rewritten on it (uncommitted, for the maintainer's ears).
 - 2026-11-28: a bass guitar under the guitars in the second song (the band's, copied).
 - 2026-11-28: the second, HM-2 amp in the second song (`hm2`, `chain`), on the maintainer's settings.
 - 2026-11-28: the maintainer: the pulse's edges scratch. The pulse as 64 sines on a stiff string (`stiff`).
