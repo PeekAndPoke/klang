@@ -88,3 +88,13 @@ table; a review loop with a clean round, code and audio; the maintainer has hear
 
 - 2026-11-28: created from the maintainer's request and three decisions (to hear them; as on a voice; the noise
   goes with the notes; different left and right).
+- 2026-11-28: review round 1 (`reviewer-fable-medium`): code CLEAN (8 MINOR), audio NOT CLEAN (2 MAJOR: a solo does
+  not reach a cylinder's noise; a modulated source knob is bound by no spec). The maintainer decided the two
+  behaviour questions it raised:
+  - **The noise follows the solo.** Its level follows the loudest note on the cylinder after solo and mute; a line
+    soloed elsewhere silences this cylinder's noise with its notes.
+  - **The gate holds through short gaps**, like a guitarist's noise gate: it opens fast (about 5 ms), stays open a
+    quarter of a second after the last note ends, then fades out over 50 ms. Fixed values for now. (Measured as
+    first built, 50 ms close and 50 ms open with no hold: after any pause of 50 ms each note began without noise,
+    and a line of 8 notes a second swung the noise from silence to full on every note.)
+
