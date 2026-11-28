@@ -29,19 +29,15 @@ let part    =    0    // 0 .. all parts in a row | 1 .. held chord | 2 .. halfto
 let tuning  =    0    // 0 .. E | -1 .. D# | -2 .. D | -3 .. C# | -4 .. C
 
 // The string
-let source  =    1    // 1 .. a picked string under a bridge pickup (two pulse waves) | 2 .. a triangle cut off at top and bottom | 0 .. a saw
-let slope   =    3    // Source 2 only: how steep the cut triangle is. 1 .. a triangle | 3 .. a trapezoid, two thirds of it flat | 10 .. nearly a square
 let pickAt  = 0.12    // Where the pick hits, as a share of the string from the bridge: its harmonics 1 / pickAt, 2 / pickAt ... are missing
 let pickup  = 1290    // Hz: the first hole the pickup's place makes. 4 cm from the bridge on the low E string: 1290
-let edge    =    1    // How sharp the string's wave is: 1 .. a trapezoid, soft, the amp has edges left to make | 4 .. sharper | 100 .. the pulse itself
+let edge    =   12    // How sharp the string's wave is: 1 .. a trapezoid, soft | 12 .. the maintainer's by ear | 100 .. the pulse itself
 let coil    = 1630    // Hz: the pickup's own resonance (the EMG 81: 1630 by Wikipedia; unconfirmed)
-let strings =    1    // How many saws make one note (the saw only)
-let spread  = 0.02    // ... and how far they are detuned (only with more than one)
-let dark    =    6    // How many harmonics a ringing note keeps. The amp makes the top, not the string
+let dark    =   12    // How many harmonics a ringing note keeps. The amp makes the top, not the string
 let pick    = 4000    // How much brighter the pick is, in Hz; it is gone after 0.25 s
 
 // The amp
-let gain    =   46    // dB of gain in front of the clipping. 20 .. crunch | 46 .. high gain | 60 .. more than any amp
+let gain    =   50    // dB of gain in front of the clipping. 20 .. crunch | 46 .. high gain | 60 .. more than any amp
 let tight   =  120    // Hz: no bass below this goes into the gain (what the boost pedal is for)
 let wall    = 5000    // Hz: where the speaker ends
 let bark    =  3.0    // dB: the speaker's peak at 2.7 kHz
@@ -51,36 +47,28 @@ let room    = 0.25    // The room around the guitars | 0 .. dry
 let drums   =    1    // 1 .. a plain beat under the riffs | 0 .. the guitars alone
 
 // THE STRING  ------------------------------------------------------------------------------------------------------------------------------------------------
-// Three things. The string's raw wave. A lowpass that follows the note, open at the pick and closing as the note
+// Three things. The raw wave of a picked string under a pickup. A lowpass that follows the note, open at the pick and closing as the note
 // rings: a low note and a high note get the same share of their harmonics, and the wave loses its edge. And the note
 // dying away. "dark", "pick" and "decay" can be set from the pattern (a palm mute is all three turned down).
 //
 // The raw wave of a picked string under a pickup, from the physics of an ideal string:
 // - A pickup hears how fast the string moves. A string picked at one point moves as a pulse wave, its width the
-//   pick's place along the string. So: a pulse, not a saw.
+//   pick's place along the string. So: a pulse.
 // - The pickup sits at ONE place. Every wave whose still point lies there, it cannot hear: holes at a fixed place in
 //   Hz, whatever note is played (on one string). That is the same pulse again, late by a fixed time, taken away.
 // - The pickup's coil rings at its own frequency and lets little through above it.
 // - A pulse is what the IDEAL string gives, and it leaves the amp nothing to add (the maintainer, by ear). Where the
 //   string IS, not how fast it moves, is a trapezoid: the same wave with every harmonic falling off twice as fast.
-//   `edge` goes from the one to the other.
+//   `edge` goes from the one to the other: the harmonics above `edge` fall off as the trapezoid's.
 let string = (() => {
   let pDark  = Ign.param("dark",  dark,  "Harmonics a ringing note keeps")
   let pPick  = Ign.param("pick",  pick,  "Hz the pick adds, gone after 0.25 s")
   let pDecay = Ign.param("decay", 5.0,   "Seconds the string rings")
 
-  let saw = Ign.supersaw(x => x.voices(Ign.slot.voices).spread(Ign.slot.spread).analog(Ign.slot.analog))
-
-  let picked = Ign.pulze(x => x.duty(pickAt).analog(Ign.slot.analog))
-    .minus(Ign.pulze(x => x.duty(pickAt).analog(Ign.slot.analog).phase(Ign.freq().div(pickup))))
-    .onepole(Ign.freq().mul(edge))                 // from the pulse toward the trapezoid: every harmonic above `edge` falls off
-    .lowpass(coil, 1.5)
-
-  // The maintainer's trapezoid: a triangle made steeper and cut off. Odd harmonics only, no pick and no pickup place
-  let cut = Ign.tri(x => x.analog(Ign.slot.analog)).mul(slope).clamp(-1, 1)
-    .lowpass(coil, 1.5)
-
-  return (source == 0 ? saw : (source == 1 ? picked : cut))
+  return Ign.pulze(x => x.duty(pickAt).analog(Ign.slot.analog))                                      // the picked string,
+    .minus(Ign.pulze(x => x.duty(pickAt).analog(Ign.slot.analog).phase(Ign.freq().div(pickup))))     // heard at the pickup's place,
+    .onepole(Ign.freq().mul(edge))                                                                   // from the pulse toward the trapezoid,
+    .lowpass(coil, 1.5)                                                                              // through the coil
     .lowpass(freq = Ign.freq().times(pDark).add(pPick.adsr(0.001, 0.25, 0.0, 0.05)), q = 0.7)
     .adsr(0.003, pDecay, 0.0, 0.012, e => e.curves("exp", "exp", "exp"))
     .classic()
@@ -100,7 +88,7 @@ let amp = Katalyst(k => k
     .highpass(90, 0.707, x => x.passes(2))         // the speaker: no bottom,
     .eq(e => e.band(freq = 2700, q = 1.2, db = bark)) // its bark,
     .lowpass(wall, 0.707, x => x.passes(3)))       // and its end
-  .mul(0.021)                                      // matched to the level of the band's rig by measurement
+  .mul(0.021)                                      // the level
   .classic())
 
 let makeBus = cyl => (x => x.cylinder(cyl).katalyst(amp))
@@ -110,7 +98,7 @@ let rightBus = makeBus(amps == 1 ? 2 : 3)
 
 // THE PLAYING  -----------------------------------------------------------------------------------------------------------------------------------------------
 
-let play = (notes) => notes.sound(string).adsrOff().unison(voices = strings, spread = spread).clip(0.97)
+let play = (notes) => notes.sound(string).adsrOff().clip(0.97)
 
 // Palm mute, by a pattern of 1 (the hand lies on the bridge) and 0 (open): muted, the string is darker, the pick
 // duller, and it dies in 0.15 s

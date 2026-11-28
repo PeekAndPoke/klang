@@ -274,6 +274,17 @@ triangle, 3 two thirds flat, 10 nearly a square). Measured on e3 before the amp 
 or a pickup. Through the amp it holds a ringing chord (-0.5 dB after 2 s) and is the darkest of the three sources
 (2.8 to 5.6 kHz: -30 dB).
 
+## Cleared out (the maintainer, 2026-11-28)
+
+"Ok my triangle approach does not seem to work well. Let us continue from these settings and throw everything out
+that we do not need for the pulze trapezoid": `pickAt = 0.12`, `pickup = 1290`, `edge = 12`, `coil = 1630`,
+`dark = 12`, `pick = 4000`, `gain = 50`, `tight = 120`, `wall = 5000`, `bark = 3.0`, `amps = 2`.
+
+Out of the second song: the saw and its unison (`strings`, `spread`), the cut triangle (`source`, `slope`). The
+string is four lines now: the pulse, the pulse again at the pickup's place taken away, the one-pole toward the
+trapezoid, the coil; then the lowpass that follows the note and the decay. With these settings (dry, no drums):
+the held chord at -17.7 dB, 3 dB over the band's rig, and -1.7 dB after 2 s.
+
 ## Decide before implementing
 
 - Which switch, by ear, moves the sound toward what the maintainer is after: `strings`, `amps`, `rig`.
@@ -288,6 +299,7 @@ its own.
 
 ## History
 
+- 2026-11-28: the second song cleared down to the pulse trapezoid, at the maintainer's settings.
 - 2026-11-28: the maintainer: the pulse leaves the amp nothing to add; a trapezoid. `edge` built.
 - 2026-11-28: the maintainer: the string and the pickup first. A picked string under a bridge pickup from two pulse waves.
 - 2026-11-28: the maintainer: start from scratch. The second song, one guitar of a string of three things and an amp of four.
