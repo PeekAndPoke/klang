@@ -10,11 +10,17 @@ import io.peekandpoke.klang.viz.liveact.X_AXIS
 import io.peekandpoke.klang.viz.liveact.Y_AXIS
 import io.peekandpoke.klang.viz.liveact.Z_AXIS
 import io.peekandpoke.klang.viz.liveact.around
+import io.peekandpoke.klang.viz.liveact.band.figure.FigureHands
 import io.peekandpoke.klang.viz.liveact.band.figure.Mover
 import io.peekandpoke.klang.viz.liveact.band.figure.Rig
 import io.peekandpoke.klang.viz.liveact.band.figure.Side
 import io.peekandpoke.klang.viz.liveact.band.figure.Traits
+import io.peekandpoke.klang.viz.liveact.band.figure.asVector3
+import io.peekandpoke.klang.viz.liveact.band.hand.HandPose
+import io.peekandpoke.klang.viz.liveact.band.hand.HandPreset
+import io.peekandpoke.klang.viz.liveact.band.instruments.StickHold
 import io.peekandpoke.klang.viz.liveact.band.instruments.Stroke
+import io.peekandpoke.klang.viz.liveact.band.instruments.gripStick
 import io.peekandpoke.klang.viz.liveact.band.instruments.holdStick
 import io.peekandpoke.klang.viz.liveact.band.instruments.strokeAt
 import io.peekandpoke.klang.viz.liveact.band.skills.BrowWipe
@@ -58,12 +64,12 @@ private class KitHit(override val t: Double, override val at: Vector3, override 
 
 /**
  * The hand of [side] of the drummer as it holds its stick before an idle skill takes it, in the world: where the hand
- * is ([wrist]), which way the stick points from its butt to its tip ([along]), where the elbow bends to ([pole]); and
- * how the arm's bones were turned then ([arm]), to place the hand again from there.
+ * holds the stick ([grip]), which way the stick points from its butt to its tip ([along]), where the elbow bends to
+ * ([pole]); and how the arm's bones were turned then ([arm]), to place the hand again from there.
  */
 private class HeldStick(
     val side: Side,
-    val wrist: Vector3,
+    val grip: Vector3,
     val along: Vector3,
     val pole: Vector3,
     val arm: List<Quaternion>,
@@ -73,11 +79,13 @@ private class HeldStick(
  * The drummer of [show]: the figure [rig] on a stool behind a kit, playing [hits] (sorted by time, as far as
  * the song is known). He moves with the music by his [traits], his chance drawn under [seed]. [idles]: the member's
  * idle skills in use at a time (see `idlesAt`; none unless given): of them a drummer shows a stick twirled in the
- * right hand ([StickTwirl]) and the neck scratched with the butt of the left stick ([NeckScratch]).
+ * right hand ([StickTwirl]) and the neck scratched with the butt of the left stick ([NeckScratch]). [hands]: the
+ * figure's hands with fingers, each round its stick in the matched grip ([STICK]; KLANG-00495).
  */
 class Drummer(
     private val show: Show,
     private val rig: Rig,
+    private val hands: FigureHands,
     private var hits: Part<DrumHit>,
     traits: Traits,
     seed: Double = 1.0,
@@ -91,6 +99,9 @@ class Drummer(
 
     /** The kit he plays, and the sticks he plays it with (see [Kit]). */
     val kit: Kit = Kit(rig = rig, name = name)
+
+    /** How each hand holds its stick. */
+    private val holds: Map<Side, StickHold> = Side.entries.associateWith { side -> StickHold(hands = hands, side = side, pose = STICK) }
 
     /** Each limb's hits, with the places they land at. */
     private var byLimb: Map<Limb, List<Stroke>> = emptyMap()
@@ -158,7 +169,7 @@ class Drummer(
             i--
         }
 
-        val hands = listOf(Side.L, Side.R).associateWith { side ->
+        val strokes = listOf(Side.L, Side.R).associateWith { side ->
             strokeAt(
                 list = byLimb.getValue(side.hand),
                 t = t,
@@ -167,8 +178,8 @@ class Drummer(
                 height = 0.40 * s,
             )
         }
-        val left = hands.getValue(Side.L)
-        val right = hands.getValue(Side.R)
+        val left = strokes.getValue(Side.L)
+        val right = strokes.getValue(Side.R)
         // what he does with the sticks while the part pauses, and how far the head bows to a scratch of the neck
         val idle = idles(t)
         val bow = idle.filter { it.skill is NeckScratch }.maxOfOrNull { it.share } ?: 0.0
@@ -218,22 +229,29 @@ class Drummer(
             rig.foot(side, rig.root.localToWorld(foot), rig.dir(0.5 * side.sign, 0.6, 1.0))
         }
 
-        // the hands, and the sticks in them
+        // the hands, and the sticks in them: the fingers round each stick, its tip where the stroke has it
         for (side in listOf(Side.L, Side.R)) {
-            val hand = hands.getValue(side)
+            val hand = strokes.getValue(side)
+            val hold = holds.getValue(side)
 
             // at rest the stick lies along the thigh, its tip past the knee, the hand on the thigh
             val resting = vec(REST_OUT * side.sign * s, kit.seat + REST_HIGH * s, REST_FORE * s)
-
-            holdStick(
+            val tip = hand.tip.clone().lerp(resting, rest)
+            val pole = rig.dir(0.55 * side.sign, -1.0, -0.5)
+            val grip = holdStick(
                 rig = rig,
                 side = side,
-                tip = hand.tip.clone().lerp(resting, rest),
+                tip = tip,
                 bend = hand.bend * (1 - rest),
                 length = kit.stickLength,
-                pole = rig.dir(0.55 * side.sign, -1.0, -0.5),
-                mesh = kit.sticks.getValue(side),
+                pole = pole,
+                grip = GRIP,
+                lead = hold.lead,
             )
+            val along = rig.root.localToWorld(tip).sub(grip).normalize()
+            val at = gripStick(rig = rig, hold = hold, grip = grip, along = along, palm = playingPalm(side), pole = pole)
+
+            putStick(side = side, at = at, along = along, from = GRIP - 0.5)
         }
 
         scratching = null
@@ -280,15 +298,48 @@ class Drummer(
     /** The hand of [side] and its stick as they are now, before an idle skill takes them (see [HeldStick]). */
     private fun heldStick(side: Side): HeldStick {
         val stick = kit.sticks.getValue(side)
+        val along = vec(0.0, 1.0, 0.0).applyQuaternion(stick.quaternion)
 
         return HeldStick(
             side = side,
-            wrist = rig.at("hand$side"),
-            along = vec(0.0, 1.0, 0.0).applyQuaternion(stick.quaternion),
+            grip = stick.position.clone().addScaledVector(along, -kit.stickLength * (GRIP - 0.5)),
+            along = along,
             pole = rig.dir(0.55 * side.sign, -1.0, -0.5),
             arm = armOf(side).map { name -> rig.bone(name).quaternion.clone() },
         )
     }
+
+    /**
+     * Each stick put where its hand holds it, as the figure is posed now: for a pose laid over the playing one after
+     * [update] (his walk-in, the sticks in his hands as he walks), so the stick goes with the hand.
+     */
+    fun sticksInHands() {
+        for (side in Side.entries) {
+            val line = holds.getValue(side).line
+            val (wrist, basis) = hands.heldFrame(side)
+
+            putStick(
+                side = side,
+                at = wrist.add((basis * line.at).asVector3()),
+                along = (basis * line.along).asVector3(),
+                from = GRIP - 0.5,
+            )
+        }
+    }
+
+    /**
+     * The stick of [side] going [along] (the world, from its butt to its tip), its middle [from] of its length ahead
+     * of [at] along it (where the hand holds it, for a stick held at its grip: [GRIP] - 0.5).
+     */
+    private fun putStick(side: Side, at: Vector3, along: Vector3, from: Double) {
+        val stick = kit.sticks.getValue(side)
+
+        stick.position.copy(at).addScaledVector(along, kit.stickLength * from)
+        stick.quaternion.setFromUnitVectors(Y_AXIS, along)
+    }
+
+    /** Where the [side] hand's palm faces as it plays (a world direction): down, and a little in. */
+    private fun playingPalm(side: Side): Vector3 = rig.dir(-PALM_IN * side.sign, -1.0, 0.0)
 
     /**
      * The hand and stick of [held] taken as far as the idle skill [used] asks (its share of the way): the right hand
@@ -299,10 +350,13 @@ class Drummer(
         val side = held.side
         val w = used.share
         val length = kit.stickLength
-        val wrist: Vector3
+        // where the hand holds the stick (the world), the way the stick goes, the way the hand is turned for it (the
+        // stick spins in a still hand), where the elbow bends to and the palm faces
+        val holdAt: Vector3
         val along: Vector3
         val points: Vector3
         val pole: Vector3
+        val palm: Vector3
         // where the hand holds the stick, from its middle toward the butt (the hand's own grip, or the middle)
         val grip: Double
 
@@ -312,13 +366,14 @@ class Drummer(
             val shoulder = rig.at("elbow$side")
             val spin = twirlAt(used)
 
-            wrist = shoulder
+            holdAt = shoulder
                 .addScaledVector(rig.dir(side.sign, 0.0, 0.0), TWIRL_OUT * s)
                 .addScaledVector(rig.dir(0.0, 1.0, 0.0), TWIRL_UP * s)
                 .addScaledVector(rig.dir(0.0, 0.0, 1.0), TWIRL_AHEAD * s)
             along = rig.dir(0.0, 1.0, 0.0).applyAxisAngle(rig.dir(side.sign, 0.0, 0.0), spin)
             points = rig.dir(0.0, 1.0, 0.3)
             pole = rig.dir(side.sign * 0.8, -1.0, -0.2)
+            palm = rig.dir(-side.sign, 0.0, 0.0)
             grip = 0.0
         } else {
             // the butt of the stick at the back of the neck, going up and down a little; the stick out to the side
@@ -331,26 +386,30 @@ class Drummer(
 
             along = rig.dir(side.sign * 1.0, 0.2, 0.25).normalize()
             points = along
-            wrist = butt.addScaledVector(along, length * (1 - GRIP))
+            holdAt = butt.addScaledVector(along, length * (1 - GRIP))
             pole = rig.dir(side.sign * 1.0, 0.2, 0.5)
+            palm = rig.dir(0.0, -0.3, -1.0)
             grip = GRIP - 0.5
         }
 
         // the hand from where it was, the elbow pulled down on the way there and back, the stick turning with it
-        val hand = held.wrist.clone().lerp(wrist, w)
+        val hand = held.grip.clone().lerp(holdAt, w)
         val bent = held.pole.clone().lerp(pole, w).addScaledVector(rig.dir(0.0, -1.0, 0.0), 2 * sin(PI * w)).normalize()
         val turned = held.along.clone().lerp(along, w).normalize()
+        val at = gripStick(
+            rig = rig,
+            hold = holds.getValue(side),
+            grip = hand,
+            along = held.along.clone().lerp(points, w).normalize(),
+            palm = playingPalm(side).lerp(palm, w).normalize(),
+            pole = bent,
+        )
 
-        rig.hand(side, hand, bent)
-        rig.point("hand$side", held.along.clone().lerp(points, w).normalize())
+        if (used.skill is StickTwirl) {
+            at.addScaledVector(rig.dir(side.sign, 0.0, 0.0), TWIRL_PAST * s * w)
+        }
 
-        val stick = kit.sticks.getValue(side)
-        val atGrip = rig.at("hand$side").addScaledVector(turned, length * (GRIP - 0.5))
-        val atTwirl = rig.at("hand$side").addScaledVector(turned, length * grip)
-            .addScaledVector(rig.dir(side.sign, 0.0, 0.0), if (used.skill is StickTwirl) TWIRL_PAST * s else 0.0)
-
-        stick.position.copy(atGrip.lerp(atTwirl, w))
-        stick.quaternion.setFromUnitVectors(Y_AXIS, turned)
+        putStick(side = side, at = at, along = turned, from = (GRIP - 0.5) * (1 - w) + grip * w)
     }
 
     /**
@@ -388,6 +447,12 @@ class Drummer(
 
         /** Where along a stick the hand holds it, from its tip, as a share of its length (as in `holdStick`). */
         const val GRIP = 0.72
+
+        /** A hand round its stick: the matched grip (see [HandPreset.Stick]). */
+        val STICK: HandPose = HandPreset.Stick.shape.pose()
+
+        /** How far a playing hand's palm turns in from facing down (as a share of down). */
+        const val PALM_IN = 0.4
 
         /**
          * The stick twirled: the hand from the shoulder so far out, up and ahead (the forearm up, the elbow low); so

@@ -657,7 +657,7 @@ class LiveAct(ctx: Ctx<Props>) : Component<LiveAct.Props>(ctx) {
         // widens bones and would blur how the head is read
         now.band.afterPose(t)
         breathing(show = show, rigs = now.band.rigs, t = t, slow = energy.slow)
-        // the string players' hands with fingers, on the figures as they are held at last (after the breath)
+        // every figure's hands with fingers, on the figures as they are held at last (after the breath)
         now.band.placeHands(t)
         val house = now.clock.houseAt()
 

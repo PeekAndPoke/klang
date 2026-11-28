@@ -9,7 +9,6 @@ import io.peekandpoke.klang.viz.liveact.Show
 import io.peekandpoke.klang.viz.liveact.Switch
 import io.peekandpoke.klang.viz.liveact.Three
 import io.peekandpoke.klang.viz.liveact.Timed
-import io.peekandpoke.klang.viz.liveact.Y_AXIS
 import io.peekandpoke.klang.viz.liveact.band.Cast
 import io.peekandpoke.klang.viz.liveact.band.NoteSeat
 import io.peekandpoke.klang.viz.liveact.band.Player
@@ -22,9 +21,9 @@ import io.peekandpoke.klang.viz.liveact.band.dress.HairPart
 import io.peekandpoke.klang.viz.liveact.band.dress.ShadowHair
 import io.peekandpoke.klang.viz.liveact.band.dress.pattern
 import io.peekandpoke.klang.viz.liveact.band.figure.CapturedPose
+import io.peekandpoke.klang.viz.liveact.band.figure.FigureHands
 import io.peekandpoke.klang.viz.liveact.band.figure.HairTail
 import io.peekandpoke.klang.viz.liveact.band.figure.Rig
-import io.peekandpoke.klang.viz.liveact.band.figure.Side
 import io.peekandpoke.klang.viz.liveact.band.figure.WalkIn
 import io.peekandpoke.klang.viz.liveact.band.figure.blend
 import io.peekandpoke.klang.viz.liveact.band.figure.capture
@@ -39,7 +38,6 @@ import io.peekandpoke.klang.viz.liveact.band.instruments.drums.Drummer
 import io.peekandpoke.klang.viz.liveact.band.instruments.drums.KitMaterials
 import io.peekandpoke.klang.viz.liveact.band.instruments.marimba.MarimbaMaterials
 import io.peekandpoke.klang.viz.liveact.band.instruments.marimba.MarimbaPlayer
-import io.peekandpoke.klang.viz.liveact.band.instruments.strings.StringHands
 import io.peekandpoke.klang.viz.liveact.band.instruments.strings.StringMaterials
 import io.peekandpoke.klang.viz.liveact.band.instruments.strings.StringPlayer
 import io.peekandpoke.klang.viz.liveact.band.instruments.strings.StringStroller
@@ -67,10 +65,8 @@ import io.peekandpoke.klang.viz.liveact.song.testTune
 import io.peekandpoke.klang.viz.liveact.theatre.CrowdPlaces
 import io.peekandpoke.klang.viz.liveact.vec
 import io.peekandpoke.klang.workshop.threejs.Gltf
-import io.peekandpoke.klang.workshop.threejs.addScaledVector
 import io.peekandpoke.klang.workshop.threejs.asMeshStandardMaterial
 import io.peekandpoke.klang.workshop.threejs.asSkinnedMesh
-import io.peekandpoke.klang.workshop.threejs.getWorldPosition
 import io.peekandpoke.klang.workshop.threejs.gltfLoader
 import io.peekandpoke.klang.workshop.threejs.lerp
 import io.peekandpoke.klang.workshop.threejs.materials
@@ -287,6 +283,12 @@ class Notstrom private constructor(
         return if (who == player) stroller.seen(times) else times
     }
 
+    /**
+     * Each figure's hands with fingers (see [FigureHands]), in place of the mittens: the figure's, kept from song to
+     * song, whatever it plays (see [FigureHands] for the limit at a change from one strung instrument to another).
+     */
+    private val hands: Map<Player, FigureHands> = rigs.mapValues { (_, rig) -> FigureHands(rig) }
+
     /** The drummer's hits: the song's drums (see `Song.drumHits`), else the test beat. */
     private fun drumPart(): Part<DrumHit> = show.song?.part { drumHits(cast.drums.kit) } ?: Part.fixed(testBeat(64, show.bpm))
 
@@ -300,6 +302,7 @@ class Notstrom private constructor(
     val drummer = Drummer(
         show = show,
         rig = rig(cast.drums.player),
+        hands = hands.getValue(cast.drums.player),
         hits = drumPart(),
         traits = character(cast.drums.player).traits,
         seed = character(cast.drums.player).seed,
@@ -337,6 +340,7 @@ class Notstrom private constructor(
     private fun marimbaPlayerOf(seat: NoteSeat): MarimbaPlayer = MarimbaPlayer(
         show = show,
         rig = rig(seat.player),
+        hands = hands.getValue(seat.player),
         part = tunePart(tag = seat.tag, test = ::testTune),
         traits = character(seat.player).traits,
         seed = character(seat.player).seed,
@@ -369,6 +373,7 @@ class Notstrom private constructor(
     private fun trumpetPlayerOf(seat: NoteSeat): TrumpetPlayer = TrumpetPlayer(
         show = show,
         rig = rig(seat.player),
+        hands = hands.getValue(seat.player),
         part = tunePart(tag = seat.tag, test = ::testCall),
         traits = character(seat.player).traits,
         seed = character(seat.player).seed,
@@ -377,13 +382,6 @@ class Notstrom private constructor(
         others = plot.places.filterKeys { it != seat.player },
         place = plot.places.getValue(seat.player),
     )
-
-    /**
-     * Each string player's hands with fingers (see [StringHands]): the figure's, kept from song to song while it plays
-     * a strung instrument (see [StringHands] for the limit at a change from one strung instrument to another), freed
-     * when it no longer does.
-     */
-    private val stringHands = mutableMapOf<Player, StringHands>()
 
     /** The string players, in the order they are moved each frame. */
     var strings: List<Pair<Player, StringPlayer>> = cast.strings.map { seat -> seat.player to stringPlayerOf(seat) }
@@ -404,7 +402,7 @@ class Notstrom private constructor(
         hand = Members.of(seat.player).hand,
         lap = Members.of(seat.player).lap,
         headReachOf = stringReachOf(seat.player),
-        hands = stringHands.getOrPut(seat.player) { StringHands(rig(seat.player)) },
+        hands = hands.getValue(seat.player),
     )
 
     /**
@@ -552,11 +550,6 @@ class Notstrom private constructor(
             }
         }
 
-        // the hands with fingers of whoever plays no strung instrument now: the figure's own come back
-        for (player in stringHands.keys - strings.map { it.first }.toSet()) {
-            stringHands.remove(player)?.dispose()
-        }
-
         marimba?.let { old ->
             goes(prop = old.marimba.group, t = t)
             old.marimba.mallets.values.flatten().forEach { goes(prop = it, t = t) }
@@ -626,8 +619,8 @@ class Notstrom private constructor(
             val since = walks.getValue(coming.player).since - settled(coming.player)
             val here = smooth(since / APPEAR)
 
-            // a string player's hands take the instrument as it gets there
-            handsOn(coming = coming, here = here)
+            // the player's hands take the instrument as it gets there
+            hands.getValue(coming.player).arrived = here
 
             if (here <= 0) {
                 coming.props.forEach { it.visible = false }
@@ -656,18 +649,6 @@ class Notstrom private constructor(
         }
 
         arriving.removeAll(there)
-    }
-
-    /**
-     * The hands with fingers of the one whose strung instrument is [coming] take it as far as it has come ([here], 0
-     * to 1; see [StringHands.arrived]).
-     */
-    private fun handsOn(coming: Arriving, here: Double) {
-        val player = strings.firstOrNull { it.first == coming.player }?.second ?: return
-
-        if (coming.props.any { it === player.instrument.group }) {
-            stringHands[coming.player]?.arrived = here
-        }
     }
 
     /** How long [player] takes at their place to reach the start pose: the time to sit down, where they sit. */
@@ -763,12 +744,12 @@ class Notstrom private constructor(
     }
 
     /**
-     * The string players' hands with fingers drawn where the figures have their hands at last, at [t] (the show's
-     * clock; see [StringHands.place]): call it once every figure is posed for the frame, after the breath.
+     * Every figure's hands with fingers drawn where the figure has its hands at last, at [t] (the show's clock; see
+     * [FigureHands.place]): call it once every figure is posed for the frame, after the breath.
      */
     fun placeHands(t: Double) {
-        for (hands in stringHands.values) {
-            hands.place(t)
+        for (figure in hands.values) {
+            figure.place(t)
         }
     }
 
@@ -854,14 +835,7 @@ class Notstrom private constructor(
 
             walkPose(rig = drumRig, walk = drumWalk, gait = character(cast.drums.player).gait)
             blend(rig = drumRig, a = capture(drumRig), b = seated, w = sit)
-
-            for (side in Side.entries) {
-                val d = drumRig.axisOf("hand$side")
-                val stick = drummer.kit.sticks.getValue(side)
-
-                stick.position.copy(drumRig.bone("hand$side").getWorldPosition(vec())).addScaledVector(d, drummer.kit.stickLength * 0.22)
-                stick.quaternion.setFromUnitVectors(Y_AXIS, d)
-            }
+            drummer.sticksInHands()
         }
 
         // the frontwoman, last: her looks may go to the others' eyes, as they are posed in this frame. Put where her

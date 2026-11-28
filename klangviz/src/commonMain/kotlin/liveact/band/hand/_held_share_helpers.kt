@@ -3,11 +3,11 @@
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 
-package io.peekandpoke.klang.viz.liveact.band.instruments.strings
+package io.peekandpoke.klang.viz.liveact.band.hand
 
 import io.peekandpoke.klang.viz.liveact.band.instruments.strings.FrettingHand.Companion.smooth
 
-// The string players' hands with fingers (KLANG-00495): how far a hand is drawn as the player has it on the instrument.
+// A figure's hands with fingers (KLANG-00495): how far a hand is drawn as the player has it on the instrument.
 
 /** Where the wrist is within this of where the player put it, the hand is all on the instrument (figure's measure). */
 internal const val HELD_NEAR = 0.01
@@ -16,7 +16,7 @@ internal const val HELD_NEAR = 0.01
 internal const val HELD_GONE = 0.08
 
 /**
- * How far a string player's hand is drawn as the player has it on the instrument: [wanted] of the way (the player's
+ * How far a player's hand is drawn as the player has it on the instrument: [wanted] of the way (the player's
  * own share: 1 on the instrument, less while an idle skill takes the hand away), all of that while the wrist is
  * where the player put it, less the farther it is from there ([miss], in the figure's measure [s]: an arm that could
  * not reach, or one another pose holds, as on a walk-in with empty hands), and none from [HELD_GONE] on. NaN-guard: a
@@ -33,7 +33,7 @@ internal fun heldShare(wanted: Double, miss: Double, s: Double): Double {
     return wanted.coerceAtMost(1.0) * (1.0 - smooth((off - HELD_NEAR) / (HELD_GONE - HELD_NEAR)))
 }
 
-/** The quickest a string player's hand goes all the way onto the instrument or off it, in seconds. */
+/** The quickest a player's hand goes all the way onto the instrument or off it, in seconds. */
 internal const val HAND_EASE = 0.25
 
 /**

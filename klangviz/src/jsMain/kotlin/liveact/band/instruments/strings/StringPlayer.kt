@@ -12,6 +12,7 @@ import io.peekandpoke.klang.viz.liveact.X_AXIS
 import io.peekandpoke.klang.viz.liveact.Y_AXIS
 import io.peekandpoke.klang.viz.liveact.Z_AXIS
 import io.peekandpoke.klang.viz.liveact.around
+import io.peekandpoke.klang.viz.liveact.band.figure.FigureHands
 import io.peekandpoke.klang.viz.liveact.band.figure.HipMotion
 import io.peekandpoke.klang.viz.liveact.band.figure.Mover
 import io.peekandpoke.klang.viz.liveact.band.figure.Rig
@@ -155,10 +156,10 @@ class StringPlayer(
     hand: Side = Side.R,
     private val lap: Lap = Lap.OnThigh,
     /**
-     * The figure's hands with fingers, which this player places on the instrument each frame (see [StringHands]): the
-     * band's, kept from song to song while the figure plays a strung instrument, and freed by the band.
+     * The figure's hands with fingers, which this player places on the instrument each frame (see [FigureHands]): the
+     * figure's, kept by the band for the whole show and freed with the scene.
      */
-    private val hands: StringHands,
+    private val hands: FigureHands,
     /**
      * How far the head takes a look at a time, whose place lies at a yaw off the way the figure faces (radians):
      * as far as a head takes a look there unless given (`headReach`); on a stroll with the instrument the stroll's
@@ -683,7 +684,7 @@ class StringPlayer(
 
         hands.want(
             side = fretting,
-            wish = StringHands.Wish(
+            wish = FigureHands.Wish(
                 wrist = wristFret,
                 along = fretAlong,
                 palm = fretPalm,
@@ -726,7 +727,7 @@ class StringPlayer(
         idleHand = null
         hands.want(
             side = strumming,
-            wish = StringHands.Wish(
+            wish = FigureHands.Wish(
                 wrist = wristStrum,
                 along = strumAlong,
                 palm = strumPalm,

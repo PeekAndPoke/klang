@@ -9,6 +9,7 @@ import io.peekandpoke.klang.viz.liveact.Three
 import io.peekandpoke.klang.viz.liveact.band.figure.Rig
 import io.peekandpoke.klang.viz.liveact.band.instruments.mergedByLook
 import io.peekandpoke.klang.viz.liveact.song.Note
+import io.peekandpoke.klang.viz.liveact.vec
 import io.peekandpoke.klang.workshop.threejs.createCircleGeometry
 import io.peekandpoke.klang.workshop.threejs.createColor
 import io.peekandpoke.klang.workshop.threejs.createLatheGeometry
@@ -21,6 +22,7 @@ import io.peekandpoke.kraft.addons.threejs.js.MaterialSide
 import io.peekandpoke.kraft.addons.threejs.js.Mesh
 import io.peekandpoke.kraft.addons.threejs.js.MeshStandardMaterial
 import io.peekandpoke.kraft.addons.threejs.js.Vector2
+import io.peekandpoke.kraft.addons.threejs.js.Vector3
 import io.peekandpoke.kraft.utils.jsObject
 import kotlin.math.PI
 import kotlin.math.pow
@@ -112,7 +114,7 @@ class Trumpet(private val rig: Rig) {
 
             casing.position.set((0.165 + i * 0.027) * s, -0.02 * s, 0.0)
 
-            val cap = Three.addon.createMesh(Three.addon.createCylinderGeometry(0.008 * s, 0.008 * s, 0.03 * s, 8), brass)
+            val cap = Three.addon.createMesh(Three.addon.createCylinderGeometry(0.008 * s, 0.008 * s, 2 * CAP_HALF * s, 8), brass)
 
             cap.position.set((0.165 + i * 0.027) * s, 0.035 * s, 0.0)
             still.add(casing)
@@ -143,6 +145,12 @@ class Trumpet(private val rig: Rig) {
         return g
     }
 
+    /**
+     * Where the top of each valve's cap is now (as [press] put it), from the first (nearest the mouthpiece) to the
+     * third, in the trumpet's own space ([group]'s, x toward the bell, y up): where a fingertip presses it.
+     */
+    fun valveTops(): List<Vector3> = valves.map { cap -> cap.position.clone().add(vec(0.0, CAP_HALF * s, 0.0)) }
+
     /** The valves down as the fingering of [note] has them while it is [sounding] (0 to 1); all up without a note. */
     fun press(note: Note?, sounding: Double) {
         val fingers = if (note != null && sounding > 0.05) FINGERS[((note.midi % 7) + 7) % 7] else listOf(0, 0, 0)
@@ -153,5 +161,10 @@ class Trumpet(private val rig: Rig) {
     /** The bell's light, [bell] 0 (dark) to 1 (a note just begun, blown full). */
     fun glow(bell: Double) {
         mouth.emissiveIntensity = 1.6 * bell
+    }
+
+    private companion object {
+        /** Half a valve cap's height, in the figure's measure. */
+        const val CAP_HALF = 0.015
     }
 }

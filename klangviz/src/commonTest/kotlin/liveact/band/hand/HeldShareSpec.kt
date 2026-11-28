@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 
-package io.peekandpoke.klang.viz.liveact.band.instruments.strings
+package io.peekandpoke.klang.viz.liveact.band.hand
 
 import io.kotest.core.spec.style.StringSpec
 import io.kotest.matchers.doubles.plusOrMinus
@@ -11,7 +11,7 @@ import io.kotest.matchers.doubles.shouldBeGreaterThan
 import io.kotest.matchers.doubles.shouldBeLessThan
 import io.kotest.matchers.shouldBe
 
-class StringHandsHelpersSpec : StringSpec({
+class HeldShareSpec : StringSpec({
 
     "a wrist where the player put it: the hand is on the instrument as far as the player wants it" {
         heldShare(wanted = 1.0, miss = 0.0, s = 1.0) shouldBe 1.0

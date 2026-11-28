@@ -4,8 +4,9 @@
 > test page, `/dev/hands` in the notstrom app, `/dev/hands/fist` for a preset) built and reviewed. A first try of step
 > 3.3 alone, the left hand on a guitar neck (`FrettingHand`, the page `/dev/guitar-hand` playing Der Schmetterling's
 > melody guitar without sound), built and reviewed. Step 3.3 in the band: the string players' hands with fingers in
-> the show (`StringHands`), the mittens hidden. Next: the maintainer's look; the wrist rolling toward the outer strings
-> (the fingers fall a few millimetres short there); then fists for drums and marimba, and the trumpet.**
+> the show (`StringHands`), the mittens hidden. Then the hands everywhere (`FigureHands`): every figure's, the drummer's
+> round the sticks, the marimba player's round two mallets each, the trumpet player's on the valves. Next: the
+> maintainer's look; the wrist rolling toward the outer strings (the fingers fall a few millimetres short there).**
 
 ## Why this exists
 
@@ -117,3 +118,18 @@ Marks: verified from a source, or from memory (to check before relying on it).
   player's hands are mirrored with the instrument. Limits: the hands throw no shadow; a bass's low positions ask more
   spread than one finger per fret allows, so the fingers fall short there; a figure that goes from strings to the
   trumpet or the marimba gets its mittens back at the change of song (until every figure has hands).
+- 2026-11-28: the hands everywhere (the maintainer: "Ok then let's add the hands everywhere"). `StringHands` became
+  `FigureHands`, one for every figure, kept for the whole show: the mittens never come back. A hand is held to the
+  figure's hand bone in the pose its player has it hold (relaxed where none), eased like the string players' wishes; a
+  player that holds something turns that bone so the hand is turned as the thing asks. A stick lies in a curled hand
+  along `heldLine` (through the middle of the index's curl, from the little finger's: across the palm on the slant, the
+  matched grip), and `gripBasis` turns the hand so that line goes the stick's way, the palm as near a wish as it can;
+  `gripStick` then has the arm reach for the wrist where that hand would be, so the stick and its tip stay where the
+  stroke has them. The drummer: the Stick preset, also on his walk-in and in his idle skills. The marimba player: the
+  Stevens preset, both mallets coming out of the hand ahead from one place under the middle knuckle, the palm down
+  their plane. The trumpet player: the right hand's index, middle and ring fingertips each reaching for its valve cap
+  (`FingerReach`), pressing as the valves go down, the hand coming onto them from the right and a little below; the
+  left hand round the casings; between phrases the right hand round the casings, the trumpet hanging from it, the
+  left one open while she raises that arm. The hands' poses and places are first guesses from the screenshots, to
+  tune by eye. Limits: the hands throw no shadow; the drummer's and the marimba player's wrists bend further off the
+  forearm than a real one (the stick runs across the palm on the slant, the forearm stays in line with it).

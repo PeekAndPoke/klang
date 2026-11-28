@@ -11,14 +11,22 @@ import io.peekandpoke.klang.viz.liveact.Y_AXIS
 import io.peekandpoke.klang.viz.liveact.Z_AXIS
 import io.peekandpoke.klang.viz.liveact.around
 import io.peekandpoke.klang.viz.liveact.band.Place
+import io.peekandpoke.klang.viz.liveact.band.figure.FigureHands
 import io.peekandpoke.klang.viz.liveact.band.figure.HipMotion
 import io.peekandpoke.klang.viz.liveact.band.figure.Mover
 import io.peekandpoke.klang.viz.liveact.band.figure.Rig
 import io.peekandpoke.klang.viz.liveact.band.figure.Side
 import io.peekandpoke.klang.viz.liveact.band.figure.Traits
 import io.peekandpoke.klang.viz.liveact.band.figure.walkHips
+import io.peekandpoke.klang.viz.liveact.band.hand.HandJoint
+import io.peekandpoke.klang.viz.liveact.band.hand.HandPose
+import io.peekandpoke.klang.viz.liveact.band.hand.HandPreset
+import io.peekandpoke.klang.viz.liveact.band.hand.HeldLine
+import io.peekandpoke.klang.viz.liveact.band.hand.Vec3
+import io.peekandpoke.klang.viz.liveact.band.instruments.StickHold
 import io.peekandpoke.klang.viz.liveact.band.instruments.StickPose
 import io.peekandpoke.klang.viz.liveact.band.instruments.Stroke
+import io.peekandpoke.klang.viz.liveact.band.instruments.gripStick
 import io.peekandpoke.klang.viz.liveact.band.instruments.holdStick
 import io.peekandpoke.klang.viz.liveact.band.instruments.strokeAt
 import io.peekandpoke.klang.viz.liveact.band.skills.CountIn
@@ -34,6 +42,8 @@ import io.peekandpoke.klang.viz.liveact.song.Note
 import io.peekandpoke.klang.viz.liveact.song.Part
 import io.peekandpoke.klang.viz.liveact.vec
 import io.peekandpoke.klang.workshop.threejs.addScaledVector
+import io.peekandpoke.klang.workshop.threejs.cross
+import io.peekandpoke.klang.workshop.threejs.dot
 import io.peekandpoke.klang.workshop.threejs.emissiveIntensity
 import io.peekandpoke.klang.workshop.threejs.lengthSq
 import io.peekandpoke.klang.workshop.threejs.lerp
@@ -76,11 +86,13 @@ private class MalletHit(
  * place (her walk-in's end): before her first note the mallets cross and the head counts only from then on.
  * [idles]: the member's idle skills in use at a time
  * (see `idlesAt`; none unless given): of them she shows a stretch of the neck ([NeckStretch]). Her idle skills keep
- * clear of the crossed mallets and the rise to play (see [idleMargin]).
+ * clear of the crossed mallets and the rise to play (see [idleMargin]). [hands]: the figure's hands with fingers, each
+ * round its two mallets in the Stevens grip ([STEVENS]; KLANG-00495).
  */
 class MarimbaPlayer(
     private val show: Show,
     private val rig: Rig,
+    private val hands: FigureHands,
     private val part: Part<Note>,
     traits: Traits,
     seed: Double = 2.0,
@@ -116,6 +128,22 @@ class MarimbaPlayer(
 
     /** Where a hand's mallets idle when it has nothing to play: the place between their two heads. */
     private val rests: Map<Side, Vector3>
+
+    /**
+     * How each hand holds its two mallets: both come out of the hand ahead, along its fingers, from one place a little
+     * into the palm under the middle finger's knuckle (between the thumb and the index the inner one, between the
+     * middle and the ring finger the outer one), and spread from there as the blow asks.
+     */
+    private val holds: Map<Side, StickHold> = Side.entries.associateWith { side ->
+        val knuckle = hands.skeleton.forward(pose = STEVENS, side = side)[HandJoint.MiddleProximal].position
+
+        StickHold(
+            hands = hands,
+            side = side,
+            pose = STEVENS,
+            line = HeldLine(at = knuckle + Vec3.Z * (INTO_PALM * hands.skeleton.length), along = Vec3.Y),
+        )
+    }
 
     /** From there to the outer mallet's head, as the hand holds the two when both idle. */
     private val restHalves: Map<Side, Vector3> = Side.entries.associateWith { side -> vec(side.sign * MALLETS_APART / 2 * s, 0.0, 0.0) }
@@ -214,7 +242,7 @@ class MarimbaPlayer(
         val crossed = crossing?.at(t = t, plays = notes, rises = (READY + RISE) * cycle, falls = DONE + FALL, arrives = arrives) ?: 0.0
         val bones = crossed * (1 - up)
 
-        val hands = listOf(Side.L, Side.R).associateWith { side ->
+        val strokes = listOf(Side.L, Side.R).associateWith { side ->
             val shoulder = rig.shoulder.getValue(side)
             val pose = strokeAt(
                 list = byHand.getValue(side),
@@ -241,8 +269,8 @@ class MarimbaPlayer(
 
             half.set(half.x * (0.3 + 0.7 * up), half.y * up, half.z * up)
         }
-        val left = hands.getValue(Side.L)
-        val right = hands.getValue(Side.R)
+        val left = strokes.getValue(Side.L)
+        val right = strokes.getValue(Side.R)
 
         // the body and the arms are two things: the arms reach for the notes, and the body stays where it is as long
         // as they can. Only where the playing moves out of easy reach does the body follow, by what is beyond it, and
@@ -323,8 +351,9 @@ class MarimbaPlayer(
         }
 
         for (side in listOf(Side.L, Side.R)) {
-            val hand = hands.getValue(side)
+            val hand = strokes.getValue(side)
             val half = halves.getValue(side)
+            val hold = holds.getValue(side)
             val held = marimba.malletLength * GRIP
             // the hand holds both: it reaches for the place between the two heads, each of them about a mallet's hold
             // away. Each mallet is then set from its head, so the head is where the blow asks whatever the angle
@@ -336,17 +365,32 @@ class MarimbaPlayer(
                 bend = hand.bend,
                 length = marimba.malletLength,
                 pole = rig.dir(0.6 * side.sign, -1.0, -0.5),
-                mesh = null,
                 reach = sqrt(max(0.25 * held * held, held * held - half.lengthSq())),
+                lead = hold.lead,
             )
             val heads = listOf(1.0, -1.0).map { way -> rig.root.localToWorld(hand.tip.clone().addScaledVector(half, way)) }
-
-            if (bones > 0) {
+            val pole = if (bones > 0) {
                 crossMallets(side = side, grip = grip, heads = heads, share = bones)
+            } else {
+                rig.dir(0.6 * side.sign, -1.0, -0.5)
+            }
+            // the fingers round the two: the hand along the way between them, the palm on the side of their plane
+            // that faces down
+            val between = heads[0].clone().add(heads[1]).multiplyScalar(0.5).sub(grip).normalize()
+            val palm = heads[0].clone().sub(grip).cross(heads[1].clone().sub(grip))
+
+            if (palm.dot(rig.dir(0.0, -1.0, 0.0)) < 0) {
+                palm.multiplyScalar(-1.0)
             }
 
+            if (palm.lengthSq() < 1e-12) {
+                palm.copy(rig.dir(0.0, -1.0, 0.0))
+            }
+
+            val at = gripStick(rig = rig, hold = hold, grip = grip, along = between, palm = palm, pole = pole)
+
             for ((mallet, head) in marimba.mallets.getValue(side).zip(heads)) {
-                val along = head.clone().sub(grip).normalize()
+                val along = head.clone().sub(at).normalize()
 
                 mallet.position.copy(head).addScaledVector(along, -marimba.malletLength / 2)
                 mallet.quaternion.setFromUnitVectors(Y_AXIS, along)
@@ -366,10 +410,10 @@ class MarimbaPlayer(
      * the chest on its own side, its two mallets nearly closed so they read as one bone, pointing up across to the
      * other side, the heads out past the other shoulder; the other hand's the mirror, so the two bones cross in an X
      * right below her chin, the left one a little before the right. On the way there and back the heads swing up on
-     * their own side first, before the body, so the two hands' never meet. The arm then reaches for the hand's place,
-     * the elbow low on its own side.
+     * their own side first, before the body, so the two hands' never meet. What comes back is where the elbow bends
+     * to as the arm reaches for the hand's place: low on its own side.
      */
-    private fun crossMallets(side: Side, grip: Vector3, heads: List<Vector3>, share: Double) {
+    private fun crossMallets(side: Side, grip: Vector3, heads: List<Vector3>, share: Double): Vector3 {
         val shoulder = rig.shoulder.getValue(side)
         val ahead = shoulder.z + (SKULL_AHEAD + (if (side == Side.L) SKULL_APART else 0.0)) * s
         val hand = vec(side.sign * SKULL_HAND_X * s, shoulder.y - SKULL_HAND_DOWN * s, ahead)
@@ -389,8 +433,7 @@ class MarimbaPlayer(
 
         grip.lerp(rig.root.localToWorld(hand), b).addScaledVector(rig.dir(0.0, 0.0, 1.0), SKULL_GRIP_AHEAD * s * sin(PI * b))
 
-        rig.hand(side, grip, rig.dir(0.6 * side.sign, -1.0, -0.5).lerp(rig.dir(side.sign * 1.0, -1.0, -0.2), b).normalize())
-        rig.point("hand$side", heads[0].clone().add(heads[1]).multiplyScalar(0.5).sub(grip))
+        return rig.dir(0.6 * side.sign, -1.0, -0.5).lerp(rig.dir(side.sign * 1.0, -1.0, -0.2), b).normalize()
     }
 
     companion object {
@@ -422,6 +465,12 @@ class MarimbaPlayer(
 
         /** Where along a mallet the hand holds it, from its head, as a share of its length. */
         private const val GRIP = 0.80
+
+        /** Two mallets in a hand: the Stevens grip (see [HandPreset.Stevens]). */
+        private val STEVENS: HandPose = HandPreset.Stevens.shape.pose()
+
+        /** How far into the palm from the middle finger's knuckle the mallets come out of it, a share of its length. */
+        private const val INTO_PALM = 0.12
 
         /**
          * When she is up to play: ready over the bars [READY] cycles before a note, rising to it over the [RISE]

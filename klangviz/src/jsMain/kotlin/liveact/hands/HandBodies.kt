@@ -45,7 +45,7 @@ internal class PlacedHand(val pose: HandPose, val side: Side, val origin: Vec3, 
  *
  * [update] sets the poses; it is cheap (some 200 matrices) and may run each frame. Everything is in [group], freed with
  * the scene. [updatePlaced] draws hands where they are placed instead: a hand on a neck (the guitar hand's page), a
- * string player's two hands on the figure (`StringHands`).
+ * figure's two hands (`FigureHands`).
  */
 internal class HandBodies(private val skeleton: HandSkeleton) {
 

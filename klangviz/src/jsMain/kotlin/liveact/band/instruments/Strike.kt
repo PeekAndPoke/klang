@@ -8,8 +8,15 @@ package io.peekandpoke.klang.viz.liveact.band.instruments
 import io.peekandpoke.klang.viz.liveact.Timed
 import io.peekandpoke.klang.viz.liveact.Y_AXIS
 import io.peekandpoke.klang.viz.liveact.around
+import io.peekandpoke.klang.viz.liveact.band.figure.FigureHands
 import io.peekandpoke.klang.viz.liveact.band.figure.Rig
 import io.peekandpoke.klang.viz.liveact.band.figure.Side
+import io.peekandpoke.klang.viz.liveact.band.figure.asVec3
+import io.peekandpoke.klang.viz.liveact.band.figure.asVector3
+import io.peekandpoke.klang.viz.liveact.band.hand.HandPose
+import io.peekandpoke.klang.viz.liveact.band.hand.HeldLine
+import io.peekandpoke.klang.viz.liveact.band.hand.gripBasis
+import io.peekandpoke.klang.viz.liveact.band.hand.heldLine
 import io.peekandpoke.klang.viz.liveact.quat
 import io.peekandpoke.klang.viz.liveact.smooth
 import io.peekandpoke.klang.viz.liveact.vec
@@ -23,8 +30,6 @@ import io.peekandpoke.klang.workshop.threejs.getWorldPosition
 import io.peekandpoke.klang.workshop.threejs.getWorldQuaternion
 import io.peekandpoke.klang.workshop.threejs.lengthSq
 import io.peekandpoke.klang.workshop.threejs.lerp
-import io.peekandpoke.klang.workshop.threejs.quaternion
-import io.peekandpoke.kraft.addons.threejs.js.Object3D
 import io.peekandpoke.kraft.addons.threejs.js.Vector3
 import kotlin.math.PI
 import kotlin.math.abs
@@ -102,13 +107,15 @@ fun strokeAt(
 /**
  * The arm [side] of [rig] holds a stick whose tip is at [tip] (the figure's space). The hand stays in line with
  * the forearm but for the wrist's [bend]: the forearm and the stick are one long bone from the elbow to the tip,
- * the upper arm and that bone reach for the tip, and the wrist lies on that bone. [mesh] is the stick, its length
- * [length] along its own y, held at [grip] of its length from the tip. [pole] (a world direction) is where the
- * elbow bends to.
+ * the upper arm and that bone reach for the tip, and the wrist lies on that bone. The stick is [length] long, held at
+ * [grip] of its length from the tip; [reach] is how far the hand holds it from the tip (unless given, that far: a
+ * hand with two mallets reaches for the place between their heads, [tip], from a little nearer). [pole] (a world
+ * direction) is where the elbow bends to.
  *
- * A hand with more than one stick (a marimba player's two mallets) gives no [mesh] and sets its sticks itself:
- * [tip] is then the place between their heads, [reach] how far that is from the hand, and what comes back is where
- * the hand holds them (in the world).
+ * A hand with fingers holds the stick ahead of its wrist ([lead]: how far, along the stick; see [StickHold]): the
+ * forearm and the stick are then one bone from the elbow to the tip that much longer. What comes back is the place on
+ * the stick that far ahead of the wrist, where the fingers hold it (in the world); the hand takes the stick there with
+ * [gripStick], which places the arm anew, and the player sets the stick from there.
  */
 fun holdStick(
     rig: Rig,
@@ -117,12 +124,12 @@ fun holdStick(
     bend: Double,
     length: Double,
     pole: Vector3,
-    mesh: Object3D?,
     grip: Double = 0.72,
     reach: Double = length * grip,
+    lead: Double = 0.0,
 ): Vector3 {
     val tipWorld = rig.root.localToWorld(tip.clone())
-    val held = reach
+    val held = reach + lead
     val shoulder = rig.at("elbow$side")
     val elbowNow = rig.at("wrist$side")
     val upper = shoulder.distanceTo(elbowNow)
@@ -156,10 +163,40 @@ fun holdStick(
 
     rig.turnWorld("hand$side", quat().setFromUnitVectors(points, d))
 
-    if (mesh != null) {
-        mesh.position.copy(at).addScaledVector(d, length * (grip - 0.5))
-        mesh.quaternion.setFromUnitVectors(Y_AXIS, d)
-    }
+    return at.addScaledVector(d, lead)
+}
 
-    return at
+/**
+ * How the [side] hand of [hands] holds a stick, a mallet or the like in [pose] (the figure's hands with fingers,
+ * KLANG-00495): along [line], in the wrist's frame (unless given, the line the curled fingers leave for a stick, see
+ * [heldLine]). [lead]: how far ahead of the wrist along that line the hand holds it, at the fulcrum (see [holdStick]).
+ */
+class StickHold(
+    val hands: FigureHands,
+    val side: Side,
+    val pose: HandPose,
+    val line: HeldLine = hands.skeleton.heldLine(pose = pose, side = side) ?: error("The pose leaves no line for a stick"),
+) {
+    val lead: Double = line.at.dot(line.along)
+}
+
+/**
+ * The hand of [hold] takes its stick at [grip] (in the world: the place on the stick where the hand holds it, at its
+ * fulcrum), the stick going [along] (in the world, toward its tip), the palm turned as near toward [palm] (a world
+ * direction) as that allows ([gripBasis]): the arm reaches for the wrist where such a hand has it, the elbow bending
+ * toward [pole], and the hand is held to its bone so turned ([FigureHands.mount]), in the hold's pose. What comes
+ * back is where the hand holds the stick as the arm could reach it: [grip] where it reaches the wrist; the stick goes
+ * through there. Where the frame cannot be made (the palm's wish along the stick), the hand is left as it is and
+ * [grip] comes back.
+ */
+fun gripStick(rig: Rig, hold: StickHold, grip: Vector3, along: Vector3, palm: Vector3, pole: Vector3): Vector3 {
+    val basis = gripBasis(held = hold.line.along, along = along.asVec3(), palm = palm.asVec3()) ?: return grip
+    val inHand = (basis * hold.line.at).asVector3()
+    val side = hold.side
+
+    rig.hand(side = side, target = grip.clone().sub(inHand), pole = pole)
+    hold.hands.mount(side = side, basis = basis)
+    hold.hands.hold(side = side, pose = hold.pose)
+
+    return rig.at("hand$side").add(inHand)
 }

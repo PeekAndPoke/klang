@@ -13,6 +13,7 @@ import io.peekandpoke.klang.viz.liveact.Z_AXIS
 import io.peekandpoke.klang.viz.liveact.around
 import io.peekandpoke.klang.viz.liveact.band.Place
 import io.peekandpoke.klang.viz.liveact.band.Player
+import io.peekandpoke.klang.viz.liveact.band.figure.FigureHands
 import io.peekandpoke.klang.viz.liveact.band.figure.Gait
 import io.peekandpoke.klang.viz.liveact.band.figure.HipMotion
 import io.peekandpoke.klang.viz.liveact.band.figure.Mover
@@ -24,6 +25,33 @@ import io.peekandpoke.klang.viz.liveact.band.figure.blend
 import io.peekandpoke.klang.viz.liveact.band.figure.capture
 import io.peekandpoke.klang.viz.liveact.band.figure.strollHips
 import io.peekandpoke.klang.viz.liveact.band.figure.walkHips
+import io.peekandpoke.klang.viz.liveact.band.figure.asVec3
+import io.peekandpoke.klang.viz.liveact.band.figure.asVector3
+import io.peekandpoke.klang.viz.liveact.band.hand.Basis
+import io.peekandpoke.klang.viz.liveact.band.hand.Digit
+import io.peekandpoke.klang.viz.liveact.band.hand.HandJoint
+import io.peekandpoke.klang.viz.liveact.band.hand.HandPose
+import io.peekandpoke.klang.viz.liveact.band.hand.HandPreset
+import io.peekandpoke.klang.viz.liveact.band.hand.HandSkeleton
+import io.peekandpoke.klang.viz.liveact.band.hand.HeldLine
+import io.peekandpoke.klang.viz.liveact.band.hand.Vec3
+import io.peekandpoke.klang.viz.liveact.band.hand.gripBasis
+import io.peekandpoke.klang.viz.liveact.band.hand.heldLine
+import io.peekandpoke.klang.viz.liveact.band.hand.reach
+import io.peekandpoke.klang.viz.liveact.band.hand.towards
+import io.peekandpoke.klang.viz.liveact.band.instruments.strings.transposedTimes
+import io.peekandpoke.klang.viz.liveact.band.instruments.trumpet.TrumpetHands.CASINGS_X
+import io.peekandpoke.klang.viz.liveact.band.instruments.trumpet.TrumpetHands.CASINGS_Y
+import io.peekandpoke.klang.viz.liveact.band.instruments.trumpet.TrumpetHands.FINGERS_UP
+import io.peekandpoke.klang.viz.liveact.band.instruments.trumpet.TrumpetHands.MIDDLE_TIP
+import io.peekandpoke.klang.viz.liveact.band.instruments.trumpet.TrumpetHands.OPEN
+import io.peekandpoke.klang.viz.liveact.band.instruments.trumpet.TrumpetHands.RELAXED
+import io.peekandpoke.klang.viz.liveact.band.instruments.trumpet.TrumpetHands.ROUND
+import io.peekandpoke.klang.viz.liveact.band.instruments.trumpet.TrumpetHands.ROUND_LINE
+import io.peekandpoke.klang.viz.liveact.band.instruments.trumpet.TrumpetHands.ROUND_LINE_LEFT
+import io.peekandpoke.klang.viz.liveact.band.instruments.trumpet.TrumpetHands.TIP_ROUND
+import io.peekandpoke.klang.viz.liveact.band.instruments.trumpet.TrumpetHands.VALVES
+import io.peekandpoke.klang.viz.liveact.band.instruments.trumpet.TrumpetHands.VALVE_FINGERS
 import io.peekandpoke.klang.viz.liveact.band.skills.Look
 import io.peekandpoke.klang.viz.liveact.camera.HOME
 import io.peekandpoke.klang.viz.liveact.comfortableYaw
@@ -61,6 +89,41 @@ import kotlin.math.sin
 /** How far from the middle line each foot is set when she walks, in her own measure. */
 private const val NARROW = 0.045
 
+/** The hands with fingers on the trumpet (KLANG-00495): the poses and the places they go by. */
+internal object TrumpetHands {
+    /** The right hand on the valves (see [HandPreset.Valves]); each fingertip then reaches for its cap. */
+    val VALVES: HandPose = HandPreset.Valves.shape.pose()
+
+    /** The fingers on the three valves, from the first. */
+    val VALVE_FINGERS: List<Digit> = listOf(Digit.Index, Digit.Middle, Digit.Ring)
+
+    /** A hand round the valves' casings (see [HandPreset.Stick]), and the line its fingers leave for them. */
+    val ROUND: HandPose = HandPreset.Stick.shape.pose()
+    private val UNIT = HandSkeleton(length = 1.0)
+    val ROUND_LINE: HeldLine = UNIT.heldLine(pose = ROUND, side = Side.R) ?: error("No line round the casings")
+    val ROUND_LINE_LEFT: HeldLine = UNIT.heldLine(pose = ROUND, side = Side.L) ?: error("No line round the casings")
+
+    /** The middle fingertip of the valves' hand, in its wrist's frame of a hand 1 long. */
+    val MIDDLE_TIP: Vec3 = UNIT.forward(pose = VALVES, side = Side.R)[HandJoint.MiddleTip].position
+
+    /** The other hand's poses: at rest, and open (raised high). */
+    val RELAXED: HandPose = HandPreset.Relaxed.shape.pose()
+    val OPEN: HandPose = HandPreset.Open.shape.pose()
+
+    /**
+     * How far up the way from the wrist to the middle fingertip goes, for one across (from the right): the wrist a
+     * little below the caps, beside the casings, the fingers arching up and over onto them.
+     */
+    const val FINGERS_UP = 0.3
+
+    /** How far above a cap's top a fingertip's middle is (its roundness), in the figure's measure. */
+    const val TIP_ROUND = 0.006
+
+    /** Where the middle valve's casing is held, in the trumpet's space (the figure's measure). */
+    const val CASINGS_X = 0.192
+    const val CASINGS_Y = -0.02
+}
+
 /**
  * The raised arm before a phrase: it starts to go up [FROM] s before the first note, takes [RISE] s to get there,
  * and is down again [UNTIL] s before the note, coming down over [FALL] s.
@@ -82,11 +145,15 @@ private object Raise {
  * is not given, where the total stands): on a stroll to it she stares at it (see [StrollHome.stareAt]), over all her
  * other looks. [gait]: how she walks, how much her hips move (see [Gait]; as her stroll had them before there were
  * gaits unless given), on each kind of walk as much as its modifier says (see [StrollHome.hipsAt]). [others]: where
- * the others stand in the stage plot: she visits them on some strolls (see [StrollRoute]).
+ * the others stand in the stage plot: she visits them on some strolls (see [StrollRoute]). [hands]: the figure's
+ * hands with fingers (KLANG-00495): playing, the right one's index, middle and ring fingertips on the three valves,
+ * pressing as they go down, the left one round the valves' casings; between phrases the right one round the casings,
+ * the trumpet hanging from it, and the left one open while she raises that arm.
  */
 class TrumpetPlayer(
     private val show: Show,
     val rig: Rig,
+    private val hands: FigureHands,
     private val part: Part<Note>,
     traits: Traits,
     seed: Double = 3.0,
@@ -431,28 +498,72 @@ class TrumpetPlayer(
             at.clone().addScaledVector(axisX, x * s).addScaledVector(axisY, y * s).addScaledVector(axisZ, z * s)
 
         // the right hand on the valves from the right, the left hand round them from the left and below; elbows out.
-        // Z points to the player's right when the trumpet points ahead.
-        val valvesTop = place(0.19, 0.05, 0.0)
-        val wristR = place(0.17, 0.035, 0.085)
+        // Z points to the player's right when the trumpet points ahead. The valves go down with the note's fingering
+        // first: the fingertips press them
+        trumpet.press(note = note, sounding = sounding)
 
-        rig.hand(Side.R, wristR, rig.dir(-0.9, -0.5, 0.1).lerp(rig.dir(-0.3, -0.3, -1.0), 1 - up))
+        val tops = trumpet.valveTops().map { top ->
+            at.clone().addScaledVector(axisX, top.x).addScaledVector(axisY, top.y + TIP_ROUND * s).addScaledVector(axisZ, top.z)
+        }
+        // the hand turned so the middle fingertip, as the valves' hand holds it, comes onto the middle cap from the
+        // right and a little below, the palm toward the valves
+        val valveHand = gripBasis(
+            held = MIDDLE_TIP,
+            along = axisZ.clone().multiplyScalar(-1.0).addScaledVector(axisY, FINGERS_UP).asVec3(),
+            palm = axisY.clone().multiplyScalar(-1.0).asVec3(),
+        ) ?: Basis.IDENTITY
+        val wristR = tops[1].clone().sub((valveHand * (MIDDLE_TIP * hands.skeleton.length)).asVector3())
+        // between phrases the hand is round the valves' casings from the right, the fingers' ring along them, the
+        // palm toward them: the arm reaches for the wrist where that hand is, and the hand is held so to its bone
+        val roundR = gripBasis(
+            held = ROUND_LINE.along,
+            along = axisY.asVec3(),
+            palm = axisZ.clone().multiplyScalar(-1.0).asVec3(),
+        ) ?: Basis.IDENTITY
+        val onCasingsR = place(CASINGS_X, CASINGS_Y, 0.0).sub((roundR * ROUND_LINE.at * hands.skeleton.length).asVector3())
 
-        // playing, the hand turns onto the valves; hanging, it just follows the arm
-        val forearm = wristR.clone().sub(rig.bone("wristR").getWorldPosition(vec())).normalize()
+        rig.hand(
+            side = Side.R,
+            target = onCasingsR.lerp(wristR, smooth(up)),
+            pole = rig.dir(-0.9, -0.5, 0.1).lerp(rig.dir(-0.3, -0.3, -1.0), 1 - up),
+        )
+        hands.mount(side = Side.R, basis = roundR)
 
-        rig.point("handR", forearm.lerp(valvesTop.clone().sub(wristR).normalize(), smooth(up)))
+        // playing, each of the three fingers reaches for its cap's top; between phrases the hand is round the
+        // valves' casings, and the trumpet hangs from it
+        var fingers = VALVES
+
+        for ((finger, top) in VALVE_FINGERS.zip(tops)) {
+            val toward = valveHand.transposedTimes(top.clone().sub(wristR).asVec3())
+
+            fingers = hands.skeleton.reach(finger = finger, target = toward, from = fingers).pose
+        }
+
+        hands.want(
+            side = Side.R,
+            wish = FigureHands.Wish(
+                wrist = wristR,
+                along = valveHand.y.asVector3(),
+                palm = valveHand.z.asVector3(),
+                pose = fingers,
+                share = smooth(up),
+            ),
+        )
+        hands.hold(side = Side.R, pose = ROUND)
 
         // hanging, the trumpet is where the hand really is (the arm may not reach where it was meant to hang): its
-        // valves lie in the palm, whatever her build
+        // casings in the fingers' ring, whatever her build
         if (up < 1) {
             rig.update()
 
-            val hand = rig.bone("handR")
-            val wrist = hand.getWorldPosition(vec())
-            val along = vec(0.0, 1.0, 0.0).applyQuaternion(hand.getWorldQuaternion(quat()))
-            val palm = wrist.addScaledVector(along, 0.05 * s)
+            val (wrist, held) = hands.heldFrame(Side.R)
+            val inHand = wrist.add((held * ROUND_LINE.at * hands.skeleton.length).asVector3())
 
-            trumpet.group.position.add(palm.sub(place(0.19, 0.0, 0.03)).multiplyScalar(1 - smooth(up)))
+            val shift = inHand.sub(place(CASINGS_X, CASINGS_Y, 0.0)).multiplyScalar(1 - smooth(up))
+
+            trumpet.group.position.add(shift)
+            // what is placed on the trumpet from here on (the left hand) goes by where it hangs now
+            at.add(shift)
         }
 
         val grip = place(0.20, -0.02, 0.0)
@@ -467,7 +578,15 @@ class TrumpetPlayer(
             // her forearms a little ... more on the arm that is free than on the one carrying something")
             .addScaledVector(rig.dir(0.0, 1.0, 0.0), 0.11 * s * going)
             .addScaledVector(rig.dir(0.0, 0.0, 1.0), 0.09 * s * going)
-        val wristL = hanging.clone().lerp(place(0.18, -0.05, -0.085), up)
+        // playing, the left hand round the valves' casings from the left, the fingers' ring along them, the palm to them
+        val casings = place(CASINGS_X, CASINGS_Y, 0.0)
+        val round = gripBasis(
+            held = ROUND_LINE_LEFT.along,
+            along = axisY.asVec3(),
+            palm = axisZ.asVec3(),
+        ) ?: Basis.IDENTITY
+        val onCasings = casings.clone().sub((round * ROUND_LINE_LEFT.at * hands.skeleton.length).asVector3())
+        val wristL = hanging.clone().lerp(onCasings, up)
         // before she starts to play again after a silence, she raises the left arm high for a moment: here I come
         // (a first pose asked of a body from outside, to try that out: the maintainer, 2026-11-16). It is up from
         // Raise.FROM seconds before the phrase's first note and down again in time for the hand to take the trumpet.
@@ -490,8 +609,18 @@ class TrumpetPlayer(
             else -> Unit
         }
 
-        // the valves go down with the note's fingering
-        trumpet.press(note = note, sounding = sounding)
+        hands.want(
+            side = Side.L,
+            wish = FigureHands.Wish(
+                wrist = onCasings,
+                along = round.y.asVector3(),
+                palm = round.z.asVector3(),
+                pose = ROUND,
+                share = up * (1 - raised),
+            ),
+        )
+        // the hand raised high is open: here I come
+        hands.hold(side = Side.L, pose = RELAXED.towards(to = OPEN, share = raised))
 
         // the bell's light fades as the strings' does: an exponential fall from the note's start, a quicker one from
         // where it ends (the next note at the latest)
