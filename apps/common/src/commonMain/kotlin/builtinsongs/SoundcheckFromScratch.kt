@@ -44,7 +44,7 @@ let pick    = 4000    // How much brighter the pick is, in Hz; it is gone after 
 
 // The amp
 let gain    =   70    // dB of gain in front of the clipping. 20 .. crunch | 46 .. high gain | 70 .. the maintainer's by ear
-let boost   =    5    // dB: the SD-1 in front of the amp, drive at 0 and level on full: a broad hump at 750 Hz | 15 .. what the circuit gives, but the low end is gone (the maintainer, by ear) | 0 .. no pedal
+let boost   =    3    // dB: the SD-1 in front of the amp, drive at 0 and level on full: a broad hump at 750 Hz | 15 .. what the circuit gives, but the low end is gone (the maintainer, by ear) | 0 .. no pedal
 let tight   =  120    // Hz: no bass below this goes into the gain (what the boost pedal is for)
 let wall    = 5000    // Hz: where the speaker ends
 let bark    =  3.0    // dB: the speaker's peak at 2.7 kHz
