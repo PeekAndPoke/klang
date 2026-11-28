@@ -384,6 +384,37 @@ with the bands beside them.
 twice, eight guitar takes in all, and the first 40 bars render at 1.2 times real time on the JVM (2.4 with `hm2`
 at 0, 3.8 with the old rig). The browser has not been tried and is likely too slow for it.
 
+## Too heavy for a laptop (the maintainer, 2026-11-29)
+
+"Schmetterling is currently overwhelming my laptop ... cannot do it."
+
+Where the cost sits, timed on the second sound check (dry, no drums, no bass; seconds to render its 59 s):
+
+| Variant | seconds | against the base |
+|---|---|---|
+| base: 64 harmonics, the amp 8 times oversampled, no HM-2 | 10.4 | |
+| 32 harmonics | 7.6 | -27 % |
+| 16 harmonics | 6.3 | -40 % |
+| the phase signals of the pickup's place left out | 10.1 | nothing |
+| the amp 4 times oversampled | 8.8 | -16 % |
+| the amp not oversampled | 7.5 | -28 % |
+| the HM-2 as second takes with amps of their own | 21.8 | +109 % |
+
+Done about it:
+
+- **The HM-2 sound is a second way through the same amp** (`parallel`, beside the first, before the shared
+  speaker), no longer a second take with an amp of its own. `hm2Amp` and the export of `hm2` are gone; a song gets
+  the HM-2 sound with `amp`. What is lost: the second sound being a take of its own, never quite in time.
+- **The number of harmonics is a knob per register:** `harmonics = 32` for a low guitar, `harmonicsLead = 16`
+  for a high one (exported as `stringLead`; Der Schmetterling's lead guitars play it). The maintainer had gone from
+  32 back to 64 by ear; 64 is one number away.
+- **`over`** (8): how often the amp is oversampled; 4 is cheaper and a little rougher. Left at 8.
+
+Der Schmetterling's first 40 bars now render in 26 s (2.8 times real time), with the HM-2 sound in it; they took
+59 s with the second takes, 30 s without any HM-2, and 18.7 s with the old rig. Still a third heavier than the old
+rig. The sound moved with it: 800 Hz to 1.27 kHz 2 dB stronger than with the second takes (the HM-2's humps now
+come from the same take, in step with the first sound).
+
 ## Decide before implementing
 
 - Which switch, by ear, moves the sound toward what the maintainer is after: `strings`, `amps`, `rig`.
@@ -398,6 +429,7 @@ its own.
 
 ## History
 
+- 2026-11-29: too heavy for a laptop: the HM-2 sound into the same amp, harmonics per register, `over`.
 - 2026-11-29: the maintainer's defaults (`hm2 = 0.20`, `gain = 70`); a hole at 1.29 kHz found and fixed: the pickup's holes per string.
 - 2026-11-28: the guitar exported from the second sound check; Der Schmetterling's guitars rewritten on it (uncommitted, for the maintainer's ears).
 - 2026-11-28: a bass guitar under the guitars in the second song (the band's, copied).

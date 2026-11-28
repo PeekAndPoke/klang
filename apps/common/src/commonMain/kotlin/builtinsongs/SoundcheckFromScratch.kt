@@ -25,13 +25,15 @@ import * from "sprudel"
 // Sound check, from scratch (KLANG-00499): one guitar built anew, as little as it can be. Nothing in it is there
 // because it was there before; every line says why it is there. Turn ONE knob, listen again.
 //
-// Der Schmetterling plays this guitar: it imports `string`, `amp`, `hm2Amp` and `hm2` from here. What is turned here
+// Der Schmetterling plays this guitar: it imports `string`, `stringLead` and `amp` from here. What is turned here
 // is turned there.
 
 let part    =    0    // 0 .. all parts in a row | 1 .. held chord | 2 .. halftones down | 3 .. chugs | 4 .. gallop | 5 .. twin lead | 6 .. lead over chugs
 let tuning  =    0    // 0 .. E | -1 .. D# | -2 .. D | -3 .. C# | -4 .. C
 
 // The string
+let harmonics     = 32   // How many harmonics the string of a LOW guitar is made of (the rhythm guitar). Each one costs
+let harmonicsLead = 16   // ... and of a HIGH one (the lead, from e3 up): its harmonics lie twice and four times as far apart
 let stiff   = 0.00005  // How stiff the string is: its harmonics lie a little too high, the higher the more, so the wave never stands still | 0 .. the frozen pulse
 let pickAt  = 0.12    // Where the pick hits, as a share of the string from the bridge: its harmonics 1 / pickAt, 2 / pickAt ... are missing
 let pickup  = 1290    // Hz: the first hole the pickup's place makes ON THE LOW E STRING (4 cm from the bridge: 1290). Every higher string has its holes a fourth higher
@@ -45,10 +47,11 @@ let gain    =   70    // dB of gain in front of the clipping. 20 .. crunch | 46 
 let tight   =  120    // Hz: no bass below this goes into the gain (what the boost pedal is for)
 let wall    = 5000    // Hz: where the speaker ends
 let bark    =  3.0    // dB: the speaker's peak at 2.7 kHz
+let over    =    8    // How many times finer the amp reckons than the song, so its clipping stays clean: 8 | 4 .. cheaper (a sixth of the song's cost), a little rougher
 let amps    =    2    // 2 .. an amp for each guitar | 1 .. both guitars through ONE amp (thirds grind against each other)
 
-// The second sound, under the first: each guitar played again, through an HM-2 kind of pedal into a clean amp
-export hm2     = 0.20    // How loud it is against the first: 0 .. none | 0.5 .. under it | 1 .. as loud
+// The second sound, under the first: the same guitar also through an HM-2 kind of pedal, inside the same amp
+let hm2     = 0.20    // How loud it is against the first: 0 .. none | 0.5 .. under it | 1 .. as loud
 let chain   =   40    // dB of gain in the pedal, before its hard clipping
 
 // The bass guitar: the roots under the guitars
@@ -71,12 +74,12 @@ let drums   =    1    // 1 .. a plain beat under the riffs | 0 .. the guitars al
 // - A pulse is what the IDEAL string gives, and it leaves the amp nothing to add (the maintainer, by ear). Where the
 //   string IS, not how fast it moves, is a trapezoid: the same wave with every harmonic falling off twice as fast.
 //   `edge` goes from the one to the other: the harmonics above `edge` fall off as the trapezoid's.
-export string = (() => {
+let makeString = (count) => {
   let pDark  = Ign.param("dark",  dark,  "Harmonics a ringing note keeps")
   let pPick  = Ign.param("pick",  pick,  "Hz the pick adds, gone after 0.25 s")
   let pDecay = Ign.param("decay", 5.0,   "Seconds the string rings")
 
-  // The pulse, not as one wave but as its 64 harmonics, each a sine of its own: only so can each lie a little too
+  // The pulse, not as one wave but as its harmonics, each a sine of its own: only so can each lie a little too
   // high, as on a stiff string (number n at n * sqrt(1 + stiff * n * n)). They run apart from the first moment, the
   // wave changes its form all the time, and no edge comes round again at the same place (the maintainer, by ear: the
   // frozen pulse's edges scratch). `late` is the same string heard a moment later: at the pickup's place.
@@ -90,7 +93,7 @@ export string = (() => {
   let pulse = late => Ign.sine(x => {
     let bank = x.fundamental(0).analog(Ign.slot.analog)
 
-    for (let n = 1; n <= 64; n++) {
+    for (let n = 1; n <= count; n++) {
       let ratio = n * Math.sqrt(1 + stiff * n * n)
       let gain  = Math.sin(n * 3.14159265 * pickAt) / n
       let phase = late ? place.mul(n * 82.41 / pickup).add(0.25) : 0.25
@@ -108,7 +111,10 @@ export string = (() => {
     .lowpass(freq = Ign.freq().times(pDark).add(pPick.adsr(0.001, 0.25, 0.0, 0.05)), q = 0.7)
     .adsr(0.003, pDecay, 0.0, 0.012, e => e.curves("exp", "exp", "exp"))
     .classic()
-})()
+}
+
+export string     = makeString(harmonics)
+export stringLead = makeString(harmonicsLead)
 
 // THE AMP  ---------------------------------------------------------------------------------------------------------------------------------------------------
 // Four things, in the order of a real one. Tighten the bass before the gain. The gain, in two stages that clip (half of
@@ -121,36 +127,34 @@ let speaker = Kat.fn(x => x
   .eq(e => e.band(freq = 2700, q = 1.2, db = bark)) // its bark,
   .lowpass(wall, 0.707, x => x.passes(3)))         // and its end
 
+// The second sound, the early In Flames recipe as the maintainer's video tells it: the same guitar also through an HM-2
+// with everything on full, into the CLEAN channel. Alone it is ugly; under the first sound it is the aggression. Two
+// things: the pedal's hard clipping, and its tone knobs on full (a hump down low, a double hump in the upper mids).
+// The humps' places and heights are from memory of the pedal, NOT from a source: a start to turn by ear.
+// It was a second take through an amp of its own at first; that doubled what the song costs, and a laptop could not
+// play Der Schmetterling (the maintainer, 2026-11-29). Now it is a second way through the same amp, beside the first.
+let first = Kat.fn(x => x
+  .mul(stage).shape("tube").highpass(80)           // lopsided, as a tube stage is
+  .mul(stage).shape("soft"))                       // and into the next, symmetric
+
+let second = Kat.fn(x => x
+  .mul(Math.pow(10, chain / 20)).shape("hard")
+  .eq(e => e
+    .band(freq =   90, q = 1.0, db =  9.0)         // "color mix L" on full
+    .band(freq =  960, q = 1.6, db = 10.0)         // "color mix H" on full: the chainsaw
+    .band(freq = 1300, q = 2.0, db =  8.0))
+  .mul(0.75 * hm2))                                // as loud as the first (matched by measurement), times `hm2`
+
 export amp = Katalyst(k => k
-  .oversampleAtLeast(8, r => r
+  .oversampleAtLeast(over, r => r
     .highpass(tight)
-    .mul(stage).shape("tube").highpass(80)         // lopsided, as a tube stage is
-    .mul(stage).shape("soft")                      // and into the next, symmetric
+    .serial(hm2 > 0 ? Kat.fn(x => x.parallel(first, second)) : first)
     .serial(speaker))
   .mul(0.031)                                      // the level
   .classic())
 
-// THE SECOND AMP  --------------------------------------------------------------------------------------------------------------------------------------------
-// The early In Flames recipe, as the maintainer's video tells it: the same guitar again through an HM-2 with everything
-// on full, into the CLEAN channel. Alone it is ugly; under the first sound it is the aggression. Three things: the
-// pedal's hard clipping, its tone knobs on full (a hump down low, a double hump in the upper mids), the same speaker.
-// The humps' places and heights are from memory of the pedal, NOT from a source: a start to turn by ear.
-export hm2Amp = Katalyst(k => k
-  .oversampleAtLeast(8, r => r
-    .highpass(tight)
-    .mul(Math.pow(10, chain / 20)).shape("hard")
-    .eq(e => e
-      .band(freq =   90, q = 1.0, db =  9.0)       // "color mix L" on full
-      .band(freq =  960, q = 1.6, db = 10.0)       // "color mix H" on full: the chainsaw
-      .band(freq = 1300, q = 2.0, db =  8.0))
-    .serial(speaker))
-  .mul(0.031 * 0.75 * hm2)                         // the level: the first amp's, matched by measurement, times `hm2`
-  .classic())
-
 let leftBus   = x => x.cylinder(2).katalyst(amp)
 let rightBus  = x => x.cylinder(amps == 1 ? 2 : 3).katalyst(amp)
-let leftBus2  = x => x.cylinder(4).katalyst(hm2Amp)
-let rightBus2 = x => x.cylinder(5).katalyst(hm2Amp)
 
 // THE BASS GUITAR  -------------------------------------------------------------------------------------------------------------------------------------------
 // NOT from scratch: the band's bass of Der Schmetterling as it was on 2026-11-28, copied (without its dip for the
@@ -187,15 +191,8 @@ let palm = (x, pm) => x
   .ignp("pick",  pm.mul(1200 - pick).add(pick))
   .ignp("decay", pm.mul(-4.85).add(5.0))
 
-// The second take is the same notes played again, never quite in time with the first, a little further in
-let again = (notes, seed) => play(notes).late(perlin(0.002, 0.012).seed(seed))
-
-let left  = (notes) => hm2 > 0
-  ? stack(play(notes).pan(0.10).apply(leftBus), again(notes, 12).pan(0.25).apply(leftBus2))
-  : play(notes).pan(0.10).apply(leftBus)
-let right = (notes) => hm2 > 0
-  ? stack(play(notes).pan(0.90).apply(rightBus), again(notes, 13).pan(0.75).apply(rightBus2))
-  : play(notes).pan(0.90).apply(rightBus)
+let left  = (notes) => play(notes).pan(0.10).apply(leftBus)
+let right = (notes) => play(notes).pan(0.90).apply(rightBus)
 let both  = (notes) => stack(left(notes), right(notes))
 
 // The bass plays one note at a time, an octave under the guitars, in the middle
@@ -244,8 +241,8 @@ let held      = stack(both(note(chordE).slow(2)), under(note("e1").slow(2)))
 let halftones = stack(both(note(chordsDown).slow(2)), under(note("<e1 eb1 d1 db1 c1>").slow(2)))
 let chugs     = stack(both(palm(n(chugNotes).apply(low), chugPalm)), under(n(bassChugs).apply(deep)), beat)
 let gallop    = stack(both(palm(n(gallopNotes).apply(low), gallopPalm)), under(n(bassGallop).apply(deep)), beat)
-let twin      = stack(left(n(melody).apply(high)), right(n(melody.add(2)).apply(high)), under(n(bassTwin).struct("x*8").apply(deep)), beat)
-let leadOver  = stack(left(palm(n(chugNotes).apply(low), chugPalm)), right(n(melody).apply(high)), under(n(bassChugs).apply(deep)), beat)
+let twin      = stack(left(n(melody).apply(high)).sound(stringLead), right(n(melody.add(2)).apply(high)).sound(stringLead), under(n(bassTwin).struct("x*8").apply(deep)), beat)
+let leadOver  = stack(left(palm(n(chugNotes).apply(low), chugPalm)), right(n(melody).apply(high)).sound(stringLead), under(n(bassChugs).apply(deep)), beat)
 
 let all = arrange([4, held], [10, halftones], [4, chugs], [4, gallop], [8, twin], [8, leadOver])
 
