@@ -493,6 +493,7 @@ its own.
 
 ## History
 
+- 2026-11-29: the maintainer's settings by ear: `gain = 55`, `boost = 10`, `hm2 = 0.10`, `chain = 20`, the master at 3.0 (after `boost` 15 took the low end, and 5 and 3 on the way).
 - 2026-11-29: the pedal research in; the SD-1 as a boost and the HM-2 from its circuit built into the amp.
 - 2026-11-29: the machine gun: the accents into the tone, `attack` and `turn` per note.
 - 2026-11-29: too heavy for a laptop: the HM-2 sound into the same amp, harmonics per register, `over`.

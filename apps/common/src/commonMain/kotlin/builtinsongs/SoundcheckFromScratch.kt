@@ -43,8 +43,8 @@ let dark    =   16    // How many harmonics a ringing note keeps. The amp makes 
 let pick    = 4000    // How much brighter the pick is, in Hz; it is gone after 0.25 s
 
 // The amp
-let gain    =   70    // dB of gain in front of the clipping. 20 .. crunch | 46 .. high gain | 70 .. the maintainer's by ear
-let boost   =    3    // dB: the SD-1 in front of the amp, drive at 0 and level on full: a broad hump at 750 Hz | 15 .. what the circuit gives, but the low end is gone (the maintainer, by ear) | 0 .. no pedal
+let gain    =   55    // dB of gain in front of the clipping. 20 .. crunch | 55 .. the maintainer's by ear | 70 .. everything flat
+let boost   =   10    // dB: the SD-1 in front of the amp, drive at 0 and level on full: a broad hump at 750 Hz | 0 .. no pedal | 10 .. the maintainer's by ear | 15 .. what the circuit gives
 let tight   =  120    // Hz: no bass below this goes into the gain (what the boost pedal is for)
 let wall    = 5000    // Hz: where the speaker ends
 let bark    =  3.0    // dB: the speaker's peak at 2.7 kHz
@@ -52,8 +52,8 @@ let over    =    8    // How many times finer the amp reckons than the song, so 
 let amps    =    2    // 2 .. an amp for each guitar | 1 .. both guitars through ONE amp (thirds grind against each other)
 
 // The second sound, under the first: the same guitar also through an HM-2 kind of pedal, inside the same amp
-let hm2     = 0.20    // How loud it is against the first: 0 .. none | 0.5 .. under it | 1 .. as loud
-let chain   =   60    // dB of gain in the pedal before its clipping: 45 fixed and 8 to 15 from its Dist knob (53 to 60)
+let hm2     = 0.10    // How loud it is against the first: 0 .. none | 0.5 .. under it | 1 .. as loud
+let chain   =   20    // dB of gain in the pedal before its clipping | 20 .. the maintainer's by ear | 53 to 60 .. what the circuit has
 let color   =   15    // dB: the pedal's two tone knobs on full. Their places are known, their height is not: by ear, 15 to 20
 
 // The bass guitar: the roots under the guitars
@@ -273,10 +273,11 @@ export song = stack(
   parts[part].transpose(tuning).analog(3).reverb(wet = room, size = 3.0)
   , // Master: level and limiter as Der Schmetterling's, nothing else
   master(Katalyst(k => k
-    .mul(3.76)
+    .mul(3.0)
     .limiter(threshold = -3.0, ratio = 20.0, knee = 2.0, attack = 0.005 , release = 0.10, lookahead = 0.005)
   ))
 )
 
+    
     """,
 )
