@@ -82,7 +82,16 @@ class Rounds(
     val after: Double = 0.0,
     /** Whose arc has no room where the band is placed in this song: a round whose first look is theirs is no arc. */
     val arcless: Set<Player> = emptySet(),
+    /** How much weight each kind of round has where the seed draws one (the song's camera sheet, [CameraSheet.kinds]). */
+    val kinds: Map<RoundKind, Double> = CameraSheet.KIND_WEIGHTS,
+    /** The close shots of each player's hands ([HandLook]); none for a player not named. */
+    val hands: Map<Player, List<HandLook>> = emptyMap(),
+    /** The chance that a look which follows a portrait shows the same player's hands ([CameraSheet.handsAfter]). */
+    val handsAfter: Double = 0.0,
 ) {
+    /** How much weight [kind] has; none where the sheet does not name it. */
+    fun weightOf(kind: RoundKind): Double = kinds[kind] ?: 0.0
+
     /** A round, in seconds. */
     val length: Double = ROUND * bar
 
@@ -108,7 +117,8 @@ class Rounds(
 
     /**
      * The kind the seed draws for round [n], before the song has its say ([chooseKind]): one of the [KIND_CHOICE]
-     * kinds that waited longest since the seed last drew them, by their weights ([kindWeight]) (the maintainer,
+     * kinds that waited longest since the seed last drew them, by their weights ([kinds]; a kind without weight is
+     * never drawn, and where none has any, every round is looks) (the maintainer,
      * 2026-11-26: "sort by how long they have not been used, and pick randomly from the 3-5 that have recently not
      * been used", KLANG-00489). So no kind comes twice in three rounds. It goes by what the seed drew, not by what the
      * round became (an arc without room is looks): what cannot be shown is not drawn first again and again. Worked out
@@ -137,15 +147,20 @@ class Rounds(
     private fun draw(n: Int): RoundKind {
         // the longest waited first; a kind never drawn waited longest; between kinds that waited as long the seed
         // decides
-        val waiting = RoundKind.entries.sortedWith(
+        // (a weight of no number is none: the comparison is false)
+        val waiting = RoundKind.entries.filter { weightOf(it) > 0.0 }.sortedWith(
             compareByDescending<RoundKind> { kind -> lastDrawn[kind.ordinal].let { if (it < 0) Int.MAX_VALUE else n - it } }
                 .thenBy { kind -> chance(n = n, i = kind.ordinal, salt = 11) },
         ).take(KIND_CHOICE)
 
-        var x = chance(n = n, i = 0, salt = 7) * waiting.sumOf { kindWeight(it) }
+        if (waiting.isEmpty()) {
+            return RoundKind.Looks
+        }
+
+        var x = chance(n = n, i = 0, salt = 7) * waiting.sumOf { weightOf(it) }
 
         for (kind in waiting) {
-            x -= kindWeight(kind)
+            x -= weightOf(kind)
 
             if (x < 0) {
                 return kind
@@ -154,21 +169,6 @@ class Rounds(
 
         return waiting.last()
     }
-}
-
-/**
- * How much weight a kind of round has among the [KIND_CHOICE] the seed draws from ([Rounds.drawn]): the shares each
- * kind had before the camera remembered (KLANG-00489), the arc behind the crowd as much as the reverse total. Over a
- * long show they come out a little evened by the memory: looks about one in five, a circle, an arc and a flight each
- * a little more than one in six, the reverse total and the arc behind the crowd each about one in seven.
- */
-internal fun kindWeight(kind: RoundKind): Double = when (kind) {
-    RoundKind.Circle -> 0.2
-    RoundKind.Arc -> 0.2
-    RoundKind.Flight -> 0.2
-    RoundKind.Reverse -> 0.15
-    RoundKind.Looks -> 0.25
-    RoundKind.Crowd -> 0.15
 }
 
 /** After how many rounds the seed's draws repeat ([Rounds.drawn]): about nine days of rounds of 79 s. */
@@ -198,8 +198,9 @@ data class Chosen<T>(val what: T, val plan: LookPlan)
 
 /**
  * What the look number [i] of round [n] shows (0, 1, 2 the late three, 3 and 4 the early two): a player who plays
- * then, or the stage from another angle, by [playsAt] (when a player begins a note, sorted, as far as the song is
- * known at [now], seconds), going on from the plan [before].
+ * then, the stage from another angle, or (by the sheet's chance, [Rounds.handsAfter], never the first of a row) the
+ * hands of the player the look before showed, where they still play, by [playsAt] (when a player begins a note,
+ * sorted, as far as the song is known at [now], seconds), going on from the plan [before].
  *
  * It is chosen from the notes known, and kept once the look has begun (at [now] or before): a song played live
  * forgets those notes while the round still asks for its looks (the way back from the last look goes on long after
@@ -294,6 +295,18 @@ private fun choose(
     val leads = i == 0 || i == 3
 
     fun <T> pick(list: List<T>, salt: Int): T = list[floor(rounds.chance(n = n, i = i, salt = salt) * list.size).toInt() % list.size]
+
+    // after a portrait, by the sheet's chance, the same player's hands, where they still play: first the player, then
+    // their hands, never the hands out of the blue (the maintainer, 2026-11-28)
+    if (!leads && rounds.handsAfter > 0.0 && rounds.chance(n = n, i = i, salt = 6) < rounds.handsAfter) {
+        val previous = chooseLook(rounds = rounds, n = n, i = i - 1, now = now, playsAt = playsAt, before = before)
+        val portrait = previous.what as? Subject.OnPlayer
+        val theirs = portrait?.let { rounds.hands[it.player] }.orEmpty()
+
+        if (portrait != null && theirs.isNotEmpty() && plays(times = playsAt(portrait.player), a = a, b = b) > 2) {
+            return Chosen(what = Subject.OnHands(player = portrait.player, look = pick(theirs, 7)), plan = previous.plan)
+        }
+    }
 
     // about one look in five is the stage from another angle
     if (rounds.chance(n = n, i = i, salt = 1) < 0.2) {

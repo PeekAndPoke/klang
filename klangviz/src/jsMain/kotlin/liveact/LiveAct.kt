@@ -16,6 +16,7 @@ import io.peekandpoke.klang.viz.liveact.band.members.Members
 import io.peekandpoke.klang.viz.liveact.band.notstrom.Notstrom
 import io.peekandpoke.klang.viz.liveact.camera.HOME
 import io.peekandpoke.klang.viz.liveact.camera.View
+import io.peekandpoke.klang.viz.liveact.camera.handLooksOf
 import io.peekandpoke.klang.viz.liveact.lights.ShadowQuality
 import io.peekandpoke.klang.viz.liveact.lights.WorldLight
 import io.peekandpoke.klang.viz.liveact.sound.Downshift
@@ -109,8 +110,8 @@ fun Tag.LiveAct(
  * time of day (`?world=night`); then the camera, which follows
  * the figures; and the viewer's place for the next frame's looks.
  *
- * The keys: space plays and pauses, the arrows skip ([ShowClock]); q, 0 (or escape), 1 to 6, a, s, d, e, r, t, y (or
- * z), w and u move the camera by hand ([View]); f tries the front lamp's colours ([Lights]); o steps through the
+ * The keys: space plays and pauses, the arrows skip ([ShowClock]); q, 0 (or escape), 1 to 6, 7 (the hands), 9, a, s,
+ * d, e, r, t, y (or z), w and u move the camera by hand ([View]); f tries the front lamp's colours ([Lights]); o steps through the
  * oversampling, g through the fog; m turns over what stands behind the band (wall or fence), p the floor (plain or
  * mirror), h the haze behind the fence (whole, or giving way to the band's shadows), i Sirene's eyes under the
  * front lamp (in her face, or in her shadow), l the band's skin (the suit, or black lacquer with gold), n the two
@@ -201,6 +202,8 @@ class LiveAct(ctx: Ctx<Props>) : Component<LiveAct.Props>(ctx) {
             activity = now.band::seenAt,
             seldom = next.cast.seldom,
             strolls = next.strolls,
+            sheet = next.camera,
+            hands = handLooksOf(next.cast),
             after = at,
             t = t,
         )
@@ -597,6 +600,8 @@ class LiveAct(ctx: Ctx<Props>) : Component<LiveAct.Props>(ctx) {
                 activity = band::seenAt,
                 seldom = score.cast.seldom,
                 strolls = score.strolls,
+                sheet = score.camera,
+                hands = handLooksOf(score.cast),
             )
             // the clock last: it starts to listen to the music and to the page's keys, and from here on nothing can
             // fail before it is kept (and with it given up on unmount)

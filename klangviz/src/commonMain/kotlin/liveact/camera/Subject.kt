@@ -17,7 +17,7 @@ data class Placement(
     val fov: Double,
 )
 
-/** What a look shows: the stage from another angle, or one player. */
+/** What a look shows: the stage from another angle, one player, or one player's hands. */
 sealed class Subject {
     /** The player looked at; null for the stage. */
     abstract val player: Player?
@@ -40,6 +40,11 @@ sealed class Subject {
     /** The [player], by [look] (in the player's own space). */
     class OnPlayer(override val player: Player, val look: Placement) : Subject() {
         override val words: String get() = player.key
+    }
+
+    /** The [player]'s hands up close, by [look]: only right after a portrait of them (KLANG-00498). */
+    class OnHands(override val player: Player, val look: HandLook) : Subject() {
+        override val words: String get() = "${look.words} of ${player.key}"
     }
 }
 

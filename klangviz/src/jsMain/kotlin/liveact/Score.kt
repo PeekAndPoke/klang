@@ -11,6 +11,7 @@ import io.peekandpoke.klang.viz.liveact.band.StagePlot
 import io.peekandpoke.klang.viz.liveact.band.members.Members
 import io.peekandpoke.klang.viz.liveact.band.skills.GuitarStroll
 import io.peekandpoke.klang.viz.liveact.band.skills.Skill
+import io.peekandpoke.klang.viz.liveact.camera.CameraSheet
 import io.peekandpoke.klang.viz.liveact.triggers.ChanceInSlots
 
 /**
@@ -20,7 +21,8 @@ import io.peekandpoke.klang.viz.liveact.triggers.ChanceInSlots
  * idle moves happen in this song, 0 to 1 (a hand shaken out, a scratch of the head: all of them in a lively song, few
  * or none in a quiet one; the maintainer, 2026-11-23, of Kokon: "very reduced or almost fully off"). [resting]: skills
  * that nobody uses in this song though they have them on their sheet (told by equality, so the plain ones: Kokon
- * leaves out `GhostEyes`). The live act is built from a show
+ * leaves out `GhostEyes`). [camera]: what the camera does in this song and how often (its sheet, KLANG-00498:
+ * free-style rounds, or the song's own film). The live act is built from a show
  * (the song, the seed, the switches) and its score: nothing else in it knows a song.
  *
  * Each song has its own; they lie in the package `scores`, apart from what reads them.
@@ -31,6 +33,7 @@ data class Score(
     val eyeContact: ChanceInSlots,
     val idles: Double = 1.0,
     val resting: Set<Skill> = emptySet(),
+    val camera: CameraSheet = CameraSheet(),
 ) {
     /**
      * The one who strolls about the stage: the trumpet player where the song has one (she strolls while her part

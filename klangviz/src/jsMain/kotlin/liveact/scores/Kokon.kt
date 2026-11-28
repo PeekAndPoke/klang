@@ -17,8 +17,61 @@ import io.peekandpoke.klang.viz.liveact.band.instruments.bass.Bass
 import io.peekandpoke.klang.viz.liveact.band.skills.GhostEyes
 import io.peekandpoke.klang.viz.liveact.band.skills.GuitarStroll
 import io.peekandpoke.klang.viz.liveact.band.instruments.guitar.Guitar
+import io.peekandpoke.klang.viz.liveact.camera.ANGLES
+import io.peekandpoke.klang.viz.liveact.camera.CameraFilm
+import io.peekandpoke.klang.viz.liveact.camera.CameraSheet
+import io.peekandpoke.klang.viz.liveact.camera.Cue
+import io.peekandpoke.klang.viz.liveact.camera.CueShot
+import io.peekandpoke.klang.viz.liveact.camera.STADIUM
 import io.peekandpoke.klang.viz.liveact.song.DrumTags
 import io.peekandpoke.klang.viz.liveact.stage.Stage
+
+/**
+ * Kokon's film (KLANG-00498; the maintainer, 2026-11-28: "Some songs might need a full camera choreography, like
+ * Kokon"): one cue per turn of the song, by its bars (a cycle of 3 s each, from the song's start). Whoever brings a
+ * part in is shown, then their hands (first the player, then the hands: the maintainer's rule); the seed picks only
+ * inside a cue (which look, which close shot). The heartbeat, which nobody plays, and the held breath are the stage;
+ * the drums' entry is the drummer and his sticks, the second heavy run ends on the audience from behind the drummer,
+ * the lead that flies off goes out to the stadium, and the last chord comes back by the dolly.
+ */
+val KOKON_FILM: CameraFilm = CameraFilm(
+    length = 66,
+    cues = listOf(
+        // the thread is spun: the band, then Rune and her hands
+        Cue(bar = 0, shot = CueShot.Total),
+        Cue(bar = 2, shot = CueShot.Portrait(Player.Rune)),
+        Cue(bar = 5, shot = CueShot.Hands(Player.Rune)),
+        // a second guitar answers: Sirene
+        Cue(bar = 8, shot = CueShot.Portrait(Player.Sirene)),
+        Cue(bar = 10, shot = CueShot.Hands(Player.Sirene)),
+        // the heartbeat, which nobody plays: the stage from the floor
+        Cue(bar = 12, shot = CueShot.Angle(choices = listOf(ANGLES[3], ANGLES[7]))),
+        // the swells stretch it: Skalpell
+        Cue(bar = 16, shot = CueShot.Portrait(Player.Skalpell)),
+        Cue(bar = 18, shot = CueShot.Hands(Player.Skalpell)),
+        // it holds its breath: the half circle from above
+        Cue(bar = 20, shot = CueShot.Angle(choices = listOf(ANGLES[1]))),
+        // the high gain rig splits it open: the band, then the chug and Klaue's hands
+        Cue(bar = 24, shot = CueShot.Total),
+        Cue(bar = 26, shot = CueShot.Portrait(Player.Klaue)),
+        Cue(bar = 28, shot = CueShot.Hands(Player.Klaue)),
+        // the lift and the landing, from either side
+        Cue(bar = 30, shot = CueShot.Angle(choices = listOf(ANGLES[0], ANGLES[2]))),
+        Cue(bar = 33, shot = CueShot.Total),
+        // the second run, with the drums: Wucht and his sticks, the bass on every kick, then the audience
+        Cue(bar = 36, shot = CueShot.Portrait(Player.Wucht)),
+        Cue(bar = 38, shot = CueShot.Hands(Player.Wucht)),
+        Cue(bar = 41, shot = CueShot.Portrait(Player.Beben)),
+        Cue(bar = 43, shot = CueShot.Reverse),
+        // the Schmetterling's lead flies off: Sirene, her hands, and out to the stadium
+        Cue(bar = 48, shot = CueShot.Portrait(Player.Sirene)),
+        Cue(bar = 51, shot = CueShot.Hands(Player.Sirene)),
+        Cue(bar = 54, shot = CueShot.Angle(choices = listOf(STADIUM))),
+        // the last chord: Rune, and back to the total
+        Cue(bar = 60, shot = CueShot.Portrait(Player.Rune)),
+        Cue(bar = 62, shot = CueShot.DollyBack),
+    ),
+)
 
 /**
  * Kokon's score (KLANG-00481): guitars, a bass and drums, no marimba and no trumpet, so nobody strolls. The tags are
@@ -34,6 +87,8 @@ import io.peekandpoke.klang.viz.liveact.stage.Stage
  * the drummer on his riser at its back, Sirene and Rune side by side in its middle before the riser (their dialogue
  * in the middle), Skalpell and Klaue at its tips, Beben beside the riser. All but the drummer sit cross-legged on the
  * floor, the instrument in the lap; the drummer has his stool.
+ *
+ * The camera plays Kokon's own film ([KOKON_FILM]).
  */
 val KOKON: Score = Score(
     cast = Cast(
@@ -114,4 +169,5 @@ val KOKON: Score = Score(
     idles = 0.08,
     // and nobody's eyes leave their face for their shadow; Sirene sits with her guitar, and does not walk with it
     resting = setOf(GhostEyes, GuitarStroll),
+    camera = CameraSheet(film = KOKON_FILM),
 )

@@ -147,6 +147,8 @@ that and can be taken in any order, or side by side. Step 9 can begin thin right
 
 ## History
 
+- 2026-11-28: step 7 begun as KLANG-00498: the camera has a sheet on the score (the weights of its rounds, the hands
+  after a portrait, or the song's own film); Kokon plays a film, Der Schmetterling stays free-style.
 - 2026-11-21: step 2 done. Straightening up and the eye contact are on `ChanceInSlots` (the maintainer: "yes the
   moments may change"); the eye contact's timing is the score's (`Score.eyeContact`), its pairs stay; a contact no
   longer hides its first second. Stills where neither runs are unchanged; how often and how long stayed (106 and

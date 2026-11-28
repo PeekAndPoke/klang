@@ -40,10 +40,11 @@ private fun look(rounds: Rounds, n: Int, i: Int, now: Double, playsAt: (Player) 
 private fun kind(rounds: Rounds, n: Int, now: Double, playsAt: (Player) -> List<Double>, before: LookPlan = LookPlan()) =
     chooseKind(rounds = rounds, n = n, now = now, playsAt = playsAt, before = before)
 
-/** What a look shows, so two can be compared: the player (null for the stage) and the placement. */
-private fun Subject.seen(): Pair<Player?, Placement> = when (this) {
+/** What a look shows, so two can be compared: the player (null for the stage) and the placement or the close shot. */
+private fun Subject.seen(): Pair<Player?, Any> = when (this) {
     is Subject.Angle -> null to angle
     is Subject.OnPlayer -> player to look
+    is Subject.OnHands -> player to look
 }
 
 /** The song as far as it is known: [players] each play a note every quarter second from [from] to [to]. */
@@ -383,6 +384,7 @@ class LookPlanSpec : StringSpec({
                 when (val what = look(r, n = n, i = i, now = now, playsAt = wholeAt).what) {
                     is Subject.Angle -> "stage/${ANGLES.indexOf(what.angle)}"
                     is Subject.OnPlayer -> "${what.player.name}/${looksOf(what.player).indexOf(what.look)}"
+                    is Subject.OnHands -> "${what.player.name}/hands"
                 }
             }
 

@@ -51,7 +51,11 @@ import kotlin.math.tan
 // Calm on purpose (the maintainer, 2026-11-16: fast moves "make dizzy"; "do not cut too often to the people, but
 // maybe multiple in a row"; "the camera must mostly show the total"; "cut back to the total without camera
 // movement, not always though").
-// Everything follows from the time alone, so the same moment always has the same picture.
+// A look that follows a portrait may show the same player's hands up close, by the song's camera sheet (KLANG-00498:
+// first the player, then the hands, never the hands out of the blue). A song with a film of its own (Kokon) plays its
+// cues instead of the rounds (see CameraFilm).
+// Everything follows from the time alone, so the same moment always has the same picture; but for the aim of a close
+// shot of the hands, which follows them softly and so remembers the frame before (see SoftAim).
 
 /** The camera in the world: where it is ([pos]), what it looks at ([at]), its lens ([fov], degrees). */
 class Shot(val pos: Vector3, val at: Vector3, val fov: Double)
@@ -154,11 +158,15 @@ private const val OVERHEAD = 2.1
  * [rigs]: the players' figures. [looks]: the looks at each player (see [looksOn]). [activity]: the times a player plays a note, sorted, as far as the song is known
  * (asked at every look; none while they stroll, see `Notstrom.seenAt`). [seldom]: the players who play seldom (the
  * cast's), and [strolls]: the one who strolls (the score's, see `Score.strolls`); see [Rounds]. [force]: makes every round that kind (to see one; else the seed decides).
+ *
+ * [sheet]: the song's camera sheet (KLANG-00498): the weights of the kinds of rounds, the chance of the hands after a
+ * portrait ([hands]: the close shots of each player's hands, [handShots] puts the camera there), or the song's film,
+ * which it plays instead of the rounds (but where [force] makes every round one kind).
  */
 class Choreography(
     show: Show,
     private val rigs: Map<Player, Rig>,
-    looks: Map<Player, List<Placement>>,
+    private val looks: Map<Player, List<Placement>>,
     private val activity: (Player) -> List<Double>,
     seldom: List<Player>,
     strolls: Player?,
@@ -168,9 +176,20 @@ class Choreography(
     /** The moment on the show's clock at which the song begins (see [Rounds]): the rounds are counted from there. */
     after: Double = 0.0,
     /** Whose arc has no room in this song's places ([arcHasRoom]): the rounds give them none. */
-    arcless: Set<Player> = emptySet(),
+    private val arcless: Set<Player> = emptySet(),
+    sheet: CameraSheet = CameraSheet(),
+    private val hands: Map<Player, List<HandLook>> = emptyMap(),
+    private val handShots: HandShots = HandShots(rigs),
 ) {
     private val cycle: Double = show.bar
+
+    private val seed: Int = show.seed
+
+    /** The moment the song begins: a film's bars are counted from there. */
+    private val songStart: Double = after
+
+    /** The song's film, where it plays one: not where every round is made one kind (to see that kind). */
+    private val film: CameraFilm? = sheet.film.takeIf { force == null }
 
     /** The rounds, and what the choice of a look goes by: the players who play seldom, and who strolls. */
     private val rounds = Rounds(
@@ -182,6 +201,9 @@ class Choreography(
         force = force,
         after = after,
         arcless = arcless,
+        kinds = sheet.kinds,
+        hands = hands,
+        handsAfter = sheet.handsAfter,
     )
     private val round: Double = rounds.length
 
@@ -190,6 +212,13 @@ class Choreography(
 
     /** What the camera did at the last [at], in words. */
     var label: String = "total"
+        private set
+
+    /**
+     * Whether the camera at the last [at] was on a close shot of the hands: the way back from it to the total is a
+     * cut, never the dolly (which keeps the subject's size: its lens would close to a narrow zoom).
+     */
+    var close: Boolean = false
         private set
 
     /** A number from 0 to 1 that belongs to the round [n], the look [i] and a purpose [salt], under this seed. */
@@ -296,7 +325,7 @@ class Choreography(
      * its look by a few centimetres some 17 m away, very slowly (see [hover]).
      */
     fun reverse(t: Double): Shot {
-        val shot = shot(Subject.Angle(REVERSE))
+        val shot = shot(Subject.Angle(REVERSE), t)
 
         shot.pos.x += 0.015 * hover(t = t, phase = 0.0)
         shot.pos.y += 0.010 * hover(t = t, phase = 1.7)
@@ -332,8 +361,8 @@ class Choreography(
         )
     }
 
-    /** A look as the camera's place, target and lens, in the world. */
-    fun shot(subject: Subject): Shot {
+    /** A look as the camera's place, target and lens, in the world, at [t] (the hands move: [HandShots]). */
+    fun shot(subject: Subject, t: Double): Shot {
         return when (subject) {
             is Subject.Angle -> Shot(pos = vec(subject.angle.pos), at = vec(subject.angle.at), fov = subject.angle.fov)
 
@@ -348,21 +377,33 @@ class Choreography(
                     fov = subject.look.fov,
                 )
             }
+
+            is Subject.OnHands -> handShots.shot(subject = subject, t = t)
         }
     }
 
     /**
-     * A look's slow move, [u] of the way through it (0 to 1): a push in, and a slide to one side (the other side on
-     * the next look) of about a twentieth of its distance. Returns that distance, as it was before the move.
+     * The slow move of the look number [i], showing [subject], [u] of the way through it (0 to 1): the look is never
+     * quite still. A very slow push in, a slow slide to one side (the other side on the next look) of about a
+     * twentieth of its distance, and at [t] a faint float up and down (none where [t] is null: the way back starts
+     * from where the slide ended). A close shot of the hands only pushes in: the camera stands steady while its aim
+     * follows the hands (the maintainer, 2026-11-28).
      */
-    private fun slide(shot: Shot, i: Int, u: Double): Double {
+    private fun drift(shot: Shot, subject: Subject, i: Int, u: Double, t: Double? = null) {
         val far = shot.pos.distanceTo(shot.at)
         val side = vec().subVectors(shot.at, shot.pos).cross(Y_AXIS).normalize()
 
         shot.pos.lerp(shot.at, 0.03 * u)
+
+        if (subject is Subject.OnHands) {
+            return
+        }
+
         shot.pos.addScaledVector(side, (if (i % 2 == 0) 1 else -1) * 0.05 * far * (u - 0.5))
 
-        return far
+        if (t != null) {
+            shot.pos.y += 0.008 * far * sin(t * 0.8 + i)
+        }
     }
 
     /** The total at [t]. It breathes: a slow drift, never still. It stands [back] metres further back than usual. */
@@ -399,6 +440,8 @@ class Choreography(
 
     /** The camera at [t]. */
     fun at(t: Double): Shot {
+        close = false
+
         val home = home(t)
 
         // the time went back: nothing of it has happened yet (before the round is asked, which reads the take-offs)
@@ -420,6 +463,12 @@ class Choreography(
      * is made one kind (to see that kind alone).
      */
     private fun retreat(t: Double, home: Shot, planned: Shot): Shot {
+        // a film is the song's own: the camera keeps to it (a song with a film and one who strolls would have to say
+        // where she walks at the camera; none has)
+        if (film != null) {
+            return planned
+        }
+
         val her = rounds.strolls?.let { rigs[it] }?.root?.position
 
         approach = her?.let { Approaching.next(before = approach, t = t, x = it.x, z = it.z, camX = home.pos.x, camZ = home.pos.z) }
@@ -432,6 +481,7 @@ class Choreography(
             // of what the round had planned meanwhile (the flight round the band, a flight of the round's own)
             if (landed && planned !== home) {
                 label = "total"
+                close = false
 
                 return home
             }
@@ -451,6 +501,7 @@ class Choreography(
 
         // in the flight (also where the time was moved back into it): it lands on the total and waits there
         landed = true
+        close = false
 
         val share = Flight.share(way = FlightWay.OutAndBack, x = Flight.OUT + bars)
 
@@ -463,9 +514,13 @@ class Choreography(
         return flight(share = share, home = home, t = t)
     }
 
-    /** The camera at [t] as the rounds plan it; [home]: the total as it drifts now (returned itself where it is the total). */
+    /** The camera at [t] as the rounds plan it, or the film; [home]: the total as it drifts now (returned itself where it is the total). */
     private fun planned(t: Double, home: Shot): Shot {
         label = "total"
+
+        if (film != null) {
+            return filmed(film = film, t = t, home = home)
+        }
 
         if (t < start) {
             return home
@@ -507,11 +562,11 @@ class Choreography(
         if (x >= EARLY && x < opens(4) + 3) {
             val i = if (x < opens(4)) 3 else 4
             val seen = subject(n, i)
-            val early = this.shot(seen)
-            val far = slide(early, i, (x - opens(i)) / 3)
+            val early = this.shot(seen, t)
 
+            drift(shot = early, subject = seen, i = i, u = (x - opens(i)) / 3, t = t)
             label = "look ${i - 2} of 2: ${seen.words}"
-            early.pos.y += 0.008 * far * sin(t * 0.8 + i)
+            close = seen is Subject.OnHands
 
             return early
         }
@@ -533,7 +588,7 @@ class Choreography(
 
             label = "along the back of the crowd"
 
-            return shot(Subject.Angle(crowdArc(n, (x - CrowdArc.FROM) / (CrowdArc.TO - CrowdArc.FROM))))
+            return shot(Subject.Angle(crowdArc(n, (x - CrowdArc.FROM) / (CrowdArc.TO - CrowdArc.FROM))), t)
         }
 
         val dolly = chance(n, 0, 6) < 0.34
@@ -555,30 +610,29 @@ class Choreography(
             val i = min(2, floor((x - FIRST) / 3).toInt())
             val seen = subject(n, i)
 
-            shot = this.shot(seen)
+            shot = this.shot(seen, t)
             label = "look ${i + 1} of 3: ${seen.words}"
 
             if (x < BACK) {
-                // the look itself is never quite still: a very slow push in, a slow slide to one side (the other side
-                // on the next look) of about a twentieth of its distance, and a faint float up and down
-                val far = slide(shot, i, (x - FIRST - 3 * i) / 3)
-
-                shot.pos.y += 0.008 * far * sin(t * 0.8 + i)
+                drift(shot = shot, subject = seen, i = i, u = (x - FIRST - 3 * i) / 3.0, t = t)
+                close = seen is Subject.OnHands
 
                 return shot
             }
 
             // the way back starts where the last look's slide ended
-            slide(shot, i, 1.0)
+            drift(shot = shot, subject = seen, i = i, u = 1.0)
         }
 
         // a look that looks away from the total (over the drummer's shoulder): the dolly would swing the camera right
         // round, so it cuts. And from the frontwoman, who may stroll off and turn while the camera travels: the way
-        // back hangs on her place, and would jump. And from an arc that ends behind someone (see `Orbit.cutsBack`)
+        // back hangs on her place, and would jump. And from an arc that ends behind someone (see `Orbit.cutsBack`).
+        // And from a close shot of the hands: the dolly keeps their size, so its lens would close to a narrow zoom
         val strolls = roundKind != RoundKind.Arc && rounds.strolls != null && subject(n, 2).player == rounds.strolls
         val behind = roundKind == RoundKind.Arc && subject(n, 0).player?.let { arcOf(it, sits = it in sitting).cutsBack } == true
+        val close = roundKind != RoundKind.Arc && subject(n, 2) is Subject.OnHands
 
-        if (away(shot) || strolls || behind) {
+        if (away(shot) || strolls || behind || close) {
             label = "total"
 
             return home
@@ -588,5 +642,110 @@ class Choreography(
         label = "dolly back to the total"
 
         return back(shot, home, smoother((x - BACK) / (ROUND - BACK)))
+    }
+
+    /**
+     * What each cue of the film shows, by its number ([CueAt.index]): chosen once, so a cue on the hands keeps its aim
+     * (null: nothing to be shown by).
+     */
+    private val cueSubjects: MutableMap<Int, Subject?> = mutableMapOf()
+
+    /**
+     * The film at [t] ([home]: the total as it drifts now): the cue the song is at, cut to, and inside it what the seed
+     * picks (KLANG-00498). Bars are counted from the song's start; before it, the total.
+     */
+    private fun filmed(film: CameraFilm, t: Double, home: Shot): Shot {
+        val now = film.at((t - songStart) / cycle) ?: return home
+        val shot = cueShot(film = film, at = now, t = t, home = home)
+        val what = now.cue.shot
+        // (an arc without room is a portrait)
+        val words = if (what is CueShot.Round && !hasRoom(what.player)) CueShot.Portrait(what.player).words else what.words
+
+        label = "film: " + if (shot === home) "total" else words
+        close = shot !== home && what is CueShot.Hands
+
+        return shot
+    }
+
+    /** Whether the way round [player] has room in this song's places, and they are in the band. */
+    private fun hasRoom(player: Player): Boolean = player !in arcless && player in rigs
+
+    /** The cue [at] of [film] at [t]; [home] itself where it is the total. */
+    private fun cueShot(film: CameraFilm, at: CueAt, t: Double, home: Shot): Shot {
+        val i = at.index
+        val u = at.u
+
+        fun way(): Int = if (film.chance(seed = seed, index = i, salt = 1) < 0.5) 1 else -1
+
+        return when (val what = at.cue.shot) {
+            CueShot.Total -> home
+
+            is CueShot.Angle, is CueShot.Portrait, is CueShot.Hands -> {
+                val subject = cueSubject(film = film, index = i, what = what) ?: return home
+                val shot = shot(subject, t)
+
+                drift(shot = shot, subject = subject, i = i, u = u, t = t)
+
+                shot
+            }
+
+            is CueShot.Round -> if (!hasRoom(what.player)) {
+                cueShot(film = film, at = at.copy(cue = at.cue.copy(shot = CueShot.Portrait(what.player))), t = t, home = home)
+            } else {
+                arcBy(player = what.player, way = way(), u = u)
+            }
+
+            CueShot.Reverse -> reverse(t)
+
+            CueShot.Crowd -> {
+                val arc = CrowdArc.way(
+                    side = film.chance(seed = seed, index = i, salt = 2),
+                    length = film.chance(seed = seed, index = i, salt = 3),
+                    high = film.chance(seed = seed, index = i, salt = 4),
+                )
+
+                shot(Subject.Angle(CrowdArc.at(way = arc, u = u)), t)
+            }
+
+            CueShot.DollyBack -> {
+                // (not from a close shot of the hands, as in the rounds: the dolly keeps their size, and its lens would
+                // close to a narrow zoom)
+                val before = film.before(i)?.takeIf { it.cue.shot != CueShot.DollyBack && it.cue.shot !is CueShot.Hands }
+                val from = before?.let { cueShot(film = film, at = it, t = t, home = home) }
+
+                // (from the total, or from a look away from it: there is nothing to travel, or it would swing round)
+                if (from == null || from === home || away(from)) home else back(shot = from, home = home, u = smoother(u))
+            }
+        }
+    }
+
+    /**
+     * What the cue numbered [index] shows where it is a still look ([what]), as the seed picks it: kept, so it is the
+     * same object every frame (the hands' aim goes by it). Null where the player has nothing to be shown by.
+     */
+    private fun cueSubject(film: CameraFilm, index: Int, what: CueShot): Subject? {
+        if (index in cueSubjects) {
+            return cueSubjects[index]
+        }
+
+        // (the cues long past are of no use any more)
+        cueSubjects.keys.removeAll { it < index - 2 * film.cues.size || it > index + 2 * film.cues.size }
+
+        fun <T> pick(list: List<T>): T? = if (list.isEmpty()) {
+            null
+        } else {
+            list[floor(film.chance(seed = seed, index = index, salt = 5) * list.size).toInt().coerceIn(0, list.size - 1)]
+        }
+
+        val chosen = when (what) {
+            is CueShot.Angle -> pick(what.choices)?.let { Subject.Angle(it) }
+            is CueShot.Portrait -> looks[what.player]?.let { pick(it) }?.let { Subject.OnPlayer(player = what.player, look = it) }
+            is CueShot.Hands -> hands[what.player]?.let { pick(it) }?.let { Subject.OnHands(player = what.player, look = it) }
+            CueShot.Total, CueShot.Reverse, CueShot.Crowd, CueShot.DollyBack, is CueShot.Round -> null
+        }
+
+        cueSubjects[index] = chosen
+
+        return chosen
     }
 }

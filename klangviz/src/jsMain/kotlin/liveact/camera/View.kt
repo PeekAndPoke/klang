@@ -44,7 +44,8 @@ import kotlin.math.min
  * choreography (when the song is there; `?still`: the wide view only), else the total. The choreography goes by
  * where each player stands ([homes], the stage plot's), when they play ([activity]; none while they stroll, see
  * `Notstrom.seenAt`), who plays seldom ([seldom], the cast's) and who strolls ([strolls], the score's: see
- * `Score.strolls`): see [Choreography].
+ * `Score.strolls`), and what the song's camera sheet says ([sheet]; [hands]: the close shots of each player's hands,
+ * by what they play): see [Choreography].
  *
  * The camera by hand: a key takes it over from the choreography, until 0 or Escape gives it back (where Esc
  * also closes what the live act is shown in, as in the app, only 0 is of use).
@@ -53,9 +54,11 @@ import kotlin.math.min
  *   u the reverse total, from behind the drummer (hovering)
  *   9 the next of all the stage's angles, one after the other (the keys above have only some of them)
  *   1 to 6 a player (drums, lead guitar, frontwoman, bass, rhythm guitar, marimba); the same key again: their next look
+ *   7 the hands of the last player chosen, up close; again: the next close shot of them (h is the haze's, in LiveAct)
  *   a a flight round the whole band (again: the other way round)    s a slow way round the last player chosen
  *   d a dolly zoom back to the total from wherever the camera is; a plain cut where the camera looks away from the
- *     total (the reverse total, the drummer over his shoulder, behind the band): the dolly would swing it right round
+ *     total (the reverse total, the drummer over his shoulder, behind the band): the dolly would swing it right round;
+ *     and from a close shot of the hands
  * ```
  * The keys are heard from the window until [dispose].
  */
@@ -68,8 +71,16 @@ class View(
     activity: (Player) -> List<Double>,
     seldom: List<Player>,
     strolls: Player?,
+    sheet: CameraSheet,
+    hands: Map<Player, List<HandLook>>,
 ) {
     private val switches = show.switches
+
+    /** The camera on the players' hands, for the choreography and by hand alike. */
+    private val handShots = HandShots(rigs)
+
+    /** The close shots of each player's hands, by what they play in this song. */
+    private var hands: Map<Player, List<HandLook>> = hands
 
     /** A bar, in seconds. */
     private var bar: Double = show.bar
@@ -79,7 +90,7 @@ class View(
 
     /** The camera's choreography, when the song is there (`?still`: the wide view only). */
     private var choreography: Choreography? =
-        choreographyOf(homes = homes, activity = activity, seldom = seldom, strolls = strolls, after = 0.0)
+        choreographyOf(homes = homes, activity = activity, seldom = seldom, strolls = strolls, after = 0.0, sheet = sheet)
 
     private fun choreographyOf(
         homes: Map<Player, Place>,
@@ -87,6 +98,7 @@ class View(
         seldom: List<Player>,
         strolls: Player?,
         after: Double,
+        sheet: CameraSheet,
     ): Choreography? = if (show.song != null && !switches.has(Switch.Still)) {
         Choreography(
             show = show,
@@ -99,6 +111,9 @@ class View(
             sitting = homes.filterValues { it.sits }.keys,
             after = after,
             arcless = homes.keys.filterNot { arcHasRoom(player = it, homes = homes) }.toSet(),
+            sheet = sheet,
+            hands = hands,
+            handShots = handShots,
         )
     } else {
         null
@@ -106,27 +121,39 @@ class View(
 
     /**
      * The show goes on with another song (KLANG-00481), whose band has the places [homes] and begins [after] that
-     * moment on the show's clock; [t]: now. The camera's rounds are counted anew from the song's start, by the
-     * show's bar as it is now (call it once the show has taken the song). Where the camera is on a look, it comes
+     * moment on the show's clock, with its camera sheet [sheet] and the close shots of its players' hands [hands];
+     * [t]: now. The camera's rounds are counted anew from the song's start, by the show's bar as it is now (call it
+     * once the show has taken the song). Where the camera is on a look, it comes
      * back to the total by the dolly zoom it has by hand ([Hand.Back]), and the rounds have it from there.
      */
-    fun retake(homes: Map<Player, Place>, activity: (Player) -> List<Double>, seldom: List<Player>, strolls: Player?, after: Double, t: Double) {
+    fun retake(
+        homes: Map<Player, Place>,
+        activity: (Player) -> List<Double>,
+        seldom: List<Player>,
+        strolls: Player?,
+        sheet: CameraSheet,
+        hands: Map<Player, List<HandLook>>,
+        after: Double,
+        t: Double,
+    ) {
         if (choreography == null) {
             return
         }
 
         bar = show.bar
         looks = looksOn(homes)
-        val made = choreographyOf(homes = homes, activity = activity, seldom = seldom, strolls = strolls, after = after)
+        this.hands = hands
+        val made = choreographyOf(homes = homes, activity = activity, seldom = seldom, strolls = strolls, after = after, sheet = sheet)
 
         choreography = made
         lookOf.clear()
+        handsOf.clear()
         hand = null
         // (a camera that looks away from the total would be swung right round on the way: it cuts, as by hand)
-        returning = shown?.takeIf { made != null && !made.away(it) }?.let { Hand.Back(shot = it, from = t) }
+        returning = shown?.takeIf { made != null && !made.away(it) && !shownClose }?.let { Hand.Back(shot = it, from = t) }
     }
 
-    /** `?view=side`, or stadium, or a player's name: a fixed camera. */
+    /** `?view=side`, or stadium, or a player's name, or `hands-<player>-<n>` (a close shot of their hands): a fixed camera. */
     private val view: String = switches[Switch.View].takeUnless { it.isNullOrEmpty() } ?: "front"
 
     /**
@@ -158,9 +185,15 @@ class View(
     /** After a change of song ([retake]): the way back to the total from where the camera was; null once it is there. */
     private var returning: Hand.Back? = null
     private var shown: Shot? = null
+
+    /** Whether [shown] is a close shot of the hands: the way back from it is a cut (see [Choreography.close]). */
+    private var shownClose: Boolean = false
     private var clock: Double = 0.0
     private var player: Player = Player.Skalpell
     private val lookOf: MutableMap<Player, Int> = mutableMapOf()
+
+    /** Which close shot of each player's hands the key h showed last. */
+    private val handsOf: MutableMap<Player, Int> = mutableMapOf()
     private var way: Int = 1
 
     /** Which of the stage's angles the key 9 showed last; none yet. */
@@ -262,6 +295,21 @@ class View(
                 hand = Hand.Fixed(Subject.OnPlayer(player = chosen, look = theirs[lookOf.getValue(chosen)]))
             }
 
+            k == "7" -> {
+                val theirs = hands[player].orEmpty()
+
+                if (theirs.isNotEmpty()) {
+                    val shownNow = (hand as? Hand.Fixed)?.subject
+
+                    handsOf[player] = if (shownNow is Subject.OnHands && shownNow.player == player) {
+                        ((handsOf[player] ?: 0) + 1) % theirs.size
+                    } else {
+                        handsOf[player] ?: 0
+                    }
+                    hand = Hand.Fixed(Subject.OnHands(player = player, look = theirs[handsOf.getValue(player)]))
+                }
+            }
+
             k == "a" -> {
                 way = -way
                 hand = Hand.Circle(from = clock, way = way)
@@ -273,8 +321,9 @@ class View(
             }
 
             k == "d" && last != null -> {
-                // a camera that looks away from the total would be swung right round on the way: it cuts
-                hand = if (choreography?.away(last) == false) {
+                // a camera that looks away from the total would be swung right round on the way, and one on the hands
+                // would close its lens to a narrow zoom: it cuts
+                hand = if (choreography?.away(last) == false && !shownClose) {
                     Hand.Back(from = clock, shot = Shot(pos = last.pos.clone(), at = last.at.clone(), fov = last.fov))
                 } else {
                     Hand.Home
@@ -298,7 +347,7 @@ class View(
                 val subject = now.subject
 
                 // the reverse total hovers here too
-                return if (subject is Subject.Angle && subject.angle === REVERSE) choreography.reverse(t) else choreography.shot(subject)
+                return if (subject is Subject.Angle && subject.angle === REVERSE) choreography.reverse(t) else choreography.shot(subject, t)
             }
 
             is Hand.Circle -> if (u < HAND_CIRCLE * bar) {
@@ -340,6 +389,7 @@ class View(
 
         val headRig = if (switches.has(Switch.Head)) Player.of(switches[Switch.Head])?.let { rigs[it] } else null
         val viewRig = Player.of(view)?.let { rigs[it] }
+        val viewHands = handsView()
         val choreography = choreography
 
         when {
@@ -368,6 +418,18 @@ class View(
                 camera.lookAt(0.0, 1.0, -0.4)
             }
 
+            viewHands != null -> {
+                val shot = handShots.shot(subject = viewHands, t = t)
+
+                camera.position.copy(shot.pos)
+                camera.lookAt(shot.at)
+
+                if (abs(camera.fov - shot.fov) > 1e-3) {
+                    camera.fov = shot.fov
+                    camera.updateProjectionMatrix()
+                }
+            }
+
             viewRig != null -> {
                 val p = viewRig.root.position
 
@@ -376,7 +438,8 @@ class View(
             }
 
             choreography != null -> {
-                val mine = byHand(t, choreography) ?: comingBack(t, choreography)
+                val held = byHand(t, choreography)
+                val mine = held ?: comingBack(t, choreography)
                 val shot = mine ?: choreography.at(t)
 
                 if (mine == null) {
@@ -384,6 +447,11 @@ class View(
                 }
 
                 shown = shot
+                shownClose = when {
+                    held != null -> (hand as? Hand.Fixed)?.subject is Subject.OnHands
+                    mine != null -> false
+                    else -> choreography.close
+                }
                 camera.position.copy(shot.pos)
                 camera.lookAt(shot.at)
 
@@ -398,6 +466,27 @@ class View(
                 camera.lookAt(0.0, 1.0, 0.0)
             }
         }
+    }
+
+    /**
+     * The close shot of the hands the page asks for (`?view=hands-skalpell-1`: the second of the lead guitarist's),
+     * kept; null where it asks for none.
+     */
+    private var viewedHands: Subject.OnHands? = null
+
+    private fun handsView(): Subject.OnHands? {
+        val words = view.split("-")
+
+        if (words.firstOrNull() != "hands") {
+            return null
+        }
+
+        val player = Player.of(words.getOrNull(1)) ?: return null
+        val theirs = hands[player].orEmpty()
+        val look = theirs.getOrNull(words.getOrNull(2)?.toIntOrNull() ?: 0) ?: return null
+
+        return viewedHands?.takeIf { it.player == player && it.look === look }
+            ?: Subject.OnHands(player = player, look = look).also { viewedHands = it }
     }
 
     /** The close look at [rig]'s head (`?head=`). */
