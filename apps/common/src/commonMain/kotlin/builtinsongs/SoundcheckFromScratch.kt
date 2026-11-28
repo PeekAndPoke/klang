@@ -32,6 +32,7 @@ let tuning  =    0    // 0 .. E | -1 .. D# | -2 .. D | -3 .. C# | -4 .. C
 let source  =    1    // 1 .. a picked string under a bridge pickup (two pulse waves) | 0 .. a saw
 let pickAt  = 0.12    // Where the pick hits, as a share of the string from the bridge: its harmonics 1 / pickAt, 2 / pickAt ... are missing
 let pickup  = 1290    // Hz: the first hole the pickup's place makes. 4 cm from the bridge on the low E string: 1290
+let edge    =    1    // How sharp the string's wave is: 1 .. a trapezoid, soft, the amp has edges left to make | 4 .. sharper | 100 .. the pulse itself
 let coil    = 1630    // Hz: the pickup's own resonance (the EMG 81: 1630 by Wikipedia; unconfirmed)
 let strings =    1    // How many saws make one note (the saw only)
 let spread  = 0.02    // ... and how far they are detuned (only with more than one)
@@ -59,6 +60,9 @@ let drums   =    1    // 1 .. a plain beat under the riffs | 0 .. the guitars al
 // - The pickup sits at ONE place. Every wave whose still point lies there, it cannot hear: holes at a fixed place in
 //   Hz, whatever note is played (on one string). That is the same pulse again, late by a fixed time, taken away.
 // - The pickup's coil rings at its own frequency and lets little through above it.
+// - A pulse is what the IDEAL string gives, and it leaves the amp nothing to add (the maintainer, by ear). Where the
+//   string IS, not how fast it moves, is a trapezoid: the same wave with every harmonic falling off twice as fast.
+//   `edge` goes from the one to the other.
 let string = (() => {
   let pDark  = Ign.param("dark",  dark,  "Harmonics a ringing note keeps")
   let pPick  = Ign.param("pick",  pick,  "Hz the pick adds, gone after 0.25 s")
@@ -68,6 +72,7 @@ let string = (() => {
 
   let picked = Ign.pulze(x => x.duty(pickAt).analog(Ign.slot.analog))
     .minus(Ign.pulze(x => x.duty(pickAt).analog(Ign.slot.analog).phase(Ign.freq().div(pickup))))
+    .onepole(Ign.freq().mul(edge))                 // from the pulse toward the trapezoid: every harmonic above `edge` falls off
     .lowpass(coil, 1.5)
 
   return (source == 0 ? saw : picked)

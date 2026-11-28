@@ -249,6 +249,25 @@ Not in it yet: the holes belong to a string, and the model takes every note as p
 1290 Hz); the humbucker's two coils (a wider window, a hole near 2.9 kHz on the low E); the stiffness that lets a
 real string's partials drift apart, so its wave never stands still.
 
+## The chain to model, and the pulse is too finished (the maintainer, 2026-11-28)
+
+To keep track, the chain of the video: **Les Paul -> EMG 81 -> Boss SD-1 -> Peavey 5150.**
+
+"The pulze source is not too bad. The issue is that it sounds too synthetic as it already reaches the clipper as a
+square wave, so there is nothing it can add. We would maybe need something like a triangle wave cut at the top and
+the bottom ... trapezoid wave."
+
+The trapezoid is what the string's PLACE at a point does where the pulse is its SPEED: the same wave with every
+harmonic falling off twice as fast. Built as `edge`: a one-pole lowpass at `edge` times the note, after the two
+pulses. `edge = 1` is the trapezoid (the default now), 100 the pulse. Measured on e3 before the amp: the harmonics
+2 to 5 at -1, -3, -6 and -10 dB (they were at +5, +6, +5 and +3), the pickup's holes unchanged. Through the amp at
+its 46 dB the trapezoid comes out darker than the pulse (2.8 to 5.6 kHz: -25.6 dB against -18.9) and holds a
+ringing chord a little less (-2.6 dB after 2 s against -1.8): it hits the amp less hard, so `gain` wants to go up
+with it.
+
+Of the chain, in the second song: the string and the pickup (`source`, `pickAt`, `pickup`, `edge`, `coil`), and a
+stand-in for the amp. The SD-1 is only its bass cut (`tight`); its mid hump and its own soft clipping are not built.
+
 ## Decide before implementing
 
 - Which switch, by ear, moves the sound toward what the maintainer is after: `strings`, `amps`, `rig`.
@@ -263,6 +282,7 @@ its own.
 
 ## History
 
+- 2026-11-28: the maintainer: the pulse leaves the amp nothing to add; a trapezoid. `edge` built.
 - 2026-11-28: the maintainer: the string and the pickup first. A picked string under a bridge pickup from two pulse waves.
 - 2026-11-28: the maintainer: start from scratch. The second song, one guitar of a string of three things and an amp of four.
 - 2026-11-28: the maintainer: one string rips on low notes. `spread`, `dark` and `source` added and measured.
