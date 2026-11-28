@@ -39,6 +39,7 @@ import io.peekandpoke.klang.viz.liveact.band.instruments.drums.Drummer
 import io.peekandpoke.klang.viz.liveact.band.instruments.drums.KitMaterials
 import io.peekandpoke.klang.viz.liveact.band.instruments.marimba.MarimbaMaterials
 import io.peekandpoke.klang.viz.liveact.band.instruments.marimba.MarimbaPlayer
+import io.peekandpoke.klang.viz.liveact.band.instruments.strings.StringHands
 import io.peekandpoke.klang.viz.liveact.band.instruments.strings.StringMaterials
 import io.peekandpoke.klang.viz.liveact.band.instruments.strings.StringPlayer
 import io.peekandpoke.klang.viz.liveact.band.instruments.strings.StringStroller
@@ -377,6 +378,13 @@ class Notstrom private constructor(
         place = plot.places.getValue(seat.player),
     )
 
+    /**
+     * Each string player's hands with fingers (see [StringHands]): the figure's, kept from song to song while it plays
+     * a strung instrument (see [StringHands] for the limit at a change from one strung instrument to another), freed
+     * when it no longer does.
+     */
+    private val stringHands = mutableMapOf<Player, StringHands>()
+
     /** The string players, in the order they are moved each frame. */
     var strings: List<Pair<Player, StringPlayer>> = cast.strings.map { seat -> seat.player to stringPlayerOf(seat) }
         private set
@@ -396,6 +404,7 @@ class Notstrom private constructor(
         hand = Members.of(seat.player).hand,
         lap = Members.of(seat.player).lap,
         headReachOf = stringReachOf(seat.player),
+        hands = stringHands.getOrPut(seat.player) { StringHands(rig(seat.player)) },
     )
 
     /**
@@ -543,6 +552,11 @@ class Notstrom private constructor(
             }
         }
 
+        // the hands with fingers of whoever plays no strung instrument now: the figure's own come back
+        for (player in stringHands.keys - strings.map { it.first }.toSet()) {
+            stringHands.remove(player)?.dispose()
+        }
+
         marimba?.let { old ->
             goes(prop = old.marimba.group, t = t)
             old.marimba.mallets.values.flatten().forEach { goes(prop = it, t = t) }
@@ -612,6 +626,9 @@ class Notstrom private constructor(
             val since = walks.getValue(coming.player).since - settled(coming.player)
             val here = smooth(since / APPEAR)
 
+            // a string player's hands take the instrument as it gets there
+            handsOn(coming = coming, here = here)
+
             if (here <= 0) {
                 coming.props.forEach { it.visible = false }
 
@@ -639,6 +656,18 @@ class Notstrom private constructor(
         }
 
         arriving.removeAll(there)
+    }
+
+    /**
+     * The hands with fingers of the one whose strung instrument is [coming] take it as far as it has come ([here], 0
+     * to 1; see [StringHands.arrived]).
+     */
+    private fun handsOn(coming: Arriving, here: Double) {
+        val player = strings.firstOrNull { it.first == coming.player }?.second ?: return
+
+        if (coming.props.any { it === player.instrument.group }) {
+            stringHands[coming.player]?.arrived = here
+        }
     }
 
     /** How long [player] takes at their place to reach the start pose: the time to sit down, where they sit. */
@@ -730,6 +759,16 @@ class Notstrom private constructor(
 
         for (tail in tails) {
             tail.update(t)
+        }
+    }
+
+    /**
+     * The string players' hands with fingers drawn where the figures have their hands at last, at [t] (the show's
+     * clock; see [StringHands.place]): call it once every figure is posed for the frame, after the breath.
+     */
+    fun placeHands(t: Double) {
+        for (hands in stringHands.values) {
+            hands.place(t)
         }
     }
 

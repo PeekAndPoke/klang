@@ -30,6 +30,9 @@ import io.peekandpoke.kraft.addons.threejs.js.Vector3
 import io.peekandpoke.kraft.utils.jsObject
 import kotlin.math.abs
 
+/** A hand to draw where it is: the [side] one in [pose], its wrist at [origin], its frame turned by [basis]. */
+internal class PlacedHand(val pose: HandPose, val side: Side, val origin: Vec3, val basis: Basis)
+
 /**
  * Both hands of the hands' page, drawn from their bones: each bone a capsule (a tapering cylinder from joint to joint,
  * a sphere at each joint), dark lacquer for the bones and dark bronze for the joints, and, when asked for, each
@@ -41,7 +44,8 @@ import kotlin.math.abs
  * skeleton's ([HandSkeleton]): the world takes them as they are, only moved.
  *
  * [update] sets the poses; it is cheap (some 200 matrices) and may run each frame. Everything is in [group], freed with
- * the scene.
+ * the scene. [updatePlaced] draws hands where they are placed instead: a hand on a neck (the guitar hand's page), a
+ * string player's two hands on the figure (`StringHands`).
  */
 internal class HandBodies(private val skeleton: HandSkeleton) {
 
@@ -123,11 +127,23 @@ internal class HandBodies(private val skeleton: HandSkeleton) {
      * group's frame: a hand on an instrument); the other hand is not drawn.
      */
     fun updatePlaced(pose: HandPose, side: Side, origin: Vec3, basis: Basis, frames: Boolean) {
-        val own = skeleton.forward(pose = pose, side = side)
-        val placed = HandFrames(own.frames.map { JointFrame(position = origin + basis * it.position, basis = basis * it.basis) })
+        updatePlaced(hands = listOf(PlacedHand(pose = pose, side = side, origin = origin, basis = basis)), frames = frames)
+    }
 
-        place(hand = placed, at = Vec3.ZERO, slot = 0, frames = frames)
-        drawn(slots = 1)
+    /** Up to two [hands], each where it is placed (in the group's frame: hands on a figure); no others drawn. */
+    fun updatePlaced(hands: List<PlacedHand>, frames: Boolean) {
+        val shown = hands.take(2)
+
+        shown.forEachIndexed { slot, hand ->
+            val own = skeleton.forward(pose = hand.pose, side = hand.side)
+            val placed = HandFrames(
+                own.frames.map { JointFrame(position = hand.origin + hand.basis * it.position, basis = hand.basis * it.basis) },
+            )
+
+            place(hand = placed, at = Vec3.ZERO, slot = slot, frames = frames)
+        }
+
+        drawn(slots = shown.size)
 
         for (mesh in meshes) {
             mesh.instanceMatrix.needsUpdate = true
@@ -138,7 +154,7 @@ internal class HandBodies(private val skeleton: HandSkeleton) {
         }
     }
 
-    /** Draws the first [slots] hands of each drawing (1 or 2). */
+    /** Draws the first [slots] hands of each drawing (0 to 2). */
     private fun drawn(slots: Int) {
         bones.count = slots * LINKS.size
         joints.count = slots * HandJoint.entries.size

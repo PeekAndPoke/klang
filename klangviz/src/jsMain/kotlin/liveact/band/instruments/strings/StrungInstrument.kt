@@ -97,6 +97,16 @@ class StrungInstrument(rig: Rig, design: StringDesign, outline: BodyOutline, han
     val bridge = -0.10 * s
     val nut = bridge + design.scale * s
 
+    /** The fretboard's face, out from the instrument's middle (its z), and the strings over it. */
+    val board = (NECK_AT + NECK_DEEP / 2) * s
+    val stringsAt = STRINGS_AT * s
+
+    /** The outer strings' distance apart (they lie parallel, the lowest the upper one); the neck's width is the design's. */
+    val spread = design.neck * SPREAD * s
+
+    /** The neck's thickness, from the fretboard's face to its back. */
+    val neckDeep = NECK_DEEP * s
+
     /**
      * The instrument, in its own space: x along the neck toward the head, y across the strings (up), z out of its
      * face. A left-handed player's is mirrored in y (see [StrungInstrument]).
@@ -140,7 +150,7 @@ class StrungInstrument(rig: Rig, design: StringDesign, outline: BodyOutline, han
         body.position.z = -0.040 * s
 
         val neckFrom = (k.bodyHalfLength - 0.10) * s
-        val neckGeometry = addon.createBoxGeometry(nut - neckFrom, k.neck * s, 0.022 * s)
+        val neckGeometry = addon.createBoxGeometry(nut - neckFrom, k.neck * s, neckDeep)
 
         if (gold.markers) {
             fretboardUv(geometry = neckGeometry, centre = (nut + neckFrom) / 2, nut = nut, scale = k.scale * s)
@@ -148,7 +158,7 @@ class StrungInstrument(rig: Rig, design: StringDesign, outline: BodyOutline, han
 
         val neck = addon.createMesh(neckGeometry, if (gold.markers) StringMaterials.markedNeck else StringMaterials.neckWood)
 
-        neck.position.set((nut + neckFrom) / 2, 0.0, 0.006 * s)
+        neck.position.set((nut + neckFrom) / 2, 0.0, NECK_AT * s)
 
         val head = addon.createMesh(
             roundedSlab(outline = k.head, steps = HEAD_STEPS, depth = 0.014, round = 0.003, roundSteps = 1),
@@ -201,9 +211,9 @@ class StrungInstrument(rig: Rig, design: StringDesign, outline: BodyOutline, han
         )
         val wires = merged(
             (0 until k.strings).map { i ->
-                val y = (0.5 - i.toDouble() / (k.strings - 1)) * k.neck * 0.8 * s         // the lowest string is the upper one
+                val y = (0.5 - i.toDouble() / (k.strings - 1)) * spread         // the lowest string is the upper one
 
-                addon.createBoxGeometry(nut - bridge, 0.0025 * s, 0.0025 * s).translate((nut + bridge) / 2, y, 0.02 * s)
+                addon.createBoxGeometry(nut - bridge, 0.0025 * s, 0.0025 * s).translate((nut + bridge) / 2, y, stringsAt)
             },
         )
 
@@ -269,5 +279,14 @@ class StrungInstrument(rig: Rig, design: StringDesign, outline: BodyOutline, han
         /** How many points the edge has on each stretch between two of the outline's points: the body's and the head's. */
         const val BODY_STEPS = 3
         const val HEAD_STEPS = 3
+
+        /**
+         * The neck: its middle out from the instrument's middle, and its thickness; the strings' height over the
+         * instrument's middle, and the share of the neck's width between the outer strings (figure's measure).
+         */
+        const val NECK_AT = 0.006
+        const val NECK_DEEP = 0.022
+        const val STRINGS_AT = 0.02
+        const val SPREAD = 0.8
     }
 }

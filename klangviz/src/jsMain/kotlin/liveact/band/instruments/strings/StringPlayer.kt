@@ -18,6 +18,10 @@ import io.peekandpoke.klang.viz.liveact.band.figure.Rig
 import io.peekandpoke.klang.viz.liveact.band.figure.Side
 import io.peekandpoke.klang.viz.liveact.band.figure.Traits
 import io.peekandpoke.klang.viz.liveact.band.figure.walkHips
+import io.peekandpoke.klang.viz.liveact.band.hand.HandJoint
+import io.peekandpoke.klang.viz.liveact.band.hand.HandPose
+import io.peekandpoke.klang.viz.liveact.band.hand.HandPreset
+import io.peekandpoke.klang.viz.liveact.band.hand.Vec3
 import io.peekandpoke.klang.viz.liveact.band.members.Bearing
 import io.peekandpoke.klang.viz.liveact.band.members.Lap
 import io.peekandpoke.klang.viz.liveact.band.skills.BrowWipe
@@ -43,6 +47,7 @@ import io.peekandpoke.klang.viz.liveact.comfortableYaw
 import io.peekandpoke.klang.viz.liveact.headReach
 import io.peekandpoke.klang.viz.liveact.lastIndexAt
 import io.peekandpoke.klang.viz.liveact.mat4
+import io.peekandpoke.klang.viz.liveact.quat
 import io.peekandpoke.klang.viz.liveact.smooth
 import io.peekandpoke.klang.viz.liveact.song.Part
 import io.peekandpoke.klang.viz.liveact.song.Strum
@@ -53,11 +58,14 @@ import io.peekandpoke.klang.workshop.threejs.angleTo
 import io.peekandpoke.klang.workshop.threejs.applyAxisAngle
 import io.peekandpoke.klang.workshop.threejs.applyQuaternion
 import io.peekandpoke.klang.workshop.threejs.crossVectors
+import io.peekandpoke.klang.workshop.threejs.distanceTo
 import io.peekandpoke.klang.workshop.threejs.dot
 import io.peekandpoke.klang.workshop.threejs.emissiveIntensity
 import io.peekandpoke.klang.workshop.threejs.getWorldPosition
 import io.peekandpoke.klang.workshop.threejs.lerp
+import io.peekandpoke.klang.workshop.threejs.matrixWorld
 import io.peekandpoke.klang.workshop.threejs.quaternion
+import io.peekandpoke.klang.workshop.threejs.transformDirection
 import io.peekandpoke.klang.workshop.threejs.worldToLocal
 import io.peekandpoke.kraft.addons.threejs.js.Vector3
 import kotlin.math.PI
@@ -68,7 +76,6 @@ import kotlin.math.exp
 import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
-import kotlin.math.pow
 import kotlin.math.sin
 import kotlin.math.tanh
 
@@ -78,9 +85,6 @@ import kotlin.math.tanh
 // a left-handed one with the left, on a mirrored instrument.
 // All places are in the figure's own measures; the instrument hangs from the trunk and moves with it.
 
-/** How far along the neck the fingers reach from the hand's own place, in the figure's measure. */
-private const val REACH = 0.04
-
 /** One pluck or strum, as this player plays it (see [planStrings]): where the hands go for it and which strings sound. */
 private class Pluck(
     override val t: Double,
@@ -88,12 +92,6 @@ private class Pluck(
     val d: Double,
     /** How long its note is held (its gate): how its strings' light falls. */
     val g: Double,
-    /** The fingers' place along the neck, from the nut: at the frets they press. */
-    val along: Double,
-    /** The hand's own place along the neck: the middle of the four frets its fingers reach in its position. */
-    val hold: Double,
-    /** Where the fingers' strings lie across the instrument, drawn two and a half times as far apart as the strings are. */
-    val across: Double,
     /** The strings that sound, the lowest is 0. */
     val strings: List<Int>,
     /** Where the strumming hand plays across the strings: the middle of those that sound. */
@@ -104,11 +102,8 @@ private class Pluck(
     val way: Double,
 ) : Timed
 
-/**
- * The hands' places at one moment: the fingers [along] the neck and [across] it, the fretting hand's own place along
- * it ([hold]), where the strumming hand [pick]s and how [wide].
- */
-private class Fret(val along: Double, val hold: Double, val across: Double, val pick: Double, val wide: Double)
+/** The strumming hand's place at one moment: where across the strings it [pick]s, and how [wide]. */
+private class PickPlace(val pick: Double, val wide: Double)
 
 /**
  * The strumming hand's idle skills in use in one frame ([idle]), and what it would do without them: the [wrist]'s
@@ -160,6 +155,11 @@ class StringPlayer(
     hand: Side = Side.R,
     private val lap: Lap = Lap.OnThigh,
     /**
+     * The figure's hands with fingers, which this player places on the instrument each frame (see [StringHands]): the
+     * band's, kept from song to song while the figure plays a strung instrument, and freed by the band.
+     */
+    private val hands: StringHands,
+    /**
      * How far the head takes a look at a time, whose place lies at a yaw off the way the figure faces (radians):
      * as far as a head takes a look there unless given (`headReach`); on a stroll with the instrument the stroll's
      * (see `StringStroller.reach`: one the figure turns away from is let go slowly).
@@ -200,9 +200,38 @@ class StringPlayer(
     private val bridge = instrument.bridge
     private val nut = instrument.nut
 
+    /**
+     * The neck as the fretting hand meets it (see [FrettingHand]): the instrument's own, in the figure's measure
+     * taken as metres (a figure of the plain size has a guitar's neck of real measures), see [neckToWorld].
+     */
+    private val neck = Neck(
+        scale = design.scale,
+        strings = design.strings,
+        frets = design.tuning.frets,
+        nutSpread = instrument.spread / s,
+        bridgeSpread = instrument.spread / s,
+        nutWidth = design.neck,
+        heelWidth = design.neck,
+        height = (instrument.stringsAt - instrument.board) / s,
+        depth = instrument.neckDeep / s,
+    )
+
+    /** The fretting hand for the part as planned (see [planned]), made anew with each plan. */
+    private var frettingHand: FrettingHand = FrettingHand(plucks = emptyList(), neck = neck)
+
+    /**
+     * Where the pick strikes in the strumming hand's own frame ([PICK]; the wrist's frame, the figure's size): at the
+     * thumb's tip, where it holds the pick against the index (the pick's own reach is taken in height, [PICK_AT]).
+     */
+    private val pickInHand: Vec3 = hands.skeleton.forward(pose = PICK, side = strumming)[HandJoint.ThumbTip].position
+
+    /** The fretting arm's forearm, from the elbow to the wrist. */
+    private val forearm: Double = rig.restStart("hand$fretting").distanceTo(rig.restStart("wrist$fretting"))
+
     private var notes: List<Pluck> = emptyList()
         set(value) {
             field = value
+            frettingHand = FrettingHand(plucks = planned.plucks, neck = neck)
             reach = NoteLight.reach(
                 starts = DoubleArray(value.size) { value[it].t },
                 lasts = DoubleArray(value.size) { NoteLight.lasts(held = value[it].g) },
@@ -250,22 +279,14 @@ class StringPlayer(
 
         planned = planStrings(strums = strums, now = now, before = planned, tuning = k.tuning, bar = show.bar)
 
-        /** How far from the nut a finger lies that presses at [fret]: just behind the fret's wire. */
-        fun alongOf(fret: Double): Double = k.scale * s * (1 - 2.0.pow(-max(0.0, fret - 0.4) / 12))
-
-        /** Where the [string] lies across the instrument, drawn two and a half times as far apart as the strings are. */
-        fun acrossOf(string: Double): Double = (0.5 - string / (k.strings - 1)) * k.neck * 0.8 * s * 2.5
+        /** Where the [string] lies across the instrument, as the strings are drawn ([StrungInstrument.spread]). */
+        fun acrossOf(string: Double): Double = (0.5 - string / (k.strings - 1)) * instrument.spread
 
         return planned.plucks.map { pluck ->
             val n = pluck.strum
             val grip = pluck.grip
             // the strings that sound: each note's own
             val sounding = grip.stops.map { it.string }.ifEmpty { listOf(0) }
-            // the fingers lie on the strings that are pressed, at the middle of their frets; where every string is
-            // open they stay over the neck where the hand is
-            val pressed = grip.stops.filter { it.fret > 0 }
-            val fret = if (pressed.isEmpty()) grip.position + 1.0 else pressed.sumOf { it.fret }.toDouble() / pressed.size
-            val fingers = pressed.map { it.string }.ifEmpty { sounding }
             // the strumming hand plays at the middle of the strings that sound; one string is picked, several are strummed
             val mid = sounding.sum().toDouble() / sounding.size
 
@@ -274,9 +295,6 @@ class StringPlayer(
                 v = n.v,
                 d = n.d,
                 g = n.g,
-                along = alongOf(fret),
-                hold = alongOf(grip.position + Tuning.SPAN / 2.0),
-                across = acrossOf(fingers.sum().toDouble() / fingers.size),
                 strings = sounding,
                 pick = acrossOf(mid),
                 wide = if (sounding.size > 1) 1.0 else 0.4,
@@ -285,14 +303,14 @@ class StringPlayer(
         }
     }
 
-    /** The fretting hand's place along the neck at [t]: it stays on a note and changes to the next just before it sounds. */
-    private fun fretAt(t: Double): Fret {
+    /** The strumming hand's place across the strings at [t]: it stays on a note and changes to the next just before it sounds. */
+    private fun pickAt(t: Double): PickPlace {
         val (before, after) = notes.around(t)
         val from = before ?: after
         val to = after ?: before
 
         if (from == null || to == null) {
-            return Fret(along = 0.1 * s, hold = 0.1 * s, across = 0.0, pick = 0.0, wide = 1.0)
+            return PickPlace(pick = 0.0, wide = 1.0)
         }
 
         val gap = max(0.02, to.t - from.t)
@@ -301,10 +319,7 @@ class StringPlayer(
 
         fun mix(a: Double, b: Double): Double = a + (b - a) * move
 
-        return Fret(
-            along = mix(from.along, to.along),
-            hold = mix(from.hold, to.hold),
-            across = mix(from.across, to.across),
+        return PickPlace(
             pick = mix(from.pick, to.pick),
             wide = mix(from.wide, to.wide),
         )
@@ -627,18 +642,17 @@ class StringPlayer(
             rig.turn("head", Z_AXIS, TUNE_TILT * tune * mirror)
         }
 
-        // the fretting hand: under the neck at the note's place, the fingers coming up over the strings
-        val fret = fretAt(t)
-        // for an upper (lower-sounding) string the fingers reach further round the neck: the wrist comes up and out
-        // the fretting hand goes across the neck by the strings' true distance only, and the wrist hardly at all: on a
-        // neck a string is a finger's reach away, not a move of the hand (the strumming hand's way stays drawn larger)
-        val cross = fret.across / 2.5
-        val onNeck = place(nut - fret.along, cross, 0.02 * s)
-        // the hand stays in its position on the neck while the fingers go from fret to fret: the wrist is at the
-        // hand's place, as far from the fingers as a hand allows
-        val wristFret = place(nut - fret.along - max(-REACH * s, min(REACH * s, fret.hold - fret.along)), cross, 0.02 * s)
-            .addScaledVector(axisY, -0.07 * s + 0.10 * cross)
-            .addScaledVector(axisZ, -0.03 * s + 0.15 * cross)
+        // the fretting hand: on the neck as its fingers play the part (see [FrettingHand]: one finger per fret, each
+        // pressing its string while its note is held), the arm reaching for its wrist; the elbow goes partly where
+        // the forearm runs on into the hand, so the wrist is not bent sharply
+        instrument.group.updateWorldMatrix(updateParents = true, updateChildren = false)
+
+        val fingered = frettingHand.at(t)
+        val wristFret = neckToWorld(fingered.wrist)
+        val fretAlong = neckDirToWorld(fingered.basis.y)
+        val fretPalm = neckDirToWorld(fingered.basis.z)
+        val inLine = wristFret.clone().addScaledVector(fretAlong, -forearm).sub(rig.at("elbow$fretting")).normalize()
+        val fretPole = rig.dir(0.4 * mirror, -1.0, -0.3).lerp(inLine, IN_LINE)
 
         // the idle skills that take the fretting hand off the neck, each with how far
         val fretGoals = if (idle.isEmpty()) {
@@ -650,13 +664,13 @@ class StringPlayer(
         }
 
         if (fretGoals.isEmpty()) {
-            rig.hand(fretting, wristFret, rig.dir(0.4 * mirror, -1.0, -0.3))
-            aim(fretting, onNeck.clone().sub(wristFret), 0.75)
+            rig.hand(side = fretting, target = wristFret, pole = fretPole)
+            aim(fretting, fretAlong, 0.75)
         } else {
             // the fretting hand leaves the neck for what the idle skills ask, each over the ones after it on the sheet
             val wrist = wristFret.clone()
-            val pole = rig.dir(0.4 * mirror, -1.0, -0.3)
-            val points = onNeck.clone().sub(wristFret).normalize()
+            val pole = fretPole.clone()
+            val points = fretAlong.clone()
 
             for ((goal, w) in fretGoals.asReversed()) {
                 goal.blend(wrist = wrist, pole = pole, w = w)
@@ -667,6 +681,19 @@ class StringPlayer(
             aim(fretting, points, 0.75)
         }
 
+        hands.want(
+            side = fretting,
+            wish = StringHands.Wish(
+                wrist = wristFret,
+                along = fretAlong,
+                palm = fretPalm,
+                pose = fingered.pose,
+                share = 1 - (fretGoals.maxOfOrNull { it.second } ?: 0.0),
+            ),
+        )
+
+        val pickPlace = pickAt(t)
+
         // the strumming hand: over the strings between the bridge and the neck, through them on every note
         var strum = strumAt(t)
 
@@ -675,25 +702,49 @@ class StringPlayer(
             strum += pluckOf(idle)
         }
 
-        val onStrings = place(bridge + 0.13 * s, fret.pick - strum * k.swing * fret.wide * s, 0.03 * s)
-        // a guitarist strums from the wrist: the arm goes only a little of the way, the hand turns for the rest
-        val wristStrum = place(bridge + 0.13 * s, fret.pick - strum * k.swing * fret.wide * k.arm * s, 0.03 * s)
-            .addScaledVector(axisX, -0.07 * s)
-            .addScaledVector(axisY, 0.05 * s)
-            .addScaledVector(axisZ, 0.05 * s)
+        // the strumming hand holds a pick between the thumb and the index (see [PICK]): the hand hangs across the
+        // strings, the fingers down toward the highest string and a little toward the neck, the palm toward the
+        // instrument's face, and the pick (at the thumb's tip) at the strings. A guitarist strums from the
+        // wrist: the arm takes the pick only part of the way ([StringDesign.arm]), the hand turns for the rest
+        val onStrings = place(x = bridge + 0.13 * s, y = pickPlace.pick - strum * k.swing * pickPlace.wide * s, z = PICK_AT * s)
+        val byArm = place(x = bridge + 0.13 * s, y = pickPlace.pick - strum * k.swing * pickPlace.wide * k.arm * s, z = PICK_AT * s)
+        val strumAlong = axisX.clone().multiplyScalar(PICK_TOWARD_NECK).addScaledVector(axisY, -1.0).normalize()
+        val strumPalm = axisZ.clone().multiplyScalar(-1.0)
+        val strumThumb = vec().crossVectors(strumAlong, strumPalm)
+        val wristStrum = byArm.clone()
+            .addScaledVector(strumThumb, -pickInHand.x)
+            .addScaledVector(strumAlong, -pickInHand.y)
+            .addScaledVector(strumPalm, -pickInHand.z)
+        val turn = quat().setFromUnitVectors(
+            byArm.clone().sub(wristStrum).normalize(),
+            onStrings.clone().sub(wristStrum).normalize(),
+        )
+
+        strumAlong.applyQuaternion(turn)
+        strumPalm.applyQuaternion(turn)
 
         idleHand = null
+        hands.want(
+            side = strumming,
+            wish = StringHands.Wish(
+                wrist = wristStrum,
+                along = strumAlong,
+                palm = strumPalm,
+                pose = PICK,
+                share = 1 - (idle.filter { strummingGoal(it) != null }.maxOfOrNull { it.share } ?: 0.0),
+            ),
+        )
 
         if (idle.isEmpty()) {
             rig.hand(strumming, wristStrum, rig.dir(-0.9 * mirror, -0.1, -0.7))
-            aim(strumming, onStrings.clone().sub(wristStrum), 0.80)
+            aim(strumming, strumAlong, 0.80)
         } else {
             // the strumming hand leaves the strings for what the idle skills ask (see [placeIdleHand]); where one of
             // them is at the head, the hand is placed again once the head is held at last (see [afterPose])
             val hand = IdleHand(
                 idle = idle,
                 wrist = wristStrum,
-                points = onStrings.clone().sub(wristStrum).normalize(),
+                points = strumAlong.clone(),
                 pole = rig.dir(-0.9 * mirror, -0.1, -0.7),
                 arm = arm.map { name -> rig.bone(name).quaternion.clone() },
             )
@@ -845,6 +896,17 @@ class StringPlayer(
         }
     }
 
+    /**
+     * A place in the neck's frame ([Neck]: the figure's measure, taken as metres) in the world, as the instrument is
+     * held now: the neck's x runs from the nut toward the body, its y across toward the highest string (the lower
+     * one as it is played), its z out of the fretboard.
+     */
+    private fun neckToWorld(p: Vec3): Vector3 =
+        instrument.group.localToWorld(vec(nut - p.x * s, -p.y * s, instrument.board + p.z * s))
+
+    /** A direction in the neck's frame (see [neckToWorld]) in the world, one long (a left-handed instrument's mirrored). */
+    private fun neckDirToWorld(d: Vec3): Vector3 = vec(-d.x, -d.y, d.z).transformDirection(instrument.group.matrixWorld)
+
     /** Whether the idle [skill] takes the strumming hand to the head: placed again from the head held at last. */
     private fun atHead(skill: IdleSkill): Boolean = skill is HeadScratch || skill is CapTug || skill is BrowWipe
 
@@ -885,6 +947,20 @@ class StringPlayer(
     }
 
     private companion object {
+        /** The strumming hand's pose: a pick between the thumb and the index (see [HandPreset.Pick]). */
+        val PICK: HandPose = HandPreset.Pick.shape.pose()
+
+        /**
+         * The pick: how high over the instrument's middle it strikes (the strings lie at [StrungInstrument.stringsAt]:
+         * the pick is the thumb's tip's thickness over them), and how far the strumming hand's fingers point toward
+         * the neck as they hang down across the strings (against 1 down).
+         */
+        const val PICK_AT = 0.035
+        const val PICK_TOWARD_NECK = 0.35
+
+        /** How far the fretting arm's elbow goes to where the forearm runs on into the hand (0 not at all, 1 all the way). */
+        const val IN_LINE = 0.5
+
         /** How much of a sudden burst of sound goes into the body (the trunk and the knees), 0 to 1. */
         const val BURST_SHARE = 0.25
 

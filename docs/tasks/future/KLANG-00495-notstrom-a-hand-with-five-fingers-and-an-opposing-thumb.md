@@ -3,8 +3,9 @@
 > **Status (2026-11-28): IDEA. Research done; step 1 (the bones, `klangviz/.../liveact/band/hand/`) and step 2 (the
 > test page, `/dev/hands` in the notstrom app, `/dev/hands/fist` for a preset) built and reviewed. A first try of step
 > 3.3 alone, the left hand on a guitar neck (`FrettingHand`, the page `/dev/guitar-hand` playing Der Schmetterling's
-> melody guitar without sound), built and reviewed. Next: the maintainer's look at both pages; the wrist rolling toward
-> the outer strings (the fingers fall a few millimetres short there); then the band.**
+> melody guitar without sound), built and reviewed. Step 3.3 in the band: the string players' hands with fingers in
+> the show (`StringHands`), the mittens hidden. Next: the maintainer's look; the wrist rolling toward the outer strings
+> (the fingers fall a few millimetres short there); then fists for drums and marimba, and the trumpet.**
 
 ## Why this exists
 
@@ -103,3 +104,16 @@ Marks: verified from a source, or from memory (to check before relying on it).
   without a jump; the page `/dev/guitar-hand` reads the song without sound (one cycle at a time, as the app reads it) and
   plays the part. Known limit: the wrist keeps its place across the neck, so the little finger stays some 6 to 8 mm short
   of the low E and the middle and ring fingers some 4 to 7 mm short of the high e.
+- 2026-11-28: the hands on the string players (the maintainer: "put the hands on the string players? Keep the finger as
+  they now are. The mechanical looks is nice, like robot hands."). `StringHands` draws both hands of each string player
+  with `HandBodies` at the figure's wrists, after the breath; the mitten's bone is made tiny, so its skin shrinks into the
+  wrist (no new GLBs). The fretting hand is `FrettingHand` on the instrument's own neck (the figure's measure taken as
+  metres), the arm reaching for its wrist, the elbow half way to where the forearm runs on into the hand. The
+  strumming hand holds the pick preset, hangs across the strings, palm to the face, the thumb's tip at the strings. An
+  idle skill or another pose (a walk-in with empty hands) lets a hand go relaxed along the figure's own hand bone
+  (`heldShare`), eased over a quarter second; the hands are the figure's (the band keeps them from song to song), and
+  take a new instrument as it floats in. A figure going from one strung instrument straight to another (none in
+  today's scores) would see a one-frame turn of the fingers toward the new grip; to do when a score asks for it. A left-handed
+  player's hands are mirrored with the instrument. Limits: the hands throw no shadow; a bass's low positions ask more
+  spread than one finger per fret allows, so the fingers fall short there; a figure that goes from strings to the
+  trumpet or the marimba gets its mittens back at the change of song (until every figure has hands).
