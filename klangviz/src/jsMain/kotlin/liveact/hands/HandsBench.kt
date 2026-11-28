@@ -31,7 +31,6 @@ import kotlinx.html.div
 import kotlinx.html.style
 import org.w3c.dom.HTMLElement
 import org.w3c.dom.events.Event
-import org.w3c.dom.events.MouseEvent
 
 /**
  * The hands' bench: both hands drawn from their bones ([HandBodies]) in [right] and [left], with their joints' frames
@@ -65,63 +64,13 @@ class HandsBench(ctx: Ctx<Props>) : Component<HandsBench.Props>(ctx) {
     /** What the bodies show now: drawn anew only when it changes. */
     private var shown: Props? = null
 
-    private var orbit = Orbit()
-
-    /** Where the pointer that turns the camera was last, while it is down; NaN while none is. */
-    private var dragX = Double.NaN
-    private var dragY = Double.NaN
-
-    /**
-     * Which pointer turns the camera, while one does: the first one down. Another (a second finger) is not listened
-     * to, so two fingers on the screen do not pull the camera to and fro.
-     */
-    private var dragging: Int? = null
+    /** The camera, turned by the pointer. */
+    private val pointer = OrbitPointer(Orbit())
 
     /** The element the pointer is listened on, once built. */
     private var box: HTMLElement? = null
 
     private val onResize: (Event) -> Unit = { resize() }
-
-    private val onPointerDown: (Event) -> Unit = { event ->
-        val id = pointerIdOf(event)
-
-        // the same pointer down again (its up was missed) starts its drag anew; another pointer is not listened to
-        if (dragging == null || dragging == id) {
-            val e = event.unsafeCast<MouseEvent>()
-
-            dragging = id
-            dragX = e.clientX.toDouble()
-            dragY = e.clientY.toDouble()
-            // the drag goes on outside the box; a pointer the browser does not know (a made-up one) is not captured
-            runCatching { box?.asDynamic()?.setPointerCapture(id) }
-        }
-    }
-
-    private val onPointerMove: (Event) -> Unit = { event ->
-        if (dragging != null && pointerIdOf(event) == dragging) {
-            val e = event.unsafeCast<MouseEvent>()
-            val x = e.clientX.toDouble()
-            val y = e.clientY.toDouble()
-
-            orbit = orbit.dragged(dx = x - dragX, dy = y - dragY)
-            dragX = x
-            dragY = y
-        }
-    }
-
-    /** The pointer that turns the camera is up, cancelled or lost its capture: the drag ends; another's does nothing. */
-    private val onPointerUp: (Event) -> Unit = { event ->
-        if (pointerIdOf(event) == dragging) {
-            dragging = null
-            dragX = Double.NaN
-            dragY = Double.NaN
-        }
-    }
-
-    private val onWheel: (Event) -> Unit = { event ->
-        event.preventDefault()
-        orbit = orbit.zoomed(delta = (event.asDynamic().deltaY as? Number)?.toDouble() ?: 0.0)
-    }
 
     init {
         lifecycle {
@@ -131,7 +80,7 @@ class HandsBench(ctx: Ctx<Props>) : Component<HandsBench.Props>(ctx) {
 
             onUnmount {
                 window.removeEventListener("resize", onResize)
-                box?.let { listenTo(element = it, on = false) }
+                box?.let { pointer.listenTo(element = it, on = false) }
                 box = null
                 bodies = null
                 scene?.disposeTree()
@@ -182,7 +131,7 @@ class HandsBench(ctx: Ctx<Props>) : Component<HandsBench.Props>(ctx) {
         val element = dom?.unsafeCast<HTMLElement>()
 
         if (element != null) {
-            listenTo(element = element, on = true)
+            pointer.listenTo(element = element, on = true)
             box = element
         }
 
@@ -203,6 +152,7 @@ class HandsBench(ctx: Ctx<Props>) : Component<HandsBench.Props>(ctx) {
     private fun step() {
         val lens = camera ?: return
         val made = bodies ?: return
+        val orbit = pointer.orbit
         val eye = orbit.eye()
 
         lens.position.set(eye.x, eye.y, eye.z)
@@ -211,32 +161,6 @@ class HandsBench(ctx: Ctx<Props>) : Component<HandsBench.Props>(ctx) {
         if (shown != props) {
             made.update(right = props.right, left = props.left, frames = props.frames)
             shown = props
-        }
-    }
-
-    /** The pointer's and the wheel's listeners on [element], added ([on]) or taken away. */
-    private fun listenTo(element: HTMLElement, on: Boolean) {
-        val pointer = listOf(
-            "pointerdown" to onPointerDown,
-            "pointermove" to onPointerMove,
-            "pointerup" to onPointerUp,
-            "pointercancel" to onPointerUp,
-            "lostpointercapture" to onPointerUp,
-        )
-
-        if (on) {
-            for ((type, listener) in pointer) {
-                element.addEventListener(type, listener)
-            }
-
-            // the wheel's default (scrolling the page) is taken back, which a passive listener could not
-            element.addEventListener("wheel", onWheel, js("({ passive: false })"))
-        } else {
-            for ((type, listener) in pointer) {
-                element.removeEventListener(type, listener)
-            }
-
-            element.removeEventListener("wheel", onWheel)
         }
     }
 
@@ -258,9 +182,6 @@ class HandsBench(ctx: Ctx<Props>) : Component<HandsBench.Props>(ctx) {
     }
 
     private companion object {
-        /** A pointer event's pointer id; 0 where the event names none. */
-        fun pointerIdOf(event: Event): Int = (event.asDynamic().pointerId as? Number)?.toInt() ?: 0
-
         /** The ground's colour behind the hands. */
         const val GROUND = 0x262a34
     }

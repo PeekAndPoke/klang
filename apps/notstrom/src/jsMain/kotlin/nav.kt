@@ -31,6 +31,9 @@ object Nav {
 
     /** The hands' page with both hands in a preset (`/dev/hands/fist`; another word: relaxed, [handsPreset]). */
     val devHandsIn = Route1("$DEV_BASE/hands/{preset}")
+
+    /** The guitar hand's page ([GuitarHandPage], KLANG-00495): a neck and the left hand playing a part. */
+    val devGuitarHand = Static("$DEV_BASE/guitar-hand")
 }
 
 /** Mounts [Nav]'s pages; any other path shows the show. */
@@ -39,6 +42,7 @@ fun RootRouterBuilder.mountNav() {
 
     mount(Nav.devHands) { HandsPage(preset = null) }
     mount(Nav.devHandsIn) { HandsPage(preset = handsPreset(it["preset"])) }
+    mount(Nav.devGuitarHand) { GuitarHandPage() }
 
     catchAll { NotstromApp(query = window.location.search) }
 }

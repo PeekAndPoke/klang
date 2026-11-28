@@ -1,8 +1,10 @@
 # KLANG-00495: notstrom a hand with five fingers and an opposing thumb
 
-> **Status (2026-11-27): IDEA. Research done; step 1 (the bones, `klangviz/.../liveact/band/hand/`) and step 2 (the
-> test page, `/dev/hands` in the notstrom app, `/dev/hands/fist` for a preset) built and reviewed. Next: tune the look by eye (the thumb reaches short in
-> the stick and Stevens grips, the fist is loose, the palm reads as a knot), then step 3.**
+> **Status (2026-11-28): IDEA. Research done; step 1 (the bones, `klangviz/.../liveact/band/hand/`) and step 2 (the
+> test page, `/dev/hands` in the notstrom app, `/dev/hands/fist` for a preset) built and reviewed. A first try of step
+> 3.3 alone, the left hand on a guitar neck (`FrettingHand`, the page `/dev/guitar-hand` playing Der Schmetterling's
+> melody guitar without sound), built and reviewed. Next: the maintainer's look at both pages; the wrist rolling toward
+> the outer strings (the fingers fall a few millimetres short there); then the band.**
 
 ## Why this exists
 
@@ -91,3 +93,13 @@ Marks: verified from a source, or from memory (to check before relying on it).
 - The rest look of the thumb (its pronation out of the palm) and the hand's length, tuned by eye on the test page.
 - Credits (CREDITS.MD and the Credits page) for what lands: the WebXR joint set, the proportions, the ranges, the
   synergies, the DIP coupling, and the instrument sources above.
+
+## History
+
+- 2026-11-28: the left hand on a guitar neck, alone (the maintainer: "simulate the left hand of a guitar player by
+  writing the planning code for the hand only and melody guitar voice of Schmetterling. Simple page, only the guitar and
+  the hand."). `FrettingHand` (klangviz, strings): one finger per fret of the grip `Tuning.grips` planned, the wrist
+  sliding between positions, each finger pressing while its note is held and lifting, hovering and coming down between
+  without a jump; the page `/dev/guitar-hand` reads the song without sound (one cycle at a time, as the app reads it) and
+  plays the part. Known limit: the wrist keeps its place across the neck, so the little finger stays some 6 to 8 mm short
+  of the low E and the middle and ring fingers some 4 to 7 mm short of the high e.

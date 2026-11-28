@@ -7,11 +7,13 @@ package io.peekandpoke.klang.viz.liveact.hands
 
 import io.peekandpoke.klang.viz.liveact.Three
 import io.peekandpoke.klang.viz.liveact.band.figure.Side
+import io.peekandpoke.klang.viz.liveact.band.hand.Basis
 import io.peekandpoke.klang.viz.liveact.band.hand.Digit
 import io.peekandpoke.klang.viz.liveact.band.hand.HandFrames
 import io.peekandpoke.klang.viz.liveact.band.hand.HandJoint
 import io.peekandpoke.klang.viz.liveact.band.hand.HandPose
 import io.peekandpoke.klang.viz.liveact.band.hand.HandSkeleton
+import io.peekandpoke.klang.viz.liveact.band.hand.JointFrame
 import io.peekandpoke.klang.viz.liveact.band.hand.Vec3
 import io.peekandpoke.klang.viz.liveact.mat4
 import io.peekandpoke.klang.viz.liveact.vec
@@ -105,6 +107,7 @@ internal class HandBodies(private val skeleton: HandSkeleton) {
 
         place(hand = r, at = RIGHT_AT, slot = 0, frames = frames)
         place(hand = l, at = LEFT_AT, slot = 1, frames = frames)
+        drawn(slots = 2)
 
         for (mesh in meshes) {
             mesh.instanceMatrix.needsUpdate = true
@@ -112,6 +115,36 @@ internal class HandBodies(private val skeleton: HandSkeleton) {
 
         for (mesh in axes) {
             mesh.visible = frames
+        }
+    }
+
+    /**
+     * One hand alone, the [side] one in [pose], its wrist at [origin] and its frame turned by [basis] (both in the
+     * group's frame: a hand on an instrument); the other hand is not drawn.
+     */
+    fun updatePlaced(pose: HandPose, side: Side, origin: Vec3, basis: Basis, frames: Boolean) {
+        val own = skeleton.forward(pose = pose, side = side)
+        val placed = HandFrames(own.frames.map { JointFrame(position = origin + basis * it.position, basis = basis * it.basis) })
+
+        place(hand = placed, at = Vec3.ZERO, slot = 0, frames = frames)
+        drawn(slots = 1)
+
+        for (mesh in meshes) {
+            mesh.instanceMatrix.needsUpdate = true
+        }
+
+        for (mesh in axes) {
+            mesh.visible = frames
+        }
+    }
+
+    /** Draws the first [slots] hands of each drawing (1 or 2). */
+    private fun drawn(slots: Int) {
+        bones.count = slots * LINKS.size
+        joints.count = slots * HandJoint.entries.size
+
+        for (mesh in axes) {
+            mesh.count = slots * HandJoint.entries.size
         }
     }
 

@@ -497,7 +497,7 @@ class ShowDrawer(ctx: Ctx<Props>) : Component<ShowDrawer.Props>(ctx) {
     /**
      * The look's variants with `?dev`, each a group of buttons ([LookGroup.all]), wrapping; below them the front lamp
      * by hand (the key f), which throws the band's shadows, the show's other keys in a quiet line, and a link to the
-     * hands' page ([Nav.devHands]) in a tab of its own.
+     * hands' page ([Nav.devHands]) and the guitar hand's ([Nav.devGuitarHand]), each in a tab of its own.
      */
     private fun FlowContent.looks() {
         div {
@@ -575,18 +575,22 @@ class ShowDrawer(ctx: Ctx<Props>) : Component<ShowDrawer.Props>(ctx) {
             +OTHER_KEYS
         }
 
-        // the hands' page (KLANG-00495), in a tab of its own: the show plays on here
+        // the pages for working on the band (KLANG-00495), each in a tab of its own: the show plays on here
         div {
             css {
+                put("display", "flex")
+                put("justify-content", "center")
+                put("gap", "16px")
                 put("font-size", "12px")
-                put("text-align", "center")
             }
 
-            a(href = "${Nav.devHands.pattern}?$DEV", target = "_blank") {
-                css {
-                    put("color", "#8a93a8")
+            for ((page, title) in listOf(Nav.devHands to "The hands' page", Nav.devGuitarHand to "The guitar hand")) {
+                a(href = "${page.pattern}?$DEV", target = "_blank") {
+                    css {
+                        put("color", "#8a93a8")
+                    }
+                    +title
                 }
-                +"The hands' page"
             }
         }
     }
