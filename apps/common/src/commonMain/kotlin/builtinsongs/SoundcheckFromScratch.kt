@@ -34,7 +34,7 @@ let tuning  =    0    // 0 .. E | -1 .. D# | -2 .. D | -3 .. C# | -4 .. C
 // The string
 let stiff   = 0.00005  // How stiff the string is: its harmonics lie a little too high, the higher the more, so the wave never stands still | 0 .. the frozen pulse
 let pickAt  = 0.12    // Where the pick hits, as a share of the string from the bridge: its harmonics 1 / pickAt, 2 / pickAt ... are missing
-let pickup  = 1290    // Hz: the first hole the pickup's place makes. 4 cm from the bridge on the low E string: 1290
+let pickup  = 1290    // Hz: the first hole the pickup's place makes ON THE LOW E STRING (4 cm from the bridge: 1290). Every higher string has its holes a fourth higher
 let edge    =   12    // How sharp the string's wave is: 1 .. a trapezoid, soft | 12 .. the maintainer's by ear | 100 .. the pulse itself
 let coil    = 1630    // Hz: the pickup's own resonance (the EMG 81: 1630 by Wikipedia; unconfirmed)
 let dark    =   16    // How many harmonics a ringing note keeps. The amp makes the top, not the string
@@ -79,14 +79,21 @@ export string = (() => {
   // The pulse, not as one wave but as its 64 harmonics, each a sine of its own: only so can each lie a little too
   // high, as on a stiff string (number n at n * sqrt(1 + stiff * n * n)). They run apart from the first moment, the
   // wave changes its form all the time, and no edge comes round again at the same place (the maintainer, by ear: the
-  // frozen pulse's edges scratch). `late` is the same string heard a moment later, by 1 / pickup seconds.
+  // frozen pulse's edges scratch). `late` is the same string heard a moment later: at the pickup's place.
+  // Which string a note is played on, and where on it: the strings lie a fourth apart from the low E, and a note is
+  // taken on the highest string that reaches it. `place` is the note against its open string, from 1 to 4/3. The
+  // pickup's holes belong to the STRING: with one place for all notes, every guitar had the same hole at 1290 Hz and
+  // the whole band a gap there (the maintainer saw it in Der Schmetterling's spectrum, 2026-11-29).
+  let lowE  = 82.41 * Math.pow(2, tuning / 12)
+  let place = Ign.freq().div(lowE).log().div(0.28768).frac().mul(0.28768).exp()
+
   let pulse = late => Ign.sine(x => {
     let bank = x.fundamental(0).analog(Ign.slot.analog)
 
     for (let n = 1; n <= 64; n++) {
       let ratio = n * Math.sqrt(1 + stiff * n * n)
       let gain  = Math.sin(n * 3.14159265 * pickAt) / n
-      let phase = late ? Ign.freq().mul(n / pickup).add(0.25) : 0.25
+      let phase = late ? place.mul(n * 82.41 / pickup).add(0.25) : 0.25
 
       bank = bank.partial(ratio, gain, phase)
     }

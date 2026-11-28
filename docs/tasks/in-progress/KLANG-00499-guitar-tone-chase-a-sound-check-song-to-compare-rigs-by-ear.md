@@ -363,6 +363,27 @@ Measured, the first 40 bars rendered (the whole song, with drums): as loud as be
 the band from 180 to 710 Hz 2 dB stronger, 710 Hz to 2.8 kHz 1 to 2 dB weaker, 2.8 to 5.6 kHz 6 dB weaker. The
 render takes longer: 2.4 times real time against 3.8 before (on the JVM; the browser has not been tried).
 
+## A hole in the guitars of Der Schmetterling (the maintainer, 2026-11-29)
+
+The maintainer set `hm2 = 0.20` and `gain = 70` as the defaults, then showed the song's spectrum: "There somehow
+is a big hole in the guitars in Schmetterling with this guitar" (their guess: the snare cut; that left with the old
+rig, the guitars have none now).
+
+Found by measuring the rendered song in third-octave bands: 3 dB missing at 1.0 to 1.27 kHz against the bands
+beside it, and again from 2.5 kHz. That is the pickup's hole: the model took EVERY note as played on the low E
+string, so every guitar had the same hole at 1290 Hz and its multiples. On a real guitar the holes belong to the
+string, a fourth higher on each.
+
+Fixed in the string: a note is taken on the highest string that reaches it (the strings a fourth apart from the low
+E, which follows `tuning`), and `pickup` is the hole on the low E string. Measured on e3 before the amp: the
+harmonic at 1318 Hz from -44 to -10 dB, the hole now near 2.3 kHz, where the D string has it. The song again
+(with the new defaults, so two things changed): 1.0 and 1.27 kHz from -17.7 and -17.5 to -13.6 and -12.2 dB, level
+with the bands beside them.
+
+**The cost, to settle before this plays live:** with `hm2` above 0 every take in Der Schmetterling is played
+twice, eight guitar takes in all, and the first 40 bars render at 1.2 times real time on the JVM (2.4 with `hm2`
+at 0, 3.8 with the old rig). The browser has not been tried and is likely too slow for it.
+
 ## Decide before implementing
 
 - Which switch, by ear, moves the sound toward what the maintainer is after: `strings`, `amps`, `rig`.
@@ -377,6 +398,7 @@ its own.
 
 ## History
 
+- 2026-11-29: the maintainer's defaults (`hm2 = 0.20`, `gain = 70`); a hole at 1.29 kHz found and fixed: the pickup's holes per string.
 - 2026-11-28: the guitar exported from the second sound check; Der Schmetterling's guitars rewritten on it (uncommitted, for the maintainer's ears).
 - 2026-11-28: a bass guitar under the guitars in the second song (the band's, copied).
 - 2026-11-28: the second, HM-2 amp in the second song (`hm2`, `chain`), on the maintainer's settings.
