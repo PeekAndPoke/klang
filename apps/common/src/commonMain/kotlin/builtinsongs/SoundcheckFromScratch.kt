@@ -48,6 +48,9 @@ let amps    =    2    // 2 .. an amp for each guitar | 1 .. both guitars through
 let hm2     = 0.00    // How loud it is against the first: 0 .. none | 0.5 .. under it | 1 .. as loud
 let chain   =   40    // dB of gain in the pedal, before its hard clipping
 
+// The bass guitar: the roots under the guitars
+let bass    = 0.23    // How loud | 0 .. none
+
 let room    = 0.25    // The room around the guitars | 0 .. dry
 let drums   =    1    // 1 .. a plain beat under the riffs | 0 .. the guitars alone
 
@@ -77,7 +80,7 @@ let string = (() => {
   let pulse = late => Ign.sine(x => {
     let bank = x.fundamental(0).analog(Ign.slot.analog)
 
-    for (let n = 1; n <= 32; n++) {
+    for (let n = 1; n <= 64; n++) {
       let ratio = n * Math.sqrt(1 + stiff * n * n)
       let gain  = Math.sin(n * 3.14159265 * pickAt) / n
       let phase = late ? Ign.freq().mul(n / pickup).add(0.25) : 0.25
@@ -139,6 +142,30 @@ let rightBus  = x => x.cylinder(amps == 1 ? 2 : 3).katalyst(amp)
 let leftBus2  = x => x.cylinder(4).katalyst(hm2Amp)
 let rightBus2 = x => x.cylinder(5).katalyst(hm2Amp)
 
+// THE BASS GUITAR  -------------------------------------------------------------------------------------------------------------------------------------------
+// NOT from scratch: the band's bass of Der Schmetterling as it was on 2026-11-28, copied (without its dip for the
+// snare). A sub sine for the weight, sine harmonics for small speakers, and a crack on every hit.
+let bassGuitar = (() => {
+  let pAnalog = Ign.slot.analog
+
+  // the weight: a bare sine
+  let sub = Ign.sine(x => x.analog(pAnalog))
+
+  // sine partials at 2f .. 6f, the band a small speaker can play
+  let harmonics = Ign.sine(x => x.harmonics(6, 1.05).fundamental(0).analog(pAnalog).analogSpread(0.05))
+
+  // the pluck: the string's upper partials, bright at the hit and gone in 60 ms
+  let pluck = Ign.saw(x => x.analog(pAnalog)).highpass(400).lowpass(3000, 0.8).adsr(0.001, 0.06, 0.0, 0.02).mul(0.6)
+
+  // the clank: the string slapping the frets, a 10 ms click around 2.4 kHz
+  let clank = Ign.whitenoise().bandpass(2400, 1.2).adsr(0.0005, 0.010, 0.0, 0.005).mul(1.0)
+
+  return sub.plus(harmonics).plus(pluck.plus(clank))
+    .mul(0.2)
+    .distort(0.1, "soft")
+    .classic()
+})()
+
 // THE PLAYING  -----------------------------------------------------------------------------------------------------------------------------------------------
 
 let play = (notes) => notes.sound(string).adsrOff().clip(0.97)
@@ -161,6 +188,12 @@ let right = (notes) => hm2 > 0
   : play(notes).pan(0.90).apply(rightBus)
 let both  = (notes) => stack(left(notes), right(notes))
 
+// The bass plays one note at a time, an octave under the guitars, in the middle
+let under = (notes) => bass > 0
+  ? notes.sound(bassGuitar).adsr(0.003, 5.00, 0.00, 0.015).hpf(35).clip(0.85).gain(bass).pan(0.5).cylinder(6)
+  : silence
+
+let deep = x => x.scale("e1:minor")
 let low  = x => x.scale("e2:minor")
 let high = x => x.scale("e3:minor")
 
@@ -178,6 +211,12 @@ let chugPalm  = "1 1 1 0  1 1 1 0  1 1 0 1  1 0 0@2"
 let gallopNotes = "[[0,4] ~ [0,4] [0,4]]!3 <[2,6,9] [3,7,10] [5,9,12] [6,10,13]>"
 let gallopPalm  = "1!3 0"
 
+// The bass: the roots. Eighths under the chugs (going along with their accents), the gallop's own rhythm, and the
+// harmony's roots under the twin lead
+let bassChugs  = "<[0!7 2] [0!5 3 3 5]>"
+let bassGallop = "[0 ~ 0 0]!3 <2 3 5 6>"
+let bassTwin   = "<0 0 2 0>"
+
 // Twin lead: one melody, the second guitar a third above
 let melody = "<[0 2 4 2 3 2 0 -1] [0 2 4 5 4 2 3 1] [2 4 6 4 5 4 2 1] [0 -1 0 2 1@2 0@2]>"
 
@@ -191,12 +230,12 @@ let kit = stack(
 
 let beat = drums == 1 ? kit : silence
 
-let held      = both(note(chordE).slow(2))
-let halftones = both(note(chordsDown).slow(2))
-let chugs     = stack(both(palm(n(chugNotes).apply(low), chugPalm)), beat)
-let gallop    = stack(both(palm(n(gallopNotes).apply(low), gallopPalm)), beat)
-let twin      = stack(left(n(melody).apply(high)), right(n(melody.add(2)).apply(high)), beat)
-let leadOver  = stack(left(palm(n(chugNotes).apply(low), chugPalm)), right(n(melody).apply(high)), beat)
+let held      = stack(both(note(chordE).slow(2)), under(note("e1").slow(2)))
+let halftones = stack(both(note(chordsDown).slow(2)), under(note("<e1 eb1 d1 db1 c1>").slow(2)))
+let chugs     = stack(both(palm(n(chugNotes).apply(low), chugPalm)), under(n(bassChugs).apply(deep)), beat)
+let gallop    = stack(both(palm(n(gallopNotes).apply(low), gallopPalm)), under(n(bassGallop).apply(deep)), beat)
+let twin      = stack(left(n(melody).apply(high)), right(n(melody.add(2)).apply(high)), under(n(bassTwin).struct("x*8").apply(deep)), beat)
+let leadOver  = stack(left(palm(n(chugNotes).apply(low), chugPalm)), right(n(melody).apply(high)), under(n(bassChugs).apply(deep)), beat)
 
 let all = arrange([4, held], [10, halftones], [4, chugs], [4, gallop], [8, twin], [8, leadOver])
 

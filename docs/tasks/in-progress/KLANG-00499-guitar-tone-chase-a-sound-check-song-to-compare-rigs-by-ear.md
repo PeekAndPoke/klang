@@ -320,6 +320,15 @@ the first sound check. Now in the second, in its style:
 Measured (dry, no drums, the held chord): the HM-2 sound alone has its weight at 710 Hz to 1.4 kHz (-3.3 dB of the
 whole, the first sound -9.6 there) and less above 2.8 kHz (-19.8 against -16.7).
 
+## A bass guitar under the guitars (the maintainer, 2026-11-28)
+
+"Please also add a bass guitar to 'complete' the guitars." In the second song as `bass` (its level, 0 for none): the
+band's bass of Der Schmetterling as it was that day, copied without its dip for the snare; NOT from scratch. It plays
+the roots an octave under the guitars: held under the chords, eighths under the chugs going along with their
+accents, the gallop's own rhythm, the harmony's roots under the twin lead. Measured (dry, no drums): with it the
+band from 40 to 90 Hz stands at -9 to -14 dB of the whole in every part, where the guitars alone leave -14 to
+-37 dB.
+
 ## Decide before implementing
 
 - Which switch, by ear, moves the sound toward what the maintainer is after: `strings`, `amps`, `rig`.
@@ -334,6 +343,7 @@ its own.
 
 ## History
 
+- 2026-11-28: a bass guitar under the guitars in the second song (the band's, copied).
 - 2026-11-28: the second, HM-2 amp in the second song (`hm2`, `chain`), on the maintainer's settings.
 - 2026-11-28: the maintainer: the pulse's edges scratch. The pulse as 64 sines on a stiff string (`stiff`).
 - 2026-11-28: the second song cleared down to the pulse trapezoid, at the maintainer's settings.
