@@ -29,7 +29,10 @@ let part    =    0    // 0 .. all parts in a row | 1 .. held chord | 2 .. halfto
 let tuning  =    0    // 0 .. E | -1 .. D# | -2 .. D | -3 .. C# | -4 .. C
 let strings =   13    // 13 .. the band today: every note a chorus of 13 detuned saws | 1 .. one string
 let amps    =    1    // 1 .. the band today: both guitars through ONE amp | 2 .. an amp for each guitar
-let rig     =    0    // 0 .. the band's rig: screamer, high gain, push-pull, 4x12 | 1 .. plain: two gain stages, two lowpasses
+let rig     =    0    // 0 .. the band's rig: screamer, high gain, push-pull, 4x12 | 1 .. plain: two gain stages, two lowpasses | 2 .. the HM-2 into a clean amp
+let takes   =    1    // 1 .. the band today: each guitar played once | 2 .. each played twice, the second take through an amp of its own (four takes)
+let second  =    0    // The rig of the second take: 0, 1 or 2 as above (the early In Flames recipe: rig = 0, takes = 2, second = 2)
+let under   = 0.70    // How loud the second take is against the first
 let hit     = 0.75    // How hard the amp is hit
 let room    = 0.25    // The room around the guitars: 0.25 as in Der Schmetterling | 0 .. dry
 let drums   =    1    // 1 .. a plain beat under the riffs | 0 .. the guitars alone
@@ -231,20 +234,41 @@ let guitarMelody = makeGuitar(pickupSingle)
 let bandStages  = Kat.fn(x => x.serial(pedalScreamer, preampHighGain, powerPushPull, snareCut, cab4x12, ampLevel))
 let plainStages = Kat.fn(x => x.serial(preampStock, cabStock, ampLevel).mul(2.80))
 
-let amp = Katalyst(k => k
-  .oversampleAtLeast(8, r => r.serial(rig == 0 ? bandStages : plainStages))
+
+// The HM-2 kind of pedal, everything on full, into the clean channel: a hard clipper, then its two tone knobs, a hump
+// down low and a double hump in the upper mids. The humps' places and heights are from memory of the pedal's
+// circuit, NOT from a source, and not tuned by ear: a start to turn.
+let pedalHM2 = Kat.fn(x => x
+  .highpass(120)
+  .distort(0.85, "hard")
+  .eq(e => e
+    .band(freq =   90, q = 1.0, db =  9.0)         // "color mix L" on full
+    .band(freq =  960, q = 1.6, db = 10.0)         // "color mix H" on full: the chainsaw
+    .band(freq = 1300, q = 2.0, db =  8.0)
+  )
+  .mul(0.10))                                      // level
+
+let hm2Stages = Kat.fn(x => x.serial(pedalHM2, preampClean, powerPushPull, cab4x12, ampLevel).mul(1.00))
+
+let stagesOf = r => r == 0 ? bandStages : (r == 1 ? plainStages : hm2Stages)
+
+let makeAmp = r => Katalyst(k => k
+  .oversampleAtLeast(8, x => x.serial(stagesOf(r)))
   .mul(0.220)
   .classic())
 
 // A guitarist's cylinder, as the rhythm bus of Der Schmetterling. With one amp both guitars share cylinder 2.
-let makeBus = cyl => (x => x.cylinder(cyl).katalyst(amp)
+let makeBus = (cyl, r, level) => (x => x.cylinder(cyl).katalyst(makeAmp(r))
   .gain(hit)
   .body(material = "maple", wet = 0.15)
   .compressor(threshold = -14.9, ratio = 4, knee = 6, attack = 0.001, release = beats(0.1))
-  .katp("gain.gain", 0.32))
+  .katp("gain.gain", 0.32 * level))
 
-let leftBus  = makeBus(2)
-let rightBus = makeBus(amps == 1 ? 2 : 3)
+let leftBus   = makeBus(2, rig, 1.0)
+let rightBus  = makeBus(amps == 1 ? 2 : 3, rig, 1.0)
+// The second takes: always an amp each, a little further in
+let leftBus2  = makeBus(4, second, under)
+let rightBus2 = makeBus(5, second, under)
 
 // One guitar: the string as the band plays it, ringing.
 let string = (notes, seed) => notes
@@ -260,8 +284,15 @@ let palm = (x, pm) => x
   .ignp("brightness", pm.mul(-5100).add(5500))
   .ignp("decay", pm.mul(-4.85).add(5.0))
 
-let left  = (notes) => string(notes, 2).pan(0.10).apply(leftBus)
-let right = (notes) => string(notes, 3).pan(0.90).apply(rightBus)
+// A second take is the same notes played again: its own attack, and never quite in time with the first
+let again = (notes, seed) => string(notes, seed).late(perlin(0.002, 0.012).seed(seed))
+
+let left  = (notes) => takes == 1
+  ? string(notes, 2).pan(0.10).apply(leftBus)
+  : stack(string(notes, 2).pan(0.10).apply(leftBus), again(notes, 12).pan(0.25).apply(leftBus2))
+let right = (notes) => takes == 1
+  ? string(notes, 3).pan(0.90).apply(rightBus)
+  : stack(string(notes, 3).pan(0.90).apply(rightBus), again(notes, 13).pan(0.75).apply(rightBus2))
 let both  = (notes) => stack(left(notes), right(notes))
 
 let low  = x => x.scale("e2:minor")
