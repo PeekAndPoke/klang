@@ -285,6 +285,25 @@ string is four lines now: the pulse, the pulse again at the pickup's place taken
 trapezoid, the coil; then the lowpass that follows the note and the decay. With these settings (dry, no drums):
 the held chord at -17.7 dB, 3 dB over the band's rig, and -1.7 dB after 2 s.
 
+## The pulse's edges scratch (the maintainer, 2026-11-28)
+
+"I can really hear the edges of the pulze. I have no word for this, but it is this constant almost 'scratching'
+sound ... in general the sound is really getting closer to the In Flames sound I have in my inner ear ... So the
+source signal is an issue now ... the pulze."
+
+Why, from the model: a pulse wave is frozen. Its harmonics are exact multiples of the note and keep their places
+against each other for ever, so the same edges come round at the same places in every period, and the amp clips
+them into the same shape every time. A real string is stiff: its harmonic number n lies at n * sqrt(1 + B * n * n),
+a little too high, the higher the more, so the harmonics run apart from the first moment and the wave never has
+the same form twice.
+
+Built as `stiff` (the B above; 0.0001 is about a wound low E string): the pulse is no longer one wave but its 64
+harmonics, each a sine of its own in the sine's partial bank, at the stretched places, with the pulse's levels; the
+pickup's place is the same bank again with every sine late by the same time. `stiff = 0` is the frozen pulse
+again: it measures as the pulse wave did (the harmonics of e3 before the amp within 1 dB up to 2 kHz, the holes
+at 1318, 2636 and 3955 Hz; the same levels through the amp). The render takes about twice as long as with the
+pulse wave (5.4 against about 10 times real time for the whole song).
+
 ## Decide before implementing
 
 - Which switch, by ear, moves the sound toward what the maintainer is after: `strings`, `amps`, `rig`.
@@ -299,6 +318,7 @@ its own.
 
 ## History
 
+- 2026-11-28: the maintainer: the pulse's edges scratch. The pulse as 64 sines on a stiff string (`stiff`).
 - 2026-11-28: the second song cleared down to the pulse trapezoid, at the maintainer's settings.
 - 2026-11-28: the maintainer: the pulse leaves the amp nothing to add; a trapezoid. `edge` built.
 - 2026-11-28: the maintainer: the string and the pickup first. A picked string under a bridge pickup from two pulse waves.

@@ -29,6 +29,7 @@ let part    =    0    // 0 .. all parts in a row | 1 .. held chord | 2 .. halfto
 let tuning  =    0    // 0 .. E | -1 .. D# | -2 .. D | -3 .. C# | -4 .. C
 
 // The string
+let stiff   = 0.0001  // How stiff the string is: its harmonics lie a little too high, the higher the more, so the wave never stands still | 0 .. the frozen pulse
 let pickAt  = 0.12    // Where the pick hits, as a share of the string from the bridge: its harmonics 1 / pickAt, 2 / pickAt ... are missing
 let pickup  = 1290    // Hz: the first hole the pickup's place makes. 4 cm from the bridge on the low E string: 1290
 let edge    =   12    // How sharp the string's wave is: 1 .. a trapezoid, soft | 12 .. the maintainer's by ear | 100 .. the pulse itself
@@ -65,8 +66,26 @@ let string = (() => {
   let pPick  = Ign.param("pick",  pick,  "Hz the pick adds, gone after 0.25 s")
   let pDecay = Ign.param("decay", 5.0,   "Seconds the string rings")
 
-  return Ign.pulze(x => x.duty(pickAt).analog(Ign.slot.analog))                                      // the picked string,
-    .minus(Ign.pulze(x => x.duty(pickAt).analog(Ign.slot.analog).phase(Ign.freq().div(pickup))))     // heard at the pickup's place,
+  // The pulse, not as one wave but as its 64 harmonics, each a sine of its own: only so can each lie a little too
+  // high, as on a stiff string (number n at n * sqrt(1 + stiff * n * n)). They run apart from the first moment, the
+  // wave changes its form all the time, and no edge comes round again at the same place (the maintainer, by ear: the
+  // frozen pulse's edges scratch). `late` is the same string heard a moment later, by 1 / pickup seconds.
+  let pulse = late => Ign.sine(x => {
+    let bank = x.fundamental(0).analog(Ign.slot.analog)
+
+    for (let n = 1; n <= 64; n++) {
+      let ratio = n * Math.sqrt(1 + stiff * n * n)
+      let gain  = Math.sin(n * 3.14159265 * pickAt) / n
+      let phase = late ? Ign.freq().mul(n / pickup).add(0.25) : 0.25
+
+      bank = bank.partial(ratio, gain, phase)
+    }
+
+    return bank
+  })
+
+  return pulse(false)                                                                                // the picked string,
+    .minus(pulse(true))                                                                              // heard at the pickup's place,
     .onepole(Ign.freq().mul(edge))                                                                   // from the pulse toward the trapezoid,
     .lowpass(coil, 1.5)                                                                              // through the coil
     .lowpass(freq = Ign.freq().times(pDark).add(pPick.adsr(0.001, 0.25, 0.0, 0.05)), q = 0.7)
