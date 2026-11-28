@@ -41,14 +41,14 @@ let dark    =   16    // How many harmonics a ringing note keeps. The amp makes 
 let pick    = 4000    // How much brighter the pick is, in Hz; it is gone after 0.25 s
 
 // The amp
-let gain    =   50    // dB of gain in front of the clipping. 20 .. crunch | 46 .. high gain | 60 .. more than any amp
+let gain    =   70    // dB of gain in front of the clipping. 20 .. crunch | 46 .. high gain | 70 .. the maintainer's by ear
 let tight   =  120    // Hz: no bass below this goes into the gain (what the boost pedal is for)
 let wall    = 5000    // Hz: where the speaker ends
 let bark    =  3.0    // dB: the speaker's peak at 2.7 kHz
 let amps    =    2    // 2 .. an amp for each guitar | 1 .. both guitars through ONE amp (thirds grind against each other)
 
 // The second sound, under the first: each guitar played again, through an HM-2 kind of pedal into a clean amp
-export hm2     = 0.00    // How loud it is against the first: 0 .. none | 0.5 .. under it | 1 .. as loud
+export hm2     = 0.20    // How loud it is against the first: 0 .. none | 0.5 .. under it | 1 .. as loud
 let chain   =   40    // dB of gain in the pedal, before its hard clipping
 
 // The bass guitar: the roots under the guitars
