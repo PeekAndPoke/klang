@@ -1,0 +1,102 @@
+# KLANG-00497: Audible noise on a Katalyst chain: whitenoise, pinknoise, brownnoise, dust, crackle
+
+> **Status (2026-11-28): IN PROGRESS.** see below
+
+## Why this exists
+
+## Decide before implementing
+
+## The work
+
+## Acceptance
+
+## History
+
+- 2026-11-28: created.
+
+## Why this exists
+
+The maintainer (2026-11-28): "we need all the noises on the Kat ... we only [have] berlin and perlin." Asked what
+for, the maintainer chose **to hear them**: noise as sound on a cylinder (an amp's hiss, hum, crackle, dust), at
+audio rate. The Ignitor has `whitenoise`, `pinknoise`, `brownnoise`, `dust` and `crackle`; a chain has none.
+`Kat.perlin` and `Kat.berlin` are knob movers read once per block; white, pink and brown were left off the knob
+movers on purpose (`KatalystKnobDsl`: "read once per block they are a random step, not a modulator"). That
+stays: this ticket adds SOUND sources, not knob movers.
+
+Part of KLANG-00459 (metal band instruments); it follows KLANG-00466 (the amp on the cylinder).
+
+## Decided by the maintainer (2026-11-28)
+
+1. **The Ignitor's words with the same arguments**: `Kat.whitenoise(color)`, `Kat.pinknoise()`,
+   `Kat.brownnoise(leak)`, `Kat.dust(density, tail, bipolar)`, `Kat.crackle(chaos)`.
+2. **As on a voice**: each is a signal of its own, shaped with the chain's own doors and then added to the bus.
+   Where it is added decides what it is: before the amp it goes through the distortion, after it it is clean.
+
+   ```
+   let rhythmAmp = Katalyst(k => k
+     .plus(Kat.brownnoise().mul(0.0005))                  // hum into the amp
+     .oversampleAtLeast(4, r => r.serial(rhythmStages))
+     .plus(Kat.pinknoise().highpass(2000).mul(0.002))     // hiss after the amp
+     .classic())
+   ```
+3. **The noise goes with the notes.** A noise does not keep a cylinder alive: once notes and tails are gone the
+   cylinder shuts down as today and the noise stops with it, like a noise gate behind the amp. No cost while nobody
+   plays.
+4. **Different left and right**: each side has its own random stream.
+
+## The shape proposed (to be checked against the code before building; stop and report if it does not hold)
+
+- **A noise is a source stage.** Five new `KatalystStageDsl` kinds (wire names of their own), each of which
+  REPLACES the signal on its bus with its noise. A source stage only ever stands at the head of a chain.
+- **`Kat.whitenoise(...)` and its siblings return a chain builder** whose first stage is that source, so the
+  chain's doors (`highpass`, `mul`, `distort`, ...) shape it.
+- **`plus` takes a signal too.** `k.plus(signal)` is `parallel(identity, signal)`: the bus as it is, plus the
+  shaped noise. KlangScript has no overloads, so the script door `plus` accepts a knob (as today) or a signal.
+  `minus`, `mul` and the others stay knob-only unless the code shows they come for free.
+- **The parameters are chain knobs** (a number or a `Kat.param`), with the Ignitor's default values (the
+  Ignitor's defaults are voice slots, which a cylinder does not have: read what value each stands for).
+- **The DSP is the Ignitor's**, the same laws (`audio_be/.../ignitor/_noise_laws.kt` and the noise ignitors),
+  one home, not written a second time. Left and right each draw from a stream of their own, seeded from the
+  chain's rng as the chain's knob movers are, so a render is repeatable.
+- **Inside an oversampling region** a noise keeps its sound in seconds and Hz, as every stage does: `dust`'s
+  density per second, `brownnoise`'s leak, the pink filter and `whitenoise`'s colour do not move with the rate,
+  and the level heard after the region is the level outside it. If one of the laws cannot hold that, stop and say
+  which.
+- **The gate** (decision 3). A source sounds only while its cylinder is driven: while a voice checks in on the
+  cylinder. When the last voice is gone the source fades to silence over the knob glide (50 ms), no hard cut, and
+  from then on the cylinder's silence check and tail scan run as today, so reverb and delay tails ring out without
+  new noise and the cylinder deactivates. When a voice comes back the source fades in the same way. The cylinder
+  tells the chain whether it is driven (one flag in the chain's context per block, read by the source stages,
+  nested chains included). At the output (`master`) there are no voices: a source there sounds while the playback
+  runs. Read the cylinder's activity states first and place the flag where they already know it; if the gate needs
+  more than a flag and a fade in the source stage, stop and report.
+- **A chain's stages are in place before its first block** (KLANG-00468): a source stage needs no voice to be
+  configured, so a late first note already has its noise.
+
+## The work
+
+Engine and both doors, strict code (`audio_be`, `audio_bridge`): typed doors on `Kat`, script doors on
+`Katalyst`, the stages and their wire names, the backend effect(s), the gate, the specs with oracles written in
+the tests (the law per noise against the Ignitor's for the same seed where that is possible, left and right
+different, the gate's fade and the cylinder deactivating with a source on its chain, a source inside a region, no
+allocation and no exception in `process`), a mutation campaign, the DSP probes that apply to a new source (stage,
+click on the gate and on a chain swap, cost, the JS allocation probe), and the docs (`audio/ref/katalyst.md`,
+`audio/ref/off-values.md`, `audio/MEMORY.md`, `klangscript-libs/CLAUDE.md`, the KDoc of the knob movers that
+says the noises are "not here"). Skill files (`.claude/skills/dsl-design/*`) are proposed in the report, not
+edited.
+
+## Out of this ticket
+
+The five noises as knob movers. `perlin` and `berlin` as sound sources (say in the report whether they would
+come nearly for free). Any song.
+
+## Acceptance
+
+The five words work from KlangScript and Kotlin with equal results; a cylinder with a noise on its chain goes
+silent and deactivates after its notes; the listed test tasks are green and read with test-digest; the mutation
+table; a review loop with a clean round, code and audio; the maintainer has heard a hiss on an amp.
+
+## History
+
+- 2026-11-28: created from the maintainer's request and three decisions (to hear them; as on a voice; the noise
+  goes with the notes; different left and right).
