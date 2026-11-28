@@ -141,6 +141,42 @@ Measured on the held chord, as above (one string everywhere):
 Four takes stay as clean between the harmonics as one (the hash does not come back), and are 2 dB louder than two.
 The HM-2 rig puts its weight at 710 Hz to 1.4 kHz and takes it from the top.
 
+## The maintainer listened (2026-11-28): one string rips
+
+"With strings = 1 or a low value the issue is that on low notes the saw is clearly audible as a saw. Which sounds
+very synthetic, which is why I probably chose a higher unison value to mask that 'ripping' sound."
+
+Why a low note rips, read from the rig: the cutoffs before the amp are fixed in Hz (the string's lowpass at 5.5 to
+7.5 kHz, the humbucker's at 3.3 kHz). The low E at 82 Hz gets about 40 harmonics through, all in step, so the wave
+is one sharp edge 82 times a second. A note two octaves up gets 10 through. The chorus hides the edge by smearing
+it, and pays with the hash.
+
+Three switches against it, built into the sound check:
+
+| Switch | The band today | The other |
+|---|---|---|
+| `spread` | 0.10 | how far the strings of one note are detuned, for example 0.02 |
+| `dark` | 0: the same cutoff in Hz for every note | for example 6: a ringing note keeps 6 harmonics, 4 kHz more at the pick, closing in 0.25 s |
+| `source` | 0: a saw | 1: the engine's plucked string (Karplus-Strong). A sketch only, see below |
+
+Measured on the held chord, an amp each, the hash between the harmonics against what lies on them (dB):
+
+| Variant | 180 to 710 Hz | 710 to 1.4k | 1.4k to 2.8k | 2.8k to 5.6k |
+|---|---|---|---|---|
+| 13 strings, spread 0.10 (the band) | -28.7 | -23.1 | -10.7 | -3.9 |
+| 13 strings, spread 0.02 | -35.7 | -31.5 | -26.1 | -15.3 |
+| 3 strings, spread 0.02 | -38.0 | -32.9 | -28.8 | -20.9 |
+| 2 strings, spread 0.02 | -42.0 | -35.6 | -29.0 | -21.0 |
+| 1 string | -44.3 | -39.8 | -29.3 | -23.4 |
+
+- **The spread, not the number of strings, makes most of the hash**: 13 strings at a fifth of the spread have 7 dB
+  less of it in the body and over 10 dB less in the top.
+- **`dark = 6` reaches through the amp**: the held chord loses 6 dB at 1.4 to 2.8 kHz and 13 dB above; the chugs
+  hardly change, as the pick stays open. Whether that takes the rip or only the life is for the ear.
+- **The plucked string did not work out blind.** Its pluck is noise, as strong in every partial, so it comes out
+  thin (the fundamental of the low E 20 dB and more under the bands above) and 16 dB quieter than the saw, whatever
+  of its knobs was turned. It would need a shaped pluck, which is engine work.
+
 ## Decide before implementing
 
 - Which switch, by ear, moves the sound toward what the maintainer is after: `strings`, `amps`, `rig`.
@@ -155,6 +191,7 @@ its own.
 
 ## History
 
+- 2026-11-28: the maintainer: one string rips on low notes. `spread`, `dark` and `source` added and measured.
 - 2026-11-28: the web research in; the sound check's second round: `takes`, and the HM-2 rig.
 - 2026-11-28: the maintainer's hint on the early In Flames sound (two sounds blended, four takes) noted.
 - 2026-11-28: the sound check song built, rendered in seven variants and measured.

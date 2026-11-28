@@ -28,6 +28,9 @@ import * from "sprudel"
 let part    =    0    // 0 .. all parts in a row | 1 .. held chord | 2 .. halftones down | 3 .. chugs | 4 .. gallop | 5 .. twin lead | 6 .. lead over chugs
 let tuning  =    0    // 0 .. E | -1 .. D# | -2 .. D | -3 .. C# | -4 .. C
 let strings =   13    // 13 .. the band today: every note a chorus of 13 detuned saws | 1 .. one string
+let spread  = 0.10    // How far the strings of one note are detuned: 0.10 the band today | 0.02 .. a string's own two ways of swinging
+let dark    =    0    // 0 .. the band today: the same cutoff in Hz for every note | 6 .. a ringing note keeps 6 harmonics (more at the pick), the amp makes the top
+let source  =    0    // 0 .. the band today: a saw | 1 .. a plucked string (Karplus-Strong). A SKETCH: thin and quiet, not tuned
 let amps    =    1    // 1 .. the band today: both guitars through ONE amp | 2 .. an amp for each guitar
 let rig     =    0    // 0 .. the band's rig: screamer, high gain, push-pull, 4x12 | 1 .. plain: two gain stages, two lowpasses | 2 .. the HM-2 into a clean amp
 let takes   =    1    // 1 .. the band today: each guitar played once | 2 .. each played twice, the second take through an amp of its own (four takes)
@@ -205,9 +208,23 @@ let makeGuitar = (pickup) => {
     .analog(pAnalog).analogSpread(1.0)
   )
  
-  let signal = saw.mul(Ign.slot.pregain)
+  // The other source: a string model, picked near the bridge. Its noise pluck is as strong in every partial, so it
+  // comes out thin, with little fundamental, and it is quieter than the saw: a sketch, not a match.
+  let pluck = Ign.superpluck(x => x.voices(pVoices).spread(pSpread)
+    .feedback(0.999).brightness(0.50).pickPosition(0.13)
+    .analog(pAnalog).analogSpread(1.0)
+  ).mul(2.50)
+
+  let raw = (source == 0 ? saw : pluck).mul(Ign.slot.pregain)
     // Pre-distortion: sweeping lowpass adds dynamic character
     .lowpass(Ign.sine(0.50).plus(1).times(1000).plus(pBrightness), 1.50)            
+
+  // The sound check's own: the cutoff follows the note. Open by 4 kHz at the pick, closed to `dark` harmonics in 0.25 s
+  let toned = dark > 0
+    ? raw.lowpass(freq = Ign.freq().times(dark).add(Ign.constant(4000).adsr(0.001, 0.25, 0.0, 0.05)), q = 0.7)
+    : raw
+
+  let signal = toned
     // Simulate plucked string
     .pitchEnvelope(0.2, x => x.adsr(pAttack.div(5), 0.100, 0, 0))
     //.lowpass(freq = Ign.freq().times(4).add(Ign.constant(5000).adsr(pAttack, 1.0, 0.0, 0.050)), q = 0.7)
@@ -272,7 +289,7 @@ let rightBus2 = makeBus(5, second, under)
 
 // One guitar: the string as the band plays it, ringing.
 let string = (notes, seed) => notes
-  .sound(guitar).adsrOff().unison(voices = strings, spread = 0.10)
+  .sound(guitar).adsrOff().unison(voices = strings, spread = spread)
   .pregain(0.8)
   .ignp("attack", perlin(0.005, 0.006).seed(seed))
   .ignp("decay", 5.0)
