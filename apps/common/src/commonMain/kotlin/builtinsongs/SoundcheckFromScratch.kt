@@ -29,12 +29,12 @@ let part    =    0    // 0 .. all parts in a row | 1 .. held chord | 2 .. halfto
 let tuning  =    0    // 0 .. E | -1 .. D# | -2 .. D | -3 .. C# | -4 .. C
 
 // The string
-let stiff   = 0.0001  // How stiff the string is: its harmonics lie a little too high, the higher the more, so the wave never stands still | 0 .. the frozen pulse
+let stiff   = 0.00005  // How stiff the string is: its harmonics lie a little too high, the higher the more, so the wave never stands still | 0 .. the frozen pulse
 let pickAt  = 0.12    // Where the pick hits, as a share of the string from the bridge: its harmonics 1 / pickAt, 2 / pickAt ... are missing
 let pickup  = 1290    // Hz: the first hole the pickup's place makes. 4 cm from the bridge on the low E string: 1290
 let edge    =   12    // How sharp the string's wave is: 1 .. a trapezoid, soft | 12 .. the maintainer's by ear | 100 .. the pulse itself
 let coil    = 1630    // Hz: the pickup's own resonance (the EMG 81: 1630 by Wikipedia; unconfirmed)
-let dark    =   12    // How many harmonics a ringing note keeps. The amp makes the top, not the string
+let dark    =   16    // How many harmonics a ringing note keeps. The amp makes the top, not the string
 let pick    = 4000    // How much brighter the pick is, in Hz; it is gone after 0.25 s
 
 // The amp
@@ -43,6 +43,10 @@ let tight   =  120    // Hz: no bass below this goes into the gain (what the boo
 let wall    = 5000    // Hz: where the speaker ends
 let bark    =  3.0    // dB: the speaker's peak at 2.7 kHz
 let amps    =    2    // 2 .. an amp for each guitar | 1 .. both guitars through ONE amp (thirds grind against each other)
+
+// The second sound, under the first: each guitar played again, through an HM-2 kind of pedal into a clean amp
+let hm2     = 0.00    // How loud it is against the first: 0 .. none | 0.5 .. under it | 1 .. as loud
+let chain   =   40    // dB of gain in the pedal, before its hard clipping
 
 let room    = 0.25    // The room around the guitars | 0 .. dry
 let drums   =    1    // 1 .. a plain beat under the riffs | 0 .. the guitars alone
@@ -73,7 +77,7 @@ let string = (() => {
   let pulse = late => Ign.sine(x => {
     let bank = x.fundamental(0).analog(Ign.slot.analog)
 
-    for (let n = 1; n <= 64; n++) {
+    for (let n = 1; n <= 32; n++) {
       let ratio = n * Math.sqrt(1 + stiff * n * n)
       let gain  = Math.sin(n * 3.14159265 * pickAt) / n
       let phase = late ? Ign.freq().mul(n / pickup).add(0.25) : 0.25
@@ -99,21 +103,41 @@ let string = (() => {
 // top, nothing at the very bottom, its bark. The level.
 let stage = Math.pow(10, gain / 40)                // half of the gain, as a factor
 
+let speaker = Kat.fn(x => x
+  .highpass(90, 0.707, x => x.passes(2))           // the speaker: no bottom,
+  .eq(e => e.band(freq = 2700, q = 1.2, db = bark)) // its bark,
+  .lowpass(wall, 0.707, x => x.passes(3)))         // and its end
+
 let amp = Katalyst(k => k
   .oversampleAtLeast(8, r => r
     .highpass(tight)
     .mul(stage).shape("tube").highpass(80)         // lopsided, as a tube stage is
     .mul(stage).shape("soft")                      // and into the next, symmetric
-    .highpass(90, 0.707, x => x.passes(2))         // the speaker: no bottom,
-    .eq(e => e.band(freq = 2700, q = 1.2, db = bark)) // its bark,
-    .lowpass(wall, 0.707, x => x.passes(3)))       // and its end
-  .mul(0.021)                                      // the level
+    .serial(speaker))
+  .mul(0.031)                                      // the level
   .classic())
 
-let makeBus = cyl => (x => x.cylinder(cyl).katalyst(amp))
+// THE SECOND AMP  --------------------------------------------------------------------------------------------------------------------------------------------
+// The early In Flames recipe, as the maintainer's video tells it: the same guitar again through an HM-2 with everything
+// on full, into the CLEAN channel. Alone it is ugly; under the first sound it is the aggression. Three things: the
+// pedal's hard clipping, its tone knobs on full (a hump down low, a double hump in the upper mids), the same speaker.
+// The humps' places and heights are from memory of the pedal, NOT from a source: a start to turn by ear.
+let hm2Amp = Katalyst(k => k
+  .oversampleAtLeast(8, r => r
+    .highpass(tight)
+    .mul(Math.pow(10, chain / 20)).shape("hard")
+    .eq(e => e
+      .band(freq =   90, q = 1.0, db =  9.0)       // "color mix L" on full
+      .band(freq =  960, q = 1.6, db = 10.0)       // "color mix H" on full: the chainsaw
+      .band(freq = 1300, q = 2.0, db =  8.0))
+    .serial(speaker))
+  .mul(0.031 * 0.75 * hm2)                         // the level: the first amp's, matched by measurement, times `hm2`
+  .classic())
 
-let leftBus  = makeBus(2)
-let rightBus = makeBus(amps == 1 ? 2 : 3)
+let leftBus   = x => x.cylinder(2).katalyst(amp)
+let rightBus  = x => x.cylinder(amps == 1 ? 2 : 3).katalyst(amp)
+let leftBus2  = x => x.cylinder(4).katalyst(hm2Amp)
+let rightBus2 = x => x.cylinder(5).katalyst(hm2Amp)
 
 // THE PLAYING  -----------------------------------------------------------------------------------------------------------------------------------------------
 
@@ -126,8 +150,15 @@ let palm = (x, pm) => x
   .ignp("pick",  pm.mul(1200 - pick).add(pick))
   .ignp("decay", pm.mul(-4.85).add(5.0))
 
-let left  = (notes) => play(notes).pan(0.10).apply(leftBus)
-let right = (notes) => play(notes).pan(0.90).apply(rightBus)
+// The second take is the same notes played again, never quite in time with the first, a little further in
+let again = (notes, seed) => play(notes).late(perlin(0.002, 0.012).seed(seed))
+
+let left  = (notes) => hm2 > 0
+  ? stack(play(notes).pan(0.10).apply(leftBus), again(notes, 12).pan(0.25).apply(leftBus2))
+  : play(notes).pan(0.10).apply(leftBus)
+let right = (notes) => hm2 > 0
+  ? stack(play(notes).pan(0.90).apply(rightBus), again(notes, 13).pan(0.75).apply(rightBus2))
+  : play(notes).pan(0.90).apply(rightBus)
 let both  = (notes) => stack(left(notes), right(notes))
 
 let low  = x => x.scale("e2:minor")

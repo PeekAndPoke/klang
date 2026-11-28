@@ -304,6 +304,22 @@ again: it measures as the pulse wave did (the harmonics of e3 before the amp wit
 at 1318, 2636 and 3955 Hz; the same levels through the amp). The render takes about twice as long as with the
 pulse wave (5.4 against about 10 times real time for the whole song).
 
+## The second amp in the second song (the maintainer, 2026-11-28)
+
+The maintainer turned the second song by ear (`stiff = 0.00005`, `dark = 16`, 32 harmonics instead of 64, the
+level 0.031): "We might be getting somewhere. Do we have the second amp with the Boss HM-2 pedal?" It was only in
+the first sound check. Now in the second, in its style:
+
+- `hm2` (0 none, 0.5 under the first sound, 1 as loud): each guitar is played again, never quite in time, a little
+  further in (pan 0.25 and 0.75), through an amp of its own.
+- That amp, three things: the pedal's hard clipping after `chain` dB of gain (40), its tone knobs on full (a hump
+  at 90 Hz, a double hump at 960 Hz and 1.3 kHz; **from memory of the pedal, not from a source**), and the first
+  amp's speaker. No gain stage after the pedal: the clean channel.
+- Its level is matched to the first amp's by measurement (0.75), so `hm2 = 1` is as loud as the first sound.
+
+Measured (dry, no drums, the held chord): the HM-2 sound alone has its weight at 710 Hz to 1.4 kHz (-3.3 dB of the
+whole, the first sound -9.6 there) and less above 2.8 kHz (-19.8 against -16.7).
+
 ## Decide before implementing
 
 - Which switch, by ear, moves the sound toward what the maintainer is after: `strings`, `amps`, `rig`.
@@ -318,6 +334,7 @@ its own.
 
 ## History
 
+- 2026-11-28: the second, HM-2 amp in the second song (`hm2`, `chain`), on the maintainer's settings.
 - 2026-11-28: the maintainer: the pulse's edges scratch. The pulse as 64 sines on a stiff string (`stiff`).
 - 2026-11-28: the second song cleared down to the pulse trapezoid, at the maintainer's settings.
 - 2026-11-28: the maintainer: the pulse leaves the amp nothing to add; a trapezoid. `edge` built.
