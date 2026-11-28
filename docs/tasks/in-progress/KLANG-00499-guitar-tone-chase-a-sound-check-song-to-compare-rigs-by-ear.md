@@ -268,6 +268,12 @@ with it.
 Of the chain, in the second song: the string and the pickup (`source`, `pickAt`, `pickup`, `edge`, `coil`), and a
 stand-in for the amp. The SD-1 is only its bass cut (`tight`); its mid hump and its own soft clipping are not built.
 
+The maintainer's own form of it, "something like tri.mul(10).clamp(-1, 1)", is `source = 2` with `slope` (1 a
+triangle, 3 two thirds flat, 10 nearly a square). Measured on e3 before the amp at `slope = 3`: odd harmonics only
+(the third at -13 dB, the fifth at -27, the seventh at -30; the even ones 45 dB down and more), no holes of a pick
+or a pickup. Through the amp it holds a ringing chord (-0.5 dB after 2 s) and is the darkest of the three sources
+(2.8 to 5.6 kHz: -30 dB).
+
 ## Decide before implementing
 
 - Which switch, by ear, moves the sound toward what the maintainer is after: `strings`, `amps`, `rig`.

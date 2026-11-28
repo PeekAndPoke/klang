@@ -29,7 +29,8 @@ let part    =    0    // 0 .. all parts in a row | 1 .. held chord | 2 .. halfto
 let tuning  =    0    // 0 .. E | -1 .. D# | -2 .. D | -3 .. C# | -4 .. C
 
 // The string
-let source  =    1    // 1 .. a picked string under a bridge pickup (two pulse waves) | 0 .. a saw
+let source  =    1    // 1 .. a picked string under a bridge pickup (two pulse waves) | 2 .. a triangle cut off at top and bottom | 0 .. a saw
+let slope   =    3    // Source 2 only: how steep the cut triangle is. 1 .. a triangle | 3 .. a trapezoid, two thirds of it flat | 10 .. nearly a square
 let pickAt  = 0.12    // Where the pick hits, as a share of the string from the bridge: its harmonics 1 / pickAt, 2 / pickAt ... are missing
 let pickup  = 1290    // Hz: the first hole the pickup's place makes. 4 cm from the bridge on the low E string: 1290
 let edge    =    1    // How sharp the string's wave is: 1 .. a trapezoid, soft, the amp has edges left to make | 4 .. sharper | 100 .. the pulse itself
@@ -75,7 +76,11 @@ let string = (() => {
     .onepole(Ign.freq().mul(edge))                 // from the pulse toward the trapezoid: every harmonic above `edge` falls off
     .lowpass(coil, 1.5)
 
-  return (source == 0 ? saw : picked)
+  // The maintainer's trapezoid: a triangle made steeper and cut off. Odd harmonics only, no pick and no pickup place
+  let cut = Ign.tri(x => x.analog(Ign.slot.analog)).mul(slope).clamp(-1, 1)
+    .lowpass(coil, 1.5)
+
+  return (source == 0 ? saw : (source == 1 ? picked : cut))
     .lowpass(freq = Ign.freq().times(pDark).add(pPick.adsr(0.001, 0.25, 0.0, 0.05)), q = 0.7)
     .adsr(0.003, pDecay, 0.0, 0.012, e => e.curves("exp", "exp", "exp"))
     .classic()
