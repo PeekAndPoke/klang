@@ -77,6 +77,26 @@ What the numbers say, and what they do not:
   is as bright at the end of a held chord as at its hit.
 - Whether any of this is what the maintainer hears is theirs to say.
 
+## The maintainer's hint (2026-11-28): how the early In Flames sound is built
+
+A video by a guitarist who plays with In Flames' Jesper Stromblad in another band, retelling what Stromblad
+remembers (second hand, and "memory is what memory is"; automatic captions, names garbled):
+
+- **Two sounds blended into one.** The main one: a Les Paul with an EMG 81 into a Peavey 5150 (a Marshall
+  Valvestate on the earliest albums), boosted by an overdrive (a Boss SD-1 in the video). The second: a Boss HM-2
+  with everything on full into the CLEAN channel. Alone the HM-2 "sounds quite horrible"; blended under the main
+  sound it gives the aggression. More of it on some songs, less on others, none on leads and melodies.
+- **Four takes.** Left and right each have a take of the main sound and a take of the HM-2 sound.
+- **Tuning:** C standard (every string two whole steps down), and a drop tuning of that.
+- **The harmonies are split between the guitars.** A riff in natural minor, the second guitar a third above, "like
+  you would play dyad chords but they're divided with two guitars and panned hard left and right". Sometimes the two
+  swap root and third on the second round.
+- **The bass** plays the roots, clanky, with some gain, and carries much of the whole.
+
+What it means for the band's rig, to be tried in the sound check: every take is ONE guitar through an amp of its
+own (no chorus inside a note, no two parts in one clipper; the width comes from separate takes), and the second,
+HM-2 kind of sound is a rig of its own, mixed under the first.
+
 ## Decide before implementing
 
 - Which switch, by ear, moves the sound toward what the maintainer is after: `strings`, `amps`, `rig`.
@@ -91,5 +111,6 @@ its own.
 
 ## History
 
+- 2026-11-28: the maintainer's hint on the early In Flames sound (two sounds blended, four takes) noted.
 - 2026-11-28: the sound check song built, rendered in seven variants and measured.
 - 2026-11-28: created, on the maintainer's word.
