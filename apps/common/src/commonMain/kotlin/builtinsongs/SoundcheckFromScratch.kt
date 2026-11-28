@@ -29,7 +29,11 @@ let part    =    0    // 0 .. all parts in a row | 1 .. held chord | 2 .. halfto
 let tuning  =    0    // 0 .. E | -1 .. D# | -2 .. D | -3 .. C# | -4 .. C
 
 // The string
-let strings =    1    // How many saws make one note
+let source  =    1    // 1 .. a picked string under a bridge pickup (two pulse waves) | 0 .. a saw
+let pickAt  = 0.12    // Where the pick hits, as a share of the string from the bridge: its harmonics 1 / pickAt, 2 / pickAt ... are missing
+let pickup  = 1290    // Hz: the first hole the pickup's place makes. 4 cm from the bridge on the low E string: 1290
+let coil    = 1630    // Hz: the pickup's own resonance (the EMG 81: 1630 by Wikipedia; unconfirmed)
+let strings =    1    // How many saws make one note (the saw only)
 let spread  = 0.02    // ... and how far they are detuned (only with more than one)
 let dark    =    6    // How many harmonics a ringing note keeps. The amp makes the top, not the string
 let pick    = 4000    // How much brighter the pick is, in Hz; it is gone after 0.25 s
@@ -45,15 +49,28 @@ let room    = 0.25    // The room around the guitars | 0 .. dry
 let drums   =    1    // 1 .. a plain beat under the riffs | 0 .. the guitars alone
 
 // THE STRING  ------------------------------------------------------------------------------------------------------------------------------------------------
-// Three things. A saw, as the string's raw wave. A lowpass that follows the note, open at the pick and closing as the
-// note rings: a low note and a high note get the same share of their harmonics, and the wave loses its edge. And the
-// note dying away. "dark", "pick" and "decay" can be set from the pattern (a palm mute is all three turned down).
+// Three things. The string's raw wave. A lowpass that follows the note, open at the pick and closing as the note
+// rings: a low note and a high note get the same share of their harmonics, and the wave loses its edge. And the note
+// dying away. "dark", "pick" and "decay" can be set from the pattern (a palm mute is all three turned down).
+//
+// The raw wave of a picked string under a pickup, from the physics of an ideal string:
+// - A pickup hears how fast the string moves. A string picked at one point moves as a pulse wave, its width the
+//   pick's place along the string. So: a pulse, not a saw.
+// - The pickup sits at ONE place. Every wave whose still point lies there, it cannot hear: holes at a fixed place in
+//   Hz, whatever note is played (on one string). That is the same pulse again, late by a fixed time, taken away.
+// - The pickup's coil rings at its own frequency and lets little through above it.
 let string = (() => {
   let pDark  = Ign.param("dark",  dark,  "Harmonics a ringing note keeps")
   let pPick  = Ign.param("pick",  pick,  "Hz the pick adds, gone after 0.25 s")
   let pDecay = Ign.param("decay", 5.0,   "Seconds the string rings")
 
-  return Ign.supersaw(x => x.voices(Ign.slot.voices).spread(Ign.slot.spread).analog(Ign.slot.analog))
+  let saw = Ign.supersaw(x => x.voices(Ign.slot.voices).spread(Ign.slot.spread).analog(Ign.slot.analog))
+
+  let picked = Ign.pulze(x => x.duty(pickAt).analog(Ign.slot.analog))
+    .minus(Ign.pulze(x => x.duty(pickAt).analog(Ign.slot.analog).phase(Ign.freq().div(pickup))))
+    .lowpass(coil, 1.5)
+
+  return (source == 0 ? saw : picked)
     .lowpass(freq = Ign.freq().times(pDark).add(pPick.adsr(0.001, 0.25, 0.0, 0.05)), q = 0.7)
     .adsr(0.003, pDecay, 0.0, 0.012, e => e.curves("exp", "exp", "exp"))
     .classic()

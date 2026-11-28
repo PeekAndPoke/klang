@@ -221,6 +221,34 @@ At 46 dB the chord does not fall while it rings: the amp stays in its clipping. 
 rig (-20.4 dB against -20.7). Its top is lower than the band's rig's (the band from 2.8 to 5.6 kHz at -20 dB
 against -12 with one string): `bark`, `dark` and `wall` are the knobs for it, by ear.
 
+## The string and the pickup first (the maintainer, 2026-11-28)
+
+"So let us maybe think about starting really from the guitar and the pickup ... a Les Paul and an EMG 81 pickup. I
+think this is the crucial part ... If we are not able to model this we do not even need to go further. I think the
+pedal and amps should be the easier part." (A different, creative way, as the crush on the supersaw of Noch
+seltsamere Dinge, is saved for later.)
+
+The EMG 81, from the shop's page and Wikipedia (through webq): an active humbucker for the bridge, a ceramic
+magnet, high output (3.0 V RMS), 10 kOhm; resonant frequency 1630 Hz by Wikipedia (the coordinator remembers
+2.25 kHz from the maker; unconfirmed).
+
+Built into the second song as `source = 1`, from the physics of an ideal string, no filters but the coil's:
+
+- A pickup hears the string's speed, and a string picked at one point moves as a pulse wave whose width is the
+  pick's place (`pickAt`). A pulse, not a saw.
+- The pickup sits at one place and cannot hear the waves whose still point lies there: holes fixed in Hz
+  (`pickup`, 1290 Hz and its multiples for 4 cm from the bridge on the low E string). The same pulse again, late by
+  a fixed time, taken away.
+- The coil's resonance (`coil`) as a lowpass.
+
+Measured, the harmonics of e3 against its fundamental: the holes are where the physics puts them (-38 dB at
+1318 Hz, -42 dB at 2636 Hz, -47 dB at 3955 Hz), the harmonics 2 to 4 are 5 dB over the fundamental (a bridge pickup
+hears little of it), the coil's peak sits at 1.6 to 1.8 kHz.
+
+Not in it yet: the holes belong to a string, and the model takes every note as played on one (the low E's
+1290 Hz); the humbucker's two coils (a wider window, a hole near 2.9 kHz on the low E); the stiffness that lets a
+real string's partials drift apart, so its wave never stands still.
+
 ## Decide before implementing
 
 - Which switch, by ear, moves the sound toward what the maintainer is after: `strings`, `amps`, `rig`.
@@ -235,6 +263,7 @@ its own.
 
 ## History
 
+- 2026-11-28: the maintainer: the string and the pickup first. A picked string under a bridge pickup from two pulse waves.
 - 2026-11-28: the maintainer: start from scratch. The second song, one guitar of a string of three things and an amp of four.
 - 2026-11-28: the maintainer: one string rips on low notes. `spread`, `dark` and `source` added and measured.
 - 2026-11-28: the web research in; the sound check's second round: `takes`, and the HM-2 rig.
