@@ -58,6 +58,10 @@ Part of KLANG-00459 (metal band instruments); it follows KLANG-00466 (the amp on
   nested chains included). At the output (`master`) there are no voices: a source there sounds while the playback
   runs. Read the cylinder's activity states first and place the flag where they already know it; if the gate needs
   more than a flag and a fade in the source stage, stop and report.
+  (2026-11-28, review round 1, the maintainer's two decisions: the gate became a LEVEL and open, hold, close. The drive
+  is the largest solo/mute multiplier of the cylinder's voices, 0 to 1, and the gate opens over 5 ms, holds 250 ms after
+  the drive falls, then closes over 50 ms; a swap's arriving chain starts at the drive, its leaving one closes without
+  the hold.)
 - **A chain's stages are in place before its first block** (KLANG-00468): a source stage needs no voice to be
   configured, so a late first note already has its noise.
 
@@ -97,4 +101,10 @@ table; a review loop with a clean round, code and audio; the maintainer has hear
     quarter of a second after the last note ends, then fades out over 50 ms. Fixed values for now. (Measured as
     first built, 50 ms close and 50 ms open with no hold: after any pause of 50 ms each note began without noise,
     and a line of 8 notes a second swung the noise from silence to full on every note.)
+- 2026-11-28: review round 2 (`reviewer-fable-high`): code NOT CLEAN (1 MAJOR), audio NOT CLEAN (2 MAJOR); the
+  safety valve fired after two rounds without a clean one. Found by both: under a solo's 1.5 s ramp the gate fell
+  in stairs, because a close that landed on a still falling level re-armed the 250 ms hold each time (measured: the
+  noise up to 9.5 dB over its notes in a one-second solo, 17.7 dB in a longer one). The maintainer chose
+  **B: one hold, then follow**: the noise stays for the first 250 ms, then follows the falling level block by
+  block; a steady level still re-arms the hold. And "go" for a third round.
 
