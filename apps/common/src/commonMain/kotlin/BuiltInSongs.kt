@@ -20,6 +20,7 @@ import io.peekandpoke.klang.apps.common.builtinsongs.sakuraSong
 import io.peekandpoke.klang.apps.common.builtinsongs.sandsturmSong
 import io.peekandpoke.klang.apps.common.builtinsongs.smallTownBoySong
 import io.peekandpoke.klang.apps.common.builtinsongs.soundOfTheSeaSong
+import io.peekandpoke.klang.apps.common.builtinsongs.soundcheckFromScratchSong
 import io.peekandpoke.klang.apps.common.builtinsongs.soundcheckSong
 import io.peekandpoke.klang.apps.common.builtinsongs.strangerThingsSong
 import io.peekandpoke.klang.apps.common.builtinsongs.tetrisRemixSong
@@ -57,6 +58,9 @@ object BuiltInSongs {
     /** The guitars' sound check (KLANG-00499): a bench to compare rigs by ear, not a song. */
     val soundcheck: Song = soundcheckSong
 
+    /** The same sound check with one guitar built from scratch (KLANG-00499). */
+    val soundcheckFromScratch: Song = soundcheckFromScratchSong
+
     val songs: List<Song> = listOf(
         finalFantasy7Prelude,
         kokon,
@@ -75,5 +79,6 @@ object BuiltInSongs {
         smallTownBoy,
         drunkenSailor,
         soundcheck,
+        soundcheckFromScratch,
     )
 }

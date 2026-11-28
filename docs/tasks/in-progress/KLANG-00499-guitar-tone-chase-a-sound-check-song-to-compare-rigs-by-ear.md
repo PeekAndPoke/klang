@@ -177,6 +177,50 @@ Measured on the held chord, an amp each, the hash between the harmonics against 
   thin (the fundamental of the low E 20 dB and more under the bands above) and 16 dB quieter than the saw, whatever
   of its knobs was turned. It would need a shaped pluck, which is engine work.
 
+## The maintainer listened again (2026-11-28): start from scratch
+
+- "The dark param definitely does something to make it sound more like a string."
+- "I have to hit the amp with at least 10.0 or more to get a distorted sound. Before everything sounds very smooth
+  ... not the coarse sound I would expect from a distorted guitar. Especially the parallel thirds sound very soft,
+  there is no harshness at all."
+- "The makeGuitar function is doing a lot of stuff ... so many params chosen over time and I do not really remember
+  why I did this. I think we have to fully start from scratch."
+- A setting of the first sound check that "also sounds distorted guitar-like": `tuning = -2`, `strings = 16`,
+  `spread = 0.03`, `dark = 12`, `amps = 2`, `rig = 0`, `takes = 2`, `second = 2`, `under = 0.70`, `hit = 2.50`.
+  "But when the sound rings out it gets dull and loses the distortion."
+- "But in any case, let us start from scratch."
+
+Why the band's rig is smooth and loses its distortion as a note rings, read from the rig: its three gain stages
+together amplify about 16 times (24 dB), into soft curves. A note is clipped only while it is loud; as the string
+falls, it drops under the curve's bend and comes out clean, and with `dark` also dull. A high-gain amp has far more
+gain than the string has level, so a note stays clipped for seconds.
+
+### The second song: "Soundcheck: Gitarre von vorn" (`builtinsongs/SoundcheckFromScratch.kt`)
+
+One guitar built anew, playing the same six parts. The first sound check stays as it is, to compare.
+
+- **The string, three things:** a saw; a lowpass that follows the note (`dark` harmonics while it rings, `pick` Hz
+  more at the hit, gone in 0.25 s); the note dying away. `dark`, `pick` and `decay` are the string's knobs from
+  the pattern; a palm mute turns all three down.
+- **The amp, four things:** a highpass before the gain (`tight`); the gain in dB (`gain`), half of it into each of
+  two clipping stages with a highpass between them; the speaker (no bottom, a peak at 2.7 kHz `bark`, an end at
+  `wall`); the level. No pedal, no power amp, no snare cut, no compressor, no body.
+- **The knobs:** `strings`, `spread`, `dark`, `pick`, `gain`, `tight`, `wall`, `bark`, `amps`, and `part`,
+  `tuning`, `room`, `drums`.
+
+Measured (dry, no drums): how loud the held chord still is 2 s after its start.
+
+| Variant | after 2 s |
+|---|---|
+| the band's rig, one string | -1.7 dB |
+| from scratch, `gain = 20` | -4.9 dB |
+| from scratch, `gain = 46` (the default) | +0.7 dB |
+| from scratch, `gain = 60` | +0.7 dB |
+
+At 46 dB the chord does not fall while it rings: the amp stays in its clipping. The level is matched to the band's
+rig (-20.4 dB against -20.7). Its top is lower than the band's rig's (the band from 2.8 to 5.6 kHz at -20 dB
+against -12 with one string): `bark`, `dark` and `wall` are the knobs for it, by ear.
+
 ## Decide before implementing
 
 - Which switch, by ear, moves the sound toward what the maintainer is after: `strings`, `amps`, `rig`.
@@ -191,6 +235,7 @@ its own.
 
 ## History
 
+- 2026-11-28: the maintainer: start from scratch. The second song, one guitar of a string of three things and an amp of four.
 - 2026-11-28: the maintainer: one string rips on low notes. `spread`, `dark` and `source` added and measured.
 - 2026-11-28: the web research in; the sound check's second round: `takes`, and the HM-2 rig.
 - 2026-11-28: the maintainer's hint on the early In Flames sound (two sounds blended, four takes) noted.
