@@ -62,6 +62,9 @@ Part of KLANG-00459 (metal band instruments); it follows KLANG-00466 (the amp on
   is the largest solo/mute multiplier of the cylinder's voices, 0 to 1, and the gate opens over 5 ms, holds 250 ms after
   the drive falls, then closes over 50 ms; a swap's arriving chain starts at the drive, its leaving one closes without
   the hold.)
+  (2026-11-29: this gate bullet is REPLACED by the maintainer's redesign (History): no built-in gate; a source is
+  steady, kept alive and released as an authored offset is; the author writes a noise that goes with the notes with
+  `Kat.level(attack, release)`, the loudness of what enters the path, and `layer(...)`, `parallel(dry => dry, ...)`.)
 - **A chain's stages are in place before its first block** (KLANG-00468): a source stage needs no voice to be
   configured, so a late first note already has its noise.
 
@@ -125,4 +128,17 @@ table; a review loop with a clean round, code and audio; the maintainer has hear
   - Proposed, to be checked against the code before building: `Kat.level(attack, release)` is the loudness of what
     enters the path it is written in, smoothed, with defaults of 5 ms and 250 ms, read once per block like every
     chain knob.
+- 2026-11-29: review of the redesign (`reviewer-fable-high`, code and audio): both NOT CLEAN. What holds, measured
+  on a real engine: the follower is its formula to 1.7e-14 in the three solo scenarios that failed before (a held
+  note, 8 notes a second, notes of 300 ms every 400 ms), no stairs, no loss in gaps beyond the release's fall; no
+  block delay in any path. Found: decided behaviours of `level` and of the source seeds bound by no row (eight
+  surviving mutants between the two reviewers); in `bands` a single processor's `level` heard the unsplit bus;
+  dust is not steady on a cylinder (0.2 s after the last voice at the default density, changing with the number of
+  cylinders rented). The maintainer decided:
+  - **Dust is steady too**: a cylinder whose chain holds a source waits about 5 s of full silence before it goes.
+  - **The shortcut is called `superimpose`**, sprudel's word for the original plus the copies; sprudel's `layer`
+    gives the copies without the original, the opposite. Not `layer`.
+  - **The shortcut stays on both hosts**, Katalyst and Ignitor, under that one name.
+  - **A steady noise ends with the song**: at stop it does not hold the engine for the 20 s an endless offset gets;
+    it goes with the normal release.
 
