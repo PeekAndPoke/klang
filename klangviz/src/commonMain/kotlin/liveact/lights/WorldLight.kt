@@ -61,12 +61,16 @@ object WorldLight {
 
     /**
      * What is left of the light in the glow ([glowShare]): of the lamps behind (the highlights on the band's edges),
-     * of the light on the surfaces behind the band, and of what the lacquer mirrors. First guesses for the
-     * maintainer's eye.
+     * of the light on the surfaces behind the band, of what the lacquer mirrors, of the faint light everywhere and
+     * of the light the haze takes. Much darker than at first (0.10, 0.05 and 0.30, the ambient light and the haze
+     * whole, and the band's shadows as windows on the wall; the maintainer, 2026-11-29: "it has to be much darker
+     * ... the front light must be fully off at least").
      */
-    const val GLOW_BACK = 0.10
-    const val GLOW_WALL = 0.05
-    const val GLOW_ROOM = 0.30
+    const val GLOW_BACK = 0.02
+    const val GLOW_WALL = 0.0
+    const val GLOW_ROOM = 0.10
+    const val GLOW_AMBIENT = 0.10
+    const val GLOW_HAZE = 0.10
 
     /** How long a round of the drift takes, in seconds: day to night and back in about four minutes. */
     const val DRIFT_PERIOD = 240.0
@@ -264,11 +268,16 @@ object WorldLight {
      * What the haze's light is multiplied by, linear red, green and blue: as made white; by day warm, by night cold,
      * at ember red.
      */
-    fun hazeTint(world: WorldTime): Triple<Double, Double, Double> = Triple(
-        blend(world, made = 1.0, day = 1.1, night = 0.75, ember = 1.3, ghosts = 1.0),
-        blend(world, made = 1.0, day = 0.95, night = 0.9, ember = 0.55, ghosts = 1.0),
-        blend(world, made = 1.0, day = 0.8, night = 1.2, ember = 0.4, ghosts = 1.0),
-    )
+    fun hazeTint(world: WorldTime): Triple<Double, Double, Double> {
+        // (in the glow the haze takes hardly any light: it would show every lamp that is left)
+        val kept = glowKeeps(world, kept = GLOW_HAZE)
+
+        return Triple(
+            blend(world, made = 1.0, day = 1.1, night = 0.75, ember = 1.3, ghosts = 1.0) * kept,
+            blend(world, made = 1.0, day = 0.95, night = 0.9, ember = 0.55, ghosts = 1.0) * kept,
+            blend(world, made = 1.0, day = 0.8, night = 1.2, ember = 0.4, ghosts = 1.0) * kept,
+        )
+    }
 
     /** How thick the haze is against the stage as made: by day 1, by night 0.6 (thinner), at ember 1.15 (smoke). */
     fun hazeThickness(world: WorldTime): Double = blend(world, made = 1.0, day = 1.0, night = 0.6, ember = 1.15, ghosts = 1.1)
@@ -339,8 +348,15 @@ object WorldLight {
         val x = ((world.night - 0.35) / 0.5).coerceIn(0.0, 1.0)
         val byNight = x * x * (3 - 2 * x)
 
-        return world.on * (byNight + (1.0 - byNight) * world.ghosts)
+        // (none in the glow: the windows are the front lamp's shadows, and read as that lamp being on)
+        return world.on * (byNight + (1.0 - byNight) * world.ghosts) * glowKeeps(world, kept = 0.0)
     }
+
+    /**
+     * How strong the faint light everywhere is against the stage as made: as made, but in the glow, where a trace
+     * of it is left ([GLOW_AMBIENT]).
+     */
+    fun ambientScale(world: WorldTime): Double = glowKeeps(world, kept = GLOW_AMBIENT)
 
     /**
      * How far the time has gone over to the ghosts, 0 to 1 ([WorldTime.ghosts], as far as [WorldTime.on] lets it):

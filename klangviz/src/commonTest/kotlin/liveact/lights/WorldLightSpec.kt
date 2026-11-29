@@ -352,6 +352,12 @@ class WorldLightSpec : StringSpec({
         WorldLight.backScale(glow) shouldBe near(WorldLight.GLOW_BACK * WorldLight.backScale(night))
         WorldLight.wallLight(glow) shouldBe near(WorldLight.GLOW_WALL * WorldLight.wallLight(night))
         WorldLight.roomLight(glow) shouldBe near(WorldLight.GLOW_ROOM * WorldLight.roomLight(night))
+        WorldLight.ambientScale(glow) shouldBe near(WorldLight.GLOW_AMBIENT)
+        WorldLight.ambientScale(night) shouldBe near(1.0)
+        WorldLight.hazeTint(glow).first shouldBe near(WorldLight.GLOW_HAZE * WorldLight.hazeTint(night).first)
+        // the band's shadows are no windows on the wall there: they would read as the front lamp being on
+        WorldLight.beyond(night) shouldBe near(1.0)
+        WorldLight.beyond(glow) shouldBe near(0.0)
 
         // half way there, half of what goes is gone
         WorldLight.frontScale(night.copy(glow = 0.5)) shouldBe near(0.5 * WorldLight.frontScale(night))

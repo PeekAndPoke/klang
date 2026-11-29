@@ -277,8 +277,9 @@ class WanderSpec : StringSpec({
     "where the show's beat leaps (the next song counts anew), the figure does not: it makes its step, stands, and goes on" {
         val frame = 0.03
 
-        // (from the middle of a step and from the middle of a stand, to a beat before the next song's start)
-        for (from in listOf(401.0, 402.3)) {
+        // (from the middle of a step, from the middle of a stand and from a rest itself, to a beat before the next
+        // song's start)
+        for (from in listOf(401.0, 402.3, Wander.restFrom(402.3))) {
             val clock = WanderClock()
             var beat = 380.0
             var at = clock.at(beat = beat, busy = true)
@@ -298,12 +299,28 @@ class WanderSpec : StringSpec({
             }
 
             var moved = false
+            val rest = Wander.restFrom(was)
+            val leapt = beat
 
             while (beat < 4.0) {
                 val before = at
 
                 beat += frame
                 at = clock.at(beat = beat, busy = true)
+
+                // the step under way is made at once, not held in the air until the beat comes round: from the
+                // second frame after the leap it goes on, and it stands at the rest within the step's own time
+                if (was < rest - 1e-6 && beat - leapt > 2 * frame && beat - leapt < 3 * frame) {
+                    withClue("the step under way goes on at once after the leap from beat $from") {
+                        (at > was) shouldBe true
+                    }
+                }
+
+                if (was < rest - 1e-6 && beat - leapt > (rest - was) + 3 * frame && beat - leapt < (rest - was) + 4 * frame) {
+                    withClue("the step under way is made after the leap from beat $from") {
+                        (at >= rest - 1e-9) shouldBe true
+                    }
+                }
 
                 withClue("after the leap from beat $from, at the show's beat $beat") {
                     (at >= before) shouldBe true

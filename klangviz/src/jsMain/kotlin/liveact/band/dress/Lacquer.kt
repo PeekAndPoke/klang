@@ -54,8 +54,9 @@ class DressedBody(val mesh: SkinnedMesh, val material: MeshStandardMaterial, val
  *   glitter. The lamps leave long, clean highlights along the limbs, and the room (below) what it shows.
  * - **The gold:** each member's pattern as thin lines ([ClothPattern.inlay]), the same lines in the same places,
  *   polished gold metal. Metal has no colour of its own to show: the gold is seen only where it mirrors a lamp or a
- *   bright part of the room, and is nearly black elsewhere. Never emissive (the glowing suits were turned down,
- *   the maintainer, 2026-11-19).
+ *   bright part of the room, and is nearly black elsewhere. Not emissive (the glowing suits were turned down,
+ *   the maintainer, 2026-11-19), but where the stage has gone dark for the glow (`WorldLook.Glow`): there the
+ *   markings glow (the maintainer, 2026-11-29).
  * - **The room:** what the lacquer and the gold mirror where no lamp is, made once in code: a dark room, a warm low
  *   strip behind the band (where the sun stands behind the drummer), two cool soft strips high up, and two faint tall
  *   ones at the front sides, which draw the long lines down the bodies seen from the hall. three.js filters it for
@@ -84,9 +85,15 @@ class Lacquer private constructor(
     /** The gold's colour, one for every body: it follows the time of day ([light]). */
     private val gold: Uniform<Vector3> = goldUniform()
 
+    /**
+     * The gold's own light, one for every body: none, but where the stage has gone dark for the glow
+     * (`WorldLook.Glow`, [light]): there the suits' markings glow with the hands and the strings.
+     */
+    private val glow: Uniform<Vector3> = uniform(vec(0.0, 0.0, 0.0))
+
     /** What each body wears now, in the order of [bodies]. */
     private val lacquered: List<MeshStandardMaterial> = bodies.map {
-        lacquerFor(name = it.material.name, cloth = it.cloth, hair = it.hair, room = room.texture, gold = gold)
+        lacquerFor(name = it.material.name, cloth = it.cloth, hair = it.hair, room = room.texture, gold = gold, glow = glow)
     }
 
     /** Whether the band wears the lacquer now ([wear]). */
@@ -127,6 +134,11 @@ class Lacquer private constructor(
         val (r, g, b) = WorldLight.gold(world)
 
         gold.value.set(r, g, b)
+
+        // (in the gold's colour as made, not the night's pale one: it is the markings' own light)
+        val lit = GOLD_GLOW * WorldLight.glowShare(world)
+
+        glow.value.set(GOLD.first * lit, GOLD.second * lit, GOLD.third * lit)
 
         if (room.sun(WorldLight.roomSun(world))) {
             lacquered.forEach { it.asDynamic().envMap = room.texture }
@@ -336,6 +348,9 @@ class Lacquer private constructor(
         /** Never more often than this, in milliseconds. */
         private const val ROOM_EVERY_MS = 120.0
 
+        /** How brightly the gold glows where the stage has gone dark for the glow ([light]). A first guess for the maintainer's eye. */
+        private const val GOLD_GLOW = 1.4
+
         /** A uniform of the gold's colour as made. */
         internal fun goldUniform(): Uniform<Vector3> = uniform(vec(GOLD.first, GOLD.second, GOLD.third))
 
@@ -388,6 +403,7 @@ class Lacquer private constructor(
             hair: HairPart?,
             room: Texture?,
             gold: Uniform<Vector3> = goldUniform(),
+            glow: Uniform<Vector3> = uniform(vec(0.0, 0.0, 0.0)),
         ): MeshStandardMaterial {
             val material = Three.addon.create<MeshStandardMaterial>(
                 "MeshPhysicalMaterial",
@@ -412,12 +428,13 @@ class Lacquer private constructor(
 
             material.onBeforeCompile(cacheKey) { shader: CompiledShader ->
                 shader.uniforms["uKlGold"] = gold
+                shader.uniforms["uKlGlow"] = glow
                 shader.vertexShader = shader.vertexShader
                     .replaceFirst("#include <common>", "#include <common>\nvarying vec3 vRest;")
                     .replaceFirst("#include <begin_vertex>", "#include <begin_vertex>\nvRest = position;")
 
                 shader.fragmentShader = shader.fragmentShader
-                    .replaceFirst("#include <common>", "#include <common>\nvarying vec3 vRest;\nuniform vec3 uKlGold;\n$INLAY_GLSL")
+                    .replaceFirst("#include <common>", "#include <common>\nvarying vec3 vRest;\nuniform vec3 uKlGold;\nuniform vec3 uKlGlow;\n$INLAY_GLSL")
                     .replaceFirst(
                         "#include <color_fragment>",
                         "#include <color_fragment>\nfloat klGold; { vec3 p = vRest; ${cloth.before} klGold = clamp(${cloth.inlay}, 0.0, 1.0); }\n" +
@@ -430,6 +447,10 @@ class Lacquer private constructor(
                     .replaceFirst(
                         "#include <metalnessmap_fragment>",
                         "#include <metalnessmap_fragment>\nmetalnessFactor = mix(metalnessFactor, 1.0, klGold);",
+                    )
+                    .replaceFirst(
+                        "#include <emissivemap_fragment>",
+                        "#include <emissivemap_fragment>\ntotalEmissiveRadiance += uKlGlow * klGold;",
                     )
                     .replaceFirst(
                         "#include <lights_physical_fragment>",

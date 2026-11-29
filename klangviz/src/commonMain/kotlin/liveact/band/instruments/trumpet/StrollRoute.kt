@@ -95,15 +95,15 @@ class StrollRoute(
 
     /**
      * Whom she visits at a moment ([who]), how far she looks at them ([share], 0 to 1) and how far she has turned
-     * to them ([turn], radians off the way she faces at rest, toward them): see [visitAt].
+     * to them ([turn], radians, toward them: added to the way she faces as she walks): see [visitAt].
      */
     class Visiting(val who: Player, val share: Double, val turn: Double)
 
     /**
-     * A leg of a round as she walks it: the [leg], [start] seconds into the round, over [time] seconds. She leaves
-     * from a standstill and comes to one, very softly ([smoother]), but where she [movesIn] to it or [movesOut] of it:
-     * there she is walking as the leg begins or ends, half faster than the leg's pace, and at a steady speed just
-     * then (a visit's stops, which she walks by: the legs of a round have one pace, so the speed is the same on
+     * A leg of a round as she walks it: the [leg], [start] seconds into the round, over [time] seconds. A leg from
+     * a standstill to a standstill is walked very softly ([smoother]). Where she [movesIn] to it or [movesOut] of
+     * it, she is walking as the leg begins or ends, half faster than the leg's pace and at a steady speed just then,
+     * and its other end, where it is a standstill, is left or come to softly by a curve of its own (see [far]) (a visit's stops, which she walks by: the legs of a round have one pace, so the speed is the same on
      * both sides of such a stop).
      */
     internal class Walk(
@@ -190,8 +190,9 @@ class StrollRoute(
     /**
      * The kind of walk's modifier on her hips [x] seconds after the stroll began (see [WalkKind]): each leg's kind
      * ([walkKindOf]), eased from the one before over [KIND_BLEND] seconds that end as the leg begins. Every leg
-     * begins from a standstill of [PAUSE] seconds or two at least (or [WAIT], at her place), so the change is made
-     * while she stands, and the hips never jump. Before the stroll, the first leg's.
+     * whose kind differs from the one before begins from a standstill of [PAUSE] seconds or two at least (or [WAIT],
+     * at her place), so the change is made while she stands, and the hips never jump (the legs of a visit, which
+     * meet without a standstill, are all of one kind). Before the stroll, the first leg's.
      */
     internal fun hipsAt(x: Double): Double {
         // the legs from the round before to the one a blend ahead, each with when the change to its kind begins; the

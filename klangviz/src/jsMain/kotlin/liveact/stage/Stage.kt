@@ -616,6 +616,9 @@ class Stage(
             turnSeconds = if (drifts) GhostVisits.TURN_SECONDS else WorldFade.TURN_SECONDS,
         )
 
+        // (the faint light everywhere, set above for the opening, also goes down where the stage goes dark for the glow)
+        lights.ambient(glow * WorldLight.ambientScale(world))
+
         // while the ghosts come and stay the front lamp creeps toward the band, so they grow for as long as they are
         // seen; as they fade it goes back, and they shrink again
         // (only where the fence stands: the wall shows no ghosts, so nothing grows there and no camera goes back)
