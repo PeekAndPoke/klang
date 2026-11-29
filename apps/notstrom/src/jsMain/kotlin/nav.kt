@@ -26,6 +26,12 @@ object Nav {
     /** The pages for working on the band, all under one base. */
     const val DEV_BASE = "/dev"
 
+    /** The index of the dev pages and the show's switches ([DevIndexPage]). */
+    val devIndex = Static(DEV_BASE)
+
+    /** The same index with a slash at the end (`/dev/`): the router matches whole paths only. */
+    val devIndexSlash = Static("$DEV_BASE/")
+
     /** The hands' page ([HandsPage], KLANG-00495), both hands relaxed. */
     val devHands = Static("$DEV_BASE/hands")
 
@@ -43,6 +49,8 @@ object Nav {
 fun RootRouterBuilder.mountNav() {
     mount(Nav.show) { NotstromApp(query = window.location.search) }
 
+    mount(Nav.devIndex) { DevIndexPage() }
+    mount(Nav.devIndexSlash) { DevIndexPage() }
     mount(Nav.devHands) { HandsPage(preset = null) }
     mount(Nav.devHandsIn) { HandsPage(preset = handsPreset(it["preset"])) }
     mount(Nav.devGuitarHand) { GuitarHandPage() }

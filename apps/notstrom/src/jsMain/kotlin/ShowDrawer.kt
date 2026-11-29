@@ -497,8 +497,8 @@ class ShowDrawer(ctx: Ctx<Props>) : Component<ShowDrawer.Props>(ctx) {
     /**
      * The look's variants with `?dev`, each a group of buttons ([LookGroup.all]), wrapping; below them the front lamp
      * by hand (the key f), which throws the band's shadows, the show's other keys in a quiet line, and a link to the
-     * hands' page ([Nav.devHands]), the guitar hand's ([Nav.devGuitarHand]) and the walk's ([Nav.devWalk]), each in a
-     * tab of its own.
+     * dev index ([Nav.devIndex]), the hands' page ([Nav.devHands]), the guitar hand's ([Nav.devGuitarHand]) and the
+     * walk's ([Nav.devWalk]), each in a tab of its own.
      */
     private fun FlowContent.looks() {
         div {
@@ -585,7 +585,14 @@ class ShowDrawer(ctx: Ctx<Props>) : Component<ShowDrawer.Props>(ctx) {
                 put("font-size", "12px")
             }
 
-            for ((page, title) in listOf(Nav.devHands to "The hands' page", Nav.devGuitarHand to "The guitar hand", Nav.devWalk to "The walk")) {
+            val pages = listOf(
+                Nav.devIndex to "Dev",
+                Nav.devHands to "The hands' page",
+                Nav.devGuitarHand to "The guitar hand",
+                Nav.devWalk to "The walk",
+            )
+
+            for ((page, title) in pages) {
                 a(href = "${page.pattern}?$DEV", target = "_blank") {
                     css {
                         put("color", "#8a93a8")
