@@ -5,14 +5,17 @@
 
 package io.peekandpoke.klang.viz.liveact.lights
 
+import io.peekandpoke.klang.viz.liveact.stage.AroundCourse
 import io.peekandpoke.klang.viz.liveact.stage.Surrounding
+import kotlin.math.max
 
 /**
  * The dim light at the feet of the surroundings (KLANG-00478, [Surrounding]):
  * quiet, so they never fight the band. Its colour is the time of day's, as the lamps behind lean ([WorldLight.lampTint]:
  * warm by day, cold by night, red at ember), and one side leans cold, the other warm, as in the idea picture the
  * maintainer liked (the audience's left, x below 0, toward [COLD]; its right toward [WARM]). It dims a little by night
- * and is all but gone in the ghosts, when the stage is all but dark; there the shapes themselves go too ([shown]).
+ * and is all but gone in the ghosts, when the stage is all but dark; there the shapes themselves go too ([shown]), and
+ * in the glow (KLANG-00502), where only the band's own light is left.
  */
 object AroundLight {
     /** The light's colour with the time of day off (the stage as it was made): a cool grey. */
@@ -40,7 +43,8 @@ object AroundLight {
 
     /**
      * How much of the shapes is there at all, 0 to 1: all of them, but in the ghosts only a trace, so the stage is all
-     * but dark and the haze's glow is the light of the picture.
+     * but dark and the haze's glow is the light of the picture; as little in the glow, where the band's hands and
+     * strings are. So a turn of the surroundings in a visit of either is unseen ([AroundCourse]).
      */
-    fun shown(world: WorldTime): Double = 1.0 - 0.9 * WorldLight.ghostShare(world)
+    fun shown(world: WorldTime): Double = 1.0 - 0.9 * max(WorldLight.ghostShare(world), WorldLight.glowShare(world))
 }

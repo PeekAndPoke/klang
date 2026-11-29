@@ -13,6 +13,7 @@ import io.peekandpoke.klang.viz.liveact.band.Player
 import io.peekandpoke.klang.viz.liveact.band.StringSeat
 import io.peekandpoke.klang.viz.liveact.band.instruments.bass.Bass
 import io.peekandpoke.klang.viz.liveact.band.instruments.guitar.Guitar
+import io.peekandpoke.klang.viz.liveact.lights.WorldVisit
 import io.peekandpoke.klang.viz.liveact.song.DrumTags
 
 /**
@@ -73,4 +74,6 @@ val NOCH_SELTSAMERE_DINGE: Score = Score(
     ),
     plot = DER_SCHMETTERLING.plot,
     eyeContact = DER_SCHMETTERLING.eyeContact,
+    // the ghosts or the glow visit, as in Der Schmetterling (KLANG-00502; the maintainer, 2026-11-29)
+    scenery = listOf(WorldVisit.GHOSTS, WorldVisit.GLOW),
 )

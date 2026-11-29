@@ -11,18 +11,24 @@ import io.kotest.matchers.doubles.shouldBeGreaterThan
 import io.kotest.matchers.doubles.shouldBeLessThan
 import io.kotest.matchers.ints.shouldBeGreaterThan
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.shouldNotBe
 import io.peekandpoke.klang.viz.liveact.Switches
-import io.peekandpoke.klang.viz.liveact.lights.GhostVisits
+import io.peekandpoke.klang.viz.liveact.lights.AroundLight
+import io.peekandpoke.klang.viz.liveact.lights.WorldVisit
+import io.peekandpoke.klang.viz.liveact.lights.WorldVisits
 
 class AroundCourseSpec : StringSpec({
+
+    /** A song's scenery with both visits, the ghosts and the glow: a turn lies in either. */
+    val both = listOf(WorldVisit.GHOSTS, WorldVisit.GLOW)
 
     /** The surrounding of the show of [seed] at every whole second up to [seconds]. */
     fun course(seed: Int, seconds: Int): List<AroundMoment> =
         (0..seconds).map { AroundCourse.at(t = it.toDouble(), seed = seed, look = AroundLook.Turns) }
 
-    /** The turns of the show of [seed] up to [seconds]: when each lies, from the ghosts' visits. */
+    /** The turns of the show of [seed] up to [seconds]: when each lies, in the visits. */
     fun turns(seed: Int, seconds: Double): List<Double> =
-        (0..(seconds / GhostVisits.ROUND).toInt()).mapNotNull { AroundCourse.flipOf(round = it, seed = seed) }.filter { it <= seconds }
+        (0..(seconds / WorldVisits.ROUND).toInt()).mapNotNull { AroundCourse.flipOf(round = it, seed = seed) }.filter { it <= seconds }
 
     "the address: forest, ruins, stones or off held, anything else by turns" {
         AroundLook.of(Switches.parse("?around=forest")) shouldBe AroundLook.Forest
@@ -76,16 +82,22 @@ class AroundCourseSpec : StringSpec({
         }
     }
 
-    "a turn lies where the ghosts are fully there: it fades out after their turn in and is back before they go" {
-        (AroundCourse.FLIP_AFTER - AroundCourse.FADE) shouldBeGreaterThan GhostVisits.TURN_SECONDS - 1e-9
-        (AroundCourse.FLIP_AFTER + AroundCourse.FADE) shouldBeLessThan GhostVisits.HOLD + 1e-9
+    "a turn lies where a visit is fully there: it fades out after the turn in and is back before the visit goes" {
+        (AroundCourse.FLIP_AFTER - AroundCourse.FADE) shouldBeGreaterThan WorldVisits.TURN_SECONDS - 1e-9
+        (AroundCourse.FLIP_AFTER + AroundCourse.FADE) shouldBeLessThan WorldVisits.HOLD + 1e-9
 
         for (seed in listOf(1, 4, 5, 42)) {
             for (flip in turns(seed = seed, seconds = 1800.0)) {
-                GhostVisits.visiting(t = flip - AroundCourse.FADE, seed = seed) shouldBe true
-                GhostVisits.visiting(t = flip + AroundCourse.FADE, seed = seed) shouldBe true
+                WorldVisits.visitAt(t = flip - AroundCourse.FADE, seed = seed, scenery = both) shouldNotBe null
+                WorldVisits.visitAt(t = flip + AroundCourse.FADE, seed = seed, scenery = both) shouldNotBe null
             }
         }
+    }
+
+    "in a visit of either world the surroundings are all but gone, so its turn is unseen; by night they are there" {
+        AroundLight.shown(WorldLook.Ghosts.target(t = 0.0)) shouldBeLessThan 0.15
+        AroundLight.shown(WorldLook.Glow.target(t = 0.0)) shouldBeLessThan 0.15
+        AroundLight.shown(WorldLook.Night.target(t = 0.0)) shouldBe 1.0
     }
 
     "it fades out before a turn and in after it, and is there in full otherwise" {

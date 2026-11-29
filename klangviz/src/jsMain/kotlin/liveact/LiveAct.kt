@@ -208,6 +208,8 @@ class LiveAct(ctx: Ctx<Props>) : Component<LiveAct.Props>(ctx) {
             t = t,
         )
         taken = next
+        // the worlds that visit are the song's: the new song's from when it begins, once no visit is seen
+        now.stage.handScenery(next = next.scenery, from = at)
 
         // the eyes in the shadows are the song's to rest
         if (GhostEyes in next.resting) {
@@ -553,6 +555,7 @@ class LiveAct(ctx: Ctx<Props>) : Component<LiveAct.Props>(ctx) {
             variants = variants,
         )
 
+        stage.handScenery(next = score.scenery, from = Double.NEGATIVE_INFINITY)
         this.stage = stage
         // while the mirror draws, Sirene's eyes in her shadow also shine in her reflection, as far as the underworld shows
         stage.mirrorDrawing = { drawing -> shadowEyes.forEach { it.inMirror(drawing = drawing, share = stage.underworld) } }
@@ -778,7 +781,7 @@ class LiveAct(ctx: Ctx<Props>) : Component<LiveAct.Props>(ctx) {
                 listOf(
                     "${variants.eyesLine()} (key i)",
                     "${variants.skinLine()} (key l)",
-                    "${variants.worldLine()}${if (now.stage.worldOpens) " (opening)" else ""} (key n)",
+                    "${variants.worldLine()}${if (now.stage.worldOpens) " (opening)" else ""}${now.stage.visiting?.let { " (${it.word} visits)" } ?: ""} (key n)",
                     variants.ghostsLine(),
                     "${variants.underworldLine(reflections)} (key v)",
                 ),

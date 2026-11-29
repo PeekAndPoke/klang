@@ -50,14 +50,14 @@ object WorldLight {
      * ([ghostPull]; the maintainer, 2026-11-22: "if you do make the ghost approach faster").
      */
     const val GHOST_APPROACH = 3.0
-    const val GHOST_APPROACH_SECONDS = GhostVisits.HOLD
+    const val GHOST_APPROACH_SECONDS = WorldVisits.HOLD
 
     /** The lamp as shown follows its creep softly: about two thirds of what is left in this many seconds ([ghostEase]). */
     const val GHOST_EASE_SECONDS = 1.2
 
     /** The widest the front lamp's cone opens for the ghosts, half its opening in radians ([ghostCone]). */
     const val GHOST_CONE_MOST = 1.2
-    const val GHOST_RETREAT_SECONDS = GhostVisits.TURN_SECONDS
+    const val GHOST_RETREAT_SECONDS = WorldVisits.TURN_SECONDS
 
     /**
      * What is left of the light in the glow ([glowShare]): of the lamps behind (the highlights on the band's edges),

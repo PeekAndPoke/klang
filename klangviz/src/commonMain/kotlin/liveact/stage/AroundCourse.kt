@@ -6,7 +6,7 @@
 package io.peekandpoke.klang.viz.liveact.stage
 
 import io.peekandpoke.klang.viz.liveact.hash01
-import io.peekandpoke.klang.viz.liveact.lights.GhostVisits
+import io.peekandpoke.klang.viz.liveact.lights.WorldVisits
 import kotlin.math.abs
 import kotlin.math.floor
 import kotlin.math.min
@@ -22,10 +22,10 @@ data class AroundMoment(val surrounding: Surrounding?, val presence: Double)
  * surrounding to another one"), as a pure function of the show's time and seed: a still at a given time always shows
  * the same one.
  *
- * The moments that are really dark are the ghosts' visits ([GhostVisits]): the stage and the band are all but dark for
- * half a minute, all the light in the haze behind the fence, and the surroundings nearly gone. In the middle of each
+ * The moments that are really dark are the visits of the ghosts and of the glow ([WorldVisits]): the stage and the band
+ * are all but dark for half a minute, and the surroundings nearly gone. In the middle of each
  * visit ([FLIP_AFTER] seconds after it begins) the surrounding fades out over [FADE] seconds, turns to the next one, and
- * fades in over as long: unseen, as the ghosts are fully there then. The pitch black before the walk-in (`?opening=ember`)
+ * fades in over as long: unseen, as the visit's world is fully there then. The pitch black before the walk-in (`?opening=ember`)
  * needs no turn: the show begins in the first one, the forest, which comes up with the house. The drift's deepest
  * night is not dark enough (the band stands in the lamps' light).
  *
@@ -36,8 +36,8 @@ data class AroundMoment(val surrounding: Surrounding?, val presence: Double)
  * others in an order the seed picks, round and round, so all of them come by turns and none twice in a row.
  */
 object AroundCourse {
-    /** How long after a ghosts' visit begins the surrounding turns, in seconds: in its middle. */
-    const val FLIP_AFTER = GhostVisits.HOLD / 2
+    /** How long after a visit begins the surrounding turns, in seconds: in its middle. */
+    const val FLIP_AFTER = WorldVisits.HOLD / 2
 
     /** How long the surrounding takes to fade out before a turn, and in after it, in seconds. */
     const val FADE = 4.0
@@ -49,8 +49,8 @@ object AroundCourse {
         return listOf(Surrounding.Forest) + rest.sortedBy { hash01(seed * 0.618 + it.ordinal * 13.7 + 3.1) }
     }
 
-    /** When the surrounding turns in round [round] of the ghosts' visits ([GhostVisits.ROUND]); null where none visit. */
-    fun flipOf(round: Int, seed: Int): Double? = GhostVisits.beginOf(round = round, seed = seed)?.let { it + FLIP_AFTER }
+    /** When the surrounding turns in round [round] of the visits ([WorldVisits.ROUND]); null where none visit. */
+    fun flipOf(round: Int, seed: Int): Double? = WorldVisits.beginOf(round = round, seed = seed)?.let { it + FLIP_AFTER }
 
     /**
      * The surrounding at the show's time [t] (seconds) of the show of [seed], with the look at [look]: none where it is
@@ -75,7 +75,7 @@ object AroundCourse {
         // so the rounds up to the next one cover both
         var turns = 0
         var nearest = Double.POSITIVE_INFINITY
-        val last = floor(t / GhostVisits.ROUND).toInt() + 1
+        val last = floor(t / WorldVisits.ROUND).toInt() + 1
 
         for (round in 0..last) {
             val flip = flipOf(round = round, seed = seed) ?: continue

@@ -14,15 +14,16 @@ import io.peekandpoke.klang.viz.liveact.band.Player
 import io.peekandpoke.klang.viz.liveact.band.StagePlot
 import io.peekandpoke.klang.viz.liveact.band.StringSeat
 import io.peekandpoke.klang.viz.liveact.band.instruments.bass.Bass
+import io.peekandpoke.klang.viz.liveact.band.instruments.guitar.Guitar
 import io.peekandpoke.klang.viz.liveact.band.skills.GhostEyes
 import io.peekandpoke.klang.viz.liveact.band.skills.GuitarStroll
-import io.peekandpoke.klang.viz.liveact.band.instruments.guitar.Guitar
 import io.peekandpoke.klang.viz.liveact.camera.ANGLES
 import io.peekandpoke.klang.viz.liveact.camera.CameraFilm
 import io.peekandpoke.klang.viz.liveact.camera.CameraSheet
 import io.peekandpoke.klang.viz.liveact.camera.Cue
 import io.peekandpoke.klang.viz.liveact.camera.CueShot
 import io.peekandpoke.klang.viz.liveact.camera.STADIUM
+import io.peekandpoke.klang.viz.liveact.lights.WorldVisit
 import io.peekandpoke.klang.viz.liveact.song.DrumTags
 import io.peekandpoke.klang.viz.liveact.stage.Stage
 
@@ -170,4 +171,6 @@ val KOKON: Score = Score(
     // and nobody's eyes leave their face for their shadow; Sirene sits with her guitar, and does not walk with it
     resting = setOf(GhostEyes, GuitarStroll),
     camera = CameraSheet(film = KOKON_FILM),
+    // the ghosts visit, as they did before the songs had scenery; the glow does not (KLANG-00502)
+    scenery = listOf(WorldVisit.GHOSTS),
 )

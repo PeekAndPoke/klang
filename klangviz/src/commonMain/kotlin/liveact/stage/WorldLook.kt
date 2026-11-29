@@ -34,8 +34,9 @@ import io.peekandpoke.klang.viz.liveact.lights.WorldTime
  *   ([WorldLight.glowShare]); every player's hands and strings glow in the player's own colour, the eyes are the
  *   bright points they are, and a trace of the lamps behind leaves highlights on the lacquer.
  * - [Drift]: the time moves on its own, from day to night and back ([WorldLight.drift]), a round in about four
- *   minutes. Its way does not pass through the ghosts, but now and then they visit for a while, in their three
- *   colours in turn ([io.peekandpoke.klang.viz.liveact.lights.GhostVisits]).
+ *   minutes. Its way passes through no other world, but now and then the worlds the song lists visit for a while
+ *   (its scenery, `Score.scenery`: the ghosts in their three colours in turn, the glow;
+ *   [io.peekandpoke.klang.viz.liveact.lights.WorldVisits]).
  */
 enum class WorldLook(val word: String) {
     Off("off"),

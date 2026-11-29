@@ -17,6 +17,7 @@ import io.peekandpoke.klang.viz.liveact.band.StringSeat
 import io.peekandpoke.klang.viz.liveact.band.instruments.bass.Bass
 import io.peekandpoke.klang.viz.liveact.band.instruments.guitar.Guitar
 import io.peekandpoke.klang.viz.liveact.camera.CameraSheet
+import io.peekandpoke.klang.viz.liveact.lights.WorldVisit
 import io.peekandpoke.klang.viz.liveact.song.DrumTags
 import io.peekandpoke.klang.viz.liveact.stage.Stage
 import io.peekandpoke.klang.viz.liveact.triggers.ChanceInSlots
@@ -109,4 +110,6 @@ val DER_SCHMETTERLING: Score = Score(
     // free-style: the rounds as they were, and a look after a portrait shows that player's hands up close two times
     // in five, where they still play (KLANG-00498)
     camera = CameraSheet(handsAfter = 0.4),
+    // now and then the ghosts or the glow visit (KLANG-00502; the maintainer, 2026-11-29)
+    scenery = listOf(WorldVisit.GHOSTS, WorldVisit.GLOW),
 )

@@ -12,6 +12,7 @@ import io.peekandpoke.klang.viz.liveact.band.members.Members
 import io.peekandpoke.klang.viz.liveact.band.skills.GuitarStroll
 import io.peekandpoke.klang.viz.liveact.band.skills.Skill
 import io.peekandpoke.klang.viz.liveact.camera.CameraSheet
+import io.peekandpoke.klang.viz.liveact.lights.SceneSkill
 import io.peekandpoke.klang.viz.liveact.triggers.ChanceInSlots
 
 /**
@@ -22,8 +23,9 @@ import io.peekandpoke.klang.viz.liveact.triggers.ChanceInSlots
  * or none in a quiet one; the maintainer, 2026-11-23, of Kokon: "very reduced or almost fully off"). [resting]: skills
  * that nobody uses in this song though they have them on their sheet (told by equality, so the plain ones: Kokon
  * leaves out `GhostEyes`). [camera]: what the camera does in this song and how often (its sheet, KLANG-00498:
- * free-style rounds, or the song's own film). The live act is built from a show
- * (the song, the seed, the switches) and its score: nothing else in it knows a song.
+ * free-style rounds, or the song's own film). [scenery]: what the stage can do in this song, its scene skills
+ * (KLANG-00502: the worlds that visit it now and then, the ghosts, the glow; none, a stage that only drifts). The live
+ * act is built from a show (the song, the seed, the switches) and its score: nothing else in it knows a song.
  *
  * Each song has its own; they lie in the package `scores`, apart from what reads them.
  */
@@ -34,6 +36,7 @@ data class Score(
     val idles: Double = 1.0,
     val resting: Set<Skill> = emptySet(),
     val camera: CameraSheet = CameraSheet(),
+    val scenery: List<SceneSkill> = emptyList(),
 ) {
     /**
      * The one who strolls about the stage: the trumpet player where the song has one (she strolls while her part

@@ -54,7 +54,7 @@ class WorldCourse(private val opening: WorldLook, private val period: Double = W
      * Takes the stage on by [dt] seconds, at the show's time [t] (seconds), toward what [look] asks for or, while the
      * show opens, its opening's world, the ghosts in [ghost]; gives where it stands then. The first call starts it
      * where it begins, at once. [turnSeconds]: how long a whole turn takes once the opening is over, where it is to
-     * be slower than the usual pace (the ghosts' visits, [GhostVisits]); without it the usual pace.
+     * be slower than the usual pace (the ghosts' visits, [WorldVisits]); without it the usual pace.
      */
     fun follow(
         t: Double,

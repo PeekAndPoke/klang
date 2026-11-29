@@ -9,16 +9,18 @@ import io.peekandpoke.klang.viz.liveact.Show
 import io.peekandpoke.klang.viz.liveact.Switch
 import io.peekandpoke.klang.viz.liveact.Three
 import io.peekandpoke.klang.viz.liveact.band.dress.dressLevel
+import io.peekandpoke.klang.viz.liveact.camera.TOTAL_FROM
 import io.peekandpoke.klang.viz.liveact.lights.FrontFade
 import io.peekandpoke.klang.viz.liveact.lights.FrontLight
-import io.peekandpoke.klang.viz.liveact.lights.GhostVisits
-import io.peekandpoke.klang.viz.liveact.camera.TOTAL_FROM
 import io.peekandpoke.klang.viz.liveact.lights.Lights
+import io.peekandpoke.klang.viz.liveact.lights.SceneSkill
+import io.peekandpoke.klang.viz.liveact.lights.SceneryQueue
 import io.peekandpoke.klang.viz.liveact.lights.ShadowQuality
 import io.peekandpoke.klang.viz.liveact.lights.WorldCourse
 import io.peekandpoke.klang.viz.liveact.lights.WorldFade
 import io.peekandpoke.klang.viz.liveact.lights.WorldLight
 import io.peekandpoke.klang.viz.liveact.lights.WorldTime
+import io.peekandpoke.klang.viz.liveact.lights.WorldVisits
 import io.peekandpoke.klang.viz.liveact.theatre.Crowd
 import io.peekandpoke.klang.viz.liveact.theatre.CrowdPlaces
 import io.peekandpoke.klang.viz.liveact.theatre.NightSky
@@ -31,9 +33,9 @@ import io.peekandpoke.klang.workshop.threejs.depthWrite
 import io.peekandpoke.klang.workshop.threejs.fog
 import io.peekandpoke.klang.workshop.threejs.getPixelRatio
 import io.peekandpoke.klang.workshop.threejs.getWorldPosition
-import io.peekandpoke.klang.workshop.threejs.scale
 import io.peekandpoke.klang.workshop.threejs.map
 import io.peekandpoke.klang.workshop.threejs.onBeforeCompile
+import io.peekandpoke.klang.workshop.threejs.scale
 import io.peekandpoke.klang.workshop.threejs.toneMapping
 import io.peekandpoke.klang.workshop.threejs.uniform
 import io.peekandpoke.kraft.addons.threejs.js.CanvasTexture
@@ -45,13 +47,13 @@ import io.peekandpoke.kraft.addons.threejs.js.Scene
 import io.peekandpoke.kraft.addons.threejs.js.Vector3
 import io.peekandpoke.kraft.addons.threejs.js.WebGLRenderer
 import io.peekandpoke.kraft.utils.jsObject
+import kotlin.math.PI
+import kotlin.math.max
+import kotlin.math.min
 import kotlinx.browser.document
 import kotlinx.browser.window
 import org.w3c.dom.CanvasRenderingContext2D
 import org.w3c.dom.HTMLCanvasElement
-import kotlin.math.PI
-import kotlin.math.max
-import kotlin.math.min
 
 // The stage: floor, the wall behind it, the lamps, the drummer's riser. Nothing here knows the band.
 
@@ -180,6 +182,25 @@ class Stage(
     /** The time of day of the two worlds as the last [light] set it ([WorldTime.OFF]: the stage as made). */
     var world: WorldTime = WorldTime.OFF
         private set
+
+    /**
+     * What the stage can do in the song that plays now, its scene skills (`Score.scenery`, KLANG-00502): the worlds
+     * that visit it where the world drifts ([WorldVisits]), handed over by [handScenery].
+     */
+    private val sceneryQueue = SceneryQueue()
+
+    /** The world that visits as the last [light] had it ([WorldVisits]); none: no visit. For the line at the top. */
+    var visiting: WorldLook? = null
+        private set
+
+    /**
+     * The song's scenery is [next] from the show's time [from] (seconds) on, once no visit is seen ([SceneryQueue]).
+     * The live act hands it the first song's at once, and the next song's when the show goes on with one (from when
+     * that song begins).
+     */
+    fun handScenery(next: List<SceneSkill>, from: Double) {
+        sceneryQueue.hand(scenery = next, from = from)
+    }
 
     /** Whether the show is still in its opening ([WorldCourse.opens]): for the line at the top. */
     val worldOpens: Boolean
@@ -602,17 +623,24 @@ class Stage(
             distance.color.setHex(DARK).scale(glow)
         }
 
-        // where the world drifts, the ghosts visit now and then, in their three colours in turn (GhostVisits); the
-        // stage turns to them and back slowly, and a world chosen by hand has none
+        // where the world drifts, the song's worlds visit now and then (its scenery: the ghosts in their three
+        // colours in turn, the glow; WorldVisits); the stage turns to them and back slowly, and a world chosen by
+        // hand has none
         val drifts = variants.world == WorldLook.Drift
-        val visited = drifts && GhostVisits.visiting(t = t, seed = show.seed)
-        val look = if (visited) WorldLook.Ghosts else variants.world
+
+        val scenery = sceneryQueue.at(t = t, seed = show.seed)
+        val visit = if (drifts) WorldVisits.visitAt(t = t, seed = show.seed, scenery = scenery) else null
+
+        val look = visit ?: variants.world
+
+        visiting = visit
+
         val world = worldCourse.follow(
             t = t,
             look = look,
             dt = dt,
-            ghost = if (drifts) GhostVisits.light(t = t, seed = show.seed) else variants.ghosts,
-            turnSeconds = if (drifts) GhostVisits.TURN_SECONDS else WorldFade.TURN_SECONDS,
+            ghost = if (drifts) WorldVisits.light(t = t, seed = show.seed, scenery = scenery) else variants.ghosts,
+            turnSeconds = if (drifts) WorldVisits.TURN_SECONDS else WorldFade.TURN_SECONDS,
         )
 
         // (the faint light everywhere comes up with the house, and goes down where the stage goes dark for the glow)
