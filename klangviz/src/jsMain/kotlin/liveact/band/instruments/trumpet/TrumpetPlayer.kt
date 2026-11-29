@@ -127,11 +127,11 @@ internal object TrumpetHands {
 /**
  * The arm she holds out for the camera to land on her hand (see `Falcon`): which way from her shoulder (to her left,
  * up, ahead: the figure's space), how far of her arm's length (not quite straight: the elbow hangs), and how far the
- * hand opens.
+ * hand opens. More ahead and a little higher than at first (0.78, 0.02, 0.62; the maintainer, 2026-11-29).
  */
-private const val GLOVE_SIDE = 0.78
-private const val GLOVE_UP = 0.02
-private const val GLOVE_AHEAD = 0.62
+private const val GLOVE_SIDE = 0.50
+private const val GLOVE_UP = 0.22
+private const val GLOVE_AHEAD = 0.84
 private const val GLOVE_REACH = 0.82
 private const val GLOVE_OPEN = 0.6
 
