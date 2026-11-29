@@ -14,26 +14,38 @@ import kotlin.math.max
 import kotlin.math.sin
 import kotlin.math.sqrt
 
-/** The shape the walk page's figure walks round (KLANG-00500), measured by the way along it from its start. */
+/** The shape the walk page's figure walks along (KLANG-00500), measured by the way along it from its start. */
 enum class TrackShape(val label: String) {
+    /**
+     * A straight line along +x from the origin, without end: nothing turns, so the walk's cycle is seen alone (the
+     * maintainer, 2026-11-29: "the additional movement makes it hard to judge the walking cycle").
+     */
+    Straight("Straight"),
+
     /** A circle of [CIRCLE] metres' radius. */
     Circle("Circle"),
 
     /** A running track: two straights of [STRAIGHT] metres joined by half circles of [BEND] metres' radius. */
     Track("Track");
 
-    /** How long once round is, in metres. */
+    /** How long once round is, in metres; the straight line never comes round. */
     val length: Double
         get() = when (this) {
+            Straight -> Double.POSITIVE_INFINITY
             Circle -> 2 * PI * CIRCLE
             Track -> 2 * STRAIGHT + 2 * PI * BEND
         }
 
     /** Where the way [far] along it is (once round and on), facing the way on. Anticlockwise seen from above. */
     fun spotAt(far: Double): FloorSpot {
+        if (this == Straight) {
+            return FloorSpot(x = far, z = 0.0, heading = PI / 2)
+        }
+
         val d = far - floor(far / length) * length
 
         return when (this) {
+            Straight -> error("the straight line is not round")
             Circle -> {
                 val a = d / CIRCLE
 

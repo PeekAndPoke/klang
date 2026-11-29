@@ -173,3 +173,5 @@ From memory:
 - 2026-11-29: IN PROGRESS.
 - 2026-11-29: knees and elbows never straight: the sneak (stork to cat) and the elbows, each member their own.
 - 2026-11-29: no snaps: the hips smoothed over time, the feet lift and touch without a jolt; `WalkSmoothSpec`.
+- 2026-11-30: `/dev/walk` walks a straight line by default, the camera going with it (or easing after, or standing
+  still), so only the walk's cycle moves (the maintainer: "the additional movement makes it hard to judge").

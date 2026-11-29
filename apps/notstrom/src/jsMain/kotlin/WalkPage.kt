@@ -9,6 +9,7 @@ import io.peekandpoke.klang.viz.liveact.band.Player
 import io.peekandpoke.klang.viz.liveact.band.figure.WalkStyle
 import io.peekandpoke.klang.viz.liveact.band.figure.Walker
 import io.peekandpoke.klang.viz.liveact.band.members.Members
+import io.peekandpoke.klang.viz.liveact.walk.BenchCamera
 import io.peekandpoke.klang.viz.liveact.walk.PLAIN_SPEED
 import io.peekandpoke.klang.viz.liveact.walk.TrackShape
 import io.peekandpoke.klang.viz.liveact.walk.WalkBench
@@ -33,20 +34,23 @@ fun Tag.WalkPage() = comp {
 }
 
 /**
- * The walk's page (`/dev/walk`, [Nav.devWalk], KLANG-00500): one member walking round a circle or a running track as
- * the walk model has it ([WalkBench]), to judge by eye whether the feet stay on the floor, neither sinking nor
- * floating, and how they roll.
+ * The walk's page (`/dev/walk`, [Nav.devWalk], KLANG-00500): one member walking a straight line, a circle or a
+ * running track as the walk model has it ([WalkBench]), to judge by eye whether the feet stay on the floor, neither
+ * sinking nor floating, and how they roll.
  *
  * At the left a panel: who walks, the shape, the speed, the steps free (as fast as the speed asks) or to a beat (as
  * Sirene steps: a stride every bar, the step as long as the speed asks), the clock's speed (slow motion) and a pause
  * (the space key), the marks on the points held on the floor, and the walk's style on sliders (the sneak and the
  * elbows, how bent the knees and the elbows stay, start at the member's own). The camera turns with a drag and comes
- * nearer with the wheel. The way back: "Back" or Escape.
+ * nearer with the wheel; it goes with the figure, eases after it or stands ([BenchCamera]). It starts on the straight
+ * line with the camera going along, so only the walk's cycle moves (the maintainer, 2026-11-29). The way back: "Back"
+ * or Escape.
  */
 class WalkPage(ctx: NoProps) : PureComponent(ctx) {
 
     private var player: Player by value(Player.Sirene)
-    private var shape: TrackShape by value(TrackShape.Circle)
+    private var shape: TrackShape by value(TrackShape.Straight)
+    private var camera: BenchCamera by value(BenchCamera.With)
     private var speed: Double by value(1.0)
     private var toBeat: Boolean by value(false)
     private var bpm: Double by value(120.0)
@@ -56,7 +60,7 @@ class WalkPage(ctx: NoProps) : PureComponent(ctx) {
     private var style: WalkStyle by value(styleOf(Player.Sirene))
 
     /** The walk's course; made anew for another shape. */
-    private var track: WalkTrack = WalkTrack(TrackShape.Circle)
+    private var track: WalkTrack = WalkTrack(TrackShape.Straight)
 
     /** The walk's time where the clock was last set, and the page's time then, in seconds. */
     private var base = 0.0
@@ -133,6 +137,7 @@ class WalkPage(ctx: NoProps) : PureComponent(ctx) {
                 track = track,
                 style = style,
                 marks = marks,
+                camera = camera,
                 models = MODELS,
                 version = pageRelease(),
                 clock = { clock() },
@@ -189,6 +194,11 @@ class WalkPage(ctx: NoProps) : PureComponent(ctx) {
                         setClock(now)
                         restep()
                     }
+                }
+            }
+            benchRow {
+                for (choice in BenchCamera.entries) {
+                    benchChip(text = choice.label, marked = camera == choice, dimmed = false) { camera = choice }
                 }
             }
             benchSlider(label = "speed m/s", value = speed, min = 0.0, max = 2.2, step = 0.05, digits = 2) {

@@ -26,7 +26,8 @@ class WalkTrackSpec : StringSpec({
             val step = 0.001
             var far = 0.0
 
-            while (far < 2 * shape.length) {
+            // (twice round; the straight line, which never comes round, for 20 metres)
+            while (far < minOf(2 * shape.length, 20.0)) {
                 val a = shape.spotAt(far)
                 val b = shape.spotAt(far + step)
 

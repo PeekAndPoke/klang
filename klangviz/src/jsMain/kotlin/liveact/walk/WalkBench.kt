@@ -61,11 +61,13 @@ import org.w3c.dom.HTMLElement
 import org.w3c.dom.events.Event
 import kotlin.math.PI
 import kotlin.math.exp
+import kotlin.math.floor
 
 /**
  * The walk's bench (KLANG-00500, the page `/dev/walk`): [player]'s figure walking round the [track] as the walk model
  * has it ([Walker] with [style]), at the time [clock] gives (seconds); the points of the soles held on the floor
- * marked where [marks]. [models] and [version]: where the figures lie and their release, as for the show.
+ * marked where [marks]; the [camera] going with the figure or standing ([BenchCamera]). [models] and [version]:
+ * where the figures lie and their release, as for the show.
  */
 @Suppress("FunctionName")
 fun Tag.WalkBench(
@@ -73,19 +75,46 @@ fun Tag.WalkBench(
     track: WalkTrack,
     style: WalkStyle,
     marks: Boolean,
+    camera: BenchCamera,
     models: String,
     version: String,
     clock: () -> Double,
 ) = comp(
-    WalkBench.Props(player = player, track = track, style = style, marks = marks, models = models, version = version, clock = clock)
+    WalkBench.Props(
+        player = player,
+        track = track,
+        style = style,
+        marks = marks,
+        camera = camera,
+        models = models,
+        version = version,
+        clock = clock,
+    )
 ) {
     WalkBench(it)
 }
 
 /**
+ * How the walk bench's camera goes (the maintainer, 2026-11-29: "the camera should not automatically follow ... or at
+ * least there is a setting"). A drag turns it and the wheel brings it nearer in each.
+ */
+enum class BenchCamera(val label: String) {
+    /** With the figure's way on the floor, exactly: on the straight line the figure stays put and the floor goes by. */
+    With("Goes with"),
+
+    /** After the figure's hips, easing (a quarter of a second behind). */
+    After("Eases after"),
+
+    /** Where it is: the figure walks by. */
+    Still("Stands still"),
+}
+
+/**
  * The walk's bench as a component: a wide grey floor with the track's line on it, a light from above that throws the
- * figure's shadow, and the figure, loaded and dressed as the show does it. The camera goes round the figure and
- * follows it ([OrbitPointer]: drag to turn, the wheel to come nearer). Everything it made is freed when it goes.
+ * figure's shadow, and the figure, loaded and dressed as the show does it. The camera goes round the figure
+ * ([OrbitPointer]: drag to turn, the wheel to come nearer) and goes along with it or stands ([BenchCamera]). On the
+ * straight line, which has no end, the floor and its line go along by whole metres: they look the same at every metre.
+ * Everything it made is freed when it goes.
  */
 class WalkBench(ctx: Ctx<Props>) : Component<WalkBench.Props>(ctx) {
 
@@ -94,6 +123,7 @@ class WalkBench(ctx: Ctx<Props>) : Component<WalkBench.Props>(ctx) {
         val track: WalkTrack,
         val style: WalkStyle,
         val marks: Boolean,
+        val camera: BenchCamera,
         val models: String,
         val version: String,
         val clock: () -> Double,
@@ -108,6 +138,7 @@ class WalkBench(ctx: Ctx<Props>) : Component<WalkBench.Props>(ctx) {
     private var renderer: WebGLRenderer? = null
     private var camera: PerspectiveCamera? = null
     private var sun: DirectionalLight? = null
+    private var floor: Object3D? = null
 
     /** The figure shown, and whose it is; the one being loaded. */
     private var rig: Rig? = null
@@ -129,7 +160,8 @@ class WalkBench(ctx: Ctx<Props>) : Component<WalkBench.Props>(ctx) {
     /** The marks' looks by the point held (made once three.js is there, in [build]; freed when the bench goes). */
     private var looks: Map<Hold, MeshStandardMaterial> = emptyMap()
 
-    private val pointer = OrbitPointer(Orbit(target = Vec3(0.0, 0.9, 0.0), yaw = 1.2, pitch = 0.12, distance = 3.0))
+    // (from the side and a little ahead of a figure on the straight line, going along +x)
+    private val pointer = OrbitPointer(Orbit(target = Vec3(0.0, 0.9, 0.0), yaw = 0.5, pitch = 0.12, distance = 3.0))
     private var listenedOn: HTMLElement? = null
 
     private val onResize: (Event) -> Unit = { resize() }
@@ -208,6 +240,7 @@ class WalkBench(ctx: Ctx<Props>) : Component<WalkBench.Props>(ctx) {
         floor.rotation.x = -PI / 2
         floor.receiveShadow = true
         ctx.scene.add(floor)
+        this.floor = floor
 
         ctx.scene.add(Three.addon.createAmbientLight(color = 0x6a7488, intensity = 1.4))
 
@@ -301,9 +334,11 @@ class WalkBench(ctx: Ctx<Props>) : Component<WalkBench.Props>(ctx) {
             color = LINE
             roughness = 1.0
         })
-        var far = 0.0
+        // the straight line from as far behind to as far ahead as the floor goes (both go along with the figure)
+        var far = if (shape == TrackShape.Straight) -FLOOR / 2 else 0.0
+        val end = if (shape == TrackShape.Straight) FLOOR / 2 else shape.length
 
-        while (far < shape.length) {
+        while (far < end) {
             val spot = shape.spotAt(far)
             val mesh = Three.addon.createMesh(dot, material)
 
@@ -354,11 +389,16 @@ class WalkBench(ctx: Ctx<Props>) : Component<WalkBench.Props>(ctx) {
                 mark(side, foot)
             }
 
-            // the camera follows the hips, easing alike at any frame rate; the light and its shadow go along
+            // the camera goes with the figure's way, exactly, or eases after its hips alike at any frame rate, or stands;
+            // the light and its shadow go along
             val hips = vec(spot.x, 0.9 * figure.s, spot.z)
             val was = pointer.orbit
             // NaN-guard: a frame's time of no number moves the camera not at all
-            val share = if (deltaMs > 0.0) 1.0 - exp(-deltaMs / FOLLOW_MS) else 0.0
+            val share = when (props.camera) {
+                BenchCamera.With -> 1.0
+                BenchCamera.After -> if (deltaMs > 0.0) 1.0 - exp(-deltaMs / FOLLOW_MS) else 0.0
+                BenchCamera.Still -> 0.0
+            }
 
             pointer.orbit = was.copy(
                 target = Vec3(
@@ -367,6 +407,14 @@ class WalkBench(ctx: Ctx<Props>) : Component<WalkBench.Props>(ctx) {
                     z = was.target.z + (hips.z - was.target.z) * share,
                 ),
             )
+
+            // on the straight line the floor and its line go along by whole metres (they look the same at each); on the
+            // others they stay
+            val shift = if (props.track.shape == TrackShape.Straight) floor(spot.x / TILE) * TILE else 0.0
+
+            floor?.position?.x = shift
+            line?.position?.x = shift
+
             val light = sun
 
             if (light != null) {
@@ -438,6 +486,9 @@ class WalkBench(ctx: Ctx<Props>) : Component<WalkBench.Props>(ctx) {
         const val FLOOR_COLOUR = 0x5b606b
         const val LINE = 0x9aa2b2
         const val LINE_EVERY = 0.1
+
+        /** By how much the floor and its line go along on the straight line: a whole number of the line's dots. */
+        const val TILE = 1.0
 
         /** The marks' colours: the heel's roll, the flat sole, the ball's roll. */
         const val HEEL = 0xff9a3c
