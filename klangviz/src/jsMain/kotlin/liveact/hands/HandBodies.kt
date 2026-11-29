@@ -19,9 +19,13 @@ import io.peekandpoke.klang.viz.liveact.mat4
 import io.peekandpoke.klang.viz.liveact.vec
 import io.peekandpoke.klang.workshop.threejs.InstancedMesh
 import io.peekandpoke.klang.workshop.threejs.createInstancedMesh
+import io.peekandpoke.klang.workshop.threejs.emissive
+import io.peekandpoke.klang.workshop.threejs.emissiveIntensity
 import io.peekandpoke.klang.workshop.threejs.frustumCulled
+import io.peekandpoke.klang.workshop.threejs.setTo
 import io.peekandpoke.klang.workshop.threejs.translate
 import io.peekandpoke.kraft.addons.threejs.js.BufferGeometry
+import io.peekandpoke.kraft.addons.threejs.js.Color
 import io.peekandpoke.kraft.addons.threejs.js.Group
 import io.peekandpoke.kraft.addons.threejs.js.Material
 import io.peekandpoke.kraft.addons.threejs.js.MaterialParameters
@@ -57,6 +61,10 @@ internal class HandBodies(private val skeleton: HandSkeleton) {
 
     /** Every drawing, to update and to add in one go. */
     private val meshes: List<InstancedMesh>
+
+    /** The hand's two materials, the links' and the joints': they glow where the stage goes dark for it ([glow]). */
+    private val linksLook: MeshStandardMaterial
+    private val jointsLook: MeshStandardMaterial
 
     /** Kept so no three.js object is made per instance per frame (the hand's own small vectors still are). */
     private val matrix = mat4()
@@ -98,6 +106,8 @@ internal class HandBodies(private val skeleton: HandSkeleton) {
         }
 
         meshes = listOf(bones, joints) + axes
+        linksLook = lacquer
+        jointsLook = bronze
 
         // the hand throws a shadow, as the figure it belongs to does; the joints' axes are a drawing aid and throw none
         bones.castShadow = true
@@ -132,6 +142,20 @@ internal class HandBodies(private val skeleton: HandSkeleton) {
      */
     fun updatePlaced(pose: HandPose, side: Side, origin: Vec3, basis: Basis, frames: Boolean) {
         updatePlaced(hands = listOf(PlacedHand(pose = pose, side = side, origin = origin, basis = basis)), frames = frames)
+    }
+
+    /**
+     * The hands glow in [color] as far as [share] says, 0 (not at all: as they are made) to 1: for the stage gone
+     * dark for the glow (`WorldLook.Glow`), where the hands are what is seen of a player.
+     */
+    fun glow(color: Color, share: Double) {
+        // NaN-guard: a share of no number is no glow
+        val by = if (share != share) 0.0 else share.coerceIn(0.0, 1.0)
+
+        linksLook.emissive.setTo(color)
+        linksLook.emissiveIntensity = GLOW_LINKS * by
+        jointsLook.emissive.setTo(color)
+        jointsLook.emissiveIntensity = GLOW_JOINTS * by
     }
 
     /** Up to two [hands], each where it is placed (in the group's frame: hands on a figure); no others drawn. */
@@ -230,6 +254,10 @@ internal class HandBodies(private val skeleton: HandSkeleton) {
 
         /** The lacquer's and the joints' colours. */
         const val LACQUER = 0x141419
+
+        /** How brightly the links and the joints glow at the most ([glow]). First guesses for the maintainer's eye. */
+        const val GLOW_LINKS = 1.6
+        const val GLOW_JOINTS = 0.9
         const val BRONZE = 0x6a4a2c
 
         /** How much thinner a bone is at its end than at its start. */

@@ -175,6 +175,13 @@ class StringPlayer(
     private val wander = Wander(seed = seed, s = rig.s)
     private val wanderClock = WanderClock()
 
+    /** How far the stage has gone dark for the glow, 0 to 1 (`WorldLook.Glow`): every string glows a little then. */
+    var glow: Double = 0.0
+        set(value) {
+            // NaN-guard: a share of no number is no glow
+            field = if (value != value) 0.0 else value.coerceIn(0.0, 1.0)
+        }
+
     /** The hand that strums (or plucks), and the one that frets. */
     private val strumming: Side = hand
     private val fretting: Side = hand.other
@@ -395,7 +402,7 @@ class StringPlayer(
             i--
         }
 
-        instrument.light(lit)
+        instrument.light(lit = lit, least = STRINGS_GLOW * glow)
 
         // how busy the player is, for the body: by the notes of the last and the next moments, never by a single
         // stroke (see busyAt); the strings' light and the eyes go by each note as ever (energy)
@@ -994,6 +1001,9 @@ class StringPlayer(
          * the neck as they hang down across the strings (against 1 down).
          */
         const val PICK_AT = 0.035
+
+        /** How brightly a string that is not played glows where the stage has gone dark for the glow, of a played one's light. */
+        const val STRINGS_GLOW = 0.12
 
         /** How busy a player is at least (see `busyAt`) to wander about their place: below it they stand. */
         const val WANDER_BUSY = 0.05

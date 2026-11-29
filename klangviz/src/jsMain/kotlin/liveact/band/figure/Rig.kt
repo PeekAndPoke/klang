@@ -70,8 +70,8 @@ class Rig(val root: Object3D) {
     /** The eyes' material, where the figure has eyes: its glow is the player's to set. */
     val eyes: MeshStandardMaterial?
 
-    /** The eyes' own colour, as the figure was made, and the pale one they have while their player rests. */
-    private val eyeColor: Color?
+    /** The eyes' own colour, as the figure was made (the player's colour: never change it, copy first), and the pale one they have while their player rests. */
+    val eyeColor: Color?
     private val eyePale: Color?
 
     private val rest: Map<String, Rest>

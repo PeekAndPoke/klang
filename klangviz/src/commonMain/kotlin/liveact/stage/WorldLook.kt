@@ -29,6 +29,10 @@ import io.peekandpoke.klang.viz.liveact.lights.WorldTime
  *   behind the fence we see the 'ghosts'"). The figures need the fence and the haze giving way to the shadows
  *   ([HazeLook.Parts]); with the haze whole they stand veiled behind it, and before the wall the world is only the
  *   dark stage.
+ * - [Glow]: almost dark, and what glows is the band's own (the maintainer, 2026-11-29: "almost dark and the hand
+ *   glow, so that only each string and highlights and hands are visible"): the night with its lamps nearly out
+ *   ([WorldLight.glowShare]); every player's hands and strings glow in the player's own colour, the eyes are the
+ *   bright points they are, and a trace of the lamps behind leaves highlights on the lacquer.
  * - [Drift]: the time moves on its own, from day to night and back ([WorldLight.drift]), a round in about four
  *   minutes. Its way does not pass through the ghosts, but now and then they visit for a while, in their three
  *   colours in turn ([io.peekandpoke.klang.viz.liveact.lights.GhostVisits]).
@@ -40,6 +44,7 @@ enum class WorldLook(val word: String) {
     Night("night"),
     Ember("ember"),
     Ghosts("ghosts"),
+    Glow("glow"),
     Drift("drift");
 
     /**
@@ -54,6 +59,7 @@ enum class WorldLook(val word: String) {
         Night -> WorldTime(on = 1.0, night = 1.0, ember = 0.0, ghostLight = ghost)
         Ember -> WorldTime(on = 1.0, night = 1.0, ember = 1.0, ghostLight = ghost)
         Ghosts -> WorldTime(on = 1.0, night = 1.0, ember = 0.0, ghosts = 1.0, ghostLight = ghost)
+        Glow -> WorldTime(on = 1.0, night = 1.0, ember = 0.0, ghostLight = ghost, glow = 1.0)
         Drift -> WorldTime(on = 1.0, night = WorldLight.drift(t = t, period = period), ember = 0.0, ghostLight = ghost)
     }
 

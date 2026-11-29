@@ -59,6 +59,15 @@ object WorldLight {
     const val GHOST_CONE_MOST = 1.2
     const val GHOST_RETREAT_SECONDS = GhostVisits.TURN_SECONDS
 
+    /**
+     * What is left of the light in the glow ([glowShare]): of the lamps behind (the highlights on the band's edges),
+     * of the light on the surfaces behind the band, and of what the lacquer mirrors. First guesses for the
+     * maintainer's eye.
+     */
+    const val GLOW_BACK = 0.10
+    const val GLOW_WALL = 0.05
+    const val GLOW_ROOM = 0.30
+
     /** How long a round of the drift takes, in seconds: day to night and back in about four minutes. */
     const val DRIFT_PERIOD = 240.0
 
@@ -142,7 +151,8 @@ object WorldLight {
      * the maintainer, 2026-11-26: "it might be enough if the sun is less bright", and after 1.0: "still too bright
      * or too orange").
      */
-    fun sunStrength(world: WorldTime): Double = blend(world, made = 1.0, day = 0.85, night = 0.9, ember = 1.6, ghosts = 0.0)
+    fun sunStrength(world: WorldTime): Double =
+        blend(world, made = 1.0, day = 0.85, night = 0.9, ember = 1.6, ghosts = 0.0) * glowKeeps(world, kept = 0.0)
 
     /** How large the sun's glow is against the stage as made: by day 1.7, by night 0.5 (the moon), at ember 1.1. */
     fun sunSize(world: WorldTime): Double = blend(world, made = 1.0, day = 1.7, night = 0.5, ember = 1.1, ghosts = 0.5)
@@ -176,7 +186,8 @@ object WorldLight {
     }
 
     /** How strongly the front lamp shines against the stage as made: by day 0.5, by night and at ember 1. */
-    fun frontScale(world: WorldTime): Double = blend(world, made = 1.0, day = 0.5, night = 1.0, ember = 1.0, ghosts = 0.0)
+    fun frontScale(world: WorldTime): Double =
+        blend(world, made = 1.0, day = 0.5, night = 1.0, ember = 1.0, ghosts = 0.0) * glowKeeps(world, kept = 0.0)
 
     /**
      * The front lamp's colour, [made] as the show (or the key f) gives it, leaning toward the time's: by day toward
@@ -206,7 +217,8 @@ object WorldLight {
      * How bright the light on the surfaces behind the band is against the stage as made: as made and by day 1, by
      * night 0.5, so the windows into the cold world glow against a darker wall; at ember 1.
      */
-    fun wallLight(world: WorldTime): Double = blend(world, made = 1.0, day = 1.0, night = 0.5, ember = 1.0, ghosts = 0.2)
+    fun wallLight(world: WorldTime): Double =
+        blend(world, made = 1.0, day = 1.0, night = 0.5, ember = 1.0, ghosts = 0.2) * glowKeeps(world, kept = GLOW_WALL)
 
     /** The colour the lamps behind and the fill lean toward: [DAY_TINT], [NIGHT_TINT], [EMBER_TINT]. */
     fun lampTint(world: WorldTime): Int =
@@ -238,13 +250,15 @@ object WorldLight {
     fun backLean(world: WorldTime): Double = blend(world, made = 0.0, day = 0.35, night = 0.4, ember = 0.55, ghosts = 1.0)
 
     /** How strongly the lamps behind shine against the stage as made: by day 1, by night 0.8, at ember 0.9. */
-    fun backScale(world: WorldTime): Double = blend(world, made = 1.0, day = 1.0, night = 0.8, ember = 0.9, ghosts = 0.03)
+    fun backScale(world: WorldTime): Double =
+        blend(world, made = 1.0, day = 1.0, night = 0.8, ember = 0.9, ghosts = 0.03) * glowKeeps(world, kept = GLOW_BACK)
 
     /** How far the fill from the front leans toward [lampTint]: as made 0, by day 0.4, by night 0.5, at ember 0.4. */
     fun fillLean(world: WorldTime): Double = blend(world, made = 0.0, day = 0.4, night = 0.5, ember = 0.4, ghosts = 1.0)
 
     /** How strongly the fill shines against the stage as made: by day 1.25, by night 0.85, at ember 0.8. */
-    fun fillScale(world: WorldTime): Double = blend(world, made = 1.0, day = 1.25, night = 0.85, ember = 0.8, ghosts = 0.0)
+    fun fillScale(world: WorldTime): Double =
+        blend(world, made = 1.0, day = 1.25, night = 0.85, ember = 0.8, ghosts = 0.0) * glowKeeps(world, kept = 0.0)
 
     /**
      * What the haze's light is multiplied by, linear red, green and blue: as made white; by day warm, by night cold,
@@ -304,7 +318,18 @@ object WorldLight {
      * How bright the lacquer mirrors its room against the stage as made (with the house): as made, by day, by night and
      * at ember 1; in the ghosts 0.35, so the band stays dark, its edges only catching the glow behind ([roomSun]).
      */
-    fun roomLight(world: WorldTime): Double = blend(world, made = 1.0, day = 1.0, night = 1.0, ember = 1.0, ghosts = 0.35)
+    fun roomLight(world: WorldTime): Double =
+        blend(world, made = 1.0, day = 1.0, night = 1.0, ember = 1.0, ghosts = 0.35) * glowKeeps(world, kept = GLOW_ROOM)
+
+    /**
+     * How far the stage has gone dark for the glow, 0 to 1 ([WorldTime.glow], as far as [WorldTime.on] lets it): the
+     * sun, the front lamp and the fill give nothing, the lamps behind, the walls and what the lacquer mirrors a trace
+     * ([GLOW_BACK], [GLOW_WALL], [GLOW_ROOM]: the highlights), and the band's hands and strings glow by this share.
+     */
+    fun glowShare(world: WorldTime): Double = share(world.on) * share(world.glow)
+
+    /** What a light keeps of itself as the stage goes dark for the glow: all of it without, [kept] of it in the glow. */
+    private fun glowKeeps(world: WorldTime, kept: Double): Double = 1.0 - (1.0 - kept) * glowShare(world)
 
     /**
      * How much of the cold world shows through the band's shadows on the surface behind the fence, 0 to 1: none by

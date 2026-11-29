@@ -22,6 +22,8 @@ data class WorldTime(
     val ember: Double,
     val ghosts: Double = 0.0,
     val ghostLight: GhostLight = GhostLight.Cold,
+    /** How far the stage has gone dark for the glow (see [io.peekandpoke.klang.viz.liveact.stage.WorldLook.Glow]), 0 to 1. */
+    val glow: Double = 0.0,
 ) {
     companion object {
         /** No time of day: the stage as it was made. */
@@ -61,6 +63,7 @@ class WorldFade(start: WorldTime) {
             ember = toward(from = now.ember, to = target.ember, by = step / turn),
             ghosts = toward(from = now.ghosts, to = target.ghosts, by = step / turn),
             ghostLight = target.ghostLight,
+            glow = toward(from = now.glow, to = target.glow, by = step / turn),
         )
 
         return now

@@ -75,11 +75,11 @@ class LookVariantsSpec : StringSpec({
 
     "the key n steps through off, day, twilight, night, ember, ghosts and drift, and back to off; it leaves the rest; its line says it" {
         val start = LookVariants(stage = StageLook.Mesh, skin = SkinLook.Lacquer)
-        val seen = generateSequence(start) { it.nextWorld() }.take(8).map { it.world }.toList()
+        val seen = generateSequence(start) { it.nextWorld() }.take(9).map { it.world }.toList()
 
         seen shouldBe listOf(
             WorldLook.Off, WorldLook.Day, WorldLook.Twilight, WorldLook.Night, WorldLook.Ember, WorldLook.Ghosts,
-            WorldLook.Drift, WorldLook.Off,
+            WorldLook.Glow, WorldLook.Drift, WorldLook.Off,
         )
         start.nextWorld() shouldBe start.copy(world = WorldLook.Day)
         start.nextWorld().worldLine() shouldBe "world: day"

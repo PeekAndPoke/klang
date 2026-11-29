@@ -11,6 +11,7 @@ import io.kotest.matchers.doubles.shouldBeGreaterThan
 import io.kotest.matchers.doubles.shouldBeLessThan
 import io.kotest.matchers.shouldBe
 import io.peekandpoke.klang.viz.liveact.stage.GhostLight
+import io.peekandpoke.klang.viz.liveact.stage.WorldLook
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
@@ -333,6 +334,40 @@ class WorldLightSpec : StringSpec({
         WorldLight.ghostPull(creep = Double.NaN, lamp = 8.0, wall = -10.0, band = 0.0, camera = 10.0) shouldBe 0.0
         WorldLight.ghostPull(creep = -1.0, lamp = 8.0, wall = -10.0, band = 0.0, camera = 10.0) shouldBe 0.0
         WorldLight.ghostPull(creep = 9.0, lamp = 8.0, wall = -10.0, band = 0.0, camera = 10.0) shouldBe 0.0
+    }
+
+    "in the glow the stage is almost dark: sun, front lamp and fill give nothing, a trace is left behind for the highlights" {
+        val night = WorldTime(on = 1.0, night = 1.0, ember = 0.0)
+        val glow = night.copy(glow = 1.0)
+
+        WorldLight.glowShare(night) shouldBe 0.0
+        WorldLight.glowShare(glow) shouldBe 1.0
+        // (the time of day off: the stage as made, whatever the glow says)
+        WorldLight.glowShare(glow.copy(on = 0.0)) shouldBe 0.0
+        WorldLight.glowShare(glow.copy(glow = Double.NaN)) shouldBe 0.0
+
+        WorldLight.sunStrength(glow) shouldBe near(0.0)
+        WorldLight.frontScale(glow) shouldBe near(0.0)
+        WorldLight.fillScale(glow) shouldBe near(0.0)
+        WorldLight.backScale(glow) shouldBe near(WorldLight.GLOW_BACK * WorldLight.backScale(night))
+        WorldLight.wallLight(glow) shouldBe near(WorldLight.GLOW_WALL * WorldLight.wallLight(night))
+        WorldLight.roomLight(glow) shouldBe near(WorldLight.GLOW_ROOM * WorldLight.roomLight(night))
+
+        // half way there, half of what goes is gone
+        WorldLight.frontScale(night.copy(glow = 0.5)) shouldBe near(0.5 * WorldLight.frontScale(night))
+        WorldLight.backScale(night.copy(glow = 0.5)) shouldBe near((1 - 0.5 * (1 - WorldLight.GLOW_BACK)) * WorldLight.backScale(night))
+    }
+
+    "the glow is a world of its own: the night, gone dark; it comes and goes at the turn's pace" {
+        WorldLook.Glow.target(t = 10.0) shouldBe WorldTime(on = 1.0, night = 1.0, ember = 0.0, glow = 1.0)
+        WorldLook.entries.filter { it != WorldLook.Glow }.forEach { look ->
+            look.target(t = 10.0).glow shouldBe 0.0
+        }
+
+        val fade = WorldFade(start = WorldTime(on = 1.0, night = 1.0, ember = 0.0))
+
+        fade.follow(target = WorldLook.Glow.target(t = 0.0), dt = 1.5).glow shouldBe 0.5
+        fade.follow(target = WorldLook.Night.target(t = 0.0), dt = 0.75).glow shouldBe 0.25
     }
 
     "the drift at no time is the day; at no period, or none above 0, the period as made" {

@@ -5,6 +5,7 @@
 
 package io.peekandpoke.klang.viz.liveact.band.figure
 
+import io.peekandpoke.klang.viz.liveact.Three
 import io.peekandpoke.klang.viz.liveact.band.hand.Basis
 import io.peekandpoke.klang.viz.liveact.band.hand.HAND_EASE
 import io.peekandpoke.klang.viz.liveact.band.hand.HandPose
@@ -25,6 +26,7 @@ import io.peekandpoke.klang.workshop.threejs.applyQuaternion
 import io.peekandpoke.klang.workshop.threejs.distanceTo
 import io.peekandpoke.klang.workshop.threejs.getWorldQuaternion
 import io.peekandpoke.kraft.addons.threejs.js.Vector3
+import io.peekandpoke.klang.workshop.threejs.createColor
 
 /**
  * A figure's two hands with fingers (KLANG-00495), drawn where the figure's hands are: the jointed hands of the
@@ -139,6 +141,12 @@ class FigureHands(private val rig: Rig) {
         return rig.at(name) to basisOf(turn)
     }
 
+    /** How far the hands glow, 0 to 1, in the colour of the figure's eyes (see [HandBodies.glow]): taken at the next [place]. */
+    var glow: Double = 0.0
+
+    /** The glow's colour for a figure without eyes. */
+    private val white = Three.addon.createColor(0xffffff)
+
     /**
      * Both hands drawn where the figure has them now, at [t] (the show's clock; call it once the figure is posed at
      * last), and the mittens hidden. The wishes and holds are used up: next frame the player says anew.
@@ -154,6 +162,7 @@ class FigureHands(private val rig: Rig) {
         val hands = Side.entries.map { side -> placed(side = side, since = since) }
 
         drawn.updatePlaced(hands = hands, frames = false)
+        drawn.glow(color = rig.eyeColor ?: white, share = glow)
         wishes.clear()
         holds.clear()
         placedAt = t

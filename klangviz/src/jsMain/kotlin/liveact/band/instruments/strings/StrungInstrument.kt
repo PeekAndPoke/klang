@@ -24,6 +24,7 @@ import io.peekandpoke.kraft.addons.threejs.js.MaterialParameters
 import io.peekandpoke.kraft.addons.threejs.js.MeshStandardMaterial
 import io.peekandpoke.kraft.utils.jsObject
 import kotlin.math.PI
+import kotlin.math.max
 
 // A strung instrument, built from what it says of itself (see StringDesign): its body, neck and head, the pickups,
 // the bridge, two knobs, the tuners, its gold (see Ornaments), and the strings, which light up when played. All
@@ -236,12 +237,12 @@ class StrungInstrument(rig: Rig, design: StringDesign, outline: BodyOutline, han
     }
 
     /**
-     * Lights each string as [lit] says (0 dark to 1, the lowest string first); a body with gold of its own takes the
-     * lacquer's finish ([follow]).
+     * Lights each string as [lit] says (0 dark to 1, the lowest string first), none less than [least] (the stage gone
+     * dark for the glow: every string is seen); a body with gold of its own takes the lacquer's finish ([follow]).
      */
-    fun light(lit: DoubleArray) {
+    fun light(lit: DoubleArray, least: Double = 0.0) {
         for (index in 0 until strings.parts) {
-            strings.set(part = index, color = glow, intensity = 3.4 * lit[index])
+            strings.set(part = index, color = glow, intensity = 3.4 * max(lit[index], least))
         }
 
         ownBody?.let { follow(it) }

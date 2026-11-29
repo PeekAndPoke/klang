@@ -641,6 +641,8 @@ class LiveAct(ctx: Ctx<Props>) : Component<LiveAct.Props>(ctx) {
         show.energy = energy
         // (the frontwoman holds her arm out for the camera where it comes back to her hand: see `Falcon`)
         now.band.falcon = now.view.calls(t)
+        // (the hands and the strings glow where the stage has gone dark for it: by the world as it stood last frame)
+        now.band.glow(WorldLight.glowShare(now.stage.world))
         now.band.play(t)
 
         // she who plays the trumpet looks at nobody while she plays
