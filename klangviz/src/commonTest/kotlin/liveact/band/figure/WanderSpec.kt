@@ -57,6 +57,11 @@ class WanderSpec : StringSpec({
         val ways = spots.zipWithNext().map { (a, b) -> Pair(b.x - a.x, b.z - a.z) }
         val back = ways.zipWithNext().count { (a, b) -> a.first * b.first + a.second * b.second < 0 }
 
+        withClue("one step never takes the figure from one end of its place to the other: half of that at most") {
+            ways.maxOf { abs(it.first) } shouldBeLessThanOrEqual Wander.FAR_X * S + 1e-12
+            ways.maxOf { abs(it.second) } shouldBeLessThanOrEqual Wander.FAR_Z * S + 1e-12
+        }
+
         withClue("of ${ways.size - 1} steps, those that turn back on the one before") {
             back.toDouble() shouldBeGreaterThan 0.3 * ways.size
             back.toDouble() shouldBeLessThan 0.9 * ways.size
@@ -71,9 +76,9 @@ class WanderSpec : StringSpec({
             val q = wander.at(b)
 
             withClue("the figure from beat $a to $b") {
-                // (a whole way is 0.14 at most to a side, and takes 40 of these moments)
-                hypot(q.x - p.x, q.z - p.z) shouldBeLessThan 0.012 * S
-                abs(q.turn - p.turn) shouldBeLessThan 0.012
+                // (a whole way is 0.06 at most to a side, and takes 40 of these moments)
+                hypot(q.x - p.x, q.z - p.z) shouldBeLessThan 0.006 * S
+                abs(q.turn - p.turn) shouldBeLessThan 0.004
             }
         }
     }
@@ -148,7 +153,7 @@ class WanderSpec : StringSpec({
             val (x, z) = restOf(side)
             val lifts = BEATS.map { it to wander.foot(side, it, x, z).lift }
 
-            lifts.maxOf { it.second } shouldBeGreaterThan 0.3 * Wander.LIFT * S
+            lifts.maxOf { it.second } shouldBeGreaterThan 0.6 * Wander.LIFT * S
 
             for ((beat, lift) in lifts) {
                 if (lift > 0) {
@@ -156,6 +161,40 @@ class WanderSpec : StringSpec({
                         abs((beat - on + 2) % 4 - 2) shouldBeLessThanOrEqual Wander.STEP / 2 + 1e-9
                     }
                 }
+            }
+        }
+    }
+
+    "every step has its own height: some hardly leave the floor, some come up all the way, and one step keeps its height" {
+        val wander = Wander(seed = 4.0, s = S)
+
+        for ((side, on) in listOf(Side.R to 1.0, Side.L to 3.0)) {
+            val springs = (0 until 200).map { wander.spring(side = side, beat = on + it * Wander.EVERY) }
+
+            springs.min() shouldBeLessThan 0.3
+            springs.max() shouldBeGreaterThan 0.85
+            springs.min() shouldBeGreaterThan Wander.SPRING_LEAST - 1e-9
+            springs.max() shouldBeLessThanOrEqual 1.0
+
+            for (step in 0 until 200) {
+                val middle = on + step * Wander.EVERY
+
+                wander.spring(side = side, beat = middle - 1.9) shouldBe springs[step]
+                wander.spring(side = side, beat = middle + 1.9) shouldBe springs[step]
+            }
+
+            // and the foot's lift goes by it: the highest point of each step, against the highest of all
+            val (x, z) = restOf(side)
+            val peaks = (0 until 200).map { wander.foot(side, on + it * Wander.EVERY, x, z).lift }
+
+            for (step in 0 until 200) {
+                withClue("the $side foot's step $step comes up no higher than its own height") {
+                    peaks[step] shouldBeLessThanOrEqual Wander.LIFT * S * springs[step] + 1e-12
+                }
+            }
+
+            withClue("the $side foot's highest step") {
+                peaks.max() shouldBeGreaterThan 0.6 * Wander.LIFT * S
             }
         }
     }

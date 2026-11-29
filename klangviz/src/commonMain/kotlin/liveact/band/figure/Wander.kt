@@ -76,10 +76,16 @@ class Wander(private val seed: Double, private val s: Double) {
 
     /** The spot the figure goes to with its step [k], and how it is turned there: drawn about its place at rest. */
     private fun spot(k: Double): WanderPose = WanderPose(
-        x = FAR_X * s * chance(k = k, n = 0),
-        z = FAR_Z * s * chance(k = k, n = 1),
-        turn = TURN * chance(k = k, n = 2),
+        x = FAR_X * s * near(k = k, n = 0),
+        z = FAR_Z * s * near(k = k, n = 1),
+        turn = TURN * near(k = k, n = 2),
     )
+
+    /**
+     * Step [k]'s own chance and half of the step's before: so one step never takes the figure from one end of its
+     * place to the other (that looked drunk, the maintainer, 2026-11-29), and it still may turn back on its way.
+     */
+    private fun near(k: Double, n: Int): Double = 0.5 * chance(k = k, n = n) + 0.5 * chance(k = k - 1, n = n)
 
     /**
      * The foot of [side] at [beat], which stands at rest at [x], [z] in the figure's own space: where it is in that
@@ -109,7 +115,24 @@ class Wander(private val seed: Double, private val s: Double) {
         // a short step is a shuffle: the foot hardly leaves the floor
         val far = hypot(stands.first - stood.first, stands.second - stood.second)
 
-        return WanderFoot(x = fx, z = fz, lift = LIFT * s * min(1.0, far / (LIFT_FULL * s)) * sin(PI * u))
+        return WanderFoot(
+            x = fx,
+            z = fz,
+            lift = LIFT * s * spring(side = side, beat = beat) * min(1.0, far / (LIFT_FULL * s)) * sin(PI * u),
+        )
+    }
+
+    /**
+     * How high the foot of [side] comes off the floor on the step it makes about [beat], [SPRING_LEAST] to 1: another
+     * height with every step, or it looks like a machine (the maintainer, 2026-11-29: "always the same height ...
+     * it looks robotic"). The same from two beats before the step's middle to two beats after it, so whatever else
+     * lifts that foot on that step (the dance from leg to leg) can go by it too.
+     */
+    fun spring(side: Side, beat: Double): Double {
+        val first = if (side == Side.R) 1.0 else 3.0
+        val step = floor((beat - first + EVERY / 2) / EVERY)
+
+        return SPRING_LEAST + (1 - SPRING_LEAST) * (0.5 + 0.5 * chance(k = step, n = if (side == Side.R) 3 else 4))
     }
 
     /** Where the figure is in the middle of the stand that follows the [step] of the foot whose steps begin at [first]. */
@@ -125,18 +148,25 @@ class Wander(private val seed: Double, private val s: Double) {
     companion object {
         /**
          * How far the figure goes to a side and ahead or back (the figure's measures), and how far it turns (radians).
-         * At 0.16, 0.10 and 0.14 the walking was "too far, too obvious" (the maintainer, 2026-11-29).
+         * At 0.16, 0.10 and 0.14 the walking was "too far, too obvious" (the maintainer, 2026-11-29); at 0.07, 0.045
+         * and 0.07, a whole new spot with every step, "now they look drunk ... bit more subtle please".
          */
-        const val FAR_X = 0.07
-        const val FAR_Z = 0.045
-        const val TURN = 0.07
+        const val FAR_X = 0.055
+        const val FAR_Z = 0.035
+        const val TURN = 0.04
 
         /** How many beats lie between two steps of a foot, and how many a step takes. */
         const val EVERY = 4.0
         const val STEP = 0.8
 
-        /** How high a foot is lifted on a step (the figure's measures), and from how long a step on it is lifted that high. */
-        const val LIFT = 0.03
+        /**
+         * How high a foot is lifted on a step at most (the figure's measures; at 0.03, and every step alike, it was
+         * too much), and from how long a step on it is lifted that high.
+         */
+        const val LIFT = 0.022
         const val LIFT_FULL = 0.03
+
+        /** The least a step's own height is, of the highest (see [spring]). */
+        const val SPRING_LEAST = 0.15
     }
 }

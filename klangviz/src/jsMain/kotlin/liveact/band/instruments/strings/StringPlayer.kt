@@ -543,7 +543,8 @@ class StringPlayer(
             val foot = rig.ankle.getValue(side).clone()
 
             foot.x += 0.07 * sign * s
-            foot.y += 0.035 * s * max(0.0, -weight * sign) * upright
+            // (one who wanders lifts the free leg another height each time, see [Wander.spring])
+            foot.y += 0.035 * s * max(0.0, -weight * sign) * upright * (1 - roams + roams * wander.spring(side = side, beat = beat))
 
             if (roams > 0) {
                 // the foot stands where it stepped to, and steps on when its turn comes
