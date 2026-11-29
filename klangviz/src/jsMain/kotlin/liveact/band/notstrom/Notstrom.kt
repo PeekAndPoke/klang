@@ -373,6 +373,9 @@ class Notstrom private constructor(
     var frontwoman: TrumpetPlayer? = cast.trumpet?.let { trumpetPlayerOf(it) }
         private set
 
+    /** How far the frontwoman holds her left arm out for the camera, 0 to 1 (the camera's, see `Choreography.calls`): set before [play]. */
+    var falcon: Double = 0.0
+
     private fun trumpetPlayerOf(seat: NoteSeat): TrumpetPlayer = TrumpetPlayer(
         show = show,
         rig = rig(seat.player),
@@ -859,6 +862,7 @@ class Notstrom private constructor(
                 t,
                 put = her,
                 hips = her?.let { walkInHips(rig = herRig, walk = herWalk, gait = character(player).gait) },
+                calls = falcon,
             )
             stepLegs(herRig, herWalk)
         }

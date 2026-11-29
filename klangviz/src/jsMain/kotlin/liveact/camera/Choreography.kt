@@ -22,6 +22,7 @@ import io.peekandpoke.kraft.addons.threejs.js.Vector3
 import kotlin.math.PI
 import kotlin.math.atan
 import kotlin.math.cos
+import kotlin.math.exp
 import kotlin.math.floor
 import kotlin.math.hypot
 import kotlin.math.min
@@ -148,6 +149,17 @@ private const val MOON_FOV = 30.0
 /** The camera takes off before the one who strolls at most once in this many seconds: it stays a moment to wait for. */
 private const val RETREAT_REST = 150.0
 
+/**
+ * The falcon on her hand (see [Falcon]): how far above the hand the camera sits and how far further out from her
+ * than it, how far above her head's bone it looks (all in her size), its lens (degrees), and how softly it follows
+ * the hand (seconds).
+ */
+private const val FALCON_UP = 0.10
+private const val FALCON_OUT = 0.14
+private const val FALCON_FACE = 0.08
+private const val FALCON_FOV = 42.0
+private const val FALCON_SOFT = 0.35
+
 /** From this height on a camera is above the players' heads and passes over them. */
 private const val OVERHEAD = 2.1
 
@@ -248,6 +260,25 @@ class Choreography(
 
     /** Whether it is back from that flight and waits on the total for the round to come there too. */
     private var landed: Boolean = false
+
+    /**
+     * Whether the one who strolls can call the camera to her left hand (see [Falcon]): she has that hand free (the
+     * trumpet is in her right). Set from frame to frame; what counts is how it is as the camera takes off before her.
+     */
+    var falconer: Boolean = false
+
+    /** Whether the flight before her that is under way is the falcon's: it comes back to her hand, not to the total. */
+    private var falconry: Boolean = false
+
+    /** Where the camera sits on her hand, following the hand softly, and the moment it was last put there. */
+    private var seat: Vector3? = null
+    private var seatAt: Double = Double.NEGATIVE_INFINITY
+
+    /**
+     * How far she holds her left arm out for the camera at [t], 0 to 1 (see [Falcon.arm]): for her figure, before it
+     * is posed in the frame. Nothing where the flight under way is not the falcon's.
+     */
+    fun calls(t: Double): Double = if (falconry) Falcon.arm((t - retreated) / cycle) else 0.0
 
     /** The looks that have begun (see [chooseLook]), carried on from one question to the next. */
     private var plan: LookPlan = LookPlan()
@@ -448,6 +479,7 @@ class Choreography(
         if (t < retreated) {
             retreated = Double.NEGATIVE_INFINITY
             landed = false
+            falconry = false
         }
 
         retreats.removeAll { it > t || it < t - 2 * round }
@@ -491,9 +523,13 @@ class Choreography(
             val begins = rounds.force == null && t >= start && planned === home && t - retreated >= RETREAT_REST &&
                 approach?.arrived == true && !roundFlewBefore(rounds = rounds, t = t, isFlight = { kind(it) == RoundKind.Flight })
 
+            falconry = false
+
             if (begins) {
                 retreated = t
                 retreats.add(t)
+                falconry = falconer
+                seat = null
             }
 
             return planned
@@ -502,6 +538,13 @@ class Choreography(
         // in the flight (also where the time was moved back into it): it lands on the total and waits there
         landed = true
         close = false
+
+        if (falconry) {
+            falcon(t = t, bars = bars, home = home)?.let { return it }
+
+            // (her hand is gone: the song changed under the flight. As without the falcon from here on)
+            falconry = false
+        }
 
         val share = Flight.share(way = FlightWay.OutAndBack, x = Flight.OUT + bars)
 
@@ -513,6 +556,59 @@ class Choreography(
 
         return flight(share = share, home = home, t = t)
     }
+
+    /**
+     * The falcon's flight at [bars] from the take-off (see [Falcon]): out to the mixing desk as ever, only shortly
+     * there, in to her left hand, on it a while with a look at her face, and off to the total [home]. Null where
+     * she is not there to land on.
+     */
+    private fun falcon(t: Double, bars: Double, home: Shot): Shot? {
+        val her = rounds.strolls?.let { rigs[it] } ?: return null
+        val out = flight(share = Falcon.out(bars), home = home, t = t)
+
+        if (bars < Falcon.IN) {
+            label = if (bars < Falcon.THERE) "flight out before the frontwoman" else "from the mixing desk, called back"
+
+            return out
+        }
+
+        // on her hand: a little above it and a little further out from her than it, so the hand and the arm lie in
+        // the picture's foot, and the look goes along the arm to her face
+        val hand = her.at("handL")
+        val face = her.at("head").add(vec(0.0, FALCON_FACE * her.s, 0.0))
+        val outward = vec(hand.x - face.x, 0.0, hand.z - face.z)
+
+        if (outward.length() > 1e-6) {
+            outward.normalize()
+        }
+
+        val perch = hand.clone().addScaledVector(outward, FALCON_OUT * her.s).add(vec(0.0, FALCON_UP * her.s, 0.0))
+        // the hand goes with her steps: the camera follows it softly, never rigidly (and is put there at once where
+        // it has not been for a while: the first frame, a moved time)
+        val gone = t - seatAt
+        val sits = seat?.takeIf { gone >= 0.0 && gone <= Approaching.GAP }?.lerp(perch, 1 - exp(-gone / FALCON_SOFT)) ?: perch.clone()
+
+        seat = sits
+        seatAt = t
+
+        val onHand = Shot(pos = sits.clone(), at = face, fov = FALCON_FOV)
+
+        if (bars < Falcon.OFF) {
+            val k = Falcon.toHand(bars)
+
+            label = if (k < 1.0) "the falcon flies in to her hand" else "the falcon on her hand"
+
+            return mix(a = out, b = onHand, w = k)
+        }
+
+        label = "the falcon flies off to the total"
+
+        return mix(a = onHand, b = home, w = Falcon.off(bars))
+    }
+
+    /** The camera [w] of the way from [a] (0) to [b] (1): its place, what it looks at, its lens. */
+    private fun mix(a: Shot, b: Shot, w: Double): Shot =
+        Shot(pos = a.pos.clone().lerp(b.pos, w), at = a.at.clone().lerp(b.at, w), fov = a.fov + (b.fov - a.fov) * w)
 
     /** The camera at [t] as the rounds plan it, or the film; [home]: the total as it drifts now (returned itself where it is the total). */
     private fun planned(t: Double, home: Shot): Shot {

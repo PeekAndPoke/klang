@@ -212,11 +212,19 @@ class View(
     private val usual: Double = HOME.pos.distanceTo(HOME.at)
 
     /**
-     * Places the camera for the frame at [t]. Call it after everything that moves a figure. [back]: how far the
-     * total stands further back than usual, in metres (for the ghosts, `Stage.ghostPull`).
+     * How far the one who strolls holds her left arm out for the camera at [t], 0 to 1 (see [Choreography.calls]):
+     * ask before her figure is posed in the frame.
      */
-    fun look(t: Double, back: Double = 0.0) {
+    fun calls(t: Double): Double = choreography?.calls(t) ?: 0.0
+
+    /**
+     * Places the camera for the frame at [t]. Call it after everything that moves a figure. [back]: how far the
+     * total stands further back than usual, in metres (for the ghosts, `Stage.ghostPull`). [falconer]: whether the
+     * one who strolls has her left hand free for the camera to land on (see [Choreography.falconer]).
+     */
+    fun look(t: Double, back: Double = 0.0, falconer: Boolean = false) {
         choreography?.back = back
+        choreography?.falconer = falconer
         place(t)
 
         scene.fog?.let { fog ->

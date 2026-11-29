@@ -639,6 +639,8 @@ class LiveAct(ctx: Ctx<Props>) : Component<LiveAct.Props>(ctx) {
         lastT = t
 
         show.energy = energy
+        // (the frontwoman holds her arm out for the camera where it comes back to her hand: see `Falcon`)
+        now.band.falcon = now.view.calls(t)
         now.band.play(t)
 
         // she who plays the trumpet looks at nobody while she plays
@@ -679,7 +681,7 @@ class LiveAct(ctx: Ctx<Props>) : Component<LiveAct.Props>(ctx) {
         }
 
         lacquer?.takeIf { it.worn }?.light(house = house, world = now.stage.world)
-        now.view.look(t = t, back = now.stage.ghostPull)
+        now.view.look(t = t, back = now.stage.ghostPull, falconer = now.band.frontwoman != null)
         now.stage.follow()
         camera?.let { viewer.copy(it.position) }
 

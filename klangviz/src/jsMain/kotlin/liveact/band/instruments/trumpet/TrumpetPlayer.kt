@@ -125,6 +125,17 @@ internal object TrumpetHands {
 }
 
 /**
+ * The arm she holds out for the camera to land on her hand (see `Falcon`): which way from her shoulder (to her left,
+ * up, ahead: the figure's space), how far of her arm's length (not quite straight: the elbow hangs), and how far the
+ * hand opens.
+ */
+private const val GLOVE_SIDE = 0.78
+private const val GLOVE_UP = 0.02
+private const val GLOVE_AHEAD = 0.62
+private const val GLOVE_REACH = 0.82
+private const val GLOVE_OPEN = 0.6
+
+/**
  * The raised arm before a phrase: it starts to go up [FROM] s before the first note, takes [RISE] s to get there,
  * and is down again [UNTIL] s before the note, coming down over [FALL] s.
  */
@@ -343,9 +354,10 @@ class TrumpetPlayer(
     /**
      * [put]: where she is put from outside (her walk-in); else she is at her place, or strolling. [hips]: the hips'
      * motion where it is given from outside (her walk-in, as her legs step it there: see `walkInHips`); else her
-     * stroll's, by her [gait] and the kind of walk.
+     * stroll's, by her [gait] and the kind of walk. [calls]: how far she holds her left arm out for the camera to
+     * land on her hand, 0 to 1 (see `Falcon`): not while that hand is at the trumpet.
      */
-    fun update(t: Double, put: Walk? = null, hips: HipMotion? = null) {
+    fun update(t: Double, put: Walk? = null, hips: HipMotion? = null, calls: Double = 0.0) {
         if (part.refresh()) {
             plan(now = t)
         }
@@ -597,13 +609,24 @@ class TrumpetPlayer(
         val aloft = shoulderL.clone().addScaledVector(rig.dir(0.22, 0.95, 0.16).normalize(), 0.97 * rig.armLength)
 
         wristL.lerp(aloft, raised)
+
+        // she calls the camera back to her hand (see `Falcon`): the left arm out to her side and a little ahead, at
+        // the height of her shoulder, the elbow down, the hand open. Not while that hand plays, nor raised high
+        // NaN-guard: a share of no number is no call
+        val called = (if (calls != calls) 0.0 else calls.coerceIn(0.0, 1.0)) * (1 - up) * (1 - raised)
+        val glove = rig.dir(GLOVE_SIDE, GLOVE_UP, GLOVE_AHEAD).normalize()
+        val held = shoulderL.clone().addScaledVector(glove, GLOVE_REACH * rig.armLength)
+
+        wristL.lerp(held, called)
         rig.hand(
             Side.L,
             wristL,
-            rig.dir(0.9, -0.6, 0.1).lerp(rig.dir(0.3, -0.3, -1.0), 1 - up).lerp(rig.dir(1.0, -0.3, -0.4), raised),
+            rig.dir(0.9, -0.6, 0.1).lerp(rig.dir(0.3, -0.3, -1.0), 1 - up).lerp(rig.dir(1.0, -0.3, -0.4), raised)
+                .lerp(rig.dir(0.2, -1.0, -0.3), called),
         )
 
         when {
+            called > 0.5 -> rig.point("handL", glove)
             raised > 0.5 -> rig.point("handL", aloft.clone().sub(shoulderL))
             up > 0.5 -> rig.point("handL", grip.clone().sub(wristL))
             else -> Unit
@@ -620,7 +643,7 @@ class TrumpetPlayer(
             ),
         )
         // the hand raised high is open: here I come
-        hands.hold(side = Side.L, pose = RELAXED.towards(to = OPEN, share = raised))
+        hands.hold(side = Side.L, pose = RELAXED.towards(to = OPEN, share = max(raised, GLOVE_OPEN * called)))
 
         // the bell's light fades as the strings' does: an exponential fall from the note's start, a quicker one from
         // where it ends (the next note at the latest)
