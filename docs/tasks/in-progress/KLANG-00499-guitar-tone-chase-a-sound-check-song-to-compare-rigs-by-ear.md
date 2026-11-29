@@ -479,6 +479,31 @@ Measured (dry, no drums, no bass): the boost takes 3 to 4 dB from the bands unde
 500 to 800 Hz; the HM-2 way alone has its weight in two third-octave bands, 1.0 and 1.27 kHz, 12 dB over the
 bands beside them.
 
+## Back to the old rig, with cherries picked (the maintainer, 2026-11-29)
+
+The maintainer reverted Der Schmetterling to its old rig: "not everything is bad about this old version. The
+guitars here appear something like guitars ... that is the strength ... and sadly I am not even sure where it comes
+from. The weakness is the frequencies, pickups and the pedals ... The In Flames sound does not fit Schmetterling as
+a song fully. But the direction is worth going into." Asked what to change, the coordinator named seven things;
+the maintainer had all of them applied, and the single coil ("the thing that scratches in the ears massively").
+In the working tree of Der Schmetterling, NOT committed (it holds the maintainer's own pending edits):
+
+1. The string's lowpass follows the note: `dark` 14 harmonics, `pick` 4000 Hz gone after 0.25 s (was 5.5 to
+   7.5 kHz for every note, swept at 0.5 Hz; `brightness` is gone).
+2. The unison's spread 0.03 on all three guitars (was 0.07 and 0.10).
+3. The humbucker's peak at 2000 Hz, q 1.5 (was 3300, 2.1).
+4. The screamer's clipper from 720 Hz (was 220), its tone without the peak (q 0.7, was 1.8 at 6.5 kHz).
+5. The snare cut on the guitars halved, -2 dB (was -4).
+6. The power amp's presence (2 dB at 4 kHz) out; the cab's bark is the one lift that stays.
+7. 12 dB more gain over the high-gain preamp's three stages (0.30, 0.35, 0.85; were 0.10, 0.15, 0.75).
+8. The single coil's peak at 3800 Hz, q 1.6 (was 4750, 3.1: 10 dB at 4.75 kHz).
+
+Measured, the song's first 40 bars in third-octave bands, against the reverted version: 2.5 kHz -3 dB, 3.2 kHz
+-6, 4 kHz -8, 5 kHz -8; 800 Hz to 1.6 kHz 1 dB up; **317 to 500 Hz 0.5 to 1 dB DOWN** (after changes 1 to 3
+alone it was 0.5 to 1 dB up: changes 4 to 7 together took it back, so the body did not come up as hoped); as loud
+and as costly as before. A caution from the song's own notes: a filter that moved with every note was taken out on
+2026-09-14 because it "gave every note the same shape, which the ear reads as synthetic"; change 1 is one.
+
 ## Decide before implementing
 
 - Which switch, by ear, moves the sound toward what the maintainer is after: `strings`, `amps`, `rig`.
@@ -493,6 +518,7 @@ its own.
 
 ## History
 
+- 2026-11-29: Der Schmetterling back on its old rig; eight changes from what the sound checks taught, in its working tree.
 - 2026-11-29: the maintainer's settings by ear: `gain = 55`, `boost = 10`, `hm2 = 0.10`, `chain = 20`, the master at 3.0 (after `boost` 15 took the low end, and 5 and 3 on the way).
 - 2026-11-29: the pedal research in; the SD-1 as a boost and the HM-2 from its circuit built into the amp.
 - 2026-11-29: the machine gun: the accents into the tone, `attack` and `turn` per note.
