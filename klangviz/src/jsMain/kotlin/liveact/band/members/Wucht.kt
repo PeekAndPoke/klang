@@ -27,8 +27,8 @@ val WUCHT: Member = Member(
         seed = 11.0,
         // how wild: the most animal of the band
         wildness = 9,
-        // how his hips move as he walks: the bull rolls his weight, the hips hardly twist
-        gait = Gait(hips = 0.2),
+        // how his hips move as he walks: the bull rolls his weight, the hips hardly twist, his knees well bent under it
+        gait = Gait(hips = 0.2, sneak = 0.35, elbows = 0.35),
         traits = Traits(
             depth = 1.0, beats = listOf(1.0, 0.7, 0.9, 0.7), lag = -0.02, soft = 0.10, chance = 0.15,
             look = 0.05, tilt = 0.03, lean = 0.01,

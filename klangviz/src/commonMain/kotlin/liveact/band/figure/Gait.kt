@@ -9,9 +9,13 @@ package io.peekandpoke.klang.viz.liveact.band.figure
  * How a member walks: [hips], how much the hips move as they walk (see [HipMotion]), 0 not at all, 1 as much as
  * Sirene's stroll had them move before there were gaits. What is in effect on a walk is this times the kind of walk's
  * own ([WalkKind], see [hipsOn]; the maintainer, 2026-11-20: "a setting for each char how much the hip moves. A
- * default and then an additional modifier depending on the 'kind of walk' the char is doing").
+ * default and then an additional modifier depending on the 'kind of walk' the char is doing"). [sneak]: how far their
+ * knees stay bent as they walk, 0 a stork's straight legs to 1 a cat's sneaking ([WalkStyle.sneak]); each member
+ * their own, round a person's ([WalkStyle.HUMAN]; the maintainer, 2026-11-29: "the default would vary per person and
+ * would center around a human like default"). [elbows]: likewise how far their elbows stay bent as the arms swing
+ * ([WalkStyle.elbows]).
  */
-data class Gait(val hips: Double) {
+data class Gait(val hips: Double, val sneak: Double = WalkStyle.HUMAN, val elbows: Double = WalkStyle.HUMAN_ELBOWS) {
     /** How much the hips move on a walk of the [kind]: the member's own times the kind's. */
     fun hipsOn(kind: WalkKind): Double = hips * kind.hips
 

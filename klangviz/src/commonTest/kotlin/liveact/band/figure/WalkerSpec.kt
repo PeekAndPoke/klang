@@ -28,6 +28,8 @@ private val BODY = WalkBody(
     s = 1.05,
     hipsPivot = Point3(0.0, 1.01, -0.01),
     hip = Point3(0.095, 0.95, 0.0),
+    // half way down the leg: straight at rest
+    knee = Point3(0.1, 0.52, 0.01),
     ankle = Point3(0.105, 0.09, 0.02),
     heelBack = 0.05,
     tipAhead = 0.17,
@@ -216,8 +218,11 @@ class WalkerSpec : StringSpec({
         walker.plantOf(course, Side.R, 3).x shouldBe ((-walker.style.width * BODY.s) plusOrMinus 1e-9)
     }
 
-    "a figure that stands takes no steps: its feet stay flat where they are and its hips hardly come down" {
+    "a figure that stands takes no steps: its feet stay flat where they are and its hips come down only for its knees" {
         val still = Straight(speed = 0.0, cadence = 0.9)
+        // as far as the knees' bend takes the hips down from a straight leg, and a quarter of the rounding where the
+        // two legs ask alike
+        val bent = BODY.reach - walker.reach + Walker.ROUND * BODY.s / 4 + Walker.MARGIN * BODY.s
 
         for (t in TIMES) {
             val pose = walker.at(still, t)
@@ -231,8 +236,8 @@ class WalkerSpec : StringSpec({
             }
 
             pose.going shouldBe (0.0 plusOrMinus 1e-12)
-            // the feet stand a little nearer each other than at rest: the hips come down a hair for it, no more
-            pose.hips.lower shouldBe (0.0 plusOrMinus 0.001)
+            // the feet stand a little nearer each other than at rest: the hips come down a hair more for it, no more
+            pose.hips.lower shouldBe (bent plusOrMinus 0.002)
         }
     }
 
@@ -265,7 +270,7 @@ class WalkerSpec : StringSpec({
                         z = spot.z - sin(spot.heading) * x + cos(spot.heading) * z,
                     )
 
-                    withClue("$name $side at $t") { distance(hip, foot.ankle) shouldBeLessThanOrEqual BODY.reach + 1e-9 }
+                    withClue("$name $side at $t") { distance(hip, foot.ankle) shouldBeLessThanOrEqual walker.reach + 1e-9 }
                 }
 
                 lowest = maxOf(lowest, pose.hips.lower)
@@ -273,9 +278,10 @@ class WalkerSpec : StringSpec({
 
             withClue(name) {
                 lowest shouldBeGreaterThan 0.005
-                // a plain walk's hips come down a few centimetres, not more (the fast one's long steps ask more)
+                // a plain walk's hips come down a few centimetres below the knees' own bend, not more (the fast one's
+                // long steps ask more; the smoothing about each leg's turn about a centimetre)
                 if (name == "plain") {
-                    lowest shouldBeLessThan 0.07 * BODY.s
+                    lowest shouldBeLessThan BODY.reach - walker.reach + Walker.ROUND * BODY.s / 4 + 0.08 * BODY.s
                 }
             }
         }
@@ -332,31 +338,46 @@ class WalkerSpec : StringSpec({
     }
 
     "changes made as soon as the walk allows never move what was shown, even one made while another waits" {
-        val track = WalkTrack(TrackShape.Circle)
-        val shown = mutableListOf<Pair<Double, WalkPose>>()
         // the changes, each made at its time as the page makes them: to take effect as soon as allowed
         // (the second made while the first, a much slower one, still waits: it is counted with its own cadence; made
         // while the right foot rolls over its ball, which looks farthest ahead; the slow steps short, so their roll
         // is not full and shows any change)
         val changes = mapOf(300 to Pair(0.1, 0.25), 440 to Pair(1.7, 1.1), 1000 to Pair(1.2, 0.9), 1500 to Pair(0.0, 0.0))
+        // fast, then very slow, and fast again while the slow one waits
+        val sudden = mapOf(300 to Pair(0.15, 0.18), 320 to Pair(1.7, 1.1), 1000 to Pair(0.0, 0.0))
 
-        track.change(t = 0.0, speed = 1.0, cadence = 0.9)
+        // the plain style, and the page's sliders at their ends where the heel rises earliest (the ball's roll, which
+        // looks farthest ahead, longest)
+        for ((style, start, made) in listOf(
+            Triple(WalkStyle(), Pair(1.0, 0.9), changes),
+            Triple(WalkStyle(heelOff = 0.2, stance = 0.5), Pair(1.0, 0.9), changes),
+            Triple(WalkStyle(heelOff = 0.2, stance = 0.5), Pair(1.4, 1.2), sudden),
+        )) {
+            val track = WalkTrack(TrackShape.Circle)
+            val shown = mutableListOf<Pair<Double, WalkPose>>()
+            val live = Walker(body = BODY, style = style)
 
-        for (i in 0..2000) {
-            val t = i * 0.01
+            track.change(t = 0.0, speed = start.first, cadence = start.second)
 
-            changes[i]?.let { (speed, cadence) ->
-                track.change(t = Walker.safeFrom(style = walker.style, course = track, t = t), speed = speed, cadence = cadence)
+            for (i in 0..2000) {
+                val t = i * 0.01
+
+                made[i]?.let { (speed, cadence) ->
+                    track.change(t = Walker.safeFrom(style = style, course = track, t = t), speed = speed, cadence = cadence)
+                }
+
+                shown.add(Pair(t, live.at(track, t)))
             }
 
-            shown.add(Pair(t, walker.at(track, t)))
-        }
+            // asked again by a walker that has asked nothing before (one remembers what it has asked)
+            val fresh = Walker(body = BODY, style = style)
 
-        for ((t, pose) in shown) {
-            withClue("at $t") { walker.at(track, t) shouldBe pose }
-        }
+            for ((t, pose) in shown) {
+                withClue("${style.heelOff} ${start.second} at $t") { fresh.at(track, t) shouldBe pose }
+            }
 
-        noSlide(walker = walker, course = track, times = (0..10000).map { it * 0.002 }, name = "changing")
+            noSlide(walker = live, course = track, times = (0..10000).map { it * 0.002 }, name = "changing")
+        }
     }
 
     "a figure that stands from the start and then sets off moves nothing shown before it was told to" {
@@ -373,12 +394,74 @@ class WalkerSpec : StringSpec({
             shown.add(Pair(t, walker.at(track, t)))
         }
 
+        // asked again by a walker that has asked nothing before (one remembers what it has asked)
+        val fresh = Walker(body = BODY)
+
         for ((t, pose) in shown) {
-            withClue("at $t") { walker.at(track, t) shouldBe pose }
+            withClue("at $t") { fresh.at(track, t) shouldBe pose }
         }
 
         noSlide(walker = walker, course = track, times = (0..4000).map { it * 0.002 }, name = "setting off")
         // and it did set off, soon after it was told to
         track.farAt(8.0) shouldBeGreaterThan 2.0
+    }
+
+    "the knees never go straight: each leg reaches its foot with the knee bent at least as far as the sneak says" {
+        for (sneak in listOf(0.1, WalkStyle.HUMAN, 0.6, 1.0)) {
+            val bent = Walker(body = BODY, style = WalkStyle(sneak = sneak))
+            val most = bent.reach
+
+            // the reach of a knee bent so far, from the thigh and the shin
+            most shouldBeLessThan BODY.reach - 1e-4
+
+            for ((name, course) in COURSES) {
+                for (t in TIMES.filterIndexed { i, _ -> i % 7 == 0 }) {
+                    val pose = bent.at(course, t)
+
+                    for ((side, foot) in pose.feet) {
+                        val hip = bent.hipOf(side = side, motion = pose.hips)
+                        val spot = course.spotAt(t)
+                        val x = spot.x + cos(spot.heading) * hip.x + sin(spot.heading) * hip.z
+                        val z = spot.z - sin(spot.heading) * hip.x + cos(spot.heading) * hip.z
+                        val world = Point3(x = x, y = hip.y - pose.hips.lower, z = z)
+
+                        withClue("$sneak $name $side at $t") { distance(world, foot.ankle) shouldBeLessThanOrEqual most + 1e-9 }
+                    }
+                }
+            }
+        }
+    }
+
+    "a stork walks on straight legs, a cat low on bent ones, a person between" {
+        val course = Straight(speed = 1.2, cadence = 0.9)
+        val t = course.timeAt(4.5 + 0.3 * walker.style.stance)
+
+        fun lower(sneak: Double) = Walker(body = BODY, style = WalkStyle(sneak = sneak)).at(course, t).hips.lower
+
+        val stork = lower(0.0)
+        val person = lower(WalkStyle.HUMAN)
+        val cat = lower(1.0)
+
+        Walker(body = BODY, style = WalkStyle(sneak = 0.0)).reach shouldBe (BODY.reach plusOrMinus 1e-9)
+        // a knee bent 12 degrees: about half a centimetre lower than on a straight leg
+        person shouldBeGreaterThan stork + 0.003
+        cat shouldBeGreaterThan person + 0.05
+        // a sneak of no number walks as a person
+        WalkStyle(sneak = Double.NaN).kneeBend shouldBe WalkStyle(sneak = WalkStyle.HUMAN).kneeBend
+    }
+
+    "a walker asked about another course forgets what it asked about the first" {
+        val first = Straight(speed = 1.2, cadence = 0.9)
+        val second = Straight(speed = 0.6, cadence = 0.7, heading = 1.0)
+        val asked = Walker(body = BODY)
+        val fresh = Walker(body = BODY)
+
+        for (t in TIMES.take(200)) {
+            asked.at(first, t)
+        }
+
+        for (t in TIMES.take(200)) {
+            withClue("at $t") { asked.at(second, t) shouldBe fresh.at(second, t) }
+        }
     }
 })

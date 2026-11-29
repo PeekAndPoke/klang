@@ -27,8 +27,9 @@ val BEBEN: Member = Member(
         seed = 23.0,
         // how wild: more animal than not
         wildness = 6,
-        // how his hips move as he walks: tall and stooped, he walks from the knees, the hips hardly go
-        gait = Gait(hips = 0.25),
+        // how his hips move as he walks: tall and stooped, he walks from the knees (bent a little more than most), the
+        // hips hardly go
+        gait = Gait(hips = 0.25, sneak = 0.25, elbows = 0.15),
         traits = Traits(
             steady = 0.9, depth = 0.9, beats = listOf(1.0, 0.2, 0.7, 0.2), lag = 0.07, soft = 0.18, chance = 0.12,
             skip = 0.0, look = 0.22, tilt = 0.06, lean = 0.02,

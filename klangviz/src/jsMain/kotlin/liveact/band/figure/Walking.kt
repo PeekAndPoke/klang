@@ -11,6 +11,7 @@ import io.peekandpoke.klang.viz.liveact.quat
 import io.peekandpoke.klang.viz.liveact.vec
 import io.peekandpoke.klang.workshop.threejs.applyQuaternion
 import io.peekandpoke.klang.workshop.threejs.asSkinnedMesh
+import io.peekandpoke.klang.workshop.threejs.distanceTo
 import io.peekandpoke.klang.workshop.threejs.getWorldQuaternion
 import io.peekandpoke.klang.workshop.threejs.lengthSq
 import io.peekandpoke.klang.workshop.threejs.worldToLocal
@@ -18,7 +19,7 @@ import kotlin.math.max
 import kotlin.math.min
 
 /**
- * The legs and feet of [rig] as the walk model needs them ([WalkBody], KLANG-00500): the left hip and ankle at rest,
+ * The legs and feet of [rig] as the walk model needs them ([WalkBody], KLANG-00500): the left hip, knee and ankle at rest,
  * and the sole measured from the skin itself (the foot's bone has no tip in the figures' files): every point of the
  * skin that goes mostly with the left foot's bone, seen along the foot from the ankle; the lowest of them is the sole,
  * the farthest back and ahead near it its heel and its tip. Where the skin has no such points: the plain figure's
@@ -27,6 +28,8 @@ import kotlin.math.min
 fun walkBodyOf(rig: Rig): WalkBody {
     val pivot = rig.restStart("hips")
     val hip = rig.restStart("kneeL")
+    // the shin's bone starts at the knee
+    val knee = rig.restStart("ankleL")
     val ankle = rig.ankle.getValue(Side.L)
     val ahead = vec(0.0, 1.0, 0.0).applyQuaternion(rig.restTurn("toeL"))
 
@@ -100,6 +103,7 @@ fun walkBodyOf(rig: Rig): WalkBody {
             s = s,
             hipsPivot = Point3(x = pivot.x, y = pivot.y, z = pivot.z),
             hip = Point3(x = hip.x, y = hip.y, z = hip.z),
+            knee = Point3(x = knee.x, y = knee.y, z = knee.z),
             ankle = Point3(x = ankle.x, y = ankle.y, z = ankle.z),
             heelBack = PLAIN_HEEL * s,
             tipAhead = PLAIN_TIP * s,
@@ -117,11 +121,28 @@ fun walkBodyOf(rig: Rig): WalkBody {
         s = s,
         hipsPivot = Point3(x = pivot.x, y = pivot.y, z = pivot.z),
         hip = Point3(x = hip.x, y = hip.y, z = hip.z),
+        knee = Point3(x = knee.x, y = knee.y, z = knee.z),
         ankle = Point3(x = ankle.x, y = ankle.y, z = ankle.z),
         heelBack = heel,
         tipAhead = tip,
         ballAhead = tip,
         soleY = min(sole, ankle.y),
+    )
+}
+
+/**
+ * The left arm of [rig] as a walk swings it ([WalkArm]): the shoulder at rest, the upper arm and the forearm from the
+ * bones' starts (the bone `elbowL` starts at the shoulder, `wristL` at the elbow, `handL` at the wrist).
+ */
+fun walkArmOf(rig: Rig): WalkArm {
+    val shoulder = rig.restStart("elbowL")
+    val elbow = rig.restStart("wristL")
+    val wrist = rig.restStart("handL")
+
+    return WalkArm(
+        shoulder = Point3(x = shoulder.x, y = shoulder.y, z = shoulder.z),
+        upper = shoulder.distanceTo(elbow),
+        fore = elbow.distanceTo(wrist),
     )
 }
 

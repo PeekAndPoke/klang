@@ -129,7 +129,32 @@ From memory:
   page's speed and cadence changes go that way, and a fresh course steps in place from its start (a stop too), so the
   first change moves nothing either. The hips' reach is measured from where the hips' own sway, turn and tilt put the
   hip joints (`Walker.hipOf`, about the hips' bone, as `walkHips` turns it).
-- Known limits: the shoe's front does not bend yet (step 3); a change of the style's sliders is a new walk (the feet
+- **Knees and elbows never straight** (the maintainer, 2026-11-29: "when Sirene puts the foot down the knee snaps
+  somehow and the leg get fully extended and then snaps back ... no human fully extends the knee to the max"; "imaging a
+  cat sneaking up to prey ... a 'sneak' intensity and the default would vary per person"; "The arms have a little bit
+  of the same issue"). `WalkStyle.sneak`, 0 a stork (straight legs) to 1 a cat (knees bent 60 degrees), a person 0.2
+  (12 degrees): the hips come down so far that no leg reaches its foot straighter (`WalkBody.reachBent`, the knee
+  measured in the rig). `WalkStyle.elbows`, 0 straight to 1 a runner's (90 degrees), a person 0.2: the wrist swings on
+  an arc the bent arm reaches, the elbow bending a little more forward (`WalkArm.wristAt`). Each member has their own
+  in their `Gait` (sneak: Skalpell 0.15 to Wucht 0.35; elbows 0.15 to 0.35); the page starts each member at theirs and
+  has both on sliders. Specs: `WalkerSpec` (no leg reaches straighter than its sneak allows, stork, person and cat),
+  `WalkArmSpec`.
+- **No snaps** (the maintainer, 2026-11-29: the leg behind "snaps" shortly before it lifts, the foot ahead "falls"
+  the last centimetres, "like someone with a knee injury who walks with a limp"; "measure how fast each joint moves
+  through space"). Measured, every joint's velocity frame to frame: the hips (and all above them) jumped up to 0.47 m/s
+  in a frame (1/240 s) where the leg that holds them down changed, the knees 1.46; the feet as they left and touched
+  (the lift a sine: full speed down at the touch). Now: the hips' lowering (`Walker.lowerAt`) a cubic B-spline on a
+  fixed grid (`HOLD_STEP` 0.065 s) through the most the legs need about each step, never higher than they allow (plus
+  `MARGIN`, 0.5 mm, for between the moments asked); the lift a sine squared; the push-off and every ease a
+  smootherstep; the elbows' bend even from back to front. The rounding where one leg takes over (`ROUND`) is
+  constant: one that came and went with the legs' need was itself the worst jolt. `WalkSmoothSpec`: no joint's speed
+  jumps (each stretch seen at 240 and 1920 frames a second: a jump grows with the frame rate, a smooth move does not;
+  before, 13 to 15 times), and the hips turn at most 12 m/s² at a plain walk, 20 at a fast one (before 40 and 100),
+  still going up and down 1.5 cm or more. The trade: the smoother the hips, the less they bob (0.065 s: about 2.5 cm
+  at a plain walk; 0.11 s left them flat), and they sit a little lower about each change.
+- Known limits: `lowerAt` needs what the legs need at some 70 moments about each frame; the walker remembers them
+  on their grid (about 10 new ones every grid step, 0.065 s), forgetting all for another course or an earlier time
+  (to measure before six walk in the band, step 5); the shoe's front does not bend yet (step 3); a change of the style's sliders is a new walk (the feet
   may jump once); the page's cadence is the plain figure's for everyone (`freeCadence(s = 1.0)`); the rig's IK clamps
   at 0.999 of the leg, a fraction of a millimetre short of the rest reach.
 
@@ -146,3 +171,5 @@ From memory:
   the hips' reach with their own turn and tilt, a stop that kept a foot in the air, a speed change that moved a foot
   down, toes turned in, the slide specs made real (the touching point of the drawn foot), changes from `safeFrom`.
 - 2026-11-29: IN PROGRESS.
+- 2026-11-29: knees and elbows never straight: the sneak (stork to cat) and the elbows, each member their own.
+- 2026-11-29: no snaps: the hips smoothed over time, the feet lift and touch without a jolt; `WalkSmoothSpec`.

@@ -34,8 +34,9 @@ val SIRENE: Member = Member(
         seed = 67.0,
         // how wild: elegant, with a little wildness
         wildness = 2,
-        // how her hips move as she walks: the measure of the band's, the lure (the others' are against hers)
-        gait = Gait(hips = 1.0),
+        // how her hips move as she walks: the measure of the band's, the lure (the others' are against hers); her knees
+        // soft, a little of the cat in her walk
+        gait = Gait(hips = 1.0, sneak = 0.3, elbows = 0.25),
         traits = Traits(
             depth = 0.9, beats = listOf(1.0, 0.5, 0.8, 0.5), lag = 0.0, soft = 0.13, chance = 0.2, skip = 0.0,
             look = 0.14, tilt = 0.04, lean = 0.02,

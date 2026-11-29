@@ -8,6 +8,7 @@ package io.peekandpoke.klang.notstrom
 import io.peekandpoke.klang.viz.liveact.band.Player
 import io.peekandpoke.klang.viz.liveact.band.figure.WalkStyle
 import io.peekandpoke.klang.viz.liveact.band.figure.Walker
+import io.peekandpoke.klang.viz.liveact.band.members.Members
 import io.peekandpoke.klang.viz.liveact.walk.PLAIN_SPEED
 import io.peekandpoke.klang.viz.liveact.walk.TrackShape
 import io.peekandpoke.klang.viz.liveact.walk.WalkBench
@@ -38,8 +39,9 @@ fun Tag.WalkPage() = comp {
  *
  * At the left a panel: who walks, the shape, the speed, the steps free (as fast as the speed asks) or to a beat (as
  * Sirene steps: a stride every bar, the step as long as the speed asks), the clock's speed (slow motion) and a pause
- * (the space key), the marks on the points held on the floor, and the walk's style on sliders. The camera turns with a
- * drag and comes nearer with the wheel. The way back: "Back" or Escape.
+ * (the space key), the marks on the points held on the floor, and the walk's style on sliders (the sneak and the
+ * elbows, how bent the knees and the elbows stay, start at the member's own). The camera turns with a drag and comes
+ * nearer with the wheel. The way back: "Back" or Escape.
  */
 class WalkPage(ctx: NoProps) : PureComponent(ctx) {
 
@@ -51,7 +53,7 @@ class WalkPage(ctx: NoProps) : PureComponent(ctx) {
     private var slow: Double by value(1.0)
     private var playing: Boolean by value(true)
     private var marks: Boolean by value(true)
-    private var style: WalkStyle by value(WalkStyle())
+    private var style: WalkStyle by value(styleOf(Player.Sirene))
 
     /** The walk's course; made anew for another shape. */
     private var track: WalkTrack = WalkTrack(TrackShape.Circle)
@@ -165,7 +167,14 @@ class WalkPage(ctx: NoProps) : PureComponent(ctx) {
             benchHeading("Who")
             benchRow {
                 for (p in Player.entries) {
-                    benchChip(text = p.name, marked = player == p, dimmed = false) { player = p }
+                    benchChip(text = p.name, marked = player == p, dimmed = false) {
+                        player = p
+
+                        // each walks with their own knees and elbows (their gait's)
+                        val gait = Members.of(p).character.gait
+
+                        style = style.copy(sneak = gait.sneak, elbows = gait.elbows)
+                    }
                 }
             }
 
@@ -251,13 +260,26 @@ class WalkPage(ctx: NoProps) : PureComponent(ctx) {
             benchSlider(label = "hips", value = style.hips, min = 0.0, max = 2.0, step = 0.05, digits = 2) {
                 style = style.copy(hips = it)
             }
+            benchSlider(label = "sneak", value = style.sneak, min = 0.0, max = 1.0, step = 0.01, digits = 2) {
+                style = style.copy(sneak = it)
+            }
+            benchSlider(label = "elbows", value = style.elbows, min = 0.0, max = 1.0, step = 0.01, digits = 2) {
+                style = style.copy(elbows = it)
+            }
             benchRow {
-                benchChip(text = "Style back to its defaults", marked = false, dimmed = false) { style = WalkStyle() }
+                benchChip(text = "Style back to its defaults", marked = false, dimmed = false) { style = styleOf(player) }
             }
         }
     }
 
     private companion object {
+        /** The walk's style for [player]: the defaults, with their own knees and elbows (their gait's). */
+        fun styleOf(player: Player): WalkStyle {
+            val gait = Members.of(player).character.gait
+
+            return WalkStyle(sneak = gait.sneak, elbows = gait.elbows)
+        }
+
         /** Where the figures lie, beside the page (as the show's `NotstromApp.MODELS`). */
         const val MODELS = "liveact/notstrom/"
 

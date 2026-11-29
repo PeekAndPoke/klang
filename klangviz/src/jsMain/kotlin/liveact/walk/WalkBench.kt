@@ -11,9 +11,11 @@ import io.peekandpoke.klang.viz.liveact.band.figure.FootPose
 import io.peekandpoke.klang.viz.liveact.band.figure.Hold
 import io.peekandpoke.klang.viz.liveact.band.figure.Rig
 import io.peekandpoke.klang.viz.liveact.band.figure.Side
+import io.peekandpoke.klang.viz.liveact.band.figure.WalkArm
 import io.peekandpoke.klang.viz.liveact.band.figure.WalkStyle
 import io.peekandpoke.klang.viz.liveact.band.figure.Walker
 import io.peekandpoke.klang.viz.liveact.band.figure.walk
+import io.peekandpoke.klang.viz.liveact.band.figure.walkArmOf
 import io.peekandpoke.klang.viz.liveact.band.figure.walkBodyOf
 import io.peekandpoke.klang.viz.liveact.band.hand.Vec3
 import io.peekandpoke.klang.viz.liveact.band.members.Members
@@ -114,6 +116,9 @@ class WalkBench(ctx: Ctx<Props>) : Component<WalkBench.Props>(ctx) {
 
     /** The walk for the figure and the style, made anew when either changes. */
     private var walker: Walker? = null
+
+    /** The figure's arm as the walk swings it, measured with the walk's body. */
+    private var arm: WalkArm? = null
 
     /** The track's line on the floor, and for which shape. */
     private var line: Object3D? = null
@@ -274,6 +279,7 @@ class WalkBench(ctx: Ctx<Props>) : Component<WalkBench.Props>(ctx) {
                 rig = made
                 rigOf = player
                 walker = null
+                arm = null
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Throwable) {
@@ -338,8 +344,10 @@ class WalkBench(ctx: Ctx<Props>) : Component<WalkBench.Props>(ctx) {
             val spot = props.track.spotAt(t)
             val pose = model.at(props.track, t)
 
+            val swung = arm ?: walkArmOf(figure).also { arm = it }
+
             figure.walk(pose = pose, spot = spot)
-            arms(figure, pose.swing)
+            arms(rig = figure, arm = swung, swing = pose.swing, style = props.style)
             figure.update()
 
             for ((side, foot) in pose.feet) {
@@ -375,16 +383,21 @@ class WalkBench(ctx: Ctx<Props>) : Component<WalkBench.Props>(ctx) {
         lens.lookAt(orbit.target.x, orbit.target.y, orbit.target.z)
     }
 
-    /** The arms hanging by the sides and swinging against the legs ([swing]: 1 as the left foot lands ahead). */
-    private fun arms(rig: Rig, swing: Double) {
-        val s = rig.s
-
+    /**
+     * The arms hanging by the sides and swinging against the legs ([swing]: 1 as the left foot lands ahead), the
+     * elbows never straight ([WalkArm.wristAt], as the [style] has them). Reached from where the shoulder is now,
+     * once the hips have come down and the body has answered them: from the shoulder at rest the arm would reach as
+     * much nearer as the hips came down, and its elbow bend with every step.
+     */
+    private fun arms(rig: Rig, arm: WalkArm, swing: Double, style: WalkStyle) {
         for (side in Side.entries) {
-            val sign = side.sign
-            val sh = rig.shoulder.getValue(side)
-            val hand = vec(sh.x + 0.05 * sign * s, sh.y - 0.94 * rig.armLength, 0.05 * s - 0.16 * s * swing * sign)
+            val wrist = arm.wristAt(side = side, swing = swing, style = style)
+            val rest = vec(side.sign * arm.shoulder.x, arm.shoulder.y, arm.shoulder.z)
+            // the wrist from the shoulder, turned as the figure faces
+            val reach = rig.root.localToWorld(vec(wrist.x, wrist.y, wrist.z)).sub(rig.root.localToWorld(rest.clone()))
+            val target = rig.at("elbow$side").add(reach)
 
-            rig.hand(side, rig.root.localToWorld(hand), rig.dir(0.3 * sign, -0.3, -1.0))
+            rig.hand(side = side, target = target, pole = rig.dir(0.3 * side.sign, -0.3, -1.0))
         }
     }
 

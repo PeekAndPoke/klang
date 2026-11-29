@@ -32,8 +32,9 @@ val RUNE: Member = Member(
         seed = 53.0,
         // how wild: the most elegant of the band
         wildness = 1,
-        // how her hips move as she walks: she glides, the hips going quietly under a body that stays still
-        gait = Gait(hips = 0.45),
+        // how her hips move as she walks: she glides, the hips going quietly under a body that stays still, on knees a
+        // little softer than most
+        gait = Gait(hips = 0.45, sneak = 0.22, elbows = 0.15),
         traits = Traits(
             depth = 0.68, beats = listOf(1.0, 0.25, 0.6, 0.25), lag = 0.03, soft = 0.18, chance = 0.35,
             look = 0.10, tilt = 0.12, lean = 0.015,

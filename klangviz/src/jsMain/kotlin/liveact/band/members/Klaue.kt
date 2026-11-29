@@ -32,7 +32,7 @@ val KLAUE: Member = Member(
         // how wild: animal
         wildness = 8,
         // how his hips move as he walks: his swagger is in the shoulders, chest out, not in the hips
-        gait = Gait(hips = 0.3),
+        gait = Gait(hips = 0.3, sneak = 0.18, elbows = 0.3),
         traits = Traits(
             fits = Traits.Fits(every = 12.0, share = 0.22, calm = 0.30),
             depth = 0.85, beats = listOf(1.0, 0.85, 1.0, 0.85), lag = -0.03, soft = 0.11, chance = 0.25,
