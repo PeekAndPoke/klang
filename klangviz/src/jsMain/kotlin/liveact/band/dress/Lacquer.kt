@@ -434,7 +434,10 @@ class Lacquer private constructor(
                     .replaceFirst("#include <begin_vertex>", "#include <begin_vertex>\nvRest = position;")
 
                 shader.fragmentShader = shader.fragmentShader
-                    .replaceFirst("#include <common>", "#include <common>\nvarying vec3 vRest;\nuniform vec3 uKlGold;\nuniform vec3 uKlGlow;\n$INLAY_GLSL")
+                    .replaceFirst(
+                        "#include <common>",
+                        "#include <common>\nvarying vec3 vRest;\nuniform vec3 uKlGold;\nuniform vec3 uKlGlow;\n$INLAY_GLSL",
+                    )
                     .replaceFirst(
                         "#include <color_fragment>",
                         "#include <color_fragment>\nfloat klGold; { vec3 p = vRest; ${cloth.before} klGold = clamp(${cloth.inlay}, 0.0, 1.0); }\n" +

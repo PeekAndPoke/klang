@@ -595,7 +595,6 @@ class Stage(
 
         // in a show that opens, what gives light of its own comes up with the house, from pitch black (see opens)
         glow = if (opens) house.coerceIn(0.0, 1.0) else 1.0
-        lights.ambient(glow)
         outlined.value = if (variants.outline == OutlineLook.On) glow else 0.0
 
         if (opens) {
@@ -616,7 +615,7 @@ class Stage(
             turnSeconds = if (drifts) GhostVisits.TURN_SECONDS else WorldFade.TURN_SECONDS,
         )
 
-        // (the faint light everywhere, set above for the opening, also goes down where the stage goes dark for the glow)
+        // (the faint light everywhere comes up with the house, and goes down where the stage goes dark for the glow)
         lights.ambient(glow * WorldLight.ambientScale(world))
 
         // while the ghosts come and stay the front lamp creeps toward the band, so they grow for as long as they are

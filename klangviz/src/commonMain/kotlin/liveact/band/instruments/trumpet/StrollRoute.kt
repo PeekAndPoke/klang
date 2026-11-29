@@ -103,8 +103,9 @@ class StrollRoute(
      * A leg of a round as she walks it: the [leg], [start] seconds into the round, over [time] seconds. A leg from
      * a standstill to a standstill is walked very softly ([smoother]). Where she [movesIn] to it or [movesOut] of
      * it, she is walking as the leg begins or ends, half faster than the leg's pace and at a steady speed just then,
-     * and its other end, where it is a standstill, is left or come to softly by a curve of its own (see [far]) (a visit's stops, which she walks by: the legs of a round have one pace, so the speed is the same on
-     * both sides of such a stop).
+     * and its other end, where it is a standstill, is left or come to softly by a curve of its own (see [far]).
+     * These are a visit's stops, which she walks by: the legs of a round have one pace, so the speed is the same
+     * on both sides of such a stop.
      */
     internal class Walk(
         val leg: StrollLeg,

@@ -87,6 +87,8 @@ class LacquerSpec : StringSpec({
                 fragment shouldContain "klGold = clamp(${cloth.inlay}, 0.0, 1.0);"
                 fragment shouldContain "uniform vec3 uKlGold;"
                 fragment shouldContain "diffuseColor.rgb = mix(diffuseColor.rgb, uKlGold, klGold);"
+                fragment shouldContain "uniform vec3 uKlGlow;"
+                fragment shouldContain "totalEmissiveRadiance += uKlGlow * klGold;"
                 fragment shouldContain "roughnessFactor = mix(roughnessFactor, 0.180, klGold);"
                 fragment shouldContain "metalnessFactor = mix(metalnessFactor, 1.0, klGold);"
                 fragment shouldContain "material.clearcoat *= mix(1.0, 0.250, klGold);"

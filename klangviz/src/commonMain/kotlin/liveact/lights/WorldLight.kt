@@ -266,7 +266,7 @@ object WorldLight {
 
     /**
      * What the haze's light is multiplied by, linear red, green and blue: as made white; by day warm, by night cold,
-     * at ember red.
+     * at ember red; in the glow a tenth of the night's ([GLOW_HAZE]).
      */
     fun hazeTint(world: WorldTime): Triple<Double, Double, Double> {
         // (in the glow the haze takes hardly any light: it would show every lamp that is left)
@@ -342,7 +342,8 @@ object WorldLight {
 
     /**
      * How much of the cold world shows through the band's shadows on the surface behind the fence, 0 to 1: none by
-     * day, coming in from dusk (a night of 0.35) and full from 0.85 on, at ember too; none with the time off.
+     * day, coming in from dusk (a night of 0.35) and full from 0.85 on, at ember too; none with the time off, and
+     * none in the glow.
      */
     fun beyond(world: WorldTime): Double {
         val x = ((world.night - 0.35) / 0.5).coerceIn(0.0, 1.0)
