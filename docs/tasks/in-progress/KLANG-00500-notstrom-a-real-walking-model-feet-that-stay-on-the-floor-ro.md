@@ -1,8 +1,8 @@
 # KLANG-00500: notstrom a real walking model: feet that stay on the floor, rolling over the ball, one walk API
 
-> **Status (2026-11-29): IDEA. Diagnosis of today's walk done; the plan written. The web research (webq request
-> 20261129T105815-2be1b021507b) had not come back after an hour: every number below is from memory, to verify
-> against it before relying on it.**
+> **Status (2026-11-29): IN PROGRESS. Step 1 (the walk model, `Walker`) and step 4 (the page `/dev/walk`) built and
+> reviewed (five rounds, the last clean); waiting for the maintainer's look. The web research came back (webq 20261129T105815-2be1b021507b, after the quarantine's restart): the
+> timing, the cadence and the hips' high and low points are verified below; the rest is still from memory.**
 
 ## Why this exists
 
@@ -30,7 +30,25 @@ directly into the model, so that walking is one unified API".
 - Shoes: Sirene only (`figures/foot.py`, "flat_feet", the slipper). The others wear the skin's own tube foot; Rune's
   stands high-arched as on invisible heels.
 
-## Research (2026-11-29, from memory unless marked; to verify)
+## Research (2026-11-29, from memory unless marked "verified"; to verify)
+
+Verified (the webq research, quotes on the pages named):
+- Stance about 60 %, swing about 40 % of the cycle; the two double supports 20 to 24 % together (Rancho Los Amigos
+  terms, Gage 1990 and Perry: ouhsc.edu/bserdac/dthompso/web/gait/terms.htm). Ours: 0.6.
+- The heel rises at about 35 % of the cycle (terminal stance), toe off at about 60 %; the knee's most flexion in swing
+  about 60 degrees (same page). Ours: `heelOff` 0.55 of the stance, 33 % of the cycle.
+- Cadence about 100 to 115 steps a minute; the torso highest about mid stance, lowest at the other foot's initial
+  contact, in double support (Wikipedia, "Bipedal gait cycle", citing Whittle, Perry, Winter). Ours: about 107 steps a
+  minute at 1.3 m/s (`freeCadence`); the hips from the legs' reach do the rest.
+- In pre-swing the ankle plantar-flexes fast, up to about 20 degrees: the third (toe) rocker (Newcastle lecture slides,
+  "Normal gait, FRCS revision", 2013).
+- Kovar, Schreiner and Gleicher 2002, "Footskate cleanup for motion capture editing": footplants held exactly, the
+  root moved so the ankles can reach their targets, a leg stretched a little for what is left. Ours: the plants held by
+  construction, the hips lowered for reach (no stretch).
+- David Rosen, GDC 2014, "Animation Bootcamp: An Indie Approach to Procedural Animation": the page names the talk
+  only, no foot IK detail.
+
+From memory:
 
 - **Timing** (Perry, Whittle): stance about 60 % of the cycle, swing 40 %, two double-support phases of about 10 %
   each. Events: heel strike 0 %, foot flat about 8 %, heel off about 30 to 40 %, opposite heel strike 50 %, toe off
@@ -85,11 +103,35 @@ directly into the model, so that walking is one unified API".
 - ~~The shoes per figure~~ Decided (the maintainer, 2026-11-29): "Flat shoes for now except for Rune, she can have
   heels ... Caricature style again": flat shoes for everyone, Rune's invisible heels become real heels; the shoes
   drawn as caricatures (a few strong traits, enlarged), like the figures.
-- Whether the trumpet player keeps stepping to the beat (cadence fixed, step length from speed) or the model chooses.
+- ~~Sirene's steps~~ Decided (the maintainer, 2026-11-29): "Sirene should continue stepping to the beat": the cadence
+  stays the beat's (a stride a bar), the step as long as her speed asks.
 - Credits (CREDITS.MD and the Credits page) for what lands: Perry's rockers, the gait numbers' sources, Rosen, Kovar
   et al.
 
 ## The work
+
+- **The model** (`klangviz/src/commonMain/.../figure/Walker.kt`, `WalkerSpec`): `Walker(body, style).at(course, t)`
+  gives a `WalkPose` (the hips as a `HipMotion` with its `lower` from the legs' reach, both feet, the arms' swing).
+  A `WalkCourse` says where the root is and the steps' phase at any time; each step's place on the floor is where the
+  figure will be as it passes over that foot, so the stride is the way made and nothing slides. On the floor a foot
+  rolls about its heel, lies flat, rolls about its tip (a rigid shoe: the ball becomes the tip's place until the toe
+  joint comes); in the air it goes from where it left to where it lands, lifted by `lift`, its pitch level early so
+  the toes never dip. Every look is a `WalkStyle` field. Steps shorter than `fullStride` roll and lift less: a figure
+  that stands takes no steps.
+- **The rig** (`jsMain/.../figure/Walking.kt`): `walkBodyOf(rig)` measures heel, tip and sole from the skin points that
+  go with the foot's bone (the bone has no tip in the GLBs); `Rig.walk(pose, spot)` places the root, the hips
+  (`walkHips`), the legs and turns each foot bone to its yaw and pitch: step 2 of the plan, without new GLBs.
+- **The page** `/dev/walk` (`WalkPage`, `WalkBench`, `WalkTrack`, `WalkTrackSpec`): one member round a circle or a
+  running track, speed, free steps or to a beat, slow motion, marks on the held point (orange heel, green flat, blue
+  ball), every style field on a slider. Stills: `tmp/walk-2026-11-29/`.
+- A course is asked about times ahead (a step's place is where the figure will be), so a course that changes takes
+  the change from `Walker.safeFrom` on (about 1.5 strides later): nothing shown moves, a foot down least of all. The
+  page's speed and cadence changes go that way, and a fresh course steps in place from its start (a stop too), so the
+  first change moves nothing either. The hips' reach is measured from where the hips' own sway, turn and tilt put the
+  hip joints (`Walker.hipOf`, about the hips' bone, as `walkHips` turns it).
+- Known limits: the shoe's front does not bend yet (step 3); a change of the style's sliders is a new walk (the feet
+  may jump once); the page's cadence is the plain figure's for everyone (`freeCadence(s = 1.0)`); the rig's IK clamps
+  at 0.999 of the leg, a fraction of a millimetre short of the rest reach.
 
 ## Acceptance
 
@@ -100,3 +142,7 @@ directly into the model, so that walking is one unified API".
 ## History
 
 - 2026-11-29: created; the diagnosis of today's walk and the plan.
+- 2026-11-29: the model and the page `/dev/walk` (the maintainer: "Start in dev/walk already"); five review rounds:
+  the hips' reach with their own turn and tilt, a stop that kept a foot in the air, a speed change that moved a foot
+  down, toes turned in, the slide specs made real (the touching point of the drawn foot), changes from `safeFrom`.
+- 2026-11-29: IN PROGRESS.

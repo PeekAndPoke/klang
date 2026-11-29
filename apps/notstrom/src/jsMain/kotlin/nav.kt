@@ -34,6 +34,9 @@ object Nav {
 
     /** The guitar hand's page ([GuitarHandPage], KLANG-00495): a neck and the left hand playing a part. */
     val devGuitarHand = Static("$DEV_BASE/guitar-hand")
+
+    /** The walk's page ([WalkPage], KLANG-00500): one member walking round, the feet held on the floor. */
+    val devWalk = Static("$DEV_BASE/walk")
 }
 
 /** Mounts [Nav]'s pages; any other path shows the show. */
@@ -43,6 +46,7 @@ fun RootRouterBuilder.mountNav() {
     mount(Nav.devHands) { HandsPage(preset = null) }
     mount(Nav.devHandsIn) { HandsPage(preset = handsPreset(it["preset"])) }
     mount(Nav.devGuitarHand) { GuitarHandPage() }
+    mount(Nav.devWalk) { WalkPage() }
 
     catchAll { NotstromApp(query = window.location.search) }
 }
