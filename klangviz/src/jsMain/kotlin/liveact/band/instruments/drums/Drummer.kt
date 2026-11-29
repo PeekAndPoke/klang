@@ -196,6 +196,13 @@ class Drummer(
         rig.turn("belly", X_AXIS, 0.19 + 0.05 * body * parts.trunk + 0.015 * snare)
         rig.turn("chest", Y_AXIS, 0.35 * (left.aim.x + right.aim.x) / s)
         rig.turn("chest", X_AXIS, 0.06)
+        // he sways to the left and the right on the stool, very little (the maintainer, 2026-11-29): the trunk leans
+        // from the belly, once in four beats as the string players sway, and the neck takes part of it back so the
+        // head stays about upright
+        val sway = SWAY * sin(PI * show.beatAt(t) / 2) * parts.sway
+
+        rig.turn("belly", Z_AXIS, sway)
+        rig.turn("neck", Z_AXIS, -SWAY_HEAD_BACK * sway)
         rig.turn("neck", X_AXIS, 0.06 * nod * parts.head)
         rig.turn("head", X_AXIS, -0.12 + 0.24 * nod * parts.head + 0.02 * snare)
 
@@ -434,6 +441,10 @@ class Drummer(
     }
 
     private companion object {
+        /** How far he sways to the left and the right on the stool (the trunk's lean, radians), and the share of it the neck takes back. */
+        const val SWAY = 0.035
+        const val SWAY_HEAD_BACK = 0.5
+
         /**
          * At rest (see `restShare`): how far the back comes up and the head bows (radians), and where a stick's tip
          * lies, in the figure's sizes: out to the side, over the stool's height, and before the body (past the
