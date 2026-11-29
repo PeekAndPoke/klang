@@ -678,6 +678,7 @@ class LiveAct(ctx: Ctx<Props>) : Component<LiveAct.Props>(ctx) {
                     lamp = now.stage.frontLamp,
                     planeZ = now.stage.shadowsAt,
                     ghosts = now.stage.ghosts,
+                    dark = WorldLight.glowShare(now.stage.world),
                 )
             }
         }
