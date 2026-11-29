@@ -1,6 +1,6 @@
 # KLANG-00502: notstrom scene skills: worlds that visit a song (glow, ghosts), listed per song
 
-> **Status (2026-11-29): IN PROGRESS. Built and seen in the show (a glow visit at 185 s, seed 42); in review.**
+> **Status (2026-11-29): DONE.** Built, reviewed in three rounds and mutation-checked (f19852a78), skeleton hands in the glow (19dbf135e); the maintainer's OK (2026-11-29: "Ok it works now", then of the hands "we take it like this").
 
 ## Why this exists
 
@@ -48,3 +48,5 @@ yet.
 - 2026-11-29: IN PROGRESS.
 - 2026-11-29: built: scene skills, world visits per song, the glow on Der Schmetterling and Noch seltsamere Dinge.
 - 2026-11-29: skeleton hands: in the glow only the bones of the hands glow, not the joints.
+- 2026-11-29: DONE, the maintainer's OK.
+- 2026-11-29: DONE.
