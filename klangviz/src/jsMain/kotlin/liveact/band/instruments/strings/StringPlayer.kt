@@ -298,7 +298,7 @@ class StringPlayer(
                 g = n.g,
                 strings = sounding,
                 pick = acrossOf(mid),
-                wide = if (sounding.size > 1) 1.0 else 0.4,
+                wide = if (sounding.size > 1) WIDE_STRUMMED else WIDE_PICKED,
                 way = pluck.way,
             )
         }
@@ -329,7 +329,12 @@ class StringPlayer(
     /** The strumming hand's place across the strings at [t], -1 (above them) to 1 (below): through them at each note. */
     private fun strumAt(t: Double): Double {
         val (before, after) = notes.around(t)
-        val tau = design.tau
+        // the hand takes its time where it has it: between two notes it swings through the whole gap, slowing down
+        // toward each side and turning there, and does not snap to the side and wait (KLANG-00499: that looked
+        // choppy). Never quicker than the design's own stroke, and before or after a long gap never slower than
+        // STROKE_SLOWEST of them: there it does rest at the side
+        val gap = if (before != null && after != null) after.t - before.t else Double.POSITIVE_INFINITY
+        val tau = (gap * STROKE_SHARE).coerceIn(design.tau, design.tau * STROKE_SLOWEST)
 
         fun one(n: Pluck): Double = n.way * (0.4 + 0.6 * n.v) * tanh((t - n.t) / tau)
 
@@ -958,6 +963,21 @@ class StringPlayer(
          */
         const val PICK_AT = 0.035
         const val PICK_TOWARD_NECK = 0.35
+
+        /**
+         * How wide the strumming hand goes through the strings, as a share of the design's swing: over several strings,
+         * and on one (KLANG-00499: 1 over several was a little too much by eye).
+         */
+        const val WIDE_STRUMMED = 0.8
+        const val WIDE_PICKED = 0.36
+
+        /**
+         * How long a stroke takes: its time constant as a share of the gap between its two notes (at 0.3 the hand is
+         * at 93 percent of its side halfway, about a pendulum's swing), and the slowest it gets, in the design's own
+         * strokes (see [StringDesign.tau]).
+         */
+        const val STROKE_SHARE = 0.3
+        const val STROKE_SLOWEST = 3.5
 
         /** How far the fretting arm's elbow goes to where the forearm runs on into the hand (0 not at all, 1 all the way). */
         const val IN_LINE = 0.5

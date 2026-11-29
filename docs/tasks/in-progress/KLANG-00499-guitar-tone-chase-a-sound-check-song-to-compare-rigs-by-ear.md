@@ -504,6 +504,25 @@ alone it was 0.5 to 1 dB up: changes 4 to 7 together took it back, so the body d
 and as costly as before. A caution from the song's own notes: a filter that moved with every note was taken out on
 2026-09-14 because it "gave every note the same shape, which the ear reads as synthetic"; change 1 is one.
 
+## The cherries rolled back; the rhythm guitar as one, on two sides (the maintainer, 2026-11-29)
+
+The maintainer by ear on the eight changes: the note-following lowpass makes the song "plastic" again (removed first),
+then the whole "muffig", no high end left on the guitars. Der Schmetterling rolled back to the old rig by the maintainer.
+
+On that old rig one experiment, at the maintainer's word: guitar 2 and guitar 3 are one guitar (`guitar23`, their two
+lines stacked, each keeping its tag for the live act), both in guitar 2's rhythm, and that guitar is played twice,
+once far left and once far right (`guitar23_take(2, 0.0)`, `guitar23_take(3, 1.0)`). Measured with guitar 3's rhythm,
+before the maintainer chose guitar 2's: spectrum and loudness practically unchanged, the two sides less alike (L-R
+correlation 0.59 from 0.71, side against mid -5.8 dB from -7.6), the same render cost. Not measured again with guitar
+2's rhythm. The maintainer: "we keep the current state of Schmetterling, we learned some things, they need to settle".
+The song is in the working tree, with the maintainer's own edits, not committed by this session.
+
+In the live act the strumming hand looked choppy and moved a little too much (the maintainer). `StringPlayer.strumAt`
+snapped through the strings in the design's fixed stroke time and waited at the side until the next note; now a
+stroke's time follows the gap between its two notes (0.3 of it, never quicker than the design's stroke, never slower
+than 3.5 of them), so the hand swings through the whole gap and slows toward each side. Over several strings it goes
+0.8 of the swing (was 1), on one 0.36 (was 0.4). Both hold for the bass too. Compiled, not looked at.
+
 ## Decide before implementing
 
 - Which switch, by ear, moves the sound toward what the maintainer is after: `strings`, `amps`, `rig`.
@@ -518,6 +537,7 @@ its own.
 
 ## History
 
+- 2026-11-29: the cherries rolled back by the maintainer; guitar 2 and 3 as one, far left and far right; the strumming hand eased.
 - 2026-11-29: Der Schmetterling back on its old rig; eight changes from what the sound checks taught, in its working tree.
 - 2026-11-29: the maintainer's settings by ear: `gain = 55`, `boost = 10`, `hm2 = 0.10`, `chain = 20`, the master at 3.0 (after `boost` 15 took the low end, and 5 and 3 on the way).
 - 2026-11-29: the pedal research in; the SD-1 as a boost and the HM-2 from its circuit built into the amp.
