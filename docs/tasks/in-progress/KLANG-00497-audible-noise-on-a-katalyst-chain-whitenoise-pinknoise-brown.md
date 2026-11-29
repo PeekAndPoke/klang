@@ -107,4 +107,22 @@ table; a review loop with a clean round, code and audio; the maintainer has hear
   noise up to 9.5 dB over its notes in a one-second solo, 17.7 dB in a longer one). The maintainer chose
   **B: one hold, then follow**: the noise stays for the first 250 ms, then follows the falling level block by
   block; a steady level still re-arms the hold. And "go" for a third round.
+- 2026-11-28: review round 3 (`reviewer-fable-high`): code and audio both NOT CLEAN, the same MAJOR from each: a line
+  with pauses under a solo's fall got the stairs back (up to 12.5 dB, 25.6 dB with longer notes) and lost its hold
+  in the gaps. Cause: the gate got one number, so a pause and a solo looked alike. Third round without a clean one.
+- 2026-11-29: **the maintainer redesigns it**: "what we would need to give this into the hands of the user is
+  something like Kat.level() which exposes the current loudness of what passes through. Then the user could write
+  `.parallel(clear => clear, x => Kat.white().mul(x.level()))`. Would also be good if we would have a sibling to
+  parallel() that always uses the clean signal plus the additional paths ... `.layer(x => x..., y => y...)`."
+  Decided:
+  - **`Kat.level()` replaces the built-in gate.** The gate, its open/hold/close, the level it followed and the
+    "a voice is playing" plumbing go. Decision 3 above ("the noise goes with the notes") is now the author's to
+    write, with `level`.
+  - **A noise written without `level` is steady**: it sounds for as long as its cylinder is alive and keeps it
+    alive; at the output while the playback runs.
+  - **`layer(a, b)`** is a shortcut for `parallel(dry => dry, a, b)`: no new node, nothing on the wire. A plain
+    sum; dry/wet stays `blend`'s. `plus` / `add` taking a signal stay.
+  - Proposed, to be checked against the code before building: `Kat.level(attack, release)` is the loudness of what
+    enters the path it is written in, smoothed, with defaults of 5 ms and 250 ms, read once per block like every
+    chain knob.
 
