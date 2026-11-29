@@ -19,6 +19,7 @@ import io.peekandpoke.klang.viz.liveact.band.figure.Rig
 import io.peekandpoke.klang.viz.liveact.band.figure.Side
 import io.peekandpoke.klang.viz.liveact.band.figure.Traits
 import io.peekandpoke.klang.viz.liveact.band.figure.Wander
+import io.peekandpoke.klang.viz.liveact.band.figure.WanderClock
 import io.peekandpoke.klang.viz.liveact.band.figure.walkHips
 import io.peekandpoke.klang.viz.liveact.band.hand.HandJoint
 import io.peekandpoke.klang.viz.liveact.band.hand.HandPose
@@ -172,6 +173,7 @@ class StringPlayer(
 
     /** How the player wanders about their place as they stand and play (see [Wander]). */
     private val wander = Wander(seed = seed, s = rig.s)
+    private val wanderClock = WanderClock()
 
     /** The hand that strums (or plucks), and the one that frets. */
     private val strumming: Side = hand
@@ -422,7 +424,9 @@ class StringPlayer(
         // root was put at its place for this frame before (the walk-in's `enter`), so this is on top of that
         // NaN-guard: a share of no number is standing still
         val roams = (if (wanders != wanders) 0.0 else wanders.coerceIn(0.0, 1.0)) * upright
-        val roam = wander.at(beat)
+        // (only while they play: one who pauses makes the step under way and stands, see [WanderClock])
+        val roamBeat = wanderClock.at(beat = beat, busy = playing > WANDER_BUSY)
+        val roam = wander.at(roamBeat)
 
         if (roams > 0) {
             val by = vec(roam.x, 0.0, roam.z).applyAxisAngle(Y_AXIS, rig.root.rotation.y).multiplyScalar(roams)
@@ -548,7 +552,7 @@ class StringPlayer(
 
             if (roams > 0) {
                 // the foot stands where it stepped to, and steps on when its turn comes
-                val stepped = wander.foot(side = side, beat = beat, x = foot.x, z = foot.z)
+                val stepped = wander.foot(side = side, beat = roamBeat, x = foot.x, z = foot.z)
 
                 foot.x += (stepped.x - foot.x) * roams
                 foot.z += (stepped.z - foot.z) * roams
@@ -990,6 +994,9 @@ class StringPlayer(
          * the neck as they hang down across the strings (against 1 down).
          */
         const val PICK_AT = 0.035
+
+        /** How busy a player is at least (see `busyAt`) to wander about their place: below it they stand. */
+        const val WANDER_BUSY = 0.05
         const val PICK_TOWARD_NECK = 0.35
 
         /**

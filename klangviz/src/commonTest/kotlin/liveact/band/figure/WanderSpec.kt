@@ -199,6 +199,80 @@ class WanderSpec : StringSpec({
         }
     }
 
+    "at a rest the figure has arrived and both feet stand; a rest is never before the beat asked from, and two beats on at most" {
+        val wander = Wander(seed = 4.0, s = S)
+
+        for (beat in BEATS) {
+            val rest = Wander.restFrom(beat)
+
+            (rest >= beat) shouldBe true
+            (rest - beat) shouldBeLessThanOrEqual Wander.EVERY / 2
+
+            for (side in Side.entries) {
+                val (x, z) = restOf(side)
+
+                wander.foot(side, rest, x, z).lift shouldBe (0.0 plusOrMinus 1e-9)
+            }
+
+            // (arrived: it hardly moves just before)
+            hypot(wander.at(rest).x - wander.at(rest - 0.01).x, wander.at(rest).z - wander.at(rest - 0.01).z) shouldBeLessThan 1e-4
+        }
+    }
+
+    "one who plays wanders by the show's beat; one who stops makes the step and stands; playing again, they go on from there" {
+        val clock = WanderClock()
+        val frame = 0.03
+        var beat = 10.0
+        var at = clock.at(beat = beat, busy = true)
+
+        fun run(beats: Double, busy: Boolean, each: (Double, Double) -> Unit) {
+            val until = beat + beats
+
+            while (beat < until) {
+                val before = at
+
+                beat += frame
+                at = clock.at(beat = beat, busy = busy)
+
+                withClue("the wander's beat never goes back and never leaps, at the show's beat $beat") {
+                    (at >= before) shouldBe true
+                    (at - before) shouldBeLessThanOrEqual frame + 1e-9
+                }
+
+                each(beat, at)
+            }
+        }
+
+        run(beats = 7.3, busy = true) { show, wander -> wander shouldBe (show plusOrMinus 1e-9) }
+
+        val stopped = at
+        val rest = Wander.restFrom(stopped)
+
+        run(beats = 9.0, busy = false) { _, wander -> wander shouldBeLessThanOrEqual rest }
+
+        withClue("it stands at the rest that followed") {
+            at shouldBe (rest plusOrMinus 1e-9)
+            (rest > stopped) shouldBe true
+        }
+
+        var moved = false
+
+        run(beats = 6.0, busy = true) { show, wander ->
+            if (wander > rest + 1e-9) {
+                moved = true
+
+                withClue("going again, the show's beat is whole bars ahead: the feet keep their beats") {
+                    val ahead = (show - wander) / Wander.EVERY
+
+                    abs(ahead - kotlin.math.round(ahead)) shouldBeLessThan 1e-6
+                    (ahead > 0.5) shouldBe true
+                }
+            }
+        }
+
+        moved shouldBe true
+    }
+
     "a pose's two ways undo each other" {
         val pose = WanderPose(x = 0.11, z = -0.07, turn = 0.3)
         val (x, z) = pose.out(x = 0.4, z = -0.2)

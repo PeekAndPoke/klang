@@ -7,6 +7,7 @@ package io.peekandpoke.klang.viz.liveact.band.figure
 
 import io.peekandpoke.klang.viz.liveact.smooth
 import kotlin.math.PI
+import kotlin.math.ceil
 import kotlin.math.cos
 import kotlin.math.floor
 import kotlin.math.hypot
@@ -147,6 +148,16 @@ class Wander(private val seed: Double, private val s: Double) {
 
     companion object {
         /**
+         * The next beat from [beat] on at which the figure is at rest: it has reached a spot, the next step has not
+         * begun, and both feet stand.
+         */
+        fun restFrom(beat: Double): Double {
+            val first = 1.0 - STEP / 2
+
+            return first + ceil((beat - first) / (EVERY / 2)) * (EVERY / 2)
+        }
+
+        /**
          * How far the figure goes to a side and ahead or back (the figure's measures), and how far it turns (radians).
          * At 0.16, 0.10 and 0.14 the walking was "too far, too obvious" (the maintainer, 2026-11-29); at 0.07, 0.045
          * and 0.07, a whole new spot with every step, "now they look drunk ... bit more subtle please".
@@ -168,5 +179,59 @@ class Wander(private val seed: Double, private val s: Double) {
 
         /** The least a step's own height is, of the highest (see [spring]). */
         const val SPRING_LEAST = 0.15
+    }
+}
+
+/**
+ * The beat a [Wander] goes by, for one who wanders only while playing (the maintainer, 2026-11-29: "when they not
+ * play the tumbling needs to stop"). While the player is busy it is the show's beat, less a whole number of bars of
+ * four: the feet keep their beats. When the player stops, the step under way is made to its end, and the clock stands
+ * at the next rest ([Wander.restFrom]): the figure stands where it got to, both feet on the floor. When the player
+ * plays again it goes on from there, as soon as the show's beat is a whole number of bars ahead of it again (four
+ * beats later at most), so nothing jumps and the feet step on their beats as before.
+ *
+ * Call [at] once a frame; it keeps what it needs from the frame before.
+ */
+class WanderClock {
+    private var clock = Double.NaN
+    private var last = Double.NaN
+
+    /** The wander's beat at the show's [beat], the player [busy] playing or not. */
+    fun at(beat: Double, busy: Boolean): Double {
+        val gone = beat - last
+
+        // NaN-guard: the first frame has no beat before it (a NaN fails the range check too), and a leap of the
+        // show's clock is no time gone by: the wander begins anew at the show's beat
+        if (clock != clock || gone !in 0.0..LEAP) {
+            clock = beat
+            last = beat
+
+            return clock
+        }
+
+        val ahead = bars(beat - clock)
+        val before = bars(last - clock)
+
+        last = beat
+
+        if (before < EXACT || before > Wander.EVERY - EXACT) {
+            // going with the show's beat: on while busy, else only to the next rest
+            clock = if (busy) clock + gone else min(clock + gone, Wander.restFrom(clock))
+        } else if (busy && ahead < before) {
+            // standing, and the show's beat has just come a whole number of bars ahead: on from here
+            clock += ahead
+        }
+
+        return clock
+    }
+
+    private fun bars(beats: Double): Double = beats - floor(beats / Wander.EVERY) * Wander.EVERY
+
+    private companion object {
+        /** More beats than this between two frames is a leap of the show's clock. */
+        const val LEAP = 2.0
+
+        /** How near a whole number of bars counts as one. */
+        const val EXACT = 1e-6
     }
 }
