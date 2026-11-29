@@ -99,6 +99,10 @@ internal class HandBodies(private val skeleton: HandSkeleton) {
 
         meshes = listOf(bones, joints) + axes
 
+        // the hand throws a shadow, as the figure it belongs to does; the joints' axes are a drawing aid and throw none
+        bones.castShadow = true
+        joints.castShadow = true
+
         for (mesh in meshes) {
             group.add(mesh)
         }
