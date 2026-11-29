@@ -235,6 +235,19 @@ anatomy and the motion research below:
   under the lead pipe
 - **Leigh Howard Stevens**: the Stevens grip, two marimba mallets in one hand
 
+## The Walk
+
+The band's walk keeps the feet on the floor, first on a page of its own in the notstrom app, after the gait research
+below:
+
+- **Jacquelin Perry** and the **Rancho Los Amigos** gait terms (as taught after Gage, 1990): a foot is on the floor
+  for about 60 % of a stride, its heel rises at about 35 %, and it rolls over the heel, the ankle and the forefoot
+  (the three rockers)
+- **Whittle**, **Perry** and **Winter**, as gathered in Wikipedia's *"Bipedal gait cycle"*: about 100 to 115 steps a
+  minute, the body highest over one leg and lowest with both feet on the floor
+- **Kovar, Schreiner and Gleicher**, *"Footskate cleanup for motion capture editing"* (SCA, 2002): a foot on the floor
+  is held where it is, and the body is moved so the legs can reach their feet
+
 ## The Editor
 
 The live coding experience is powered by:
