@@ -82,7 +82,9 @@ directly into the model, so that walking is one unified API".
 
 ## Decide before implementing
 
-- The shoes per figure (style, a heel or none; Rune's invisible heels stay or become real shoes).
+- ~~The shoes per figure~~ Decided (the maintainer, 2026-11-29): "Flat shoes for now except for Rune, she can have
+  heels ... Caricature style again": flat shoes for everyone, Rune's invisible heels become real heels; the shoes
+  drawn as caricatures (a few strong traits, enlarged), like the figures.
 - Whether the trumpet player keeps stepping to the beat (cadence fixed, step length from speed) or the model chooses.
 - Credits (CREDITS.MD and the Credits page) for what lands: Perry's rockers, the gait numbers' sources, Rosen, Kovar
   et al.
