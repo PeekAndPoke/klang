@@ -50,6 +50,34 @@ class WanderSpec : StringSpec({
         poses.maxOf { abs(it.turn) } shouldBeGreaterThan 0.6 * Wander.TURN
     }
 
+    "the figure tumbles: from one step to the next it often turns back on its way, and it does not always" {
+        val wander = Wander(seed = 4.0, s = S)
+        // where it is as each step begins: there it has reached the spot of the step before
+        val spots = (0 until 400).map { wander.at(1.0 - Wander.STEP / 2 + it * Wander.EVERY / 2) }
+        val ways = spots.zipWithNext().map { (a, b) -> Pair(b.x - a.x, b.z - a.z) }
+        val back = ways.zipWithNext().count { (a, b) -> a.first * b.first + a.second * b.second < 0 }
+
+        withClue("of ${ways.size - 1} steps, those that turn back on the one before") {
+            back.toDouble() shouldBeGreaterThan 0.3 * ways.size
+            back.toDouble() shouldBeLessThan 0.9 * ways.size
+        }
+    }
+
+    "the figure itself goes without a jump, also where one step's way ends and the next one's begins" {
+        val wander = Wander(seed = 4.0, s = S)
+
+        for ((a, b) in BEATS.zipWithNext()) {
+            val p = wander.at(a)
+            val q = wander.at(b)
+
+            withClue("the figure from beat $a to $b") {
+                // (a whole way is 0.14 at most to a side, and takes 40 of these moments)
+                hypot(q.x - p.x, q.z - p.z) shouldBeLessThan 0.012 * S
+                abs(q.turn - p.turn) shouldBeLessThan 0.012
+            }
+        }
+    }
+
     "two figures go their own ways" {
         val a = Wander(seed = 4.0, s = S)
         val b = Wander(seed = 7.0, s = S)
@@ -88,7 +116,7 @@ class WanderSpec : StringSpec({
 
     "a step is one move without a jump, and the two feet never step at the same time" {
         val wander = Wander(seed = 4.0, s = S)
-        // (the figure itself moves about 0.004 in one of these moments, a stepping foot some 0.02 at its quickest)
+        // (a stepping foot goes some 0.015 in one of these moments at its quickest)
         val jump = 0.03 * S
 
         for ((a, b) in BEATS.zipWithNext()) {

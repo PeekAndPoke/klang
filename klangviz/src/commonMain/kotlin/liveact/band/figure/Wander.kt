@@ -42,9 +42,12 @@ data class WanderFoot(val x: Double, val z: Double, val lift: Double)
 
 /**
  * A figure that plays standing does not stand frozen at one spot (the maintainer, 2026-11-29): it wanders a little
- * about its place and turns a little, slowly, and its feet step after it. The wander is anchored: it is a sum of slow
- * waves about the place and the angle at rest, so the figure never drifts away from them. It goes by the beat alone
- * (no state: any moment of the show can be drawn on its own), each figure's own way by its [seed].
+ * about its place and turns a little, and its feet step after it. It tumbles more than it walks (the maintainer,
+ * 2026-11-29: "they must also be able to change direction between individual steps ... more like tumbling"): with
+ * every step of a foot the figure goes to another spot near its place, whichever way that lies, and turns another
+ * way. The wander is anchored: every spot is drawn about the place and the angle at rest, never about the spot
+ * before, so the figure never drifts away from them. It goes by the beat alone (no state: any moment of the show can
+ * be drawn on its own), each figure's own way by its [seed].
  *
  * The feet: each foot stands still on the floor and steps once in [EVERY] beats, the two feet half of that apart, the
  * right one on beat 1 and the left one on beat 3 of four (when the dance from leg to leg has the weight on the other
@@ -56,10 +59,26 @@ data class WanderFoot(val x: Double, val z: Double, val lift: Double)
 class Wander(private val seed: Double, private val s: Double) {
 
     /** Where the figure is at [beat]. */
-    fun at(beat: Double): WanderPose = WanderPose(
-        x = FAR_X * s * wave(beat = beat, slow = 32.0, quick = 20.0, n = 0),
-        z = FAR_Z * s * wave(beat = beat, slow = 24.0, quick = 14.0, n = 1),
-        turn = TURN * wave(beat = beat, slow = 28.0, quick = 18.0, n = 2),
+    fun at(beat: Double): WanderPose {
+        // with the step that begins at beat 2 k + 0.5 (either foot's: they take turns, see [foot]) the figure sets
+        // out for its spot k, and is there as the next step begins
+        val k = floor((beat - (1.0 - STEP / 2)) / (EVERY / 2))
+        val u = smooth((beat - (1.0 - STEP / 2)) / (EVERY / 2) - k)
+        val from = spot(k - 1)
+        val to = spot(k)
+
+        return WanderPose(
+            x = from.x + (to.x - from.x) * u,
+            z = from.z + (to.z - from.z) * u,
+            turn = from.turn + (to.turn - from.turn) * u,
+        )
+    }
+
+    /** The spot the figure goes to with its step [k], and how it is turned there: drawn about its place at rest. */
+    private fun spot(k: Double): WanderPose = WanderPose(
+        x = FAR_X * s * chance(k = k, n = 0),
+        z = FAR_Z * s * chance(k = k, n = 1),
+        turn = TURN * chance(k = k, n = 2),
     )
 
     /**
@@ -96,9 +115,12 @@ class Wander(private val seed: Double, private val s: Double) {
     /** Where the figure is in the middle of the stand that follows the [step] of the foot whose steps begin at [first]. */
     private fun landing(step: Double, first: Double): WanderPose = at(first + step * EVERY + EVERY / 2)
 
-    /** Two slow waves, -1 to 1 together, [slow] and [quick] beats long, this figure's own by its seed and the wave's [n]. */
-    private fun wave(beat: Double, slow: Double, quick: Double, n: Int): Double =
-        0.6 * sin(2 * PI * beat / slow + seed * (1.3 + n) * 2.399) + 0.4 * sin(2 * PI * beat / quick + seed * (4.1 + n) * 1.618)
+    /** A number from -1 to 1 that is the same whenever it is asked for: step [k]'s, this figure's own by its seed, the [n]th. */
+    private fun chance(k: Double, n: Int): Double {
+        val x = sin(k * 12.9898 + seed * 78.233 + n * 37.719) * 43758.5453
+
+        return 2 * (x - floor(x)) - 1
+    }
 
     companion object {
         /**
