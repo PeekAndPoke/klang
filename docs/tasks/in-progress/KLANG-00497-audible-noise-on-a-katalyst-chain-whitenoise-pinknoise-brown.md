@@ -64,21 +64,24 @@ Part of KLANG-00459 (metal band instruments); it follows KLANG-00466 (the amp on
   the hold.)
   (2026-11-29: this gate bullet is REPLACED by the maintainer's redesign (History): no built-in gate; a source is
   steady, kept alive and released as an authored offset is; the author writes a noise that goes with the notes with
-  `Kat.level(attack, release)`, the loudness of what enters the path, and `layer(...)`, `parallel(dry => dry, ...)`.)
+  `Kat.level(attack, release)`, the loudness of what enters the path, and `superimpose(...)` (first proposed as `layer`), `parallel(dry => dry, ...)`.)
 - **A chain's stages are in place before its first block** (KLANG-00468): a source stage needs no voice to be
   configured, so a late first note already has its noise.
 
 ## The work
 
+(2026-11-29: brought to the design in force, the maintainer's redesign and four decisions in the History.)
 Engine and both doors, strict code (`audio_be`, `audio_bridge`): typed doors on `Kat`, script doors on
-`Katalyst`, the stages and their wire names, the backend effect(s), the gate, the specs with oracles written in
-the tests (the law per noise against the Ignitor's for the same seed where that is possible, left and right
-different, the gate's fade and the cylinder deactivating with a source on its chain, a source inside a region, no
-allocation and no exception in `process`), a mutation campaign, the DSP probes that apply to a new source (stage,
-click on the gate and on a chain swap, cost, the JS allocation probe), and the docs (`audio/ref/katalyst.md`,
-`audio/ref/off-values.md`, `audio/MEMORY.md`, `klangscript-libs/CLAUDE.md`, the KDoc of the knob movers that
-says the noises are "not here"). Skill files (`.claude/skills/dsl-design/*`) are proposed in the report, not
-edited.
+`Katalyst`, the source stages and their wire names, the steady source effect, `Kat.level(attack, release)` (a knob
+node, the path meter, its follower) and `superimpose(...)` on both hosts, a source's cylinder kept 5 s of silence and
+released with the song at a stop, the specs with oracles written in the tests (the law per noise against the
+Ignitor's for the same seed where that is possible, left and right different, the follower against its formula, the
+read point of each path, a real engine under a solo, the cylinder's deactivation and the stop with a source on its
+chain, a source inside a region, no allocation and no exception in `process`), a mutation campaign, the DSP probes
+that apply (stage, click for a noise times `level` and on a chain swap, cost, the JS allocation probe), and the docs
+(`audio/ref/katalyst.md`, `audio/ref/off-values.md`, `audio/ref/performance.md`, `audio/MEMORY.md`,
+`klangscript-libs/CLAUDE.md`, the KDoc of the knob movers that says the noises are "not here"). Skill files
+(`.claude/skills/dsl-design/*`) are proposed in the report, not edited.
 
 ## Out of this ticket
 
@@ -87,9 +90,11 @@ come nearly for free). Any song.
 
 ## Acceptance
 
-The five words work from KlangScript and Kotlin with equal results; a cylinder with a noise on its chain goes
-silent and deactivates after its notes; the listed test tasks are green and read with test-digest; the mutation
-table; a review loop with a clean round, code and audio; the maintainer has heard a hiss on an amp.
+(2026-11-29: brought to the design in force.) The five words, `Kat.level` and `superimpose` work from KlangScript
+and Kotlin with equal results; a steady noise keeps its cylinder and ends with the song at a stop; a noise times
+`Kat.level()` follows its notes and lets its cylinder go after them; the listed test tasks are green and read with
+test-digest; the mutation table; a review loop with a clean round, code and audio; the maintainer has heard a hiss on
+an amp.
 
 ## History
 
@@ -141,4 +146,18 @@ table; a review loop with a clean round, code and audio; the maintainer has hear
   - **The shortcut stays on both hosts**, Katalyst and Ignitor, under that one name.
   - **A steady noise ends with the song**: at stop it does not hold the engine for the 20 s an endless offset gets;
     it goes with the normal release.
+- 2026-11-29: the maintainer on `level` in `bands`: the wrap fix is undone (it cost 8 percent of every `bands`
+  chain in the browser); the rule is documented and pinned. Accepted: a chain with `noise * level` deactivates about
+  5 s later than before the source grace. OK for the skill files' wording.
+- 2026-11-29: review round 5 (`reviewer-fable-high`): code NOT CLEAN (2 MAJOR), audio NOT CLEAN (3 MAJOR), all in
+  the two rules added the round before. Measured: a steady noise on a cylinder under a master chain without a
+  source never ended at a stop (still at full level after 300 s; 14 of the 19 built-in songs have a master chain);
+  `dust(0.02)` with 8 cylinders rented went off after 14 to 293 s with impulses still on its bus (the silence scan
+  visits one cylinder per block, so the last sound was stamped from one block in N); at a stop a source's own
+  cylinder had its room released (a reverb tail -79 dBFS at 2 s against -59), and beside another cylinder's delay
+  the noise held full level for up to 27 s before its release. The maintainer decided:
+  - **At a stop every noise fades out** (about 50 ms) and stays silent; everything else then ends by the rules the
+    engine always had. This replaces the stop rule of the round before (`endsWithItsSources` and its helpers go).
+  - **Dust: the small fix**: a cylinder whose chain holds a source stamps its last sound from every block it
+    processes while silent, so the 5 s hold is true for any number of cylinders.
 
