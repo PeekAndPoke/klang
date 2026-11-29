@@ -14,6 +14,7 @@ import io.kotest.matchers.doubles.shouldBeLessThanOrEqual
 import io.kotest.matchers.shouldBe
 import kotlin.math.abs
 import kotlin.math.hypot
+import kotlin.math.round
 
 private const val S = 1.07
 
@@ -205,7 +206,7 @@ class WanderSpec : StringSpec({
         for (beat in BEATS) {
             val rest = Wander.restFrom(beat)
 
-            (rest >= beat) shouldBe true
+            (rest >= beat - 1e-8) shouldBe true
             (rest - beat) shouldBeLessThanOrEqual Wander.EVERY / 2
 
             for (side in Side.entries) {
@@ -264,13 +265,63 @@ class WanderSpec : StringSpec({
                 withClue("going again, the show's beat is whole bars ahead: the feet keep their beats") {
                     val ahead = (show - wander) / Wander.EVERY
 
-                    abs(ahead - kotlin.math.round(ahead)) shouldBeLessThan 1e-6
+                    abs(ahead - round(ahead)) shouldBeLessThan 1e-6
                     (ahead > 0.5) shouldBe true
                 }
             }
         }
 
         moved shouldBe true
+    }
+
+    "where the show's beat leaps (the next song counts anew), the figure does not: it makes its step, stands, and goes on" {
+        val frame = 0.03
+
+        // (from the middle of a step and from the middle of a stand, to a beat before the next song's start)
+        for (from in listOf(401.0, 402.3)) {
+            val clock = WanderClock()
+            var beat = 380.0
+            var at = clock.at(beat = beat, busy = true)
+
+            while (beat < from) {
+                beat += frame
+                at = clock.at(beat = beat, busy = true)
+            }
+
+            val was = at
+
+            beat = -8.0
+            at = clock.at(beat = beat, busy = true)
+
+            withClue("at the leap from beat $from") {
+                at shouldBe was
+            }
+
+            var moved = false
+
+            while (beat < 4.0) {
+                val before = at
+
+                beat += frame
+                at = clock.at(beat = beat, busy = true)
+
+                withClue("after the leap from beat $from, at the show's beat $beat") {
+                    (at >= before) shouldBe true
+                    (at - before) shouldBeLessThanOrEqual frame + 1e-9
+                }
+
+                if (at > Wander.restFrom(was) + 1e-9) {
+                    moved = true
+                }
+            }
+
+            withClue("after the leap from beat $from it goes again, whole bars off the show's beat") {
+                val ahead = (beat - at) / Wander.EVERY
+
+                moved shouldBe true
+                abs(ahead - round(ahead)) shouldBeLessThan 1e-6
+            }
+        }
     }
 
     "a pose's two ways undo each other" {

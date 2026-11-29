@@ -181,7 +181,7 @@ class Stroller(
 
         heading = atan2(sin(heading), cos(heading))
 
-        // standing beside one they visit, they turn to them (see [StrollRoute.visitAt]; 0 where they walk)
+        // passing one they visit, their shoulders turn a little to them (see [StrollRoute.visitAt]; 0 off a visit)
         return Facing(speed = speed, going = going, turn = heading * going + (k.way.visitAt(x)?.turn ?: 0.0))
     }
 

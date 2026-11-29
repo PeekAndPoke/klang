@@ -73,7 +73,7 @@ class LookVariantsSpec : StringSpec({
         LookVariants.of(Switches.parse("?stage=mesh&world=ember")) shouldBe LookVariants(stage = StageLook.Mesh, world = WorldLook.Ember)
     }
 
-    "the key n steps through off, day, twilight, night, ember, ghosts and drift, and back to off; it leaves the rest; its line says it" {
+    "the key n steps through off, day, twilight, night, ember, ghosts, glow and drift, and back to off; it leaves the rest; its line says it" {
         val start = LookVariants(stage = StageLook.Mesh, skin = SkinLook.Lacquer)
         val seen = generateSequence(start) { it.nextWorld() }.take(9).map { it.world }.toList()
 

@@ -61,7 +61,7 @@ class Wander(private val seed: Double, private val s: Double) {
 
     /** Where the figure is at [beat]. */
     fun at(beat: Double): WanderPose {
-        // with the step that begins at beat 2 k + 0.5 (either foot's: they take turns, see [foot]) the figure sets
+        // with the step that begins at beat 2 k + 0.6 (either foot's: they take turns, see [foot]) the figure sets
         // out for its spot k, and is there as the next step begins
         val k = floor((beat - (1.0 - STEP / 2)) / (EVERY / 2))
         val u = smooth((beat - (1.0 - STEP / 2)) / (EVERY / 2) - k)
@@ -154,7 +154,8 @@ class Wander(private val seed: Double, private val s: Double) {
         fun restFrom(beat: Double): Double {
             val first = 1.0 - STEP / 2
 
-            return first + ceil((beat - first) / (EVERY / 2)) * (EVERY / 2)
+            // (a beat a hair past a rest is that rest: a clock put at one stands at it, however its number rounds)
+            return first + ceil((beat - first) / (EVERY / 2) - REST_EXACT) * (EVERY / 2)
         }
 
         /**
@@ -165,6 +166,9 @@ class Wander(private val seed: Double, private val s: Double) {
         const val FAR_X = 0.055
         const val FAR_Z = 0.035
         const val TURN = 0.04
+
+        /** How near a rest, in half bars, a beat past it still counts as that rest ([restFrom]). */
+        private const val REST_EXACT = 1e-9
 
         /** How many beats lie between two steps of a foot, and how many a step takes. */
         const val EVERY = 4.0
@@ -188,7 +192,9 @@ class Wander(private val seed: Double, private val s: Double) {
  * four: the feet keep their beats. When the player stops, the step under way is made to its end, and the clock stands
  * at the next rest ([Wander.restFrom]): the figure stands where it got to, both feet on the floor. When the player
  * plays again it goes on from there, as soon as the show's beat is a whole number of bars ahead of it again (four
- * beats later at most), so nothing jumps and the feet step on their beats as before.
+ * beats later at most), so nothing jumps and the feet step on their beats as before. Where the show's beat leaps (the
+ * next song counts its beats anew, the time was moved), the figure does not: it makes its step, stands, and goes on
+ * from where it is in the same way.
  *
  * Call [at] once a frame; it keeps what it needs from the frame before.
  */
@@ -200,10 +206,17 @@ class WanderClock {
     fun at(beat: Double, busy: Boolean): Double {
         val gone = beat - last
 
-        // NaN-guard: the first frame has no beat before it (a NaN fails the range check too), and a leap of the
-        // show's clock is no time gone by: the wander begins anew at the show's beat
-        if (clock != clock || gone !in 0.0..LEAP) {
+        // NaN-guard: the first frame has no beat before it: the wander begins at the show's beat
+        if (clock != clock) {
             clock = beat
+            last = beat
+
+            return clock
+        }
+
+        // a leap of the show's beat is no time gone by, and the figure stays where it is (a NaN fails the range
+        // check too): from the next frame on it finds its way back to the beat as one who stood does
+        if (gone !in 0.0..LEAP) {
             last = beat
 
             return clock
@@ -217,6 +230,9 @@ class WanderClock {
         if (before < EXACT || before > Wander.EVERY - EXACT) {
             // going with the show's beat: on while busy, else only to the next rest
             clock = if (busy) clock + gone else min(clock + gone, Wander.restFrom(clock))
+        } else if (clock < Wander.restFrom(clock)) {
+            // off the show's beat in the middle of a step (the beat leapt): the step is made to its end
+            clock = min(clock + gone, Wander.restFrom(clock))
         } else if (busy && ahead < before) {
             // standing, and the show's beat has just come a whole number of bars ahead: on from here
             clock += ahead

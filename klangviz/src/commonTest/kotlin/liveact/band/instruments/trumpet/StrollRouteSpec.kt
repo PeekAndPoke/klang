@@ -201,12 +201,17 @@ class StrollRouteSpec : StringSpec({
 
     "she arrives at every standstill already facing the way she stands, and leaves it walking forward" {
         // over the last and the first half second: within 6 degrees (half a second out she may still be on the
-        // last of a short bend into it; some 5 degrees at most). Her way, that is: beside one she visits she then
-        // turns to them while she stands, as the route says (see the visits' turn below), and back before she leaves
+        // last of a short bend into it; some 5 degrees at most). Not where she walks by one she visits: there is
+        // no standstill there (see "she walks by the ones she visits" below)
         everyRoute { s, where ->
             for (round in 0 until ROUNDS) {
-                for ((from, to, _) in legsOf(s.route, round)) {
-                    for ((a, b, what) in listOf(Triple(to - 0.5, to, "arriving"), Triple(from, from + 0.5, "leaving"))) {
+                for ((from, to, walk) in legsOf(s.route, round)) {
+                    val ends = listOfNotNull(
+                        Triple(to - 0.5, to, "arriving").takeUnless { walk.movesOut },
+                        Triple(from, from + 0.5, "leaving").takeUnless { walk.movesIn },
+                    )
+
+                    for ((a, b, what) in ends) {
                         var t = a
 
                         while (t < b - 1e-9) {
@@ -232,8 +237,11 @@ class StrollRouteSpec : StringSpec({
     "she starts and stops softly: in the first and the last fifth of a second of a leg she is slower than a slow walk" {
         everyRoute { s, where ->
             for (round in 0 until ROUNDS) {
-                for ((from, to, _) in legsOf(s.route, round)) {
-                    for (t in listOf(from, from + 0.1, to - 0.3, to - 0.2)) {
+                for ((from, to, walk) in legsOf(s.route, round)) {
+                    // (not where she walks by one she visits: no standstill there)
+                    val moments = listOf(from, from + 0.1).filterNot { walk.movesIn } + listOf(to - 0.3, to - 0.2).filterNot { walk.movesOut }
+
+                    for (t in moments) {
                         withClue("$where, round $round, $t s (the leg from $from to $to)") {
                             apart(s.route.at(t), s.route.at(t + 0.1)) / 0.1 shouldBeLessThan SLOW
                         }
@@ -241,6 +249,49 @@ class StrollRouteSpec : StringSpec({
                 }
             }
         }
+    }
+
+    "she walks by the ones she visits: no standstill beside them, and her speed is the same coming and going" {
+        // (the maintainer, 2026-11-29: "When Sirene visits the other she should not really stop. eye contact while
+        // walking by") At every stop of a visit: a tenth of a second before it and after it she walks, well faster
+        // than a slow walk, and as fast before as after (the legs of a round have one pace); and only a visit's stops
+        // are walked by, never her place.
+        var passed = 0
+
+        for (seed in SEEDS) {
+            val route = StrollRoute(seed = seed, restTurn = 0.1, closest = CLOSEST, others = OTHERS_OFF)
+
+            for (round in 0 until 60) {
+                val worked = route.roundOf(round)
+                val legs = legsOf(route, round)
+
+                worked.walks.first().movesIn shouldBe false
+                worked.walks.last().movesOut shouldBe false
+
+                for ((i, walk) in worked.walks.withIndex()) {
+                    withClue("seed $seed, round $round (${worked.kind}), leg $i") {
+                        walk.movesOut shouldBe (worked.kind == Kind.Visit && i < worked.walks.size - 1)
+                        walk.movesIn shouldBe (worked.kind == Kind.Visit && i > 0)
+                    }
+
+                    if (walk.movesOut) {
+                        val at = legs[i].second
+                        val before = apart(route.at(at - 0.1), route.at(at)) / 0.1
+                        val after = apart(route.at(at), route.at(at + 0.1)) / 0.1
+
+                        passed++
+
+                        withClue("seed $seed, round $round: passing ${worked.visits[i]} at $at s, at $before and $after a second") {
+                            before shouldBeGreaterThan 3 * SLOW
+                            // (measured straight across a tenth of a second each: a bend there shortens one of them a little)
+                            (abs(before - after) < 0.08 * before) shouldBe true
+                        }
+                    }
+                }
+            }
+        }
+
+        (passed > 20) shouldBe true
     }
 
     "walking, the way she goes never turns faster than 120 degrees a second, a body walking a bend" {
@@ -427,10 +478,11 @@ class StrollRouteSpec : StringSpec({
         }
     }
 
-    "now and then she visits the others, every one of them, and stands beside them a while" {
+    "now and then she visits the others, every one of them: she comes beside them and hardly stops" {
         // (the maintainer, 2026-11-21: 'And Sirene should "visit" her band-members') Every one of them is visited
         // over the first 60 rounds of a few seeds, one or two in a round; at each stop she stands where the spot
         // says for the stay's time, 1.2 m to 1.57 m from the one she visits (2.12 m from the drummer on his riser).
+        // The stay is under a second (2026-11-29: "she should not really stop").
         val visited = mutableSetOf<Player>()
 
         for (seed in SEEDS) {
@@ -460,6 +512,8 @@ class StrollRouteSpec : StringSpec({
                         worked.walks[i + 1].start - (worked.walks[i].start + worked.walks[i].time) shouldBe
                             (StrollRoute.VISIT_STAY plusOrMinus 1e-9)
                     }
+
+                    (StrollRoute.VISIT_STAY < 1.0) shouldBe true
 
                     while (t <= arrives + StrollRoute.VISIT_STAY) {
                         withClue("seed $seed, round $round, $t s: standing beside $who") {
@@ -498,13 +552,16 @@ class StrollRouteSpec : StringSpec({
         }
     }
 
-    "beside one she visits she turns to them and looks at them, eased in and out, 45 degrees at the most" {
+    "passing one she visits she looks at them while she walks, eased in and out, her shoulders 15 degrees at the most" {
         // (2026-11-21: a visit without a glance at the one she visits is no visit) Every 1/60 s round each stand of a
         // visit, for three seeds: the turn and the look's share never jump (a frame's step at most 0.025 rad and
         // 0.03: eased over a second, 45 degrees moves 0.0196 rad a frame at the most), the turn points toward the
         // one she visits and stays within the cap, and in the middle of her stay she looks at them all the way.
-        // Off a stand there is no visit. (Kept light: the specs run in the browser too.)
+        // The look is there while she walks to them and on (2026-11-29: "eye contact while walking by"): from up
+        // to VISIT_LEAD seconds before she is beside them to as long after. Off that there is no visit. (Kept
+        // light: the specs run in the browser too.)
         val frame = 1.0 / 60
+        var looked = 0
 
         for (seed in SEEDS.take(2)) {
             val route = StrollRoute(seed = seed, restTurn = 0.1, closest = CLOSEST, others = OTHERS_OFF)
@@ -524,10 +581,24 @@ class StrollRouteSpec : StringSpec({
                     val spot = route.spots.getValue(who)
                     val place = OTHERS_OFF.getValue(who)
                     val toward = wrap(atan2(place.x - spot.x, place.z - spot.z) - 0.1)
-                    var t = from - 0.5
+                    val lead = min(StrollRoute.VISIT_LEAD, StrollRoute.VISIT_LEG_SHARE * worked.walks[i].time)
+                    val trail = min(StrollRoute.VISIT_LEAD, StrollRoute.VISIT_LEG_SHARE * worked.walks[i + 1].time)
+                    var t = from - lead - 0.5
                     var before = route.visitAt(t)
 
-                    while (t < to + 0.5) {
+                    // (where both legs are long enough for the whole lead: nearly always)
+                    if (lead >= 2.0 && trail >= 2.0) {
+                        looked++
+
+                        withClue("seed $seed, round $round: she looks at $who while she walks, a second before and after she passes") {
+                            (route.visitAt(from - 1.0)!!.share > 0.5) shouldBe true
+                            (route.visitAt(to + 1.0)!!.share > 0.5) shouldBe true
+                            (apart(route.at(from - 1.0), spot) > 0.05) shouldBe true
+                            (apart(route.at(to + 1.0), spot) > 0.05) shouldBe true
+                        }
+                    }
+
+                    while (t < to + trail + 0.5) {
                         t += frame
 
                         val now = route.visitAt(t)
@@ -536,8 +607,9 @@ class StrollRouteSpec : StringSpec({
                             abs((now?.turn ?: 0.0) - (before?.turn ?: 0.0)) shouldBeLessThan 0.025
                             abs((now?.share ?: 0.0) - (before?.share ?: 0.0)) shouldBeLessThan 0.03
                             abs(now?.turn ?: 0.0) shouldBeLessThanOrEqual StrollRoute.VISIT_TURN + 1e-12
-                            (now == null || now.who == who) shouldBe true
-                            (t > from && t < to || now == null || now.share < 1e-9) shouldBe true
+                            // (before and past her look at them she may look at the round's other one, where the leg between is short)
+                            (now == null || now.who == who || t >= to + trail || t <= from - lead) shouldBe true
+                            (t > from - lead && t < to + trail || now == null || now.share < 1e-9 || now.who != who) shouldBe true
                         }
 
                         before = now
@@ -554,6 +626,9 @@ class StrollRouteSpec : StringSpec({
             }
         }
 
+        withClue("the passes looked at with the whole lead") {
+            (looked > 5) shouldBe true
+        }
     }
 
     "a stroll lets go of a visit from where it turns home, as smoothly, and is done with it by its end" {

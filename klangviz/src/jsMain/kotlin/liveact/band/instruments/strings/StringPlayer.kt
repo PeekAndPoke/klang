@@ -1001,13 +1001,13 @@ class StringPlayer(
          * the neck as they hang down across the strings (against 1 down).
          */
         const val PICK_AT = 0.035
+        const val PICK_TOWARD_NECK = 0.35
 
         /** How brightly a string that is not played glows where the stage has gone dark for the glow, of a played one's light. */
         const val STRINGS_GLOW = 0.12
 
         /** How busy a player is at least (see `busyAt`) to wander about their place: below it they stand. */
         const val WANDER_BUSY = 0.05
-        const val PICK_TOWARD_NECK = 0.35
 
         /**
          * How wide the strumming hand goes through the strings, as a share of the design's swing: over several strings,

@@ -132,6 +132,9 @@ class Notstrom private constructor(
         /** How high an instrument floats as it goes, and from how high it comes, in metres. */
         private const val FLOAT = 0.9
 
+        /** How long the frontwoman's arm takes at the least to come down from the call of the camera, in seconds. */
+        private const val FALCON_DOWN = 1.2
+
         /** How long a strung player takes, once at their place, to begin wandering about it, in seconds. */
         private const val WANDER_IN = 4.0
 
@@ -375,6 +378,14 @@ class Notstrom private constructor(
 
     /** How far the frontwoman holds her left arm out for the camera, 0 to 1 (the camera's, see `Choreography.calls`): set before [play]. */
     var falcon: Double = 0.0
+
+    /**
+     * Her arm as it is held: it follows [falcon] up at once (the call is eased already) and comes down no faster
+     * than in [FALCON_DOWN] seconds, so it never drops in one frame where the call ends at once (a change of song
+     * under the falcon's flight makes a new camera choreography, which knows of no call).
+     */
+    private var falconHeld: Double = 0.0
+    private var falconAt: Double = Double.NEGATIVE_INFINITY
 
     private fun trumpetPlayerOf(seat: NoteSeat): TrumpetPlayer = TrumpetPlayer(
         show = show,
@@ -775,6 +786,14 @@ class Notstrom private constructor(
 
     /** The band at [t]: everyone where their walk-in has them, playing; the legs of those who walk step. */
     fun play(t: Double) {
+        val gone = t - falconAt
+        // NaN-guard: a call of no number is no call
+        val asked = if (falcon != falcon) 0.0 else falcon
+
+        // (a moved time, or the first frame: as asked, at once)
+        falconHeld = if (asked >= falconHeld || gone !in 0.0..0.5) asked else max(asked, falconHeld - gone / FALCON_DOWN)
+        falconAt = t
+
         // (the plot's walks are told from the song's start)
         val walks = plot.entrances.mapValues { (player, entrance) ->
             enter(rig = rig(player), entrance = entrance, home = plot.places.getValue(player), t = t - startsAt)
@@ -876,7 +895,7 @@ class Notstrom private constructor(
                 t,
                 put = her,
                 hips = her?.let { walkInHips(rig = herRig, walk = herWalk, gait = character(player).gait) },
-                calls = falcon,
+                calls = falconHeld,
             )
             stepLegs(herRig, herWalk)
         }

@@ -22,7 +22,7 @@ data class WorldTime(
     val ember: Double,
     val ghosts: Double = 0.0,
     val ghostLight: GhostLight = GhostLight.Cold,
-    /** How far the stage has gone dark for the glow (see [io.peekandpoke.klang.viz.liveact.stage.WorldLook.Glow]), 0 to 1. */
+    /** How far the stage has gone dark for the glow (the world `WorldLook.Glow`), 0 to 1. */
     val glow: Double = 0.0,
 ) {
     companion object {

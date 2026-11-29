@@ -86,7 +86,7 @@ class StrollRoute(
         Close,
 
         /**
-         * To one of the others, a while beside them ([VISIT_STAY]), on to one next to them where the round has the
+         * To one of the others, past them with a look ([VISIT_STAY], [visitAt]), on to one next to them where the round has the
          * time for it ([VISIT_PAIRS]), and home (the maintainer, 2026-11-21: 'And Sirene should "visit" her
          * band-members'). She stands there facing the audience, as at every standstill.
          */
@@ -99,8 +99,34 @@ class StrollRoute(
      */
     class Visiting(val who: Player, val share: Double, val turn: Double)
 
-    /** One leg in the round's time: walked from [start] for [time] seconds (seconds into the round). */
-    internal class Walk(val leg: StrollLeg, val start: Double, val time: Double)
+    /**
+     * A leg of a round as she walks it: the [leg], [start] seconds into the round, over [time] seconds. She leaves
+     * from a standstill and comes to one, very softly ([smoother]), but where she [movesIn] to it or [movesOut] of it:
+     * there she is walking as the leg begins or ends, half faster than the leg's pace, and at a steady speed just
+     * then (a visit's stops, which she walks by: the legs of a round have one pace, so the speed is the same on
+     * both sides of such a stop).
+     */
+    internal class Walk(
+        val leg: StrollLeg,
+        val start: Double,
+        val time: Double,
+        val movesIn: Boolean = false,
+        val movesOut: Boolean = false,
+    ) {
+        /** How far along the leg she is [into] seconds of the round, in the leg's measure. */
+        fun far(into: Double): Double {
+            val u = ((into - start) / time).coerceIn(0.0, 1.0)
+            val v = 1 - u
+            val share = when {
+                movesIn && movesOut -> u * (1.5 - 1.5 * u + u * u)
+                movesOut -> u * u * (1.5 - 0.5 * u)
+                movesIn -> 1 - v * v * (1.5 - 0.5 * v)
+                else -> smoother(u)
+            }
+
+            return leg.length * share
+        }
+    }
 
     /**
      * A round worked out: what it does ([kind]), its legs in order, and in a round to the camera when she stares at
@@ -130,7 +156,7 @@ class StrollRoute(
     }
 
     /**
-     * How far she turns to each one she visits, standing at their spot: toward their place, off the way she faces at
+     * How far she turns to each one she visits, passing their spot: toward their place, off the way she faces at
      * rest, at the most by [VISIT_TURN] to either side.
      */
     private val turns: Map<Player, Double> = spots.mapValues { (who, spot) ->
@@ -154,7 +180,7 @@ class StrollRoute(
             }
 
             if (into <= walk.start + walk.time) {
-                return walk.leg.at(walk.leg.length * smoother((into - walk.start) / walk.time))
+                return walk.leg.at(walk.far(into))
             }
         }
 
@@ -278,11 +304,13 @@ class StrollRoute(
 
     /**
      * Whom she visits [x] seconds after the stroll began, and how far she looks and turns to them (see [Visiting]);
-     * null but while she stands beside one (since 2026-11-21: a visit without a glance at the one she visits is no
-     * visit). Over her stay she turns to them and back, eased in over [VISIT_EASE] seconds as she has come
-     * to a stand and out over as many before she walks on, so she arrives and leaves facing the audience as at every
-     * standstill; at the most by [VISIT_TURN], so she stays open to the audience, and toward the one she visits
-     * (where they stand behind her, the most to the side they are on).
+     * null but while she passes one (since 2026-11-21: a visit without a glance at the one she visits is no visit).
+     * She does not really stop beside them: the eye contact is made walking by (the maintainer, 2026-11-29: "she
+     * should not really stop. eye contact while walking by"). So the look begins up to [VISIT_LEAD] seconds before
+     * she is beside them, while she still walks there, and ends as long
+     * after she has walked on (never longer than a little under half of the leg on that side, so two visits of a
+     * round keep apart), eased in and out over [VISIT_EASE] seconds. With the look her shoulders turn a little to
+     * them, at the most by [VISIT_TURN] (where they stand behind her, to the side they are on).
      */
     internal fun visitAt(x: Double): Visiting? {
         if (x <= 0.0) {
@@ -294,8 +322,8 @@ class StrollRoute(
         val into = x - startOf(round)
 
         for ((i, who) in worked.visits.withIndex()) {
-            val start = worked.walks[i].start + worked.walks[i].time
-            val end = worked.walks[i + 1].start
+            val start = worked.walks[i].start + worked.walks[i].time - min(VISIT_LEAD, VISIT_LEG_SHARE * worked.walks[i].time)
+            val end = worked.walks[i + 1].start + min(VISIT_LEAD, VISIT_LEG_SHARE * worked.walks[i + 1].time)
 
             if (into >= start && into <= end) {
                 val share = smooth((into - start) / VISIT_EASE) * smooth((end - into) / VISIT_EASE)
@@ -422,7 +450,10 @@ class StrollRoute(
             // every leg at the round's pace: its share of the walking time is its share of the way
             val time = walking * leg.length / total
 
-            walks.add(Walk(leg = leg, start = t, time = time))
+            // (a visit's stops are walked by: she is moving where a leg ends at one or begins from one)
+            val passes = kind == Kind.Visit
+
+            walks.add(Walk(leg = leg, start = t, time = time, movesIn = passes && i > 0, movesOut = passes && i < legs.size - 1))
             t += time + (stands.getOrNull(i) ?: 0.0)
         }
 
@@ -451,7 +482,7 @@ class StrollRoute(
 
         // how far off the lens the way she goes is at [t] of [walk] (radians); null where she is slower than a slow walk
         fun offLens(walk: Walk, t: Double): Double? {
-            fun placeAt(x: Double): Offset = walk.leg.at(walk.leg.length * smoother((x - walk.start) / walk.time))
+            fun placeAt(x: Double): Offset = walk.leg.at(walk.far(x))
 
             val a = placeAt(t - 0.5 * SCAN)
             val b = placeAt(t + 0.5 * SCAN)
@@ -755,14 +786,28 @@ class StrollRoute(
          */
         internal const val VISIT_SHARE = 0.5
 
-        /** How long she stays beside one she visits, in seconds. */
-        internal const val VISIT_STAY = 5.0
+        /**
+         * How long she stays beside one she visits, in seconds: not at all, she walks by (it was 5; the maintainer,
+         * 2026-11-29: "she should not really stop"). The legs that meet there do not come to a stand either (see
+         * [Walk.movesIn]): any stay would be a jump of her speed.
+         */
+        internal const val VISIT_STAY = 0.0
+
+        /**
+         * How long before she is beside one she visits her look at them begins, and how long after she has walked on
+         * it ends, in seconds; and the most of the leg on that side it may take.
+         */
+        internal const val VISIT_LEAD = 2.5
+        internal const val VISIT_LEG_SHARE = 0.45
 
         /** She turns to the one she visits and looks at them over this many seconds, and away again (see [visitAt]). */
         internal const val VISIT_EASE = 1.0
 
-        /** The most she turns to the one she visits, in radians: 45 degrees, open to the audience (see [visitAt]). */
-        internal const val VISIT_TURN = PI / 4
+        /**
+         * The most she turns to the one she visits, in radians: 15 degrees, her shoulders only, as she walks by (it
+         * was 45 while she stood beside them; see [visitAt]).
+         */
+        internal const val VISIT_TURN = PI / 12
 
         /**
          * The fastest pace a visit may ask of her: where the round has no time for two at it, she visits one, and
