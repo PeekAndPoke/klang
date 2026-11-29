@@ -34,6 +34,8 @@ yet.
   any visit, the surroundings gone in either visit), `SceneryQueueSpec` (a song's scenery taken when due and no
   visit is seen). Ten mutants, all killed.
 - A look change beside it: the glow chosen by hand (`?world=glow`) now also hides the surroundings, in every song.
+- Skeleton hands (the maintainer, 2026-11-29: "only make the 'bones' of the hands glow but not the joints"): in the
+  glow only the hands' links glow, the joints stay dark (`HandBodies.glow`).
 
 ## Later
 
@@ -45,3 +47,4 @@ yet.
 - 2026-11-29: created.
 - 2026-11-29: IN PROGRESS.
 - 2026-11-29: built: scene skills, world visits per song, the glow on Der Schmetterling and Noch seltsamere Dinge.
+- 2026-11-29: skeleton hands: in the glow only the bones of the hands glow, not the joints.
