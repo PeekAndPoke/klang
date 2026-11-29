@@ -101,17 +101,20 @@ class Wander(private val seed: Double, private val s: Double) {
         0.6 * sin(2 * PI * beat / slow + seed * (1.3 + n) * 2.399) + 0.4 * sin(2 * PI * beat / quick + seed * (4.1 + n) * 1.618)
 
     companion object {
-        /** How far the figure goes to a side and ahead or back (the figure's measures), and how far it turns (radians). */
-        const val FAR_X = 0.16
-        const val FAR_Z = 0.10
-        const val TURN = 0.14
+        /**
+         * How far the figure goes to a side and ahead or back (the figure's measures), and how far it turns (radians).
+         * At 0.16, 0.10 and 0.14 the walking was "too far, too obvious" (the maintainer, 2026-11-29).
+         */
+        const val FAR_X = 0.07
+        const val FAR_Z = 0.045
+        const val TURN = 0.07
 
         /** How many beats lie between two steps of a foot, and how many a step takes. */
         const val EVERY = 4.0
         const val STEP = 0.8
 
         /** How high a foot is lifted on a step (the figure's measures), and from how long a step on it is lifted that high. */
-        const val LIFT = 0.045
-        const val LIFT_FULL = 0.06
+        const val LIFT = 0.03
+        const val LIFT_FULL = 0.03
     }
 }
