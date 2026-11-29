@@ -18,6 +18,7 @@ import io.peekandpoke.klang.viz.liveact.band.figure.Mover
 import io.peekandpoke.klang.viz.liveact.band.figure.Rig
 import io.peekandpoke.klang.viz.liveact.band.figure.Side
 import io.peekandpoke.klang.viz.liveact.band.figure.Traits
+import io.peekandpoke.klang.viz.liveact.band.figure.Wander
 import io.peekandpoke.klang.viz.liveact.band.figure.walkHips
 import io.peekandpoke.klang.viz.liveact.band.hand.HandJoint
 import io.peekandpoke.klang.viz.liveact.band.hand.HandPose
@@ -168,6 +169,9 @@ class StringPlayer(
     private val headReachOf: (look: Look, yaw: Double, t: Double) -> Double = { look, yaw, _ -> headReach(angle = yaw, behind = look.behind) },
 ) {
     private val mover = Mover(show = show, seed = seed, traits = traits)
+
+    /** How the player wanders about their place as they stand and play (see [Wander]). */
+    private val wander = Wander(seed = seed, s = rig.s)
 
     /** The hand that strums (or plucks), and the one that frets. */
     private val strumming: Side = hand
@@ -351,7 +355,7 @@ class StringPlayer(
      * The player at [t]: the strings' light, the body with the beat, the instrument on the trunk, both hands. [hips]:
      * how the hips move as the player walks (the walk-in, see `walkInHips`); the arms hold the instrument as ever.
      */
-    fun update(t: Double, hips: HipMotion = HipMotion.NONE, sits: Double = 0.0) {
+    fun update(t: Double, hips: HipMotion = HipMotion.NONE, sits: Double = 0.0, wanders: Double = 0.0) {
         // NaN-guard: a share of no number is standing
         val seated = if (sits != sits) 0.0 else sits.coerceIn(0.0, 1.0)
         val upright = 1 - seated
@@ -412,6 +416,20 @@ class StringPlayer(
         val body = nod + BURST_SHARE * mover.burst()
         val parts = mover.parts
         val sway = sin(PI * beat / 2) * drive * parts.sway
+
+        // one who stands and plays wanders a little about their place and turns a little (see [Wander]): the whole
+        // figure goes, with the instrument and the hands, and the feet stay on the floor and step after it. The
+        // root was put at its place for this frame before (the walk-in's `enter`), so this is on top of that
+        // NaN-guard: a share of no number is standing still
+        val roams = (if (wanders != wanders) 0.0 else wanders.coerceIn(0.0, 1.0)) * upright
+        val roam = wander.at(beat)
+
+        if (roams > 0) {
+            val by = vec(roam.x, 0.0, roam.z).applyAxisAngle(Y_AXIS, rig.root.rotation.y).multiplyScalar(roams)
+
+            rig.root.position.add(by)
+            rig.root.rotation.y += roam.turn * roams
+        }
 
         rig.reset()
         rig.update()
@@ -526,6 +544,15 @@ class StringPlayer(
 
             foot.x += 0.07 * sign * s
             foot.y += 0.035 * s * max(0.0, -weight * sign) * upright
+
+            if (roams > 0) {
+                // the foot stands where it stepped to, and steps on when its turn comes
+                val stepped = wander.foot(side = side, beat = beat, x = foot.x, z = foot.z)
+
+                foot.x += (stepped.x - foot.x) * roams
+                foot.z += (stepped.z - foot.z) * roams
+                foot.y += stepped.lift * roams
+            }
 
             if (seated > 0) {
                 // the legs crossed close before the body: each ankle past the middle, one before the other, just

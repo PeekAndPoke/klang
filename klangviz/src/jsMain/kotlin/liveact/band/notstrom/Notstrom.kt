@@ -132,6 +132,9 @@ class Notstrom private constructor(
         /** How high an instrument floats as it goes, and from how high it comes, in metres. */
         private const val FLOAT = 0.9
 
+        /** How long a strung player takes, once at their place, to begin wandering about it, in seconds. */
+        private const val WANDER_IN = 4.0
+
         /** How long one who arrives with empty hands takes from the walk into the start pose, in seconds. */
         private const val LAND = 0.5
         private const val EASE = 1.6
@@ -795,7 +798,10 @@ class Notstrom private constructor(
             val up = if (player in rising) 1 - smooth((t - easedAt) / SIT) else 0.0
             val sits = max(down, up)
 
-            stringPlayer.update(t, hips = hips, sits = sits)
+            // at their place, and once they stand there, they wander a little about it (see `Wander`); not on the way
+            val wanders = smooth(walk.since / WANDER_IN) * (1 - walk.going)
+
+            stringPlayer.update(t, hips = hips, sits = sits, wanders = wanders)
 
             if (!plot.entrances.getValue(player).carries) {
                 // coming from the song before with another instrument to play, the hands are empty: a plain walk.
