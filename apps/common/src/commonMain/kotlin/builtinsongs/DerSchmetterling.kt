@@ -20,8 +20,8 @@ import * from "sprudel"
 
 // Song Status: Upcoming Garage Band ...
 
-let feel          =    3    // 0.0 .. guitar | 100.0 .. rave | 200.0 .. hyper
-let transposition =   -2    // -1 .. D# | 0 .. E | 1 .. F
+let feel          =   10    // 0.0 .. guitar | 100.0 .. rave | 200.0 .. hyper
+let transposition =   -3    // -1 .. D# | 0 .. E | 1 .. F
 let drunk         =  0.8    // How many liters of beers did each band member have?
 let snareHz       =  220    // Where does the snare cut through?
 
@@ -34,12 +34,14 @@ let pickupStock = Ign.fn(x => x)
 
 // Single coil at the bridge: a high, sharp resonance, thin and bright, low output.
 let pickupSingle = Ign.fn(x => x
-  .lowpass(4750, 3.1)                              // the peak, up high and narrow
+  // .eq(e => e.tap(1330, 2.0))
+  .lowpass(4500, 1.6)                              // the peak, up high and narrow
   .mul(1.0))                                       // low output, the amp stays cleaner
 
 // Humbucker at the bridge: a lower, broader resonance, fat and dark, hot output that pushes the amp harder.
 let pickupHumbucker = Ign.fn(x => x
-  .lowpass(3300, 2.1)                              // the peak, low and wide
+  // .eq(e => e.tap(1630, 3.0))
+  .lowpass(3000, 1.4)                              // the peak, low and wide
   .mul(1.2))                                       // hot output
 
 // Humbucker at the neck: darker still, and the neck position cancels the 4th harmonic (the hollow, woody tell).
@@ -57,9 +59,9 @@ let pedalStock = Kat.fn(x => x)
 let pedalScreamer = Kat.fn(x => x.parallel(
     clean => clean,
     dirt => dirt
-      .highpass(220)
-      .distort(0.15, "soft")
-      .lowpass(6500, 1.8) // the tone knob, half way
+      .highpass(300)
+      .distort(0.25, "soft")
+      // .lowpass(6500, 1.0) // the tone knob, half way
       .mul(0.55)  // the clipper only ever sees the mids, the clean bass carries, both aligned
   )
   .mul(0.55))                                       // level
@@ -73,7 +75,7 @@ let pedalFuzz = Kat.fn(x => x
 // Treble booster: cuts the bass and pushes the rest into the preamp. The classic bright crunch.
 let pedalBoost = Kat.fn(x => x.parallel(
   clean => clean,
-  dirt => dirt.highpass(600).mul(1.2)
+  dirt => dirt.highpass(720).mul(1.5)
 ).mul(0.65))
 
 // Guitar rig - Pre-Amps  -------------------------------------------------------------------------------------------------------------------------------------
@@ -91,20 +93,20 @@ let preampClean = Kat.fn(x => x
 
 // Crunch: two tube stages, coupled loosely so the bass goes along and the clipping stays round.
 let preampCrunch = Kat.fn(x => x
-  .highpass(80)
-  .distort(0.35, "tube").highpass(80)
+  .highpass(120)
+  .distort(0.25, "tube").highpass(120)
   .distort(0.18, "asym").highpass(100)
-  .lowpass(5200)
+  // .lowpass(5200)
   .mul(0.62))                                       // volume
 
 // High gain: tighten the bass BEFORE it clips, three cascaded stages, the last one hard, then tame the fizz.
 let preampHighGain = Kat.fn(x => x
-  .highpass(80)                                    // tight: no bass into the gain stages
-  .distort(0.10, "tube").highpass(80)
-  .distort(0.15, "softsat").highpass(100)
-  .distort(0.75, "soft")
-  .lowpass(5200)                                   // the fizz
-  .mul(0.75))                                      // volume
+  .highpass(120)                                    // tight: no bass into the gain stages
+  .distort(0.10, "tube").highpass(120)
+  .distort(0.10, "softsat").highpass(100)
+  .distort(0.45, "hard")
+  // .lowpass(4200)                                   // the fizz
+  .mul(0.80))                                      // volume
 
 // Guitar rig - Power Amps  -----------------------------------------------------------------------------------------------------------------------------------
 
@@ -131,9 +133,9 @@ let cabStock = Kat.fn(x => x.lowpass(5000).lowpass(5000))
 // 4x12 closed back: the air in the sealed box thumps, the speaker barks in the upper mids, and above 5 kHz there is a wall.
 let cab4x12 = Kat.fn(x => x
   .eq(e => e
-    .band(freq =  120, q = 0.7, db =  2.80)        // thump: closed-back box resonance
-    .band(freq =  900, q = 0.7, db =  3.40)        // roar:  low mids
-    .band(freq = 2700, q = 1.2, db =  1.60)        // bark:  the upper-mid speaker peak
+    .band(freq =  120, q = 0.7, db =  2.55)        // thump: closed-back box resonance
+    .band(freq =  800, q = 0.7, db =  3.10)        // roar:  low mids
+    .band(freq = 2700, q = 1.5, db =  1.70)        // bark:  the upper-mid speaker peak
   )
   .lowpass(5000, 0.707, x => x.passes(3))          // the wall: 36 dB/oct, the fizz is gone
   .highpass(100, 0.707, x => x.passes(2)))
@@ -153,12 +155,6 @@ let cabCombo = Kat.fn(x => x
     .band(freq = 750, q = 1.4, db = 4.0)           // honk: the boxy midrange
   )
   .lowpass(3800, 0.707, x => x.passes(2)))         // early roll-off
-
-// Let the snare cut through: a stage of its own, between the power amp and the cab.
-let snareCut = Kat.fn(x => x
-  .eq(e => e
-    .band(freq = snareHz, q = 3.0, db = -4)        // notch the snare
-  ))
 
 // The Mircophone for the guitar: from rig level to mix level, the last stage of the amp. Was guitarShape.
 let ampLevel = Kat.fn(x => x.mul(0.18).parallel(c => c, c => c.shape("soft")))
@@ -185,11 +181,11 @@ let makeGuitar = (pickup) => {
 
   let saw = Ign.supersaw(x => x.voices(pVoices).spread(pSpread)
     // enable the phase-pool for consistent onsets and fundamentals
-    .phasePool(on = 1, kMin = 0.65, kMax = 0.95, warmup = 0, selection = "normal")
+    .phasePool(on = 1, kMin = 0.75, kMax = 0.95, warmup = 0, selection = "normal")
     // character knobs, plain scalars on the supersaw builder
-    .spreadPower(1.0).sideAtten(0.5).gainJitter(0.25).centerJitter(0.15)
+    .spreadPower(1.0).sideAtten(0.8).gainJitter(0.15).centerJitter(1.00)
     // analog settings
-    .analog(pAnalog).analogSpread(1.0)
+    .analog(pAnalog).analogSpread(0.05)
   )
  
   let signal = saw.mul(Ign.slot.pregain)
@@ -246,7 +242,6 @@ let bassCrack = (() => {
   let clank = Ign.whitenoise().bandpass(2400, 1.2).adsr(0.0005, 0.010, 0.0, 0.005).mul(1.0)
 
   return sub.plus(harmonics).plus(pluck.plus(clank).mul(pCrack))
-    .eq(e => e.band(freq = snareHz, q = 3.0, db = -3)) // let the snare cut through
     .mul(0.2)
     .distort(0.1, "soft")
     .classic()
@@ -403,8 +398,8 @@ let metalSnare = (() => {
 //   cab:    cabStock    | cab4x12       | cab1x12         | cabCombo
 // Two guitarists, two amps: the rhythm amp for guitars 2 and 3 (hard left and right), the melody amp for guitar 1 in the
 // centre. On one rig the humbucker, the screamer and the cab all peak near 2.6 kHz; three guitars on it pile up there.
-let rhythmStages = Kat.fn(x => x.serial(pedalScreamer, preampHighGain, powerPushPull, snareCut, cab4x12, ampLevel))
-let melodyStages = Kat.fn(x => x.serial(pedalBoost, preampCrunch, powerPushPull, snareCut, cab4x12, ampLevel))
+let rhythmStages = Kat.fn(x => x.serial(pedalScreamer, preampHighGain, powerPushPull, cab4x12, ampLevel))
+let melodyStages = Kat.fn(x => x.serial(pedalBoost, preampCrunch, powerPushPull, cab4x12, ampLevel))
 
 // One amp: the stages in one 4x region, the voice gain of the rig per note as its level, then the cylinder's usual
 // strip (body, reverb, compressor, fader), so the patterns' body, reverb, compressor and katp("gain.gain") still land.
@@ -413,8 +408,8 @@ let makeAmp = (stages, level) => Katalyst(k => k
   .mul(level)
   .classic())
 
-let rhythmAmp = makeAmp(rhythmStages, 0.220)     // 0.220 was the gain of guitars 2 and 3
-let melodyAmp = makeAmp(melodyStages, 0.280)     // 0.280 was the gain of guitar 1
+let rhythmAmp = makeAmp(rhythmStages, 0.200)     // 0.220 was the gain of guitars 2 and 3
+let melodyAmp = makeAmp(melodyStages, 0.200)     // 0.280 was the gain of guitar 1
 
 // Desks  -----------------------------------------------------------------------------------------------------------------------------------------------------
 
@@ -438,29 +433,27 @@ let hatsDesk = Katalyst(k => k
 let melodyBus = x => x.cylinder(1).katalyst(melodyAmp)
   // How hard the amp is hit: the maintainer's by ear. Centred, the guitar reaches each side's amp 3 dB lower than
   // the rig per note heard it (constant-power pan); 1.4 would make that up, 1.0 is the start value.
-  .gain(1.10)
   .body(material = "spruce", wet = 0.15)
   .compressor(threshold = -14.9, ratio = 4, knee = 6, attack = 0.001, release = beats(0.1))
-  .katp("gain.gain", 0.31)
+  .katp("gain.gain", 0.55)
 
 // The rhythm guitarists' cylinder: guitars 2 and 3 play through ONE amp. Everything the cylinder does is written here
 // once, so the two never write different bus settings (only the newest voice's would be heard).
 let rhythmBus = x => x.cylinder(2).katalyst(rhythmAmp)
   // How hard the amp is hit: the maintainer's by ear. Two guitars feed one amp now, and one compressor.
-  .gain(0.75)
   // One amp, one wood: the maintainer's by ear. Maple was guitar 2's, mahogany guitar 3's.
   .body(material = "maple", wet = 0.15)
   .compressor(threshold = -14.9, ratio = 4, knee = 6, attack = 0.001, release = beats(0.1))
-  .katp("gain.gain", 0.32)
+  .katp("gain.gain", 0.44)
 
 // THE SONG: the parts, then the arrangement  -----------------------------------------------------------------------------------------------------------------
 
 // Guitar feel  -----------------------------------------------------------------------------------------------------------------------------------------------
 
-export guitarDyna = (s) => "0.98!2 0.65!6  0.85!2 0.65!2 0.80!2 0.65!2"
+export guitarDyna = (s) => "0.98!2 0.75!2 0.82!2 0.75!2  0.85!2 0.75!2 0.87!2 0.75!2"
   .sub(perlin(0.00, 0.05).seed(s)).mul("[1.00 0.90 0.95 0.90  1.00 0.90 0.95 0.90]")
-export guitarClip = (s) => "<0.97!31 0.84 0.97!31 0.82 0.97!30 0.84 0.81>"
-  .sub("<[0.0!7 0.05] [0.0!7 0.06] [0.0!7 0.05] [0.0!7 0.07]>").add(perlin(0.01, 0.02).slow(8).seed(s))
+export guitarClip = (s) => "<0.97!30 0.87 0.84 0.97!30 0.85 0.82 0.97!30 0.84 0.81>"
+  .sub("<[0.0!7 0.05] [0.0!7 0.06] [0.0!7 0.05] [0.0!7 0.07]>").add(perlin(0.02, 0.04).slow(8).seed(s))
 export guitarDecay = (s) => "5.0".mul(perlin(0.975, 1.025).slow(4).seed(s))
 
 // Lead - Inspired by: Editors - Papillon  --------------------------------------------------------------------------------------------------------------------
@@ -475,7 +468,7 @@ export lead_shape = x => x.sound(marimba).ply("1|1|1|1|1|1|2".fast(5.sqrt())).ad
   .clip(0.80)
 
 export lead_arrange = x => x.cylinder(0) //  .mute()
-  .scale("<e5:minor!140 e6:minor!32>").gain("<0.50!140 0.25!32>").gain(mul(0.21))
+  .scale("<e5:minor!140 e6:minor!32>").gain("<0.50!140 0.25!32>").gain(mul(0.20))
   .velocity("<1.1 0.95 1.00 0.95>*4")
   .shuffle("<1!64  1!17 4!14 1!1 1!64  1!7 4!8 1!1  1!64>")
   .mute(   "<1!64  0!32          1!64  0!32         1!64>")
@@ -492,7 +485,7 @@ export guitar1_pat =
     [<[7,4] [[7 4 6 0  7 4 2 0]!2]> [2 0 -1 0] 0 [[3 2] 1]]>/4`
 
 export guitar1_shape = x => x.pregain(guitarDyna(1).fast(2).mul(0.8))
-  .sound(guitarMelody).adsrOff().unison(voices = 11, spread = 0.07) // . solo()
+  .sound(guitarMelody).adsrOff().unison(voices = 31, spread = 0.07) // . solo()
   .ignp("attack", perlin(0.004, 0.005).seed(1))
   .ignp("decay", guitarDecay(1)) //. mute()
   .clip(guitarClip(1).fast(2)).pan(0.5)
@@ -512,18 +505,6 @@ export guitar2_pat =
     [4 4 6 8  4 4 5  6]  [4  4 6           8 11 [7 4] [0 2] 3]
     [4 4 3 6  4 4 2  3]  [7  4 [2 7] [6 7] [4 4 6 4]!2 [3 2] 1]>/4`
 
-export guitar2_shape = x => x.pregain(guitarDyna(2).fast(2))
-  .sound(guitar).adsrOff().unison(voices = 13, spread = 0.10)
-  .ignp("attack", perlin(0.005, 0.006).seed(2))
-  .ignp("decay", guitarDecay(2))
-  .clip(guitarClip(2).fast(2)).pan(0.10).superimpose(pan(0.90))
-
-export guitar2_arrange = x => x.apply(rhythmBus)  // . solo()
-  .scale("<e2:minor>").mute("<0!160 1!16 0!16>") // .mute()
-  .late(berlin(0.0006, 0.0009).mul(drunk).seed(2))
-
-export guitar2 = n(guitar2_pat).struct("<[[x!2] x!7]!3 [x!16]!4 [x!24]!1 [[x!2]!2 x!6]!15 [x!16]>").apply(guitar2_shape).tag("guitar2")
-
 // Guitar 3  --------------------------------------------------------------------------------------------------------------------------------------------------
 
 export guitar3_pat =
@@ -532,17 +513,25 @@ export guitar3_pat =
     [0 0  2 4  0 0 -2 -1]  [0 [[0 4] 7] 2 [4  6]   [[7 6] 7] [4 0] -2 -1]
     [0 0 -1 3  0 0 -2 -1]  [4 0         2 [4  2]   0 0 0 0]>/4`
 
-export guitar3_shape = x => x.pregain(guitarDyna(3).fast(2))
-  .sound(guitar).adsrOff().unison(voices = 13, spread = 0.10)
-  .ignp("attack", perlin(0.005, 0.006).seed(3))
-  .ignp("decay", guitarDecay(3))
-  .clip(guitarClip(3).fast(2)).pan(0.10).superimpose(pan(0.90))
+// Rhythm guitar  ---------------------------------------------------------------------------------------------------------------------------------------------
+// Guitar 2 and guitar 3 are ONE guitar (2026-11-29, KLANG-00499): their two lines played together, both in guitar 2's
+// rhythm, and the whole played twice, once far left and once far right. Each side of the amp hears one take. Before,
+// each line was on both sides, in a rhythm of its own. Each line keeps its tag: the live act reads them.
+let rhythm_struct = "<[[x!2] x!7]!3 [x!16]!4 [x!24]!1 [[x!2]!2 x!6]!15 [x!16]>"
 
-export guitar3_arrange = x => x.apply(rhythmBus) //  . solo()
-  .scale("<e2:minor>").mute("<0!160 1!16 0!16>") //.mute()
-  .late(berlin(0.0003, 0.0006).mul(drunk).seed(3))
+export guitar23 = stack(
+  n(guitar2_pat).struct(rhythm_struct).tag("guitar2"),
+  n(guitar3_pat).struct(rhythm_struct).tag("guitar3"))
 
-export guitar3 = n(guitar3_pat).struct("<[[x!2] x!3]!4 [x!8]!3 [x!24]!1 [[x!4] x!3]!8 [x!8]!7 [x!16]>").apply(guitar3_shape).tag("guitar3")
+// One take of the rhythm guitar: `s` gives the take its own feel (2 and 3, the two guitars' before), `side` its place
+export guitar23_take = (s, side) => guitar23.pregain(guitarDyna(s).fast(2))
+  .sound(guitar).adsrOff().unison(voices = 31, spread = 0.07)
+  .ignp("attack", perlin(0.005, 0.006).seed(s))
+  .ignp("decay", guitarDecay(s))
+  .clip(guitarClip(s).fast(2)).pan(side)
+  .apply(rhythmBus)  // . solo()
+  .scale("<e2:minor>").mute("<0!160 1!16 0!16>") // .mute()
+  .late(berlin(0.0003, 0.0009).mul(drunk).seed(s))
 
 // Bass  ------------------------------------------------------------------------------------------------------------------------------------------------------
 
@@ -552,7 +541,7 @@ export bass_pat =
     [0 0  2 4  0 0 -2 -1] [0 0 2 4       0 0 -2 -1]
     [0 0 -1 3  7 0 -2 -1] [0 0 3 [0 -2]  0 0 0 0]>/8`
 
-export bass_shape = x => x.velocity("0.98 0.96 0.97 0.96".fast(2)).sound(bassCrack).gain(0.23) // . mute()
+export bass_shape = x => x.velocity("0.98 0.96 0.97 0.96".fast(2)).sound(bassCrack).gain(0.22) // . mute()
     .ignp("sub", 1.00).ignp("harmonics", 1.00).clip("0.90".sub(perlin(0.0, 0.05).slow(8)))  //  . solo()
     .adsr(0.003, 5.00, 0.00, 0.015).hpf(35)
 
@@ -597,7 +586,7 @@ export kick = sound(kick_pat).apply(kick_shape).tag("kick")  // . solo()
 export snare_pat =
   `<[~!2]!2  [~!4]!2  [~!8]!2  [~!16]  [~!24]  [~  sd  ~ sd]!15 [[~ sd] sd  [[sd? sd?] sd] [sd!4]] [~  sd  ~ sd]!16 [~ sd ~ sd]!32>`
 export snare_shape = x => x.sound(metalSnare).adsrOff().freq(pure(snareHz).add(perlin(-2, 2)))
-  .gain(0.19).pan(0.575).hpf(115).lpf(13500)
+  .gain(0.17).pan(0.575).hpf(125).lpf(13500)
 export snare_arrange = x => x.cylinder(7).mute("<0!160 1!32>").late(berlin(0.005, 0.0015).mul(drunk).seg(4))
 export snare = sound(snare_pat).apply(snare_shape).tag("snare") // .solo()
 
@@ -637,10 +626,10 @@ export song_body = stack(
     , stack(
       // Guitar 1
       guitar1.apply(guitar1_arrange) // .solo() .mute()
-      , // Guitar 2
-      guitar2.apply(guitar2_arrange) // .solo() .mute()
-      , // Guitar 3
-      guitar3.apply(guitar3_arrange) // .solo() .mute()
+      , // Rhythm guitar (guitar 2 + 3), far left
+      guitar23_take(2, 0.0) // .solo() .mute()
+      , // ... and once more, far right
+      guitar23_take(3, 1.0) // .solo() .mute()
     ).reverb(wet = 0.25, size = 3.0) // . solo()
     , // Bass
     bass.apply(bass_arrange) // .solo() // .mute()
@@ -663,16 +652,16 @@ export song = stack(
   song_body.apply(song_arrange)
   , // Master
   master(Katalyst(k => k
-    .reverb(0.10, 7.5, 8500)
+    .reverb(0.10, 7.5, 4500)
     .mul(0.80) // the "saturation" knob
     .oversampleAtLeast(8, r => r
       .bands(b => b
         .band(low => low.mul(1.00)).cut(120)
-        .band(mid => mid.distort(0.10, "soft").mul(0.95)).cut(5000)
+        .band(mid => mid.distort(0.01, "soft").mul(1.01)).cut(5000)
         .band(low => low.mul(1.00))
       ) // the glue on the mids only: the kick and the hats stay clean
     )
-    .mul(4.70)
+    .mul(4.80)
     .limiter(threshold = -3.0, ratio = 20.0, knee = 2.0, attack = 0.005 , release = 0.10, lookahead = 0.005)
   ))
 )
