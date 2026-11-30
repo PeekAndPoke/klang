@@ -185,7 +185,8 @@ class KatalystDslOptimizerRenderSpec : StringSpec({
             is KatalystStageDsl.OversampleAtLeast -> eqStages(stage.body)
             is KatalystStageDsl.Body, is KatalystStageDsl.Vowel, is KatalystStageDsl.Delay, is KatalystStageDsl.Reverb,
             is KatalystStageDsl.Phaser, is KatalystStageDsl.Compressor, is KatalystStageDsl.Distort,
-            is KatalystStageDsl.Shape, is KatalystStageDsl.Duck, is KatalystStageDsl.Gain, is KatalystStageDsl.Plus,
+            is KatalystStageDsl.Shape, is KatalystStageDsl.Crush, is KatalystStageDsl.Coarse,
+            is KatalystStageDsl.Duck, is KatalystStageDsl.Gain, is KatalystStageDsl.Plus,
             is KatalystStageDsl.Minus, is KatalystStageDsl.Times, is KatalystStageDsl.Div, is KatalystStageDsl.Pow,
             is KatalystStageDsl.Min, is KatalystStageDsl.Max, is KatalystStageDsl.Abs,
             is KatalystStageDsl.WhiteNoise, is KatalystStageDsl.PinkNoise, is KatalystStageDsl.BrownNoise, is KatalystStageDsl.Dust,

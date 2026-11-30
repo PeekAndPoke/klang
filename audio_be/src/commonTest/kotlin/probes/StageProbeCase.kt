@@ -14,6 +14,7 @@ import io.peekandpoke.klang.audio_bridge.LfoShapes
 import io.peekandpoke.klang.audio_bridge.classic
 import io.peekandpoke.klang.audio_bridge.kat
 import io.peekandpoke.klang.audio_bridge.max
+import io.peekandpoke.klang.audio_bridge.range
 import io.peekandpoke.klang.audio_bridge.times
 
 /**
@@ -83,6 +84,7 @@ fun ignitorStageProbeCases(): List<StageProbeCase> = buildList {
     add(classicCase(stage = "crush", knobs = "bits=8", params = mapOf("crush.bits" to 8.0)))
     add(classicCase(stage = "crush", knobs = "bits=1 (lowest on)", params = mapOf("crush.bits" to 1.0)))
     add(classicCase(stage = "crush", knobs = "bits=24", params = mapOf("crush.bits" to 24.0)))
+    add(classicCase(stage = "crush", knobs = "bits=3.5 (non-integral half levels)", params = mapOf("crush.bits" to 3.5)))
 
     add(classicCase(stage = "coarse", knobs = "factor=4", params = mapOf("coarse.factor" to 4.0)))
     add(classicCase(stage = "coarse", knobs = "factor=1.5", params = mapOf("coarse.factor" to 1.5)))
@@ -209,6 +211,28 @@ fun katalystStageProbeCases(): List<StageProbeCase> = buildList {
     }
 
     add(busCase(stage = "drive+shape", knobs = "drive 3 asym") { it.drive(3.0.kat).shape("asym") })
+
+    // The voice's lo-fi pair on a bus (KLANG-00503): crush at its lowest engaged depth, a lo-fi one and a subtle one;
+    // coarse at a fraction, a plain hold, an extreme one; both inside a 4x region.
+    add(busCase(stage = "crush", knobs = "bits=1 (lowest on)") { it.crush(1.0.kat) })
+    add(busCase(stage = "crush", knobs = "bits=4") { it.crush(4.0.kat) })
+    add(busCase(stage = "crush", knobs = "bits=24") { it.crush(24.0.kat) })
+    add(busCase(stage = "crush", knobs = "bits=3.5 (non-integral half levels)") { it.crush(3.5.kat) })
+    add(busCase(stage = "crush", knobs = "bits=sine 2 Hz 1..8 (modulated)") {
+        it.crush(Kat.sine(2.0.kat).range(from = 1.0.kat, to = 8.0.kat))
+    })
+    add(busCase(stage = "coarse", knobs = "factor=sine 2 Hz 1..8 (modulated)") {
+        it.coarse(Kat.sine(2.0.kat).range(from = 1.0.kat, to = 8.0.kat))
+    })
+    // The control of the two modulated rows above: the same knob on the fader, whose writer hands it over the same way.
+    add(busCase(stage = "gain", knobs = "gain=sine 2 Hz 1..8 (modulated, a control)") {
+        it.gain(Kat.sine(2.0.kat).range(from = 1.0.kat, to = 8.0.kat))
+    })
+    add(busCase(stage = "coarse", knobs = "factor=1.5") { it.coarse(1.5.kat) })
+    add(busCase(stage = "coarse", knobs = "factor=4") { it.coarse(4.0.kat) })
+    add(busCase(stage = "coarse", knobs = "factor=4800") { it.coarse(4800.0.kat) })
+    add(busCase(stage = "oversampleBy", knobs = "4x crush 4") { it.oversampleBy(4) { b -> b.crush(4.0.kat) } })
+    add(busCase(stage = "oversampleBy", knobs = "4x coarse 4") { it.oversampleBy(4) { b -> b.coarse(4.0.kat) } })
 
     add(busCase(stage = "gain", knobs = "default (1)") { it.gain() })
     add(busCase(stage = "gain", knobs = "gain=100") { it.gain(100.0.kat) })

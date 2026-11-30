@@ -220,6 +220,24 @@ fun clickKatalystCases(): List<ClickCase> = buildList {
     addAll(switches(stage = "oversampleBy(4) { distort:hard }", dsl = region, on = distortOn))
     addAll(jump(stage = "oversampleBy(4) { distort:hard }", dsl = region, base = distortOn, knob = "distort.amount", far = 2.0))
 
+    // The voice's lo-fi pair on a bus (KLANG-00503): no switch of their own, the knob read once per block with no glide,
+    // so these rows measure the step a moved knob makes at the block's edge (the bypass values are knob values: unset is
+    // the identity), at 1x and inside a 4x region.
+    val crush = alone(KatalystStageDsl.Crush(bits = Kat.param(name = "crush.bits", default = unset)))
+    addAll(switches(stage = "crush (no glide)", dsl = crush, on = mapOf("crush.bits" to 4.0)))
+    addAll(switches(stage = "crush (no glide)", dsl = crush, on = mapOf("crush.bits" to 1.0)))
+    addAll(jump(stage = "crush (no glide)", dsl = crush, base = mapOf("crush.bits" to 8.0), knob = "crush.bits", far = 4.0))
+
+    val coarse = alone(KatalystStageDsl.Coarse(factor = Kat.param(name = "coarse.factor", default = unset)))
+    addAll(switches(stage = "coarse (no glide)", dsl = coarse, on = mapOf("coarse.factor" to 4.0)))
+    addAll(jump(stage = "coarse (no glide)", dsl = coarse, base = mapOf("coarse.factor" to 2.0), knob = "coarse.factor", far = 8.0))
+
+    val crushRegion = KatalystBuilder().oversampleBy(4) { it.crush(Kat.param(name = "crush.bits", default = unset)) }.node
+    addAll(switches(stage = "oversampleBy(4) { crush }", dsl = crushRegion, on = mapOf("crush.bits" to 4.0)))
+
+    val coarseRegion = KatalystBuilder().oversampleBy(4) { it.coarse(Kat.param(name = "coarse.factor", default = unset)) }.node
+    addAll(switches(stage = "oversampleBy(4) { coarse }", dsl = coarseRegion, on = mapOf("coarse.factor" to 4.0)))
+
     val eq = KatalystBuilder().eq { e ->
         e.band(freq = Kat.param(name = "eq.freq", default = 1000.0), q = Kat.param(name = "eq.q", default = 0.707), db = Kat.param(name = "eq.db", default = 0.0))
     }.node
@@ -292,6 +310,8 @@ private fun swapCase(name: String, first: Pair<String, KatalystDsl>?, second: Pa
 fun clickSwapCases(): List<ClickCase> {
     val half = "gain 0.5" to KatalystDsl.of(KatalystStageDsl.Gain(gain = KatalystKnobDsl.Constant(0.5)))
     val tubeAmp = "drive 0.5, shape tube" to KatalystBuilder().drive(KatalystKnobDsl.Constant(0.5)).shape("tube").node
+    val crush4 = "crush 4" to KatalystBuilder().crush(KatalystKnobDsl.Constant(4.0)).node
+    val coarse4 = "coarse 4" to KatalystBuilder().coarse(KatalystKnobDsl.Constant(4.0)).node
     val room = "room (reverb wet .5 size 3)" to KatalystDsl.of(
         KatalystStageDsl.Reverb(wet = KatalystKnobDsl.Constant(0.5), size = KatalystKnobDsl.Constant(3.0)),
     )
@@ -312,6 +332,11 @@ fun clickSwapCases(): List<ClickCase> {
         // decay drains).
         swapCase(name = "into a shape (drive 0.5, tube)", first = null, second = tubeAmp),
         swapCase(name = "out of a shape (drive 0.5, tube)", first = tubeAmp, second = half, config = drainConfig),
+        // The lo-fi pair (KLANG-00503) has no switch of its own: the swap's fade is its only edge, in and out.
+        swapCase(name = "into a crush (4 bits)", first = null, second = crush4),
+        swapCase(name = "out of a crush (4 bits)", first = crush4, second = half),
+        swapCase(name = "into a coarse (4)", first = null, second = coarse4),
+        swapCase(name = "out of a coarse (4)", first = coarse4, second = half),
         // A steady source (KLANG-00497): the leaving chain's noise goes under the swap's own fade (it is cut where the
         // fade ends, as an offset is), the arriving one's comes in under its ramp.
         swapCase(name = "into a hum (plus brownnoise)", first = null, second = hum),

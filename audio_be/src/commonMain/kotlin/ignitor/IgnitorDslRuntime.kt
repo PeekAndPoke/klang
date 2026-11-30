@@ -2181,12 +2181,13 @@ private fun IgnitorDsl.buildRaw(
         // 0.0 and now passes through: a change, on a sample a gated-off stage's upstream has no
         // business producing, and one every later clamping stage still guards.
         is IgnitorDsl.Coarse -> {
-            // The hold is counted in samples: inside a region, in the region's, so it holds the same time. Inner first,
-            // then the knob: build order is draw order.
+            // The hold is counted in samples: inside a region, in the region's, so the law takes the factor times the
+            // region's rate ratio and it holds the same time (`CoarseCore.holdFactor`, one home with the chain's stage,
+            // KLANG-00503). Inner first, then the knob: build order is draw order.
             val signal = inner.withMod()
             val hold = factor.noMod()
 
-            signal.coarse(if (cache.regionStages > 0) hold * ConstantIgnitor((1 shl cache.regionStages).toDouble()) else hold)
+            signal.coarse(factor = hold, regionStages = cache.regionStages)
         }
 
         // NOT gated: no per-voice phaser is reachable from a built-in tail (the strip's per-voice

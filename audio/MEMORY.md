@@ -313,14 +313,19 @@ record up to 2026-09-29 is `audio/ref/memory-history.md` (read it only for the h
   DC blocker, no cap; a modulated amount at or below 0 runs at unity drive). Every shaper runs at the rate it is in:
   the stages' own oversampling factors retired (2026-11-03, KLANG-00214 step 4), a region is the one way up. The `distort`
   doors build the same fused node and `shape` is its law at unity drive (KLANG-00432 L4-05: the doors' soft cap is
-  gone, one law; nothing bounds a shaper's output). `CrushCore` floors. Guards: `StripLawCoresSpec`,
+  gone, one law; nothing bounds a shaper's output). `CrushCore` floors; `CoarseCore` is the coarse hold's one home (the
+  region rule `factor * 2^stages` with it, KLANG-00503). Guards: `StripLawCoresSpec`, `CoarseLawSpec`,
   `DoorDistortionLawSpec`. The Katalyst `distort` stage (`KatalystDistortEffect`, 2026-10-09) runs the fused law
   on each channel of a bus, with the house DC pole (`HOUSE_DC_BLOCK_COEFF`, near 7 Hz; the voice's is near 35 Hz), and
   delays nothing (its 2x default, latency and phase twins went with the factor; the songs that relied on the 2x wrap
   it in `oversampleAtLeast(2)`). The Katalyst `shape` stage (`KatalystShapeEffect`, KLANG-00467) is that stage's core at
   unity drive, never off, its DC decay a declared tail; the chain's `drive` is a `times` stage by the one drive law
   (`driveGain` in `audio_bridge`, which `DistortionCore.drive` delegates to); the chain's `lowpass`, `highpass`,
-  `bandpass` and `notch` write `eq` stages holding the voice's fused sections (`audio/ref/katalyst.md`).
+  `bandpass` and `notch` write `eq` stages holding the voice's fused sections (`audio/ref/katalyst.md`). The chain's
+  `crush` and `coarse` (KLANG-00503) are stages of their own on the voice's laws, never off (the bypass values are the
+  identity; crush's crossing of it is a step, left raw by the maintainer), the knob read once per block with no glide;
+  `coarse` holds both sides on one clock, starts fresh after a bypass block (a voice carries its clock through) and,
+  inside a region, counts base-rate periods (`audio/ref/katalyst.md`, "Crush and coarse on a chain").
 - **The oversampler is an IIR half-band** (2026-10-10, KLANG-00298 (iir oversampler)): two all-pass
   chains per 2x stage, 8 coefficients at the base-rate stage and 6 above; the round trip is flat (0.00 dB to 20 kHz),
   aliases and images about 95 to 100 dB down, latency 3.07, 4.40, 5.06 samples at 2x, 4x, 8x, rising toward the top
@@ -545,6 +550,7 @@ crossing) are in `CLAUDE.md`. Not repeated here. In addition:
 One line per step, newest first. A link to the archived task record where one exists, else to the entry in
 `audio/ref/memory-history.md`. "Superseded" marks an entry whose rules no longer hold as written.
 
+- 2026-11-30 `crush` and `coarse` on a Katalyst chain, the coarse law in `CoarseCore` (the voice bit-equal): KLANG-00503
 - 2026-11-30 At a stop every source fades out (50 ms) and stays silent, the round-4 stop rule gone; the source grace stamped every block: KLANG-00497
 - 2026-11-29 Sources keep their cylinder 5 s of silence and end with the song at a stop (round 4); a `level` on a band's one processor hears the unsplit bus (the rule, the wrap measured and undone): KLANG-00497
 - 2026-11-29 The source gate replaced by the author's `Kat.level()` (a path meter and its follower) and `superimpose(...)`, sources steady: KLANG-00497

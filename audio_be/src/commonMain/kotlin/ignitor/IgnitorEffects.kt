@@ -6,6 +6,7 @@
 package io.peekandpoke.klang.audio_be.ignitor
 
 import io.peekandpoke.klang.audio_be.AudioBuffer
+import io.peekandpoke.klang.audio_be.CoarseCore
 import io.peekandpoke.klang.audio_be.CrushCore
 import io.peekandpoke.klang.audio_be.DistortionCore
 import io.peekandpoke.klang.audio_be.DistortionShape
@@ -18,7 +19,6 @@ import io.peekandpoke.klang.audio_be.parseDistortionShape
 import io.peekandpoke.klang.audio_be.utils.HALF_PI
 import io.peekandpoke.klang.audio_be.utils.TWO_PI
 import io.peekandpoke.klang.audio_be.utils.fastSin
-import io.peekandpoke.klang.audio_be.utils.finiteOrZero
 import io.peekandpoke.klang.audio_be.utils.flushState
 import io.peekandpoke.klang.audio_be.warehouse.NoteRingLease
 import io.peekandpoke.klang.audio_be.warehouse.ringOf
@@ -311,12 +311,13 @@ fun Ignitor.crush(bits: Double): Ignitor {
 /**
  * Sample-rate reducer (coarse). Holds a sample value for multiple frames. Processes per-sample.
  *
- * Creates aliased, metallic artifacts by reducing the effective sample rate.
- * The factor is read once per block (control rate). Factors in (0, 1] are audibly inactive but the
- * hold clock keeps running (an exact take-every-sample copy — ledger W3: contiguity through a
- * modulated crossing); only `factor <= 0` and non-finite values take the true bypass arm, and
- * they HEAL when the factor returns. The first hold is `factor` samples (give or take one for
- * non-dyadic factors, as 1/factor accumulates in floats), like every later hold.
+ * Creates aliased, metallic artifacts by reducing the effective sample rate. The law is [CoarseCore], one home with
+ * the chain's `coarse` stage (KLANG-00503): the factor read once per block (control rate); factors in (0, 1] take
+ * every sample with the hold clock running (ledger W3: contiguity through a modulated crossing); `factor <= 0` and
+ * non-finite values are the bypass, and they HEAL when the factor returns. The first hold is `factor` samples (give or
+ * take one for non-dyadic factors, as 1/factor accumulates in floats), like every later hold (ledger W1: the clock
+ * starts at 1, "take a sample NOW"). Inside an oversampling region the factor is taken times the region's rate ratio
+ * ([CoarseCore.holdFactor]), so it holds the same time.
  *
  * @param factor Sample-hold factor. Values <= 1.0 are audibly inactive (see above).
  *   2.0 = every 2nd sample held, 4.0 = every 4th (strong aliasing), 10.0+ = extreme lo-fi.
@@ -325,59 +326,40 @@ fun Ignitor.crush(bits: Double): Ignitor {
 private class CoarseIgnitor(
     private val upstream: Ignitor,
     private val factor: Ignitor,
+    regionStages: Int,
 ) : Ignitor {
-    private var lastValue: Double = 0.0
+    private val core = CoarseCore(channels = 1, regionStages = regionStages)
 
-    // Bootstrapped at 1.0 — "take a sample NOW", the oversampled strip path's shape (ledger
-    // W1): the old 0.0 start + `idx == 0` block latch re-armed at note-relative sample
-    // `factor` for every power-of-two factor, so a block boundary landing there displaced the
-    // hold grid for the REST of the note (live in ATruthWorthLyingFor's coarse(2)); it also
-    // made the first hold 2x long. Both die with this bootstrap, and every coarse path in the
-    // engine now anchors its grid the same way.
-    private var counter: Double = 1.0
+    /** The factor read this block, [CoarseCore]'s holder: an array element never boxes on V8. */
+    private val knobs = DoubleArray(CoarseCore.KNOBS)
 
     override fun generate(buffer: AudioBuffer, freqHz: Double, ctx: IgniteContext) {
         ctx.scratchBuffers.use { work ->
             upstream.generate(work, freqHz, ctx)
 
-            val amt = Ignitors.readParam(factor, freqHz, ctx)
+            knobs[CoarseCore.FACTOR] = Ignitors.readParam(factor, freqHz, ctx)
             val end = ctx.windowEnd
 
-            // Ledger W3: the guard is load-bearing only for amt <= 0 (a negative increment
-            // would walk the counter down and hold forever) and for non-finite factors (a NaN
-            // would poison the counter and latch DC for the note's life, an Inf would hold
-            // forever; both now read as bypass and HEAL when the factor returns). For amt in
-            // (0, 1] the engaged loop below already degenerates to an exact copy, so the S&H
-            // clock stays contiguous through the whole authorable range and a modulated factor
-            // crossing 1.0 no longer freezes the grid or replays a stale held sample.
-            // NaN-guard: the !(x > 0) form is what catches NaN.
-            if (!(amt > 0.0) || amt.isInfinite()) {
+            if (!core.prepare(knobs)) {
                 for (i in ctx.offset until end) {
                     buffer[i] = work[i]
                 }
                 return@use
             }
 
-            // coerceAtLeast(1.0): factors in (0, 1] mean "take every sample"; without the
-            // floor the counter would grow unboundedly at increments > 1.
-            val invAmt = 1.0 / amt.coerceAtLeast(1.0)
-
-            for (i in ctx.offset until end) {
-                if (counter >= 1.0) {
-                    // A non-finite input must not latch into the held value for `factor` frames: NaN and
-                    // both infinities are held as 0 (`finiteOrZero`, audit L4-07; `nanGuard` let an infinity
-                    // through and held it). Per take, not per output sample.
-                    lastValue = work[i].finiteOrZero()
-                    counter -= 1.0
-                }
-                buffer[i] = lastValue
-                counter += invAmt
-            }
+            core.hold(channel = 0, input = work, output = buffer, from = ctx.offset, to = end)
+            core.advance()
         }
     }
 }
 
-fun Ignitor.coarse(factor: Ignitor): Ignitor = CoarseIgnitor(upstream = this, factor = factor)
+/**
+ * The sample-and-hold of [factor] over this signal ([CoarseCore]). [regionStages] is the oversampling region's 2x steps
+ * above the base rate the node is built in (0 outside one): the hold counts the region's samples, so the factor is
+ * taken times `2^regionStages` and holds the same time ([CoarseCore.holdFactor]).
+ */
+fun Ignitor.coarse(factor: Ignitor, regionStages: Int = 0): Ignitor =
+    CoarseIgnitor(upstream = this, factor = factor, regionStages = regionStages)
 
 /**
  * Sample-rate reducer (convenience overload with a fixed factor).

@@ -373,6 +373,25 @@ object KatalystChainBuilder {
                     pipeline.add(KatalystShapeEffect(sampleRate = sampleRate, shapeIndex = stage.shape, firstStage = stages))
                 }
 
+                // The voice's lo-fi pair (KLANG-00503), one law each with the voice (`CrushCore`, `CoarseCore`), the knob
+                // read once per block through one writer. crush quantizes at the rate it runs at; coarse is built with
+                // the chain's region steps, so its hold counts BASE-rate periods at any depth.
+                is KatalystStageDsl.Crush -> {
+                    val bits = knob(stage.bits)
+                    val fx = KatalystCrushEffect()
+                    pipeline.add(fx)
+
+                    writers.add(KatalystOneKnobWriter(fx = fx, knob = bits))
+                }
+
+                is KatalystStageDsl.Coarse -> {
+                    val factor = knob(stage.factor)
+                    val fx = KatalystCoarseEffect(regionStages = stages)
+                    pipeline.add(fx)
+
+                    writers.add(KatalystOneKnobWriter(fx = fx, knob = factor))
+                }
+
                 // Declared in the list, run outside it: `Cylinders` applies it after every cylinder,
                 // because it needs cross-cylinder access to the sidechain source. The last
                 // declaration wins, so a second Duck stage replaces the first; its instance is built
@@ -556,7 +575,7 @@ object KatalystChainBuilder {
             // Exhaustive on purpose, as in [lastDuck]: only a region can be stepless.
             is KatalystStageDsl.Body, is KatalystStageDsl.Vowel, is KatalystStageDsl.Delay, is KatalystStageDsl.Reverb,
             is KatalystStageDsl.Phaser, is KatalystStageDsl.Compressor, is KatalystStageDsl.Distort, is KatalystStageDsl.Shape,
-            is KatalystStageDsl.Duck,
+            is KatalystStageDsl.Crush, is KatalystStageDsl.Coarse, is KatalystStageDsl.Duck,
             is KatalystStageDsl.Eq, is KatalystStageDsl.Gain, is KatalystStageDsl.Plus, is KatalystStageDsl.Minus,
             is KatalystStageDsl.Times, is KatalystStageDsl.Div, is KatalystStageDsl.Pow, is KatalystStageDsl.Min,
             is KatalystStageDsl.Max, is KatalystStageDsl.Abs, is KatalystStageDsl.Parallel,
@@ -578,7 +597,7 @@ object KatalystChainBuilder {
                 is KatalystStageDsl.OversampleAtLeast -> last = stage.body.stages.lastDuck() ?: last
                 is KatalystStageDsl.Body, is KatalystStageDsl.Vowel, is KatalystStageDsl.Delay, is KatalystStageDsl.Reverb,
                 is KatalystStageDsl.Phaser, is KatalystStageDsl.Compressor, is KatalystStageDsl.Distort, is KatalystStageDsl.Shape,
-                is KatalystStageDsl.Eq,
+                is KatalystStageDsl.Crush, is KatalystStageDsl.Coarse, is KatalystStageDsl.Eq,
                 is KatalystStageDsl.Gain, is KatalystStageDsl.Plus, is KatalystStageDsl.Minus, is KatalystStageDsl.Times,
                 is KatalystStageDsl.Div, is KatalystStageDsl.Pow, is KatalystStageDsl.Min, is KatalystStageDsl.Max,
                 is KatalystStageDsl.Abs, is KatalystStageDsl.WhiteNoise, is KatalystStageDsl.PinkNoise, is KatalystStageDsl.BrownNoise,
@@ -600,7 +619,7 @@ object KatalystChainBuilder {
                 // Exhaustive on purpose, as in [lastDuck].
                 is KatalystStageDsl.Body, is KatalystStageDsl.Vowel, is KatalystStageDsl.Delay, is KatalystStageDsl.Reverb,
                 is KatalystStageDsl.Phaser, is KatalystStageDsl.Compressor, is KatalystStageDsl.Distort, is KatalystStageDsl.Shape,
-                is KatalystStageDsl.Eq,
+                is KatalystStageDsl.Crush, is KatalystStageDsl.Coarse, is KatalystStageDsl.Eq,
                 is KatalystStageDsl.Gain, is KatalystStageDsl.Plus, is KatalystStageDsl.Minus, is KatalystStageDsl.Times,
                 is KatalystStageDsl.Div, is KatalystStageDsl.Pow, is KatalystStageDsl.Min, is KatalystStageDsl.Max,
                 is KatalystStageDsl.Abs, is KatalystStageDsl.WhiteNoise, is KatalystStageDsl.PinkNoise, is KatalystStageDsl.BrownNoise,

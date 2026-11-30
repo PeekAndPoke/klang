@@ -10,6 +10,8 @@ import io.peekandpoke.klang.audio_bridge.DistortionShapes
 import io.peekandpoke.klang.audio_bridge.IgnitorDsl
 import io.peekandpoke.klang.audio_bridge.KatalystBuilder
 import io.peekandpoke.klang.audio_bridge.classic
+import io.peekandpoke.klang.audio_bridge.coarse
+import io.peekandpoke.klang.audio_bridge.crush
 import io.peekandpoke.klang.audio_bridge.kat
 import io.peekandpoke.klang.audio_bridge.oversampleBy
 import kotlin.math.pow
@@ -282,6 +284,74 @@ fun aliasingShaperCases(pitch: Double): List<AliasingCase> = buildList {
             kind = AliasingKind.BY_DESIGN,
             note = coarseNote,
         )
+    }
+
+    // The chain's crush and coarse (KLANG-00503), the voice's laws on a bus, at 1x and inside oversampleBy(2, 4, 8): what
+    // a region buys them (the maintainer's decision 2). And the voice's at 4 bits and factor 4 in the same regions.
+    val regionNote = "the region filters what the law makes above the base Nyquist; the law's own images stay"
+
+    for (factor in listOf(1, 2, 4, 8)) {
+        val at = if (factor == 1) "1x" else "in oversampleBy($factor)"
+        val note = if (factor == 1) "" else regionNote
+
+        for (bits in listOf(8.0, 4.0)) {
+            shaper(
+                family = "katalyst",
+                stage = "crush",
+                knobs = "bits=$bits, $at",
+                probe = katalystProbeStage(
+                    dsl = if (factor == 1) {
+                        KatalystBuilder().crush(bits.kat).node
+                    } else {
+                        KatalystBuilder().oversampleBy(factor) { it.crush(bits.kat) }.node
+                    },
+                ),
+                kind = AliasingKind.BY_DESIGN,
+                note = if (factor == 1) crushNote else note,
+            )
+        }
+
+        for (hold in listOf(1.5, 4.0)) {
+            shaper(
+                family = "katalyst",
+                stage = "coarse",
+                knobs = "factor=$hold, $at",
+                probe = katalystProbeStage(
+                    dsl = if (factor == 1) {
+                        KatalystBuilder().coarse(hold.kat).node
+                    } else {
+                        KatalystBuilder().oversampleBy(factor) { it.coarse(hold.kat) }.node
+                    },
+                ),
+                kind = AliasingKind.BY_DESIGN,
+                note = if (factor == 1) coarseNote else note,
+            )
+        }
+
+        if (factor > 1) {
+            shaper(
+                family = "ignitor",
+                stage = "crush",
+                knobs = "bits=4.0, $at",
+                probe = ignitorProbeStage(
+                    tree = IgnitorDsl.Sample.oversampleBy(c(factor.toDouble())) { it.crush(c(4.0)) },
+                    freqHz = pitch,
+                ),
+                kind = AliasingKind.BY_DESIGN,
+                note = regionNote,
+            )
+            shaper(
+                family = "ignitor",
+                stage = "coarse",
+                knobs = "factor=4.0, $at",
+                probe = ignitorProbeStage(
+                    tree = IgnitorDsl.Sample.oversampleBy(c(factor.toDouble())) { it.coarse(c(4.0)) },
+                    freqHz = pitch,
+                ),
+                kind = AliasingKind.BY_DESIGN,
+                note = regionNote,
+            )
+        }
     }
 }
 

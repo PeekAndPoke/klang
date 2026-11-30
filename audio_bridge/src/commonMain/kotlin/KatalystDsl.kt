@@ -504,6 +504,50 @@ sealed interface KatalystStageDsl {
     data class Shape(val shape: Int = DistortionShapes.SOFT_INDEX) : KatalystStageDsl
 
     /**
+     * The bit crusher on the bus: the voice's `crush` at the bus position (KLANG-00503), one law on both hosts (the
+     * engine's `CrushCore`): the asymmetric `floor` quantizer, `floor(x * 2^bits / 2) / (2^bits / 2)` clamped to
+     * `[-1, 1]`, with a DC offset of about `-0.5 / (2^bits / 2)` (-0.5 at 1 bit), left and right each on its own.
+     *
+     * [bits] is read once per block, as on a voice, with no glide: a moved depth steps the grid at the block's edge.
+     * Below 1 bit, and unset (a non-finite value), the stage is the identity, the bus passes bit for bit; it is a value
+     * of the knob, not an off state, so nothing fades (the voice's bypass values, `audio/ref/off-values.md`): a move
+     * across it is a step of the grid with its DC, at once (the maintainer, 2026-11-30: "Leave it raw"). From a finite
+     * 1024 bits on `2^bits` is past a double and the law writes silence; 1023 is the identity in effect.
+     *
+     * Inside an oversampling region it quantizes every sample at the region's rate, so what the staircase makes above
+     * the base rate's Nyquist is filtered by the region's down converter instead of folding: `crush(4)` is still 4 bits
+     * (the maintainer's decision 2). It delays nothing and holds nothing.
+     *
+     * @param bits the bit depth, `2^bits` levels: 1 is two levels, 4 sixteen, 8 is subtle. Required, as on the voice.
+     */
+    @WireName("crush")
+    data class Crush(val bits: KatalystKnobDsl) : KatalystStageDsl
+
+    /**
+     * The sample-rate reducer on the bus: the voice's `coarse` at the bus position (KLANG-00503), one law on both hosts
+     * (the engine's `CoarseCore`): each sample taken is held for [factor] sample periods, left and right held at the
+     * same instants (one clock), each with its own held sample; a non-finite input sample is held as 0.
+     *
+     * [factor] is read once per block, as on a voice, with no glide: a moved factor changes the clock's step at the
+     * block's edge, and the clock and the held samples carry on. Outside a region a factor in (0, 1] takes every sample
+     * with the clock running. At or below 0, and unset (a non-finite value), the stage is the identity, and the chain
+     * STARTS FRESH there (the maintainer, 2026-11-30): the block the factor returns in takes its own first sample, where
+     * a voice carries its clock and its held sample through the pause. Values of the knob, not an off state, so nothing
+     * fades. No upper bound: a factor of 1e9 holds the first sample for good.
+     *
+     * Inside an oversampling region the factor counts BASE-rate periods: `coarse(4)` holds four of them, its edges made
+     * at the region's rate, and the down converter filters what they make above the base rate's Nyquist (the
+     * maintainer's decision 2). So there `coarse(1)` holds one base period and `coarse(0.5)` half of one; only a hold
+     * shorter than one region sample takes every sample (a voice's leaf factor at or below 1 builds no stage there).
+     * It delays nothing; the sample it holds is its output, so it reports no tail.
+     *
+     * @param factor how many sample periods each taken sample is held: 2 every second sample, 4 every fourth, 10 and
+     *   more extreme. A fraction holds alternately the whole numbers around it. Required, as on the voice.
+     */
+    @WireName("coarse")
+    data class Coarse(val factor: KatalystKnobDsl) : KatalystStageDsl
+
+    /**
      * Sidechain duck: this cylinder is pulled down whenever the cylinder it listens to sounds.
      *
      * **Declared in the list, but run outside it**, as it is today: ducking needs every cylinder

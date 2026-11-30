@@ -678,6 +678,56 @@ internal fun KatalystBuilder.scriptShape(shape: String = "soft"): KatalystBuilde
 internal fun KatalystBuilder.scriptDrive(amount: IgnitorDslLike): KatalystBuilder = this.drive(amount = amount.toKatalystKnob())
 
 /**
+ * Appends a bit crusher on the cylinder's mix: every sample rounded DOWN to a grid of `2^bits` levels, the voice's
+ * `crush` at the bus position, the same law. The rounding down leaves a small negative offset that grows as the bits
+ * fall (half a level). Below 1 bit the mix passes untouched, and so does a depth that is not a number; from 1024 bits
+ * on (where `2^bits` is past what a number holds) it writes silence, while 1023 still passes the mix in effect. A move
+ * of the depth takes effect at once, without a fade (the maintainer's decision): into 1 bit the mix jumps to two levels
+ * and a DC of -0.5.
+ *
+ * Behind a tail that fades out (a reverb, a delay) it holds the last of the tail at one grid step down for a while
+ * and then stops in one sample: the rounding down turns any small negative sample into a whole step.
+ *
+ * ```KlangScript
+ * note("c3 e3 g3 b3").s("saw").cylinder(1).katalyst(Katalyst(k => k.crush(4)))
+ * ```
+ *
+ * Inside a region it crushes at the region's rate and keeps its meaning, 4 bits are 4 bits, while the region's way down
+ * filters what the steps make above the audible band instead of folding it back: `k.oversampleAtLeast(4, r => r.crush(4))`.
+ *
+ * @param bits the bit depth: 1 is two levels, 4 sixteen (lo-fi), 8 subtle. A number, a `Katalyst.param` slot that a
+ *   pattern moves with `katp`, or a Kat expression, read once per block: a moved depth steps, as on a voice. No sprudel
+ *   twin: sprudel's `crush` is the voice's; the cylinder route is `katalyst(Katalyst(k => k.crush(...)))`.
+ */
+@KlangScript.Function(name = "crush")
+internal fun KatalystBuilder.scriptCrush(bits: IgnitorDslLike): KatalystBuilder = this.crush(bits = bits.toKatalystKnob())
+
+/**
+ * Appends a sample-rate reducer on the cylinder's mix: every taken sample is held for `factor` sample periods, the
+ * voice's `coarse` at the bus position, the same law; left and right are taken at the same moments. Outside a region,
+ * at 1 or less nothing is held; at or below 0 the mix passes untouched, and the hold starts afresh when the factor
+ * returns (a voice carries its hold on through such a pause). There is no upper bound: `coarse(1e9)` holds its first
+ * sample for good.
+ *
+ * ```KlangScript
+ * note("c3 e3 g3 b3").s("saw").cylinder(1).katalyst(Katalyst(k => k.coarse(4)))
+ * ```
+ *
+ * Inside a region the factor still counts the periods of the normal rate, `coarse(4)` holds four of them, but the edges
+ * of each hold are made at the region's rate and its way down filters what they make above the audible band:
+ * `k.oversampleAtLeast(4, r => r.coarse(4))`. There `coarse(1)` holds one period of the normal rate (four samples of a
+ * 4x region) and `coarse(0.5)` half of one; only what is shorter than one sample of the region holds nothing. (A
+ * voice's number at or below 1 builds no stage there at all.)
+ *
+ * @param factor how many sample periods each sample is held: 2 every second, 4 every fourth, 10 and more extreme; a
+ *   fraction holds the whole numbers around it in turn. A number, a `Katalyst.param` slot that a pattern moves with
+ *   `katp`, or a Kat expression, read once per block. No sprudel twin: sprudel's `coarse` is the voice's; the cylinder
+ *   route is `katalyst(Katalyst(k => k.coarse(...)))`.
+ */
+@KlangScript.Function(name = "coarse")
+internal fun KatalystBuilder.scriptCoarse(factor: IgnitorDslLike): KatalystBuilder = this.coarse(factor = factor.toKatalystKnob())
+
+/**
  * Appends make-up gain on the cylinder: the group fader, after the inserts.
  *
  * **It APPENDS**, and `classic()` already brought one (its `gain.gain` slot at unity), so

@@ -5,6 +5,8 @@
 
 package io.peekandpoke.klang.audio_be.katalyst
 
+import io.peekandpoke.klang.audio_be.CoarseCore
+import io.peekandpoke.klang.audio_be.CrushCore
 import io.peekandpoke.klang.audio_be.effects.Reverb
 import io.peekandpoke.klang.audio_be.filters.ResonatorConfig
 import io.peekandpoke.klang.audio_be.utils.isFiniteInline
@@ -701,5 +703,62 @@ internal class KatalystNoiseWriter(
     private companion object {
         /** The holder's size: every knob a source has, the first three slots of `NoiseCore`'s holder. */
         const val SOURCE_KNOBS: Int = 3
+    }
+}
+
+/**
+ * A stage whose one knob reaches it through a holder by reference (KLANG-00503: [KatalystCrushEffect],
+ * [KatalystCoarseEffect]), never as a number: a double crossing a call boxes on V8 (`audio/ref/performance.md`).
+ */
+internal interface KatalystOneKnobStage {
+    /** Takes the knob from `holder[0]`, already substituted by [KatalystOneKnobWriter]. */
+    fun configureFrom(holder: DoubleArray)
+}
+
+/**
+ * The one knob of `crush` (`bits`) or `coarse` (`factor`) on a chain (KLANG-00503): read once per block, as on a voice,
+ * handed over with no glide. A non-finite value is unset, handed over as [SLOT_UNSET], and an unset depth or factor is
+ * the law's bypass ([CrushCore.halfLevels], [CoarseCore.prepare]): the identity, the answer the voice's slot gives
+ * (`crush.bits` and `coarse.factor` default to 0, off). So `+Infinity` passes the bus too, where the law alone would
+ * write silence (crush) or hold for ever (coarse inside a region). NOT a clamp: a finite value passes as written.
+ */
+internal class KatalystOneKnobWriter(
+    private val fx: KatalystOneKnobStage,
+    private val knob: KatalystKnob,
+) : KatalystSlotWriter {
+
+    /** The substituted value, the holder [KatalystOneKnobStage.configureFrom] reads. */
+    private val values = DoubleArray(1)
+
+    init {
+        fill()
+    }
+
+    override fun resolve(params: KlangMap<Double>?) {
+        knob.resolve(params)
+        fill()
+    }
+
+    override fun apply() {
+        fx.configureFrom(values)
+    }
+
+    override val isModulated: Boolean = knob.isModulated
+
+    override fun tick() {
+        knob.tick()
+        fill()
+    }
+
+    private fun fill() {
+        val v = knob.value
+
+        // NaN-guard on a value the author can write: a non-finite knob is unset. One store per arm, never a merge with
+        // the global NaN (a V8 box, `audio/ref/performance.md`).
+        if (v.isFiniteInline()) {
+            values[0] = v
+        } else {
+            values[0] = SLOT_UNSET
+        }
     }
 }

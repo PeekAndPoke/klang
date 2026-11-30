@@ -60,6 +60,9 @@ class KatalystClassicPipelineOrderSpec : StringSpec({
         is KatalystStageDsl.Distort -> "KatalystDistortEffect"
         // The waveshaper alone (KLANG-00467); the classic chain does not carry it.
         is KatalystStageDsl.Shape -> "KatalystShapeEffect"
+        // The lo-fi pair (KLANG-00503) never had a per-voice twin on the bus either; the classic chain does not carry it.
+        is KatalystStageDsl.Crush -> "KatalystCrushEffect"
+        is KatalystStageDsl.Coarse -> "KatalystCoarseEffect"
         // Branches side by side (2026-10-10); the classic chain does not carry it either.
         is KatalystStageDsl.Parallel -> "KatalystParallelEffect"
         // The oversampling regions (KLANG-00214); the classic chain carries none.

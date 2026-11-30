@@ -102,6 +102,9 @@ class KatalystClassicMatchesUntouchedVoiceSpec : StringSpec({
                 is KatalystStageDsl.Distort -> listOf(stage.amount)
                 // The waveshaper alone has no knob (KLANG-00467), and the classic chain does not carry it.
                 is KatalystStageDsl.Shape -> emptyList()
+                // The lo-fi pair (KLANG-00503): the classic chain does not carry them.
+                is KatalystStageDsl.Crush -> listOf(stage.bits)
+                is KatalystStageDsl.Coarse -> listOf(stage.factor)
                 is KatalystStageDsl.Eq -> emptyList()
                 is KatalystStageDsl.Gain -> listOf(stage.gain)
                 // The classic chain declares no parallel stage, and no region.

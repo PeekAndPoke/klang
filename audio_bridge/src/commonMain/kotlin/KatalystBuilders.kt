@@ -283,6 +283,22 @@ data class KatalystBuilder(val node: KatalystDsl = KatalystDsl(emptyList())) {
         append(KatalystStageDsl.Shape(shape = DistortionShapes.indexOf(shape).toInt()))
 
     /**
+     * Appends the bit crusher at the bit depth [bits] ([KatalystStageDsl.Crush], the voice's `crush` law; below 1 bit
+     * and not finite the bus passes, from 1024 bits on it is silence), a number, a `Kat.param` or a Kat expression,
+     * read once per block. Required, as on the voice (script knob `crush`).
+     */
+    fun crush(bits: KatalystKnobDsl): KatalystBuilder = append(KatalystStageDsl.Crush(bits = bits))
+
+    /**
+     * Appends the sample-rate reducer, each taken sample held for [factor] sample periods ([KatalystStageDsl.Coarse],
+     * the voice's `coarse` law; outside a region at 1 or less nothing is held; inside one the periods are the base
+     * rate's, so `coarse(1)` holds one base period and `coarse(0.5)` half of one; at or below 0 the bus passes and the
+     * hold starts afresh), a number, a `Kat.param` or a Kat expression, read once per block. Required, as on the voice
+     * (script knob `coarse`).
+     */
+    fun coarse(factor: KatalystKnobDsl): KatalystBuilder = append(KatalystStageDsl.Coarse(factor = factor))
+
+    /**
      * Appends gain without a curve, by the voice's drive law ([driveGain], `10^(amount * 1.2)`): a [times] stage. A
      * number is folded here, at or below 0 or not finite to exactly 1.0, unity, as the voice's `drive` passes its
      * input through there; any other knob multiplies by [driveGainKnob], the same law read while the chain runs

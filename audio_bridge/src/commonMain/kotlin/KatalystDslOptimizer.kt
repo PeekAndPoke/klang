@@ -176,6 +176,7 @@ private fun KatalystStageDsl.withNestedChainsOptimized(): KatalystStageDsl = whe
     // Exhaustive on purpose (the chain builder's `lastDuck` is the model): a new stage that holds chains must decide here.
     is KatalystStageDsl.Body, is KatalystStageDsl.Vowel, is KatalystStageDsl.Delay, is KatalystStageDsl.Reverb,
     is KatalystStageDsl.Phaser, is KatalystStageDsl.Compressor, is KatalystStageDsl.Distort, is KatalystStageDsl.Shape,
+    is KatalystStageDsl.Crush, is KatalystStageDsl.Coarse,
     is KatalystStageDsl.Duck, is KatalystStageDsl.Eq, is KatalystStageDsl.Gain, is KatalystStageDsl.Plus,
     is KatalystStageDsl.Minus, is KatalystStageDsl.Times, is KatalystStageDsl.Div, is KatalystStageDsl.Pow,
     is KatalystStageDsl.Min, is KatalystStageDsl.Max, is KatalystStageDsl.Abs,

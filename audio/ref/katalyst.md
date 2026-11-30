@@ -16,7 +16,8 @@ KLANG-00238 (phase3 step12 master as katalyst).
   `k.eq(...)` the chain's filter doors write it (`lowpass`, `highpass`, `bandpass`, `notch`, KLANG-00467): one `eq`
   stage per call holding the voice's sections, a `passes` cascade on the voice's Butterworth q ladder, so a chain filter
   is the voice's fused filter section for section. The chain's `shape` is a stage of its own (`Shape`), its `drive` a
-  `times` stage by the voice's drive law (`driveGain` in `audio_bridge`, the law's one home).
+  `times` stage by the voice's drive law (`driveGain` in `audio_bridge`, the law's one home). Its `crush` and `coarse`
+  are stages of their own (`Crush`, `Coarse`, KLANG-00503) on the voice's laws (`CrushCore`, `CoarseCore`).
 - **The cylinder host** is `Cylinder`: every cylinder is born with the classic chain, a pattern declares another with
   `katalyst(...)`. `Katalyst(k => k.classic())` is a bit-exact no-op (`ChainHost.chainFor` hands back the born-with
   classic chain).
@@ -92,7 +93,9 @@ KLANG-00238 (phase3 step12 master as katalyst).
 
 ## How a stage switches and how a knob changes
 
-Every stage switches without a click, and the first switch after construction or `reset` acts at once until one
+Every stage switches without a click (one exception by the maintainer's decision: the chain `crush`'s crossing of its
+identity, below 1 bit or unset, is a step of its own grid with its DC, applied at once, as on a voice; the crush row
+below), and the first switch after construction or `reset` acts at once until one
 block has run (the `KnobGlide` snap), so a stage set on a cylinder's first block renders as it always did. A chain a
 swap brings in over sound has had no block yet and must not snap: the host calls `KatalystChain.joinSoundingBus()`
 after its reset, and its delay and reverb fade their feed in like any later switch-on (KLANG-00428, L7a-02). `reset`
@@ -138,6 +141,7 @@ Two consequences, measured by the audio review of round 2 (KLANG-00468):
 | duck | a weight rides the reduction to 0 dB (`gain = 1 + w * (g - 1)`), then lets go of the source cylinder | `depth` per sample; `release` at once; a `duck.cylinder` switch has no mechanism (open: KLANG-00247 (duck orbit switch click)) |
 | distort | the compressor's law: a linear blend with the dry mix over `KNOB_GLIDE_SECONDS`; ON fades reset cores in; it runs at the rate it is in (its own oversampling factor, 2x by default, retired 2026-11-03 with KLANG-00214 step 4: a region is the way up) | `amount` glides linear in the amount over `KNOB_GLIDE_SECONDS`, the drive ramped per sample within a block; `shape` is fixed with the chain |
 | shape (KLANG-00467) | never off: no knob and no switch; the chain swap's fade is its only edge, and its DC blocker's decay is a declared tail (`KatalystShapeEffect.hasTail`) | none: the shape is fixed with the chain |
+| crush, coarse (KLANG-00503) | never off: no switch state; below 1 bit, a factor at or below 0, and an unset (non-finite) knob are the law's IDENTITY, the bus passes bit for bit; a chain swap's fade is its only edge (a swap out of a crush keeps its grid and cuts at the fade's end). The one exception to "without a click": crush's identity crossing is a step of its own grid with its DC, applied at once (the maintainer, 2026-11-30: "Leave it raw") | the knob is read once per block, as on a voice and as a source's, no glide ("Crush and coarse on a chain"): a moved `bits` steps the grid and its DC offset at the block's edge, a moved `factor` the hold clock's step, the clock and the held samples carrying on; a coarse bypass block RESETS them (the chain starts fresh, the maintainer 2026-11-30; a voice carries them through). Outside a region a factor in (0, 1] takes every sample; inside one it holds `factor * ratio` region samples |
 | gain | never off | per-sample glide over `KNOB_GLIDE_SECONDS` |
 | arithmetic (`plus`, `minus`, `times`, `div`, `pow`, `min`, `max`, `abs`; 2026-10-11; `drive` is a `times`, 2026-11-18, whose slot amount glides linearly in the GAIN over the knob glide, where the bus `distort` glides linearly in the amount and a voice reads its amount once per block: halfway through a move from 0 to 1 the chain's drive stands at a gain of 8.4, the distort's at 3.98) | never off, memoryless: the Ignitor's per-sample law (`_arithmetic_laws.kt`) on every sample; an unset operand is the operator's identity, an unset cap or floor passes the bus | the operand glides per sample over `KNOB_GLIDE_SECONDS`, the law taken with the operand at each sample; a divisor glides as its reciprocal (a level) and divides again once settled; a cap's or a floor's first operand after unset arrives at once, and a cleared one lets go at the next block (`KatalystArithmeticEffect`) |
 | parallel | none of its own: each branch is a chain whose stages switch as above | none of its own: the cylinder's param state reaches every branch's stages (`KatalystNestedChainsWriter`) |
@@ -173,6 +177,109 @@ A guitar amp on a cylinder is the voice's rig words on a chain: `highpass`, `dri
 - **A drive raises the voices' cull floor with them** (computed, not measured): a note ends when its own output stays
   under 1e-5 (`SILENCE_FLOOR`), so behind a chain `drive` the last thing heard of a note is that floor times the gain,
   about 2.3e-5 at `drive(0.3)` and 2.5e-3 (-52 dBFS) at `drive(2)`.
+
+## Crush and coarse on a chain (KLANG-00503)
+
+The voice's lo-fi pair at the bus position, the Ignitor's words and parameters, required as on the voice:
+`k.crush(bits)` (`KatalystStageDsl.Crush`, `KatalystCrushEffect`) and `k.coarse(factor)` (`KatalystStageDsl.Coarse`,
+`KatalystCoarseEffect`). The maintainer's decisions of 2026-11-30: the Ignitor's words on both doors, and both take part
+in an oversampling region and keep their meaning there (no oversampling knob of their own).
+
+- **One law, two hosts.** crush is `CrushCore` (the floor quantizer), coarse `CoarseCore` (the sample-and-hold, moved
+  out of the voice's `CoarseIgnitor`); the voice renders the bits it rendered before (`CoarseLawSpec`, oracles written
+  in the test, green on the old code first; 74 voice cases hashed before and after the move, identical). The chain and
+  the voice render the same samples for the same input (`KatalystCrushCoarseSpec`).
+- **Left and right**: crush quantizes each side on its own; coarse holds both sides on ONE clock (left and right are
+  taken at the same instants), each side with its own held sample.
+- **The knob** is a number, a `Kat.param` or a Kat expression, read once per block with NO glide, as on a voice and as a
+  source's knob: a moved `bits` steps the grid (and its DC offset, `-0.5 / (2^bits / 2)`) at the block's edge, a moved
+  `factor` the clock's step, the clock and the held samples carrying on. Why no glide: the output is a staircase whose
+  own steps are as large as the step a moved grid makes, so a glided grid would still be a staircase. The click
+  detector cannot tell either way on these rows (`sens` 0.1 to 1.3: the stage's own edges hide a 10 percent step).
+- **crush stays raw at its identity crossing** (the maintainer, 2026-11-30: "Leave it raw"): a slot that moves across
+  1 bit (or from unset) is a step of the coarser grid with its DC, at once, the one exception to "every stage switches
+  without a click" ("How a stage switches"), and the same move a voice makes. Every move stays within the
+  grid's step plus the signal's own step between two samples (at 110 Hz and 0.5 that adds at most 0.0072). Measured by
+  the review of round 1:
+
+  | bus | into | edge step | DC | level |
+  |---|---|---|---|---|
+  | peak 0.5 | 4 bits | 0.122 | to -0.0625 | |
+  | peak 0.5 | 1 bit | 0.944 | to -0.5 | RMS 0.3536 to 0.7071 |
+  | peak 0.01 (-40 dBFS) | 4 bits | | | RMS +21.9 dB |
+  | peak 0.01 | 2 bits | | | RMS +34 dB |
+  | peak 0.01 | 1 bit | | | RMS +40 dB |
+
+- **coarse starts fresh on a chain** (the maintainer, 2026-11-30): a factor at or below 0, or unset, passes the bus and
+  RESETS the stage's hold clock and held samples, so the block the factor returns in takes its own first input sample
+  at once. The voice carries its clock and its held sample through such a pause (`CoarseCore`'s law, unchanged: a
+  recorded asymmetry). Before the change a return replayed the sample held before the pause: up to 2 stale samples at
+  factor 3 (a step up to 44.5 times the steady one), up to 92 at factor 100; none where the pause starts on a take.
+  After it, the largest step of the return block lies under the steady hold's bound `2 a sin(pi f (ceil(factor) + 1) /
+  fs)`, one sample more than `ceil(factor)` because the clock sums `1 / factor` in floats and at 6, 7, 10, 13 ... falls
+  one ulp short of 1, so the first hold after a fresh start is one sample longer (the law's "give or take one"). A
+  110 Hz sine at 0.5, 31 blocks engaged before the pause (`KatalystCrushCoarseSpec`), the return block's largest step
+  after a pause of 1 and of 37 blocks, the steady window's largest step, the bound:
+
+  | factor | after 1 block | after 37 blocks | steady | bound |
+  |---|---|---|---|---|
+  | 3 | 0.0216 | 0.0216 | 0.0216 | 0.0288 |
+  | 5 | 0.0360 | 0.0360 | 0.0360 | 0.0432 |
+  | 6 | 0.0432 | 0.0483 | 0.0432 | 0.0504 |
+  | 7.3 | 0.0576 | 0.0575 | 0.0576 | 0.0648 |
+  | 12 | 0.0861 | 0.0860 | 0.0863 | 0.0935 |
+  | 100 | 0.6593 | 0.6111 | 0.6579 | 0.6647 |
+
+- **Never off**: below 1 bit, a factor at or below 0 and an unset (non-finite) knob are the law's identity; outside a
+  region a factor in (0, 1] takes every sample with the clock running (`audio/ref/off-values.md`, the bus row). A
+  non-finite knob is unset on a chain, so `+Infinity` passes the bus where an authored voice `Constant(+Inf)` crush
+  writes silence. A finite depth from 1024 bits on writes silence (`2^bits` is infinite; measured at 1024, 1025, 1e6),
+  1023 passes in effect. A chain swap's fade is the stage's only edge of its own, and a swap OUT of a crush is no fade:
+  the swap ramps the leaving chain's input and a crushed ramp keeps its grid (`crush 1`: the RMS per 110 Hz period
+  rises from 0.7071 to 0.810, then a step of 1.0035 near the fade's end; `crush 4`: it falls from 0.345 to 0.21, then a
+  step of 0.1285).
+- **Inside a region** both run at the region's rate; coarse is built with the chain's region steps (`stages`, any depth:
+  a region in a region, a branch in a region, a region in a branch) and holds `factor * 2^stages` region samples
+  (`CoarseCore.holdFactor`, the voice's rule from the same place): `coarse(4)` holds four BASE-rate periods, its edges
+  made at the region's rate. So inside a region "at 1 or less nothing is held" does not hold: `coarse(1)` holds one base
+  period (4 samples at 4x; against the plain round trip -0.1, -0.6, -1.4, -2.5 dB at 5, 10, 15, 20 kHz) and
+  `coarse(0.5)` half of one; only a hold under one region sample takes every sample (`coarse(0.25)` at 4x). A voice's
+  LEAF factor at or below 1 builds no stage there; a moving one holds as the chain does.
+- **What a region buys**, in words: for an INTEGER factor almost nothing below the base Nyquist, because the hold's
+  images at `k * fs / factor +- f0` fold onto themselves (the strongest line stays within 1.3 dB: -39.8 dB at 1x, -40.7
+  dB at 8x); what changes is the waveform, its edges band-limited by the converter (sample values move by up to 0.62 at
+  a peak of 0.85). For a NON-integer factor the jitter of the uneven hold shrinks (`coarse(2.7)`: 12 to 20 dB less
+  below 5 kHz at 8x). `coarse(1.5)` in any region is close to no effect (an even 3-sample hold whose images lie above
+  the base Nyquist and are filtered). For crush the region takes off what the staircase folds, little at high pitches
+  (`crush(4)` at 4186 Hz gains 0.7 dB at 2x). The aliasing meter (2026-11-30, a sine at 0.5, `nonh<5k` re the
+  fundamental at 110, 1244.5, 2637, 4186 and 7044.4 Hz; the voice's rows read the same numbers):
+  - `crush(4)`: 1x -40.8, -30.7, -28.3, -25.5, -27.3 dB; in `oversampleBy(2)` -47.2, -36.3, -33.6, -26.2, -32.1; 4x
+    -52.2, -42.2, -35.9, -34.1, -38.0; 8x -58.2, -48.1, -44.9, -43.5, -41.4. `crush(8)`: 1x -52.1 to -50.1, 4x -66.0
+    to -56.4, 8x -71.2 to -58.6.
+  - `coarse(4)`: below 5 kHz at the floor (-162 to -168) at every rate up to 4186 Hz and +3.0 dB at 7044.4 Hz at every
+    rate: that row is the hold's own image at `12000 - 7044 = 4956 Hz`, the law, which no region removes; the total
+    non-harmonic power moves by 1 dB or less (1x -35.9 to +3.8, 8x -36.9 to +3.7). `coarse(1.5)`: the total falls from
+    -43.4, -22.3, -15.7, -11.6, -6.7 dB at 1x to -125.6, -104.5, -98.8, -101.1, -45.0 at 2x.
+- **No tail**, as the scans see it: the held sample is the output, and a crush's output is its input's grid. Two
+  consequences, the law's and kept (the Motor stays raw):
+  - a crush behind a decaying stage holds that tail at one grid step (1.0 at 1 bit, 0.125 at 4, 0.0078 at 8) about 4
+    times longer than the tail alone and then stops in one sample, because the floor maps any small negative sample a
+    whole step down. The last frame over 1e-5 after the input, plain and with `crush(4)`, for 110 Hz and 220 Hz sines
+    at 0.5 for 0.5 s (the review of round 2): `reverb(0.5, 0.5)` 0.95 to
+    0.99 / 4.29 to 4.33 s, `reverb(0.5, 2)` 1.17 to 1.21 / 5.16 to 5.21 s, `reverb(0.5, 8)` 4.11 to 4.44 / 17.40 to
+    18.02 s, `reverb(0.5, 10)` 15.5 to 18.0 s / over the floor at 61.5 s, `delay(0.5, 0.25, 0.5)` 3.50 to 4.00 / 11.75
+    to 12.25 s. The cylinder stays for that time;
+  - a hold has no bound: `coarse(1e9)` and larger hold the first sample for good, `coarse(480000)` keeps 0.42 on the bus
+    for 8.0 s after the input ends, and a held value over the floor keeps its cylinder, and a stopped engine, for the
+    hold's length. Not clamped and not an endless tail (`sustainsItself`).
+- No latency, no allocation on the JVM (`KatalystCrushCoarseAllocationSpec`). On V8 (the JS cost probe's allocation
+  mode) the chain rows read 0.0 to 0.1 B per block and the voice's 0.0, `crush(3.5)` included, with one reading measured
+  and not explained: the chain crush with a modulated depth read 16 B per block (one heap number) in the two processes
+  of one bundle, and 0.0 to 0.1 in the two of the next bundle and in four more by the reviewer (node 22.12, pinned and
+  unpinned). The candidate site is the non-integral double handed across `CrushCore.halfLevels` and `quantize`
+  (`KatalystCrushEffect.process`; the voice's `CrushIgnitor` has the same shape), boxed whenever V8 leaves a callee out
+  of `process` (`audio/ref/performance.md`); an integral depth cannot box. The remedy touches the voice's hot path and
+  is KLANG-00504 (crush heap number per block).
 
 ## Sources on a chain (KLANG-00497)
 

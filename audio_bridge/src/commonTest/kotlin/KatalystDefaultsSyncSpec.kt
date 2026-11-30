@@ -86,6 +86,9 @@ class KatalystDefaultsSyncSpec : StringSpec({
             is KatalystStageDsl.Distort -> listOf(stage.amount)
             // The waveshaper alone has no knob (KLANG-00467).
             is KatalystStageDsl.Shape -> emptyList()
+            // The lo-fi pair (KLANG-00503): required knobs, no bare default, and the classic chain does not carry them.
+            is KatalystStageDsl.Crush -> listOf(stage.bits)
+            is KatalystStageDsl.Coarse -> listOf(stage.factor)
             is KatalystStageDsl.Eq -> emptyList()
             is KatalystStageDsl.Gain -> listOf(stage.gain)
             // The classic chain declares no parallel stage, and no region.
@@ -437,6 +440,9 @@ class KatalystDefaultsSyncSpec : StringSpec({
                     is KatalystStageDsl.Distort -> stage.copy(amount = freshKnob(stage.amount))
                     // The classic chain declares no shape stage; the arm keeps the `when` exhaustive.
                     is KatalystStageDsl.Shape -> stage.copy()
+                    // Nor the lo-fi pair (KLANG-00503); the arms keep the `when` exhaustive.
+                    is KatalystStageDsl.Crush -> KatalystStageDsl.Crush(freshKnob(stage.bits))
+                    is KatalystStageDsl.Coarse -> KatalystStageDsl.Coarse(freshKnob(stage.factor))
                     is KatalystStageDsl.Eq -> KatalystStageDsl.Eq(stage.sections.toList())
                     is KatalystStageDsl.Gain -> KatalystStageDsl.Gain(freshKnob(stage.gain))
                     // The classic chain declares no parallel stage; the arm keeps the `when` exhaustive.

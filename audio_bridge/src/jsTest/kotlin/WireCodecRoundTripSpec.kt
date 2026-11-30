@@ -116,6 +116,10 @@ class WireCodecRoundTripSpec : StringSpec({
             KatalystStageDsl.Distort(amount = k(), shape = 2),
             KatalystStageDsl.Distort(amount = p()),
             KatalystStageDsl.Shape(shape = 10),
+            KatalystStageDsl.Crush(bits = k()),
+            KatalystStageDsl.Crush(bits = p()),
+            KatalystStageDsl.Coarse(factor = k()),
+            KatalystStageDsl.Coarse(factor = p()),
             KatalystStageDsl.Duck(cylinder = k(), depth = k(), release = k()),
             KatalystStageDsl.Duck(cylinder = p(), depth = p(), release = p()),
             KatalystStageDsl.Gain(gain = k()),
@@ -202,6 +206,11 @@ class WireCodecRoundTripSpec : StringSpec({
                 // the waveshaper alone (KLANG-00467): the plain Int shape, set and bare
                 KatalystStageDsl.Shape(shape = DistortionShapes.indexOf("asym").toInt()),
                 KatalystStageDsl.Shape(),
+                // the lo-fi pair (KLANG-00503): a number, a slot, an expression
+                KatalystStageDsl.Crush(bits = KatalystKnobDsl.Constant(4.5)),
+                KatalystStageDsl.Crush(bits = KatalystKnobDsl.Param("bits", 6.0)),
+                KatalystStageDsl.Coarse(factor = KatalystKnobDsl.Constant(2.7)),
+                KatalystStageDsl.Coarse(factor = KatalystKnobDsl.Times(KatalystKnobDsl.Param("hold", 2.0), KatalystKnobDsl.Constant(2.0))),
                 KatalystStageDsl.Eq(
                     sections = listOf(
                         IgnitorDsl.EqSection.Bell(freq = IgnitorDsl.Constant(300.0), q = IgnitorDsl.Constant(0.8), db = IgnitorDsl.Constant(2.0)),
@@ -459,8 +468,9 @@ class WireCodecRoundTripSpec : StringSpec({
         // rings' six counts joined `Diagnostics.WarehouseStats`, L5-03); KLANG-00467 from 1286855684 (the Katalyst's
         // `Shape` stage joined it, cylinder amp step 1); KLANG-00497 from -1222323678 (the Katalyst's five source stages
         // joined it: `WhiteNoise`, `PinkNoise`, `BrownNoise`, `Dust`, `Crackle`), and from 986050146 (the knob
-        // `Level`, `Kat.level()`, joined it).
-        WIRE_SCHEMA_HASH shouldBe -1093469396
+        // `Level`, `Kat.level()`, joined it); KLANG-00503 from -1093469396 (the Katalyst's `Crush` and `Coarse` stages
+        // joined it).
+        WIRE_SCHEMA_HASH shouldBe -88488721
     }
 
     "ScheduledVoice round-trips a minimal (mostly-null) VoiceData" {
