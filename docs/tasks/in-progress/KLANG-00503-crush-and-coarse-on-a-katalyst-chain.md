@@ -71,3 +71,13 @@ audio.
 ## History
 
 - 2026-11-30: created; the maintainer's two decisions.
+- 2026-11-30: review round 1 (`reviewer-fable-medium`): code CLEAN (3 MINOR), audio NOT CLEAN (2 MAJOR). Measured:
+  the voice is unchanged (852 hashes of 213 cases against HEAD), the chain equals the voice per side, the region
+  table and the aliasing numbers reproduce. Found: `coarse` returning from its bypass value replayed the sample it
+  held before the pause (a step 10 to 40 times its steady step at factors that do not divide the block: 3, 5, 6, 7.3,
+  12); the voice's bits inside a region were bound by no row for a factor in (0, 1]. The maintainer decided:
+  - **`coarse` starts fresh on a chain**: a bypass block resets the chain stage's hold clock, so its return takes
+    the live signal at once. The voice is not touched; the chain departs from the voice only there.
+  - **`crush` stays raw at its identity crossing**: the setting takes effect at once, as on the voice; the numbers
+    go into the docs (on a bus at -40 dBFS the level jumps +22, +34, +40 dB into 4, 2, 1 bits).
+
