@@ -49,13 +49,13 @@ let pickupStock = Ign.fn(x => x)
 // Single coil at the bridge: a high, sharp resonance, thin and bright, low output.
 let pickupSingle = Ign.fn(x => x
   // .eq(e => e.tap(1330, 2.0))
-  .lowpass(4800, 1.6)                              // the peak, up high and narrow
+  .lowpass(5800, 1.5)                              // the peak, up high and narrow
   .mul(1.0))                                       // low output, the amp stays cleaner
 
 // Humbucker at the bridge: a lower, broader resonance, fat and dark, hot output that pushes the amp harder.
 let pickupHumbucker = Ign.fn(x => x
   // .eq(e => e.tap(1630, 3.0))
-  .lowpass(3600, 1.4)                              // the peak, low and wide
+  .lowpass(3500, 1.6)                              // the peak, low and wide
   .mul(1.2))                                       // hot output
 
 // Humbucker at the neck: darker still, and the neck position cancels the 4th harmonic (the hollow, woody tell).
@@ -147,9 +147,10 @@ let cabStock = Kat.fn(x => x.lowpass(5000).lowpass(5000))
 // 4x12 closed back: the air in the sealed box thumps, the speaker barks in the upper mids, and above 5 kHz there is a wall.
 let cab4x12 = Kat.fn(x => x
   .eq(e => e
-    .band(freq =  150, q = 0.7, db =  4.60)        // thump: closed-back box resonance
-    .band(freq =  580, q = 0.7, db =  5.20)        // roar:  low mids
-    .band(freq = 2700, q = 1.5, db =  3.50)        // bark:  the upper-mid speaker peak
+    .band(freq =  110, q = 0.7, db =  4.20)        // thump: closed-back box resonance
+    .band(freq =  340, q = 0.7, db =  3.00)        // roar:  low mids
+    .band(freq =  900, q = 0.7, db =  5.20)        // roar:  low mids
+    .band(freq = 2700, q = 1.5, db =  3.20)        // bark:  the upper-mid speaker peak
   )
   .lowpass(5000, 0.707, x => x.passes(2))          // the wall: 36 dB/oct, the fizz is gone
   .highpass(100, 0.707, x => x.passes(2)))
