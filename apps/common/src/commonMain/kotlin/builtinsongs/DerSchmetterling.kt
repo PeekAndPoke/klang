@@ -133,10 +133,10 @@ let cabStock = Kat.fn(x => x.lowpass(5000).lowpass(5000))
 // 4x12 closed back: the air in the sealed box thumps, the speaker barks in the upper mids, and above 5 kHz there is a wall.
 let cab4x12 = Kat.fn(x => x
   .eq(e => e
-    .band(freq =  120, q = 0.7, db =  4.50)        // thump: closed-back box resonance
+    .band(freq =  120, q = 0.7, db =  5.00)        // thump: closed-back box resonance
     .band(freq =  320, q = 0.7, db =  3.00)        // roar:  low mids
     .band(freq =  900, q = 0.7, db =  4.50)        // roar:  low mids
-    .band(freq = 2700, q = 1.5, db =  6.00)        // bark:  the upper-mid speaker peak
+    .band(freq = 2700, q = 1.5, db =  5.00)        // bark:  the upper-mid speaker peak
   )
   .lowpass(5000, 0.707, x => x.passes(2))          // the wall: 36 dB/oct, the fizz is gone
   .highpass(100, 0.707, x => x.passes(2)))
@@ -156,9 +156,6 @@ let cabCombo = Kat.fn(x => x
     .band(freq = 750, q = 1.4, db = 4.0)           // honk: the boxy midrange
   )
   .lowpass(3800, 0.707, x => x.passes(2)))         // early roll-off
-
-// The Mircophone for the guitar: from rig level to mix level, the last stage of the amp. Was guitarShape.
-let ampLevel = Kat.fn(x => x.mul(0.18).parallel(c => c, c => c.shape("soft")))
 
 // Guitar  ----------------------------------------------------------------------------------------------------------------------------------------------------
 
@@ -196,8 +193,7 @@ let makeGuitar = (pickup) => {
     .pitchEnvelope(0.2, x => x.adsr(pAttack.div(5), 0.100, 0, 0))
     //.lowpass(freq = Ign.freq().times(4).add(Ign.constant(5000).adsr(pAttack, 1.0, 0.0, 0.050)), q = 0.7)
     // noise burst
-    .plus(Ign.pinknoise().adsr(pAttack.mul(5), pDecay, pSustain, pRelease).highpass(1500).lowpass(3200).mul(0.05))
-    //.plus(Ign.crackle(1.3).highpass(1200).adsr(0.003, 0.001, 0.0, 0.05).mul(1.5))
+    .plus(Ign.crackle(1.3).highpass(1200).adsr(0.003, 0.015, 0.0, 0.05).mul(1.5))
     // the string - lowpass adsr for the string sound and adsr for the string
     .adsr(pAttack, pDecay, pSustain, pRelease, e => e.curves("exp", "exp", "exp"))
            
@@ -400,24 +396,25 @@ let metalSnare = (() => {
 //   cab:    cabStock    | cab4x12       | cab1x12         | cabCombo
 // Two guitarists, two amps: the rhythm amp for guitars 2 and 3 (hard left and right), the melody amp for guitar 1 in the
 // centre. On one rig the humbucker, the screamer and the cab all peak near 2.6 kHz; three guitars on it pile up there.
-let rhythmStages = Kat.fn(x => x.serial(pedalScreamer, preampHighGain, powerPushPull, cab4x12, ampLevel))
-let melodyStages = Kat.fn(x => x.serial(pedalBoost, preampCrunch, powerPushPull, cab4x12, ampLevel))
+let rhythmStages = Kat.fn(x => x.serial(pedalScreamer, preampHighGain, powerPushPull, cab4x12))
+let melodyStages = Kat.fn(x => x.serial(pedalBoost, preampCrunch, powerPushPull, cab4x12))
 
 // One amp: the stages in one 4x region, the voice gain of the rig per note as its level, then the cylinder's usual
 // strip (body, reverb, compressor, fader), so the patterns' body, reverb, compressor and katp("gain.gain") still land.
 let makeAmp = (stages, level) => Katalyst(k => k
   .oversampleAtLeast(8, r => r
+    .plus(Kat.whitenoise().mul(0.01))   // the first tube's hiss: the gain stages make it loud
     .serial(stages)
     .parallel(
       c => c.mul(0.9),
-      c => c.coarse(2).mul(0.2) // add some extra grit
+      c => c.coarse(2).mul(0.5) // add some extra grit
     )
   )
   .mul(level)
   .classic())
 
-let rhythmAmp = makeAmp(rhythmStages, 0.450)     // 0.220 was the gain of guitars 2 and 3
-let melodyAmp = makeAmp(melodyStages, 0.450)     // 0.280 was the gain of guitar 1
+let rhythmAmp = makeAmp(rhythmStages, 0.150)     
+let melodyAmp = makeAmp(melodyStages, 0.150)     
 
 // Desks  -----------------------------------------------------------------------------------------------------------------------------------------------------
 
