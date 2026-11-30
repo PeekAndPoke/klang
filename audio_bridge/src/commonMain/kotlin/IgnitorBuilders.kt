@@ -243,10 +243,10 @@ data class OscSuperSawBuilder(val node: IgnitorDsl.SuperSaw) {
     /** Center-weighted gain falloff; the text is on the script knob `sideAtten` (`scriptSideAtten` in `klangscript-libs`). */
     fun sideAtten(sideAtten: Double): OscSuperSawBuilder = copy(node = node.copy(sideAtten = sideAtten))
 
-    /** Per-voice random amplitude offset; the text is on the script knob `gainJitter` (`scriptGainJitter` in `klangscript-libs`). */
+    /** Per-voice random loudness offset, default 0.15; the text is on the script knob `gainJitter` (`scriptGainJitter` in `klangscript-libs`). */
     fun gainJitter(gainJitter: Double): OscSuperSawBuilder = copy(node = node.copy(gainJitter = gainJitter))
 
-    /** Fraction of `gainJitter` the center voice gets; the text is on the script knob `centerJitter` (`scriptCenterJitter` in `klangscript-libs`). */
+    /** Share of `gainJitter` the center voice gets, default 0.4; the text is on the script knob `centerJitter` (`scriptCenterJitter` in `klangscript-libs`). */
     fun centerJitter(centerJitter: Double): OscSuperSawBuilder = copy(node = node.copy(centerJitterScale = centerJitter))
 
     /**
@@ -302,10 +302,10 @@ data class OscSuperSineBuilder(val node: IgnitorDsl.SuperSine) {
     /** Center-weighted gain falloff; the text is on the script knob `sideAtten` (`scriptSideAtten` in `klangscript-libs`). */
     fun sideAtten(sideAtten: Double): OscSuperSineBuilder = copy(node = node.copy(sideAtten = sideAtten))
 
-    /** Per-voice random amplitude offset; the text is on the script knob `gainJitter` (`scriptGainJitter` in `klangscript-libs`). */
+    /** Per-voice random loudness offset, default 0.15; the text is on the script knob `gainJitter` (`scriptGainJitter` in `klangscript-libs`). */
     fun gainJitter(gainJitter: Double): OscSuperSineBuilder = copy(node = node.copy(gainJitter = gainJitter))
 
-    /** Fraction of `gainJitter` the center voice gets; the text is on the script knob `centerJitter` (`scriptCenterJitter` in `klangscript-libs`). */
+    /** Share of `gainJitter` the center voice gets, default 0.4; the text is on the script knob `centerJitter` (`scriptCenterJitter` in `klangscript-libs`). */
     fun centerJitter(centerJitter: Double): OscSuperSineBuilder = copy(node = node.copy(centerJitterScale = centerJitter))
 
     /**
@@ -361,10 +361,10 @@ data class OscSuperSquareBuilder(val node: IgnitorDsl.SuperSquare) {
     /** Center-weighted gain falloff; the text is on the script knob `sideAtten` (`scriptSideAtten` in `klangscript-libs`). */
     fun sideAtten(sideAtten: Double): OscSuperSquareBuilder = copy(node = node.copy(sideAtten = sideAtten))
 
-    /** Per-voice random amplitude offset; the text is on the script knob `gainJitter` (`scriptGainJitter` in `klangscript-libs`). */
+    /** Per-voice random loudness offset, default 0.15; the text is on the script knob `gainJitter` (`scriptGainJitter` in `klangscript-libs`). */
     fun gainJitter(gainJitter: Double): OscSuperSquareBuilder = copy(node = node.copy(gainJitter = gainJitter))
 
-    /** Fraction of `gainJitter` the center voice gets; the text is on the script knob `centerJitter` (`scriptCenterJitter` in `klangscript-libs`). */
+    /** Share of `gainJitter` the center voice gets, default 0.4; the text is on the script knob `centerJitter` (`scriptCenterJitter` in `klangscript-libs`). */
     fun centerJitter(centerJitter: Double): OscSuperSquareBuilder = copy(node = node.copy(centerJitterScale = centerJitter))
 
     /**
@@ -420,10 +420,10 @@ data class OscSuperTriBuilder(val node: IgnitorDsl.SuperTri) {
     /** Center-weighted gain falloff; the text is on the script knob `sideAtten` (`scriptSideAtten` in `klangscript-libs`). */
     fun sideAtten(sideAtten: Double): OscSuperTriBuilder = copy(node = node.copy(sideAtten = sideAtten))
 
-    /** Per-voice random amplitude offset; the text is on the script knob `gainJitter` (`scriptGainJitter` in `klangscript-libs`). */
+    /** Per-voice random loudness offset, default 0.15; the text is on the script knob `gainJitter` (`scriptGainJitter` in `klangscript-libs`). */
     fun gainJitter(gainJitter: Double): OscSuperTriBuilder = copy(node = node.copy(gainJitter = gainJitter))
 
-    /** Fraction of `gainJitter` the center voice gets; the text is on the script knob `centerJitter` (`scriptCenterJitter` in `klangscript-libs`). */
+    /** Share of `gainJitter` the center voice gets, default 0.4; the text is on the script knob `centerJitter` (`scriptCenterJitter` in `klangscript-libs`). */
     fun centerJitter(centerJitter: Double): OscSuperTriBuilder = copy(node = node.copy(centerJitterScale = centerJitter))
 
     /**
@@ -479,10 +479,10 @@ data class OscSuperRampBuilder(val node: IgnitorDsl.SuperRamp) {
     /** Center-weighted gain falloff; the text is on the script knob `sideAtten` (`scriptSideAtten` in `klangscript-libs`). */
     fun sideAtten(sideAtten: Double): OscSuperRampBuilder = copy(node = node.copy(sideAtten = sideAtten))
 
-    /** Per-voice random amplitude offset; the text is on the script knob `gainJitter` (`scriptGainJitter` in `klangscript-libs`). */
+    /** Per-voice random loudness offset, default 0.15; the text is on the script knob `gainJitter` (`scriptGainJitter` in `klangscript-libs`). */
     fun gainJitter(gainJitter: Double): OscSuperRampBuilder = copy(node = node.copy(gainJitter = gainJitter))
 
-    /** Fraction of `gainJitter` the center voice gets; the text is on the script knob `centerJitter` (`scriptCenterJitter` in `klangscript-libs`). */
+    /** Share of `gainJitter` the center voice gets, default 0.4; the text is on the script knob `centerJitter` (`scriptCenterJitter` in `klangscript-libs`). */
     fun centerJitter(centerJitter: Double): OscSuperRampBuilder = copy(node = node.copy(centerJitterScale = centerJitter))
 
     /**

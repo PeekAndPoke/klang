@@ -431,12 +431,23 @@ internal fun OscSuperSawBuilder.scriptSpreadPower(spreadPower: Double): OscSuper
 internal fun OscSuperSawBuilder.scriptSideAtten(sideAtten: Double): OscSuperSawBuilder =
     this.sideAtten(sideAtten = sideAtten)
 
-/** Per-voice random amplitude offset (a fraction, plus or minus); 0 = off. */
+/**
+ * How much each voice's loudness varies at random, plus or minus, as a fraction of its level (default 0.15). Each
+ * voice draws its own offset once per note and keeps it for the whole note: at 0.15 a voice plays between 0.85 and
+ * 1.15 of its level. Loudness only, the pitch stays (the pitch drift is `analog`'s). The on-pitch center voice gets
+ * only a share of it, set by `centerJitter`. 0 = off: every voice at its exact level.
+ */
 @KlangScript.Function(name = "gainJitter")
 internal fun OscSuperSawBuilder.scriptGainJitter(gainJitter: Double): OscSuperSawBuilder =
     this.gainJitter(gainJitter = gainJitter)
 
-/** Fraction of `gainJitter` the on-pitch center voice gets: 0 = stable center, 1 = jittered like the sides. */
+/**
+ * How much of `gainJitter` the on-pitch center voice gets, 0 to 1 (default 0.4); at an even voice count no voice sits
+ * on the pitch, and the two middle voices get it. A share of `gainJitter`, not of `analog`: with `gainJitter(0.15)`
+ * and the default 0.4 the center varies by plus or minus 0.06. The center voice carries the pitch the ear hears. 0
+ * keeps it steady: every note rings, the stack a little flatter. 1 jitters it like the side voices: the most life,
+ * and now and then a note whose center comes out weak and rings less clearly.
+ */
 @KlangScript.Function(name = "centerJitter")
 internal fun OscSuperSawBuilder.scriptCenterJitter(centerJitter: Double): OscSuperSawBuilder =
     this.centerJitter(centerJitter = centerJitter)
@@ -540,12 +551,23 @@ internal fun OscSuperSineBuilder.scriptSpreadPower(spreadPower: Double): OscSupe
 internal fun OscSuperSineBuilder.scriptSideAtten(sideAtten: Double): OscSuperSineBuilder =
     this.sideAtten(sideAtten = sideAtten)
 
-/** Per-voice random amplitude offset (a fraction, plus or minus); 0 = off. */
+/**
+ * How much each voice's loudness varies at random, plus or minus, as a fraction of its level (default 0.15). Each
+ * voice draws its own offset once per note and keeps it for the whole note: at 0.15 a voice plays between 0.85 and
+ * 1.15 of its level. Loudness only, the pitch stays (the pitch drift is `analog`'s). The on-pitch center voice gets
+ * only a share of it, set by `centerJitter`. 0 = off: every voice at its exact level.
+ */
 @KlangScript.Function(name = "gainJitter")
 internal fun OscSuperSineBuilder.scriptGainJitter(gainJitter: Double): OscSuperSineBuilder =
     this.gainJitter(gainJitter = gainJitter)
 
-/** Fraction of `gainJitter` the on-pitch center voice gets: 0 = stable center, 1 = jittered like the sides. */
+/**
+ * How much of `gainJitter` the on-pitch center voice gets, 0 to 1 (default 0.4); at an even voice count no voice sits
+ * on the pitch, and the two middle voices get it. A share of `gainJitter`, not of `analog`: with `gainJitter(0.15)`
+ * and the default 0.4 the center varies by plus or minus 0.06. The center voice carries the pitch the ear hears. 0
+ * keeps it steady: every note rings, the stack a little flatter. 1 jitters it like the side voices: the most life,
+ * and now and then a note whose center comes out weak and rings less clearly.
+ */
 @KlangScript.Function(name = "centerJitter")
 internal fun OscSuperSineBuilder.scriptCenterJitter(centerJitter: Double): OscSuperSineBuilder =
     this.centerJitter(centerJitter = centerJitter)
@@ -650,12 +672,23 @@ internal fun OscSuperSquareBuilder.scriptSpreadPower(spreadPower: Double): OscSu
 internal fun OscSuperSquareBuilder.scriptSideAtten(sideAtten: Double): OscSuperSquareBuilder =
     this.sideAtten(sideAtten = sideAtten)
 
-/** Per-voice random amplitude offset (a fraction, plus or minus); 0 = off. */
+/**
+ * How much each voice's loudness varies at random, plus or minus, as a fraction of its level (default 0.15). Each
+ * voice draws its own offset once per note and keeps it for the whole note: at 0.15 a voice plays between 0.85 and
+ * 1.15 of its level. Loudness only, the pitch stays (the pitch drift is `analog`'s). The on-pitch center voice gets
+ * only a share of it, set by `centerJitter`. 0 = off: every voice at its exact level.
+ */
 @KlangScript.Function(name = "gainJitter")
 internal fun OscSuperSquareBuilder.scriptGainJitter(gainJitter: Double): OscSuperSquareBuilder =
     this.gainJitter(gainJitter = gainJitter)
 
-/** Fraction of `gainJitter` the on-pitch center voice gets: 0 = stable center, 1 = jittered like the sides. */
+/**
+ * How much of `gainJitter` the on-pitch center voice gets, 0 to 1 (default 0.4); at an even voice count no voice sits
+ * on the pitch, and the two middle voices get it. A share of `gainJitter`, not of `analog`: with `gainJitter(0.15)`
+ * and the default 0.4 the center varies by plus or minus 0.06. The center voice carries the pitch the ear hears. 0
+ * keeps it steady: every note rings, the stack a little flatter. 1 jitters it like the side voices: the most life,
+ * and now and then a note whose center comes out weak and rings less clearly.
+ */
 @KlangScript.Function(name = "centerJitter")
 internal fun OscSuperSquareBuilder.scriptCenterJitter(centerJitter: Double): OscSuperSquareBuilder =
     this.centerJitter(centerJitter = centerJitter)
@@ -758,12 +791,23 @@ internal fun OscSuperTriBuilder.scriptSpreadPower(spreadPower: Double): OscSuper
 internal fun OscSuperTriBuilder.scriptSideAtten(sideAtten: Double): OscSuperTriBuilder =
     this.sideAtten(sideAtten = sideAtten)
 
-/** Per-voice random amplitude offset (a fraction, plus or minus); 0 = off. */
+/**
+ * How much each voice's loudness varies at random, plus or minus, as a fraction of its level (default 0.15). Each
+ * voice draws its own offset once per note and keeps it for the whole note: at 0.15 a voice plays between 0.85 and
+ * 1.15 of its level. Loudness only, the pitch stays (the pitch drift is `analog`'s). The on-pitch center voice gets
+ * only a share of it, set by `centerJitter`. 0 = off: every voice at its exact level.
+ */
 @KlangScript.Function(name = "gainJitter")
 internal fun OscSuperTriBuilder.scriptGainJitter(gainJitter: Double): OscSuperTriBuilder =
     this.gainJitter(gainJitter = gainJitter)
 
-/** Fraction of `gainJitter` the on-pitch center voice gets: 0 = stable center, 1 = jittered like the sides. */
+/**
+ * How much of `gainJitter` the on-pitch center voice gets, 0 to 1 (default 0.4); at an even voice count no voice sits
+ * on the pitch, and the two middle voices get it. A share of `gainJitter`, not of `analog`: with `gainJitter(0.15)`
+ * and the default 0.4 the center varies by plus or minus 0.06. The center voice carries the pitch the ear hears. 0
+ * keeps it steady: every note rings, the stack a little flatter. 1 jitters it like the side voices: the most life,
+ * and now and then a note whose center comes out weak and rings less clearly.
+ */
 @KlangScript.Function(name = "centerJitter")
 internal fun OscSuperTriBuilder.scriptCenterJitter(centerJitter: Double): OscSuperTriBuilder =
     this.centerJitter(centerJitter = centerJitter)
@@ -868,12 +912,23 @@ internal fun OscSuperRampBuilder.scriptSpreadPower(spreadPower: Double): OscSupe
 internal fun OscSuperRampBuilder.scriptSideAtten(sideAtten: Double): OscSuperRampBuilder =
     this.sideAtten(sideAtten = sideAtten)
 
-/** Per-voice random amplitude offset (a fraction, plus or minus); 0 = off. */
+/**
+ * How much each voice's loudness varies at random, plus or minus, as a fraction of its level (default 0.15). Each
+ * voice draws its own offset once per note and keeps it for the whole note: at 0.15 a voice plays between 0.85 and
+ * 1.15 of its level. Loudness only, the pitch stays (the pitch drift is `analog`'s). The on-pitch center voice gets
+ * only a share of it, set by `centerJitter`. 0 = off: every voice at its exact level.
+ */
 @KlangScript.Function(name = "gainJitter")
 internal fun OscSuperRampBuilder.scriptGainJitter(gainJitter: Double): OscSuperRampBuilder =
     this.gainJitter(gainJitter = gainJitter)
 
-/** Fraction of `gainJitter` the on-pitch center voice gets: 0 = stable center, 1 = jittered like the sides. */
+/**
+ * How much of `gainJitter` the on-pitch center voice gets, 0 to 1 (default 0.4); at an even voice count no voice sits
+ * on the pitch, and the two middle voices get it. A share of `gainJitter`, not of `analog`: with `gainJitter(0.15)`
+ * and the default 0.4 the center varies by plus or minus 0.06. The center voice carries the pitch the ear hears. 0
+ * keeps it steady: every note rings, the stack a little flatter. 1 jitters it like the side voices: the most life,
+ * and now and then a note whose center comes out weak and rings less clearly.
+ */
 @KlangScript.Function(name = "centerJitter")
 internal fun OscSuperRampBuilder.scriptCenterJitter(centerJitter: Double): OscSuperRampBuilder =
     this.centerJitter(centerJitter = centerJitter)
