@@ -3,7 +3,7 @@
 // The studio (KLANG-00465): the app at klang.finzo.de, the editor, the docs, the tutorials, the tools. Until 2026-11-18
 // it was the root project; now it is :apps:studio beside notstrom, and what both use is :apps:common.
 //
-// The build lays beside the page what it fetches: the band's figures (klangviz's resources), the audio worklet (the
+// The build lays beside the page what it fetches: the audio worklet (the
 // production webpack output of :audio_jsworklet, served at the page's root as /klang-worklet.js), and version.json
 // (written into the build directory, never into the source tree; the deploy names the release after it).
 //
@@ -94,8 +94,6 @@ kotlin {
 
                 api(project(":klangui"))
                 api(project(":klangscript-ui"))
-                // The visualizations: the live act (KLANG-00447)
-                api(project(":klangviz"))
                 api(Deps.KotlinLibs.Kraft.core)
                 api(Deps.KotlinLibs.Kraft.semanticui)
                 api(Deps.KotlinLibs.Kraft.addons_browserdetect)
@@ -221,8 +219,6 @@ tasks {
     }
 
     named<ProcessResources>("jsProcessResources") {
-        // the live act's figures are klangviz's resources: the page fetches them, so they are laid beside it (KLANG-00449)
-        from(project(":klangviz").file("src/jsMain/resources"))
         // the audio worklet, built for production: the engine fetches it from /klang-worklet.js
         from(project(":audio_jsworklet").layout.buildDirectory.dir("kotlin-webpack/js/productionExecutable")) {
             include("klang-worklet.js", "klang-worklet.js.map")

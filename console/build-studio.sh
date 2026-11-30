@@ -9,7 +9,7 @@
 #   worklet   ./gradlew :audio_jsworklet:clean :audio_jsworklet:jsBrowserProductionWebpack
 #             (cleaned first, so no worklet of an older build is laid beside the page)
 #   studio    ./gradlew :apps:studio:jsBrowserDistribution
-#             (the page, its bundle with a content hash in its name, the band's figures, the worklet, version.json,
+#             (the page, its bundle with a content hash in its name, the worklet, version.json,
 #             the .htaccess, the css, the images, the blog and the published pages, all in one folder)
 #
 # The distribution lands in the build directory of the user who runs this: apps/studio/build/ for the maintainer,
