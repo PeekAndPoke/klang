@@ -142,6 +142,11 @@ internal fun IgnitorDslLike.toKatalystKnob(): KatalystKnobDsl = when (this) {
     is KatalystKnobDsl -> this
     is Number -> KatalystKnobDsl.Constant(this.toDouble())
     is IgnitorDsl.Param -> throw KlangScriptTypeError("an Ignitor param in a Katalyst chain; use Kat.param", operation = "Katalyst knob")
+    // A noise (`Kat.pinknoise()`) is a signal, not a knob: it is added to the bus with `plus` (KLANG-00497).
+    is KatalystBuilder -> throw KlangScriptTypeError(
+        "a Katalyst knob takes a number, a Kat.param or a Kat expression; got a signal (a chain): add a signal with plus or superimpose",
+        operation = "Katalyst knob",
+    )
     else -> throw KlangScriptTypeError(
         "a Katalyst knob takes a number, a Kat.param or a Kat expression; got ${describeArgument(this)}",
         operation = "Katalyst knob",
@@ -703,20 +708,53 @@ internal fun KatalystBuilder.scriptGain(gain: IgnitorDslLike = 1.0): KatalystBui
  * the wave differently. The output's DC blocker removes what reaches it, but a cylinder whose mix never falls silent
  * never switches off, so an offset keeps its cylinder running.
  *
- * @param other a number, a `Kat.param` or a Kat expression.
+ * Given a SIGNAL, a chain such as `Kat.pinknoise().highpass(2000).mul(0.3)`, it adds that chain's output to the bus:
+ * `parallel(b => b, b => signal)`, the bus as it is plus the bus run through that chain. A chain headed by a source (a
+ * noise) ignores the bus it is given, so that is the bus plus the noise: how a noise reaches a cylinder (KLANG-00497).
+ * Where it is added decides what it is: before an amp it goes through the distortion, after it it is clean. A chain
+ * NOT headed by a source is the bus plus the bus through that chain: a signal of `gain(0.5)` adds half the bus again.
+ *
+ * ```KlangScript
+ * let amp = Katalyst(k => k.drive(0.4).shape("tube").plus(Kat.pinknoise().highpass(2000).mul(0.3)))
+ * note("e2 a2 d3").s("supersaw").cylinder(1).katalyst(amp)
+ * ```
+ *
+ * @param other a number, a `Kat.param` or a Kat expression; or a signal, a chain from `Kat.whitenoise`, `pinknoise`,
+ *   `brownnoise`, `dust` or `crackle`.
  * @alias add
  */
 @KlangScript.Function(name = "plus")
-internal fun KatalystBuilder.scriptPlus(other: IgnitorDslLike): KatalystBuilder = this.plus(other.toKatalystKnob())
+internal fun KatalystBuilder.scriptPlus(other: IgnitorDslLike): KatalystBuilder = plusKnobOrSignal(other)
 
 /**
- * Adds [other] to every sample of the bus. Alias for [plus].
+ * Adds [other] to every sample of the bus, or adds a signal to the bus. Alias for [plus].
  *
- * @param other a number, a `Kat.param` or a Kat expression.
+ * @param other a number, a `Kat.param` or a Kat expression; or a signal, a chain from `Kat.whitenoise` and its siblings.
  * @alias plus
  */
 @KlangScript.Function(name = "add")
-internal fun KatalystBuilder.scriptAdd(other: IgnitorDslLike): KatalystBuilder = this.plus(other.toKatalystKnob())
+internal fun KatalystBuilder.scriptAdd(other: IgnitorDslLike): KatalystBuilder = plusKnobOrSignal(other)
+
+/** What `plus` takes, the head of its refusals: a signal is what the noise doors give, with the doors after them. */
+private const val PLUS_TAKES: String =
+    "Katalyst plus takes a number, a Kat.param, a Kat expression or a signal (what Kat.pinknoise() and its siblings give, " +
+        "with the doors after them)"
+
+/**
+ * The script's one `plus` (KlangScript has no overloads): a chain builder is a signal and goes to the typed
+ * `plus(other: KatalystBuilder)`, anything else is a knob through [toKatalystKnob], with its errors. A finished chain
+ * (a `Katalyst(...)` value) is refused by name: it is a chain for a cylinder, not a signal.
+ */
+private fun KatalystBuilder.plusKnobOrSignal(other: IgnitorDslLike): KatalystBuilder = when (other) {
+    is KatalystBuilder -> this.plus(other)
+    // The two refusals of a chain knob that name the fix themselves keep their own text.
+    is KatalystKnobDsl, is Number, is IgnitorDsl.Param -> this.plus(other.toKatalystKnob())
+    is KatalystDsl -> throw KlangScriptTypeError(
+        "$PLUS_TAKES; got a finished chain (a Katalyst(...) value), which is not a signal",
+        operation = "Katalyst plus",
+    )
+    else -> throw KlangScriptTypeError("$PLUS_TAKES; got ${describeArgument(other)}", operation = "Katalyst plus")
+}
 
 /**
  * Subtracts [other] from every sample of the bus. A constant is a DC offset, as with [plus], and keeps its cylinder
@@ -889,6 +927,29 @@ internal fun KatalystBuilder.scriptParallel(vararg branches: (KatalystBuilder) -
 )
 
 /**
+ * The bus as it is, with what each of the [transforms] makes of it summed on top: `k.superimpose(a, b)` is exactly
+ * `k.parallel(dry => dry, a, b)`, a plain sum with the dry at full level (a dry/wet mix is `blend`'s). The same idea as
+ * sprudel's `superimpose` (the pattern as it is plus what each transform makes of it); not sprudel's `layer`, which
+ * gives the copies without the original. Each transform is given an empty builder that hears the bus at the split, as a
+ * `parallel` branch does, so a `Kat.level()` in it reads the bus. With no transform, `superimpose()` returns the chain as
+ * it is. Every transform is checked like a `parallel` branch: one that is null, returns nothing or returns something
+ * other than the builder is a script error naming it.
+ *
+ * ```KlangScript
+ * // a hiss that goes with the notes, in proportion to their loudness: about 17 dB under a held supersaw note
+ * let air = Katalyst(k => k.superimpose(b => Kat.whitenoise().lowpass(6000).mul(Kat.level().mul(0.2))))
+ * note("c3 e3 g3").s("supersaw").cylinder(1).katalyst(air)
+ * ```
+ *
+ * @param transforms functions from a builder to a builder, each given an empty one.
+ */
+@KlangScript.Function(name = "superimpose")
+internal fun KatalystBuilder.scriptSuperimpose(vararg transforms: (KatalystBuilder) -> KatalystBuilder): KatalystBuilder =
+    this.superimpose(
+        *checkedStages(door = "Katalyst superimpose", noun = "branch", stages = transforms, example = "b => Kat.whitenoise().mul(0.01)"),
+    )
+
+/**
  * Runs the stages in the body at a HIGHER sample rate, the incoming rate times [factor], and comes back down once at
  * the end: the bus is converted up once where it enters, whatever the voices on it are, and the stages inside alias
  * less. At the head of a chain the whole cylinder runs at that rate.
@@ -1008,6 +1069,10 @@ internal fun KatalystBuilder.scriptBlend(wet: IgnitorDslLike, branch: (KatalystB
  * `band()` passes untouched, and a cut below the one before it is moved up to it. The crossover is Linkwitz-Riley: with
  * nothing processed the bands sum to flat level, with the phase turned around each cut. A late band is matched by
  * delaying the others. With no `configure`, or no `cut`, it is the one band, its stages in place.
+ *
+ * A `Kat.level()` written directly on a band's ONE processor hears the unsplit bus (the processor sits in the band's
+ * chain behind the split); with two processors on the band, or inside a `superimpose` within the band, it hears the
+ * band: `b.band(m => m.superimpose(x => Kat.whitenoise().mul(Kat.level())))` (KLANG-00497, the maintainer's rule).
  *
  * @param configure receives the bands builder and returns it.
  */

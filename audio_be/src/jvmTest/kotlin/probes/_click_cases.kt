@@ -5,15 +5,20 @@
 
 package io.peekandpoke.klang.audio_be.probes
 
+import io.peekandpoke.klang.audio_be.StereoBuffer
 import io.peekandpoke.klang.audio_be.cylinders.CylinderSwapRig
 import io.peekandpoke.klang.audio_be.cylinders.offerAndCommit
 import io.peekandpoke.klang.audio_be.ignitor.IgnitorRegistry
 import io.peekandpoke.klang.audio_be.ignitor.PhasePools
 import io.peekandpoke.klang.audio_be.ignitor.ScratchBuffers
 import io.peekandpoke.klang.audio_be.ignitor.registerDefaults
+import io.peekandpoke.klang.audio_be.katalyst.KatalystChainBuilder
+import io.peekandpoke.klang.audio_be.katalyst.KatalystContext
 import io.peekandpoke.klang.audio_be.voices.PlaybackCtx
 import io.peekandpoke.klang.audio_be.voices.VoiceFactory
 import io.peekandpoke.klang.audio_be.voices.VoiceTestHelpers
+import io.peekandpoke.klang.audio_be.warehouse.ReverbUnits
+import io.peekandpoke.klang.audio_be.warehouse.SizedBuffers
 import io.peekandpoke.klang.audio_bridge.BodyMaterials
 import io.peekandpoke.klang.audio_bridge.KatalystBuilder
 import io.peekandpoke.klang.audio_bridge.KatalystDsl
@@ -43,6 +48,8 @@ import io.peekandpoke.klang.audio_bridge.constants.REVERB_WET
 import io.peekandpoke.klang.audio_bridge.constants.SLOT_UNSET
 import io.peekandpoke.klang.audio_bridge.constants.VOWEL_FLOOR
 import io.peekandpoke.klang.audio_bridge.constants.VOWEL_WET
+import io.peekandpoke.klang.audio_bridge.max
+import io.peekandpoke.klang.audio_bridge.times
 import io.peekandpoke.klang.common.infra.toKlangMap
 import kotlin.random.Random
 
@@ -305,8 +312,176 @@ fun clickSwapCases(): List<ClickCase> {
         // decay drains).
         swapCase(name = "into a shape (drive 0.5, tube)", first = null, second = tubeAmp),
         swapCase(name = "out of a shape (drive 0.5, tube)", first = tubeAmp, second = half, config = drainConfig),
+        // A steady source (KLANG-00497): the leaving chain's noise goes under the swap's own fade (it is cut where the
+        // fade ends, as an offset is), the arriving one's comes in under its ramp.
+        swapCase(name = "into a hum (plus brownnoise)", first = null, second = hum),
+        swapCase(name = "out of a hum (plus brownnoise)", first = hum, second = half),
+        swapCase(
+            name = "hum to hum",
+            first = hum,
+            second = "plus brownnoise, gain 1" to KatalystBuilder().plus(Kat.brownnoise()).gain(KatalystKnobDsl.Constant(1.0)).node,
+        ),
     )
 }
+
+/** The chain of the swap's source rows: the bus plus brown noise, whose slow walk makes a step of it visible. */
+private val hum: Pair<String, KatalystDsl> = "plus brownnoise" to KatalystBuilder().plus(Kat.brownnoise()).node
+
+// ── A noise that follows the notes, `Kat.level()` (KLANG-00497) ───────────────────────────────────────────────────────
+
+/**
+ * A noise times `Kat.level()` over the tone: [branch] superimposeed on the bus (`k.superimpose(branch)`), the tone present from the
+ * event on ([onset]) or until it ([onset] false: a note's end), and the render is the superimposeed noise ALONE (the output
+ * less the bus it was given), so the tone's own edge at the event is not measured. [hardCut] is the control: the same
+ * noise with the tone throughout, dropped from the event frame on, written here: the edge the meter sees.
+ */
+private fun levelCase(
+    knob: String,
+    change: String,
+    onset: Boolean,
+    branch: (KatalystBuilder) -> KatalystBuilder,
+    hardCut: Boolean = false,
+): ClickCase =
+    ClickCase(
+        family = if (hardCut) "control" else "level", stage = "noise * level", knob = knob, change = change,
+        instants = CLICK_INSTANTS, config = defaultConfig,
+    ) { i ->
+        val e = eventAt(i)
+        val tone = toneFor(instant = i, config = defaultConfig)
+        val chain = KatalystChainBuilder.build(
+            dsl = KatalystBuilder().superimpose(branch).node,
+            sampleRate = PROBE_SAMPLE_RATE,
+            blockFrames = PROBE_BLOCK_FRAMES,
+            rings = SizedBuffers.forRings(PROBE_SAMPLE_RATE),
+            reverbs = ReverbUnits(PROBE_SAMPLE_RATE),
+        )
+        val ctx = KatalystContext(blockFrames = PROBE_BLOCK_FRAMES, mixBuffer = StereoBuffer(PROBE_BLOCK_FRAMES))
+        val input = DoubleArray(PROBE_BLOCK_FRAMES)
+        val left = DoubleArray(tone.size)
+        val right = DoubleArray(tone.size)
+        var at = 0
+
+        chain.applyParams(null)
+
+        while (at < tone.size) {
+            for (f in 0 until PROBE_BLOCK_FRAMES) {
+                val n = at + f
+                val sounds = hardCut || (n >= e) == onset
+
+                input[f] = if (sounds) tone[n] else 0.0
+            }
+
+            input.copyInto(destination = ctx.mixBuffer.left)
+            input.copyInto(destination = ctx.mixBuffer.right)
+            chain.process(ctx)
+
+            for (f in 0 until PROBE_BLOCK_FRAMES) {
+                val n = at + f
+                val cut = hardCut && n >= e
+
+                left[n] = if (cut) 0.0 else ctx.mixBuffer.left[f] - input[f]
+                right[n] = if (cut) 0.0 else ctx.mixBuffer.right[f] - input[f]
+            }
+
+            at += PROBE_BLOCK_FRAMES
+        }
+
+        ClickRender(left = left, right = right, eventFrame = e)
+    }
+
+/** The noise of the rows: white noise times the bus's level (the tone's peak is 0.5, so the noise peaks near 0.5). */
+private val followsTheNotes: (KatalystBuilder) -> KatalystBuilder = { Kat.whitenoise().mul(Kat.level()) }
+
+/** The same through a shaper after the multiply: `drive(2).shape("tube")` on the noise times its level. */
+private val throughTube: (KatalystBuilder) -> KatalystBuilder = {
+    Kat.whitenoise().mul(Kat.level()).drive(KatalystKnobDsl.Constant(2.0)).shape("tube")
+}
+
+/** Gate-like: the level times 50 capped at 1 (`max`: the knob's `min` floors), times 0.3. */
+private val gateLike: (KatalystBuilder) -> KatalystBuilder = {
+    val gain = Kat.level().times(KatalystKnobDsl.Constant(50.0)).max(KatalystKnobDsl.Constant(1.0))
+
+    Kat.whitenoise().mul(gain.times(KatalystKnobDsl.Constant(0.3)))
+}
+
+/**
+ * A noise times `Kat.level()` at a note's onset (the follower's 5 ms attack, glided per block) and its end (the 250 ms
+ * release), as written, gate-like, and through a shaper; and the hard cut control. The event is the tone's own onset
+ * or end; the render is the noise alone. Like every noise row, the kink and burst columns are no evidence for a step
+ * under the noise (their `sens` is under 3, the legend); `jump_x` against the hard cut is the measure.
+ */
+/**
+ * A steady noise at a stop (KLANG-00497, the maintainer 2026-11-29: "noise fades out at stop"): [chain] over the tone,
+ * `KatalystContext.stopped` from the event on, the render the noise alone (the output less the tone; the chain is a
+ * `superimpose`, so its dry is the tone exactly). The fade is 50 ms, linear.
+ */
+private fun stopCase(knob: String, chain: KatalystDsl): ClickCase =
+    ClickCase(
+        family = "source", stage = "noise at a stop", knob = knob, change = "playing -> stopped",
+        instants = CLICK_INSTANTS, config = defaultConfig,
+    ) { i ->
+        val e = eventAt(i)
+        val tone = toneFor(instant = i, config = defaultConfig)
+        val built = KatalystChainBuilder.build(
+            dsl = chain,
+            sampleRate = PROBE_SAMPLE_RATE,
+            blockFrames = PROBE_BLOCK_FRAMES,
+            rings = SizedBuffers.forRings(PROBE_SAMPLE_RATE),
+            reverbs = ReverbUnits(PROBE_SAMPLE_RATE),
+        )
+        val ctx = KatalystContext(blockFrames = PROBE_BLOCK_FRAMES, mixBuffer = StereoBuffer(PROBE_BLOCK_FRAMES))
+        val left = DoubleArray(tone.size)
+        val right = DoubleArray(tone.size)
+        var at = 0
+
+        built.applyParams(null)
+
+        while (at < tone.size) {
+            tone.copyInto(destination = ctx.mixBuffer.left, destinationOffset = 0, startIndex = at, endIndex = at + PROBE_BLOCK_FRAMES)
+            tone.copyInto(destination = ctx.mixBuffer.right, destinationOffset = 0, startIndex = at, endIndex = at + PROBE_BLOCK_FRAMES)
+            ctx.stopped = at >= e
+            built.process(ctx)
+
+            for (f in 0 until PROBE_BLOCK_FRAMES) {
+                left[at + f] = ctx.mixBuffer.left[f] - tone[at + f]
+                right[at + f] = ctx.mixBuffer.right[f] - tone[at + f]
+            }
+
+            at += PROBE_BLOCK_FRAMES
+        }
+
+        ClickRender(left = left, right = right, eventFrame = e)
+    }
+
+/** The stop's fade, clean and through a saturating stage on the noise. */
+fun clickStopCases(): List<ClickCase> = listOf(
+    stopCase(
+        knob = "steady white * 0.3, fades 50 ms",
+        chain = KatalystBuilder().superimpose({ Kat.whitenoise().mul(KatalystKnobDsl.Constant(0.3)) }).node,
+    ),
+    stopCase(
+        knob = "the same through drive(2).shape(tube)",
+        chain = KatalystBuilder().superimpose({
+            Kat.whitenoise().mul(KatalystKnobDsl.Constant(0.3)).drive(KatalystKnobDsl.Constant(2.0)).shape("tube")
+        }).node,
+    ),
+)
+
+fun clickLevelCases(): List<ClickCase> = listOf(
+    levelCase(knob = "noise * level, note onset", change = "silence -> tone", onset = true, branch = followsTheNotes),
+    levelCase(knob = "noise * level, note end", change = "tone -> silence", onset = false, branch = followsTheNotes),
+    levelCase(knob = "gate-like, note onset", change = "silence -> tone", onset = true, branch = gateLike),
+    levelCase(knob = "gate-like, note end", change = "tone -> silence", onset = false, branch = gateLike),
+    levelCase(knob = "through drive(2).shape(tube), onset", change = "silence -> tone", onset = true, branch = throughTube),
+    levelCase(knob = "through drive(2).shape(tube), end", change = "tone -> silence", onset = false, branch = throughTube),
+    levelCase(
+        knob = "noise * level cut at one sample (by hand)",
+        change = "noise -> none",
+        onset = true,
+        branch = followsTheNotes,
+        hardCut = true,
+    ),
+)
 
 // ── Ignitor: the voice edges through the real VoiceFactory ───────────────────────────────────────────────────────────
 
@@ -413,5 +588,6 @@ fun clickVoiceCases(): List<ClickCase> = buildList {
     }
 }
 
-/** The whole table: the controls, the Katalyst stages, the chain swaps, the voice edges. */
-fun clickCases(): List<ClickCase> = clickControlCases() + clickKatalystCases() + clickSwapCases() + clickVoiceCases()
+/** The whole table: the controls, the Katalyst stages, the chain swaps, a noise times `Kat.level()`, the voice edges. */
+fun clickCases(): List<ClickCase> =
+    clickControlCases() + clickKatalystCases() + clickSwapCases() + clickLevelCases() + clickStopCases() + clickVoiceCases()

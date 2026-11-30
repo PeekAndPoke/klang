@@ -18,15 +18,10 @@ import io.peekandpoke.klang.audio_be.warehouse.ringOf
 import io.peekandpoke.klang.audio_bridge.IgnitorDsl
 import io.peekandpoke.klang.audio_bridge.coerceUnisonVoices
 import io.peekandpoke.klang.audio_bridge.constants.BROWN_LEAK_DEFAULT
-import io.peekandpoke.klang.audio_bridge.constants.CRACKLE_C
 import io.peekandpoke.klang.audio_bridge.constants.CRACKLE_CHAOS_DEFAULT
-import io.peekandpoke.klang.audio_bridge.constants.CRACKLE_CHAOS_MAX
-import io.peekandpoke.klang.audio_bridge.constants.CRACKLE_DC_POLE
 import io.peekandpoke.klang.audio_bridge.constants.DUST_BIPOLAR_DEFAULT
 import io.peekandpoke.klang.audio_bridge.constants.DUST_TAIL_DEFAULT
 import io.peekandpoke.klang.audio_bridge.constants.NOISE_TILT_DEFAULT
-import io.peekandpoke.klang.audio_bridge.constants.NOISE_COEFF_REFERENCE_RATE
-import io.peekandpoke.klang.audio_bridge.constants.NOISE_TILT_LP_COEF
 import io.peekandpoke.klang.audio_bridge.constants.PULSE_FALL_FLANK
 import io.peekandpoke.klang.audio_bridge.constants.PULSE_MIN_FLANK_SAMPLES
 import io.peekandpoke.klang.audio_bridge.constants.PULSE_RISE_FLANK
@@ -101,7 +96,6 @@ import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.pow
-import kotlin.math.sign
 import kotlin.math.sin
 import kotlin.math.sqrt
 import kotlin.random.Random
@@ -1254,48 +1248,23 @@ object Ignitors {
         duty = ConstantIgnitor(0.5), riseFlank = 1.0, fallFlank = 1.0, phaseIn = phase?.let { PhaseOffset(it) }, bandLimit = false,
     )
 
-    /** White noise generator. Flat spectrum with equal energy at all frequencies. */
     /**
-     * White noise with an optional first-order spectral tilt ([color]). `color == 0` → flat white with
-     * the filter bypassed (the per-sample cost is exactly today's pure-rng loop — perf-neutral default).
-     * `color < 0` crossfades toward a one-pole LP (darken); `color > 0` toward the complementary HP
-     * (brighten). [color] is read control-rate (once per block). The one-pole's coefficient is given at 48 kHz
-     * ([NOISE_TILT_LP_COEF]) and scaled to the block's rate, so the pivot is the same at every rate (KLANG-00430, audit
-     * finding L3-10; it followed the rate before: 1.24 kHz at 48 kHz, 2.5 at 96).
+     * White noise with an optional first-order spectral tilt ([color], -1..1, read once per block). The law is
+     * [NoiseCore.White], the one home the chain's source stage runs too (KLANG-00497).
      */
     fun whiteNoise(rng: Random, color: Ignitor = colorDefault): Ignitor = WhiteNoiseIgnitor(rng, color)
 
-    private class WhiteNoiseIgnitor(private val rng: Random, private val color: Ignitor) : Ignitor {
-        private var lp = 0.0 // one-pole LP state for the tilt (persists across blocks)
+    private class WhiteNoiseIgnitor(rng: Random, private val color: Ignitor) : Ignitor {
+        private val core = NoiseCore.White(rng)
+        private val knobs = DoubleArray(NoiseCore.KNOBS)
 
         override fun generate(buffer: AudioBuffer, freqHz: Double, ctx: IgniteContext) {
-            // control-rate read with no buffer fill for Constant/Param color → perf-neutral default.
             // The REAL freqHz on purpose (ledger O6): 0.0 made Ignitor.freq() inside noise params read
             // 0 Hz, and split the MemoizingIgnitor key for a node shared with the signal spine
             // (the shared node then ran twice per block).
-            val c = readParam(color, freqHz, ctx).coerceIn(-1.0, 1.0)
-            val end = ctx.windowEnd
-
-            if (c == 0.0) {
-                for (i in ctx.offset until end) {
-                    buffer[i] = (rng.nextDouble() * 2.0 - 1.0)
-                }
-            } else {
-                val darken = if (c < 0.0) -c else 0.0 // crossfade white→lp
-                val brighten = if (c > 0.0) c else 0.0 // crossfade white→hp
-                // The 48 kHz coefficient at this rate: the pole `1 - g` to the power `48000 / fs`, the same corner.
-                val g = 1.0 - (1.0 - NOISE_TILT_LP_COEF).pow(NOISE_COEFF_REFERENCE_RATE / ctx.sampleRateD)
-
-                for (i in ctx.offset until end) {
-                    val white = rng.nextDouble() * 2.0 - 1.0
-
-                    lp += g * (white - lp)
-
-                    val hp = white - lp
-
-                    buffer[i] = white + darken * (lp - white) + brighten * (hp - white)
-                }
-            }
+            knobs[NoiseCore.KNOB_A] = readParam(color, freqHz, ctx)
+            knobs[NoiseCore.SAMPLE_RATE] = ctx.sampleRateD
+            core.render(buffer = buffer, from = ctx.offset, to = ctx.windowEnd, knobs = knobs)
         }
     }
 
@@ -1536,69 +1505,36 @@ object Ignitors {
         duty = duty, riseFlank = riseFlank, fallFlank = fallFlank, phaseIn = phase?.let { PhaseOffset(it) }, bandLimit = bandLimit,
     )
 
-    /** Brown noise (random walk with leaky integrator). Deeper, rumbly character. */
     /**
-     * Brown (random-walk) noise. [leak] is the white leak `k` in `out = (out + k·white)/(1+k)` per sample at 48 kHz
-     * (read control-rate), scaled to the block's rate so the corner is the one it has at 48 kHz at every rate: the pole
-     * `1/(1+k)` to the power `48000 / fs`, the leak `(1+k)^(48000 / fs) - 1` (KLANG-00430, audit finding L3-10; the
-     * corner followed the rate before, twice as high at 96 kHz). At 48 kHz the walk is the original `/1.02` one up to
-     * the rounding of the leak (`1.02 - 1` is not `0.02` in binary).
+     * Brown (random-walk) noise; [leak] is the white leak per sample at 48 kHz, read once per block, the corner the same
+     * at every rate. The law is [NoiseCore.Brown], the one home the chain's source stage runs too (KLANG-00497).
      */
     fun brownNoise(rng: Random, leak: Ignitor = brownLeakDefault): Ignitor = BrownNoiseIgnitor(rng = rng, leak = leak)
 
-    private class BrownNoiseIgnitor(private val rng: Random, private val leak: Ignitor) : Ignitor {
-        private var out: Double = 0.0
+    private class BrownNoiseIgnitor(rng: Random, private val leak: Ignitor) : Ignitor {
+        private val core = NoiseCore.Brown(rng)
+        private val knobs = DoubleArray(NoiseCore.KNOBS)
 
         override fun generate(buffer: AudioBuffer, freqHz: Double, ctx: IgniteContext) {
-            val k = readParam(leak, freqHz, ctx).coerceAtLeast(0.0)   // real freqHz: ledger O6
-            // The 48 kHz leak at this rate: the pole `1 / (1 + k)` to the power `48000 / fs`, the same corner.
-            val denom = (1.0 + k).pow(NOISE_COEFF_REFERENCE_RATE / ctx.sampleRateD)
-            val kRate = denom - 1.0
-            val end = ctx.windowEnd
-
-            for (i in ctx.offset until end) {
-                val white = rng.nextDouble() * 2.0 - 1.0
-
-                out = (out + kRate * white) / denom
-                buffer[i] = out
-            }
+            knobs[NoiseCore.KNOB_A] = readParam(leak, freqHz, ctx) // real freqHz: ledger O6
+            knobs[NoiseCore.SAMPLE_RATE] = ctx.sampleRateD
+            core.render(buffer = buffer, from = ctx.offset, to = ctx.windowEnd, knobs = knobs)
         }
     }
 
     /**
-     * Pink noise (1/f spectrum via Paul Kellet's IIR cascades). Kellet's coefficients are per sample, fitted at 44.1 kHz,
-     * so the 1/f band follows the device's rate (audit finding L3-10: kept and documented, the maintainer 2026-11-11;
-     * a fixed band would need the seven poles refitted per rate, KLANG-00430).
+     * Pink noise (a 1/f spectrum, Paul Kellet's cascade; its band follows the device's rate, KLANG-00430). The law is
+     * [NoiseCore.Pink], the one home the chain's source stage runs too (KLANG-00497).
      */
     fun pinkNoise(rng: Random): Ignitor = PinkNoiseIgnitor(rng)
 
-    private class PinkNoiseIgnitor(private val rng: Random) : Ignitor {
-        private var b0: Double = 0.0
-        private var b1: Double = 0.0
-        private var b2: Double = 0.0
-        private var b3: Double = 0.0
-        private var b4: Double = 0.0
-        private var b5: Double = 0.0
-        private var b6: Double = 0.0
+    private class PinkNoiseIgnitor(rng: Random) : Ignitor {
+        private val core = NoiseCore.Pink(rng)
+        private val knobs = DoubleArray(NoiseCore.KNOBS)
 
         override fun generate(buffer: AudioBuffer, freqHz: Double, ctx: IgniteContext) {
-            val end = ctx.windowEnd
-
-            for (i in ctx.offset until end) {
-                val white = rng.nextDouble() * 2.0 - 1.0
-
-                b0 = 0.99886 * b0 + white * 0.0555179
-                b1 = 0.99332 * b1 + white * 0.0750759
-                b2 = 0.96900 * b2 + white * 0.1538520
-                b3 = 0.86650 * b3 + white * 0.3104856
-                b4 = 0.55000 * b4 + white * 0.5329522
-                b5 = -0.7616 * b5 - white * 0.0168980
-
-                val pink = b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362
-
-                b6 = white * 0.115926
-                buffer[i] = (pink * 0.11)
-            }
+            knobs[NoiseCore.SAMPLE_RATE] = ctx.sampleRateD
+            core.render(buffer = buffer, from = ctx.offset, to = ctx.windowEnd, knobs = knobs)
         }
     }
 
@@ -1674,96 +1610,53 @@ object Ignitors {
     }
 
     /**
-     * Dust: sparse random impulses. [density] 0.0..1.0 controls impulse rate; [maxRateHz] caps the rate.
-     * [tail] shapes the impulse amplitude (`amp^tail`, 1 = uniform); [bipolar] (>0.5) gives random ±sign.
-     * At the defaults (tail = 1, bipolar off) the inner loop is byte-identical to the original dust.
+     * Dust: sparse random impulses. [density] 0..1 of 200 impulses per second, [tail] the amplitude exponent
+     * (`amp^tail`, 1 = uniform), [bipolar] (> 0.5) a random sign; all three read once per block, in that order. The law
+     * is [NoiseCore.Dust], the one home the chain's source stage runs too (KLANG-00497).
      */
     fun dust(
         rng: Random,
         density: Ignitor = densityDefault,
         tail: Ignitor = tailDefault,
         bipolar: Ignitor = bipolarDefault,
-        maxRateHz: Double = 200.0,
-    ): Ignitor = DustIgnitor(rng = rng, density = density, tail = tail, bipolar = bipolar, maxRateHz = maxRateHz)
+    ): Ignitor = DustIgnitor(rng = rng, density = density, tail = tail, bipolar = bipolar)
 
     private class DustIgnitor(
-        private val rng: Random,
+        rng: Random,
         private val density: Ignitor,
         private val tail: Ignitor,
         private val bipolar: Ignitor,
-        private val maxRateHz: Double,
     ) : Ignitor {
+        private val core = NoiseCore.Dust(rng)
+        private val knobs = DoubleArray(NoiseCore.KNOBS)
+
         override fun generate(buffer: AudioBuffer, freqHz: Double, ctx: IgniteContext) {
-            // readParam + real freqHz — see PerlinNoiseIgnitor (ledger O6/O7).
-            val d = readParam(density, freqHz, ctx).coerceIn(0.0, 1.0)
-            val rateHz = d * maxRateHz
-            val p = (rateHz / ctx.sampleRateD).coerceIn(0.0, 1.0)
-            // control-rate knobs (no buffer fill for Constant/Param) — read once per block
-            val k = readParam(tail, freqHz, ctx).coerceAtLeast(0.0)
-            val bip = readParam(bipolar, freqHz, ctx) > 0.5
-            val end = ctx.windowEnd
-
-            if (!bip && k == 1.0) {
-                // perf-neutral, byte-identical default
-                for (i in ctx.offset until end) {
-                    buffer[i] = if (rng.nextDouble() < p) rng.nextDouble() else 0.0
-                }
-            } else {
-                for (i in ctx.offset until end) {
-                    buffer[i] = if (rng.nextDouble() < p) {
-                        if (bip) {
-                            val a = rng.nextDouble() * 2.0 - 1.0 // [-1,1)
-
-                            if (k == 1.0) a else sign(a) * abs(a).pow(k) // shape magnitude, keep sign
-                        } else {
-                            val a = rng.nextDouble() // [0,1)
-
-                            if (k == 1.0) a else a.pow(k)
-                        }
-                    } else {
-                        0.0
-                    }
-                }
-            }
+            // readParam + real freqHz, see PerlinNoiseIgnitor (ledger O6/O7). The order of the three reads is the order a
+            // signal knob renders in, so it stays: density, tail, bipolar.
+            knobs[NoiseCore.KNOB_A] = readParam(density, freqHz, ctx)
+            knobs[NoiseCore.KNOB_B] = readParam(tail, freqHz, ctx)
+            knobs[NoiseCore.KNOB_C] = readParam(bipolar, freqHz, ctx)
+            knobs[NoiseCore.SAMPLE_RATE] = ctx.sampleRateD
+            core.render(buffer = buffer, from = ctx.offset, to = ctx.windowEnd, knobs = knobs)
         }
     }
 
     /**
-     * Crackle: a chaotic recurrence (SuperCollider's Crackle map), DC-blocked to bipolar pops.
-     * `y[n] = |chaos·y[n-1] − y[n-2] − CRACKLE_C|`; [chaos] ≈1.0 sparse … 2.0 dense/noisy. Uses no PRNG
-     * for the signal: the rng only seeds the map away from the (0,0) fixed point. The map and its DC pole are per
-     * sample by nature, so the pops' rate and colour follow the device's rate (audit finding L3-10: kept and documented,
-     * the maintainer 2026-11-11, KLANG-00430).
+     * Crackle: a chaotic recurrence (SuperCollider's Crackle map), DC-blocked to bipolar pops; [chaos] about 1.0 sparse
+     * to 2.0 dense, read once per block. The rng only seeds the map, two draws at the build. The law is
+     * [NoiseCore.Crackle], the one home the chain's source stage runs too (KLANG-00497).
      */
     fun crackle(rng: Random, chaos: Ignitor = chaosDefault): Ignitor = CrackleIgnitor(rng, chaos)
 
     private class CrackleIgnitor(rng: Random, private val chaos: Ignitor) : Ignitor {
-        // chaotic-map state, seeded away from the (0,0) fixed point so it starts oscillating
-        private var y1 = 0.3 + rng.nextDouble() * 0.3
-        private var y2 = 0.3 + rng.nextDouble() * 0.3
-
-        // one-pole DC blocker: the map output is unipolar (abs), this recenters it to bipolar pops
-        private var dcX = 0.0
-        private var dcY = 0.0
+        private val core = NoiseCore.Crackle(rng)
+        private val knobs = DoubleArray(NoiseCore.KNOBS)
 
         override fun generate(buffer: AudioBuffer, freqHz: Double, ctx: IgniteContext) {
-            // readParam + real freqHz — see PerlinNoiseIgnitor (ledger O6/O7).
-            val a = readParam(chaos, freqHz, ctx).coerceIn(0.0, CRACKLE_CHAOS_MAX)
-            val end = ctx.windowEnd
-
-            for (i in ctx.offset until end) {
-                var y0 = abs(a * y1 - y2 - CRACKLE_C)
-
-                if (y0 != y0) { // NaN-guard: re-seed if the map ever diverges
-                    y0 = 0.5
-                }
-
-                y2 = y1
-                y1 = y0
-                dcY = y0 - dcX + CRACKLE_DC_POLE * dcY
-                dcX = y0
-                buffer[i] = dcY
-            }
+            // readParam + real freqHz, see PerlinNoiseIgnitor (ledger O6/O7).
+            knobs[NoiseCore.KNOB_A] = readParam(chaos, freqHz, ctx)
+            knobs[NoiseCore.SAMPLE_RATE] = ctx.sampleRateD
+            core.render(buffer = buffer, from = ctx.offset, to = ctx.windowEnd, knobs = knobs)
         }
     }
 

@@ -206,6 +206,13 @@ class PlaybackEngine(
             tailRelease.restart()
         }
 
+        // At a stop every source fades out and stays silent (KLANG-00497, the maintainer 2026-11-29); a resume brings it
+        // back. The chains read it from their context (`KatalystContext.stopped`).
+        val stopped = when (phase) {
+            Phase.Playing -> false
+            Phase.Stopped, Phase.Releasing, Phase.Released, Phase.Disposed -> true
+        }
+
         val releasing = when (phase) {
             Phase.Playing, Phase.Stopped, Phase.Disposed -> false
             Phase.Releasing, Phase.Released -> true
@@ -215,15 +222,15 @@ class PlaybackEngine(
         val gained = !gain.isUnity
 
         if (!releasing && !mastered && !gained) {
-            cylinders.processAndMix(target, cursorFrame)
+            cylinders.processAndMix(target, cursorFrame, stopped)
         } else {
             val ownBus = bus
 
             ownBus.clear()
-            cylinders.processAndMix(ownBus, cursorFrame)
+            cylinders.processAndMix(ownBus, cursorFrame, stopped)
 
             if (mastered) {
-                masterBus.process(ownBus, blockFrames)
+                masterBus.process(ownBus, blockFrames, stopped)
             }
 
             // After the master chain, which measures its own ringing on the bus before this
@@ -328,7 +335,9 @@ class PlaybackEngine(
      * [MAX_TAIL_HOLD_SECONDS] after the stop, the output is released the same way. The simple rule: a
      * finite tail still ringing at that moment is released with it. So a stopped engine lives as long as
      * its longest finite tail, or the hold plus the release when an endless one is present. A playback
-     * that was not stopped is never released: its drone is the authored sound.
+     * that was not stopped is never released: its drone is the authored sound. A source on a chain (a noise,
+     * KLANG-00497) is none of these: at the stop it fades out over 50 ms and stays silent (`KatalystContext.stopped`),
+     * so it holds nothing here and its cylinder goes by its grace.
      */
     fun isIdle(): Boolean = when (phase) {
         Phase.Playing, Phase.Stopped -> !hasOwnSound() && masterBus.isSettled && !masterBus.isRinging

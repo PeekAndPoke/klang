@@ -644,3 +644,62 @@ internal class KatalystNestedChainsWriter(
 
     override fun tick() {}
 }
+
+/**
+ * A source stage's knobs (KLANG-00497, [KatalystNoiseEffect]): up to three, in the stage's order ([knobs], `color`,
+ * `leak`, `chaos`, or dust's `density`, `tail`, `bipolar`), each handed over substituted: a non-finite value reads as
+ * its [defaults] entry, the Ignitor's slot default, the Katalyst rule that a non-finite slot is unset. NOT a clamp: a
+ * finite value passes as written, and the law's own coercions (`NoiseCore`) are the only bounds. Pink noise has no
+ * knob and no writer.
+ *
+ * The values reach the stage through a holder by reference ([KatalystNoiseEffect.configureFrom]), never as numbers.
+ */
+internal class KatalystNoiseWriter(
+    private val fx: KatalystNoiseEffect,
+    private val knobs: Array<KatalystKnob>,
+    private val defaults: DoubleArray,
+) : KatalystSlotWriter {
+
+    /** The substituted values, in the stage's order, padded with the unused slots of the holder. */
+    private val values = DoubleArray(SOURCE_KNOBS)
+
+    init {
+        fill()
+    }
+
+    override fun resolve(params: KlangMap<Double>?) {
+        for (i in knobs.indices) {
+            knobs[i].resolve(params)
+        }
+
+        fill()
+    }
+
+    override fun apply() {
+        fx.configureFrom(values)
+    }
+
+    override val isModulated: Boolean = knobs.any { it.isModulated }
+
+    override fun tick() {
+        for (i in knobs.indices) {
+            knobs[i].tick()
+        }
+
+        fill()
+    }
+
+    private fun fill() {
+        for (i in knobs.indices) {
+            val v = knobs[i].value
+
+            // NaN-guard on a value the author can write: a non-finite knob is unset, and unset is the slot default.
+            values[i] = if (v.isFiniteInline()) v else defaults[i]
+        }
+    }
+
+    private companion object {
+        /** The holder's size: every knob a source has, the first three slots of `NoiseCore`'s holder. */
+        const val SOURCE_KNOBS: Int = 3
+    }
+}

@@ -662,6 +662,22 @@ The records behind each of these are in `audio/ref/memory-history.md` (the 2026-
   shortening step, about 1.2 KB per note of a 10 ms attack, `KLANG_PROBE_JS_ALLOC` on the cost table). Whole-number
   arithmetic instead (a length doubled or halved) took it to 0. A cost row whose moving part fits in its first block
   hides such a cost: the short render subtracts it.
+- **Dust keeps a residue on V8, kept on purpose** (KLANG-00497, 2026-11-28): the JS cost probe's allocation mode reads
+  3.0 bytes per block for a chain's `Kat.dust()` at its default density, 17.1 at density 1 tail 8 bipolar, and 1.6 for
+  the voice's dust: one heap number per impulse (the impulse's drawn amplitude), so it grows with the density, on both
+  sides of a chain's source. It stays: removing it would change the draw order of the impulse loop, and the draw order
+  is the law (`NoiseLawSpec` pins it bit for bit, the voice's and the chain's).
+- **A held partial solo costs one heap number per voice per block, in the scheduler** (measured 2026-11-28, KLANG-00497
+  review round 2, the JS cost probe's allocation mode, the "voice on a cylinder" rows): a voice at a held multiplier of
+  0.25 reads 16 bytes per block more than at 1, set every block as `VoiceScheduler` sets it; set once at the build it
+  reads the same as at 1, and so does a voice at gain 0.5. So the box is `Voice.setGainMultiplier(double)` with a
+  non-integral value, which predates the chain's sources. A lead, not fixed here. (The check-in's level argument and
+  the source gate this was measured for went with KLANG-00497's redesign of 2026-11-29.)
+- **`Kat.level()` costs only where it is written** (KLANG-00497, 2026-11-29): every path build makes a meter
+  (`KatalystPathMeter`), and only a path whose knobs hold a `level` is handed it: that chain scans its input once per
+  block (two compares per sample and side), the follower one `exp` per block; a path without one is handed none and
+  scans nothing. The meter takes and returns no double (indices and the knob program's registers; its block rate fixed
+  at build), and its followers live in an array. Figures in the cost table's "level" rows.
 
 ### Measuring the engine
 

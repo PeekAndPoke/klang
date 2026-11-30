@@ -182,6 +182,15 @@ record up to 2026-09-29 is `audio/ref/memory-history.md` (read it only for the h
   20 s after the stop) (`PlaybackEngine.isIdle` KDoc). All in `audio/ref/katalyst.md`. **An engine's end of life** is one
   `PlaybackEngine.Phase` (Playing, Stopped, Releasing, Released, Disposed; the table in its class KDoc); the
   dispatcher keeps only the render order and the disposal order, both exact.
+- **Sources on a chain** (KLANG-00497): `Kat.whitenoise`, `pinknoise`, `brownnoise`, `dust`, `crackle` return a chain
+  whose one stage REPLACES its bus with the noise; `k.superimpose(a, b)` is `parallel(dry => dry, a, b)` (no node), and
+  `k.plus(signal)` is `superimpose` with one branch. Left and right each a stream seeded by host, position and side. A
+  source is STEADY (maintainer, 2026-11-29: the built-in gate is gone): its cylinder waits
+  `Cylinder.SOURCE_SILENCE_GRACE_SECONDS` (5 s) after its last sound (stamped every block) while the playback runs, and
+  at a stop it fades out over 50 ms and stays silent (`KatalystContext.stopped`); one that goes with the notes
+  multiplies by `Kat.level(attack, release)`, the loudness of what enters its path (`KatalystPathMeter`: the block peak, the larger side, the engine's one-pole `timeConstantCoeff` per
+  block, 5 ms and 250 ms, read before the path's stages, no delay). Inside a region a source renders at the base rate
+  and is lifted. `audio/ref/katalyst.md`, "Sources on a chain".
 - **Katalyst knobs** (2026-10-12): a stage knob is a `KatalystKnobDsl`: a number, a `Kat.param`, a modulator
   (`Kat.sine`, `saw`, `ramp`, `tri`, `square`, `perlin`, `berlin`), or the Ignitor's arithmetic and `range` over any of
   these, never an Ignitor node; the `eq` sections take a number or a `Kat.param` only. A knob over slots is evaluated when the owner's map changes; a knob that holds a modulator is
@@ -294,7 +303,9 @@ record up to 2026-09-29 is `audio/ref/memory-history.md` (read it only for the h
   Katalyst's square knob too). A unison stack's middle voice takes the centre's jitter scale, both middle voices at an
   even count. `perlin` has no period (a hashed lattice, `PerlinNoise` in `common`: the Ignitor, the Katalyst and
   sprudel's `perlin` signal). White's tilt and brown's leak are given at 48 kHz and keep their corner at every rate;
-  pink and crackle follow the rate. `audio/ref/voice-synthesis.md`, the source table.
+  pink and crackle follow the rate. `audio/ref/voice-synthesis.md`, the source table. The five audio noises' laws (white,
+  pink, brown, dust, crackle) have ONE home, `NoiseCore` (`ignitor/NoiseCore.kt`), run by the voice's ignitors and by
+  the chain's source stage (KLANG-00497).
 - **`pregain`** is an ordinary slot (`Param("pregain", 1.0)`) on the source, before every nonlinearity. It changes
   timbre only where a nonlinearity follows; a saturating shaper driven hard makes it inert, on a wavefolder it is
   the fold depth. A `mul` slot's default must be a safe literal: unset is NOT off for `mul`.
@@ -534,6 +545,10 @@ crossing) are in `CLAUDE.md`. Not repeated here. In addition:
 One line per step, newest first. A link to the archived task record where one exists, else to the entry in
 `audio/ref/memory-history.md`. "Superseded" marks an entry whose rules no longer hold as written.
 
+- 2026-11-30 At a stop every source fades out (50 ms) and stays silent, the round-4 stop rule gone; the source grace stamped every block: KLANG-00497
+- 2026-11-29 Sources keep their cylinder 5 s of silence and end with the song at a stop (round 4); a `level` on a band's one processor hears the unsplit bus (the rule, the wrap measured and undone): KLANG-00497
+- 2026-11-29 The source gate replaced by the author's `Kat.level()` (a path meter and its follower) and `superimpose(...)`, sources steady: KLANG-00497
+- 2026-11-28 The voice's five audio noises as chain SOURCES (`Kat.whitenoise` ...), `k.plus(signal)`, one law (`NoiseCore`), the gate on the host's drive, the region lift: KLANG-00497
 - 2026-11-19 The Katalyst chain's pass: adjacent `eq` stages of numbers merged at registration, bit for bit, a tap or a slot refused: KLANG-00468
 - 2026-11-19 A chain processed before any configure configures itself from its defaults (a cylinder's non-claiming first voice ran a declared chain with its stages off): KLANG-00468
 - 2026-11-18 The voice's filters, `shape` and `drive` on a Katalyst chain (`eq` stages of the voice's sections, a `Shape` stage, a `times` by the drive law, the law's home moved to `audio_bridge`), `Kat.fn`: KLANG-00467

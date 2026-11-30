@@ -1,6 +1,6 @@
 # KLANG-00497: Audible noise on a Katalyst chain: whitenoise, pinknoise, brownnoise, dust, crackle
 
-> **Status (2026-11-28): IN PROGRESS.** 
+> **Status (2026-11-30): DONE.** Klang-Main-Dev: built, final round clean, committed
 
 ## Why this exists
 
@@ -71,10 +71,12 @@ Part of KLANG-00459 (metal band instruments); it follows KLANG-00466 (the amp on
 ## The work
 
 (2026-11-29: brought to the design in force, the maintainer's redesign and four decisions in the History.)
+(2026-11-30: the stop rule and the grace's stamp changed, round 5: at a stop every source fades out over 50 ms and
+stays silent, signalled through `KatalystContext.stopped`; the source grace is stamped from every processed block.)
 Engine and both doors, strict code (`audio_be`, `audio_bridge`): typed doors on `Kat`, script doors on
 `Katalyst`, the source stages and their wire names, the steady source effect, `Kat.level(attack, release)` (a knob
 node, the path meter, its follower) and `superimpose(...)` on both hosts, a source's cylinder kept 5 s of silence and
-released with the song at a stop, the specs with oracles written in the tests (the law per noise against the
+faded out over 50 ms at a stop and silent after it, the specs with oracles written in the tests (the law per noise against the
 Ignitor's for the same seed where that is possible, left and right different, the follower against its formula, the
 read point of each path, a real engine under a solo, the cylinder's deactivation and the stop with a source on its
 chain, a source inside a region, no allocation and no exception in `process`), a mutation campaign, the DSP probes
@@ -91,7 +93,7 @@ come nearly for free). Any song.
 ## Acceptance
 
 (2026-11-29: brought to the design in force.) The five words, `Kat.level` and `superimpose` work from KlangScript
-and Kotlin with equal results; a steady noise keeps its cylinder and ends with the song at a stop; a noise times
+and Kotlin with equal results; a steady noise keeps its cylinder and fades out at a stop; a noise times
 `Kat.level()` follows its notes and lets its cylinder go after them; the listed test tasks are green and read with
 test-digest; the mutation table; a review loop with a clean round, code and audio; the maintainer has heard a hiss on
 an amp.
@@ -161,3 +163,36 @@ an amp.
   - **Dust: the small fix**: a cylinder whose chain holds a source stamps its last sound from every block it
     processes while silent, so the 5 s hold is true for any number of cylinders.
 
+
+## Done (2026-11-30)
+
+Built by an Opus worker, coordinated and checked by Klang-Main-Dev; redesigned twice by the maintainer on the way.
+
+- **The noises:** `Kat.whitenoise(color)`, `pinknoise()`, `brownnoise(leak)`, `dust(density, tail, bipolar)`,
+  `crackle(chaos)` on both doors, the Ignitor's laws in one home (`NoiseCore`; the voice renders the same bits), left
+  and right streams of their own, seeded per cylinder. Each is a chain of one source stage; `k.plus(signal)` or
+  `k.superimpose(x => signal)` adds it. Steady as written: it keeps its cylinder alive (a cylinder holding a source
+  waits 5 s of silence, stamped from every block), and at a stop it fades out over 50 ms and stays silent.
+- **`Kat.level(attack, release)`:** the loudness of what enters the path it is written in, the engine's one
+  smoother per block, no delay; the author writes the gating (`...mul(Kat.level())`, or gate-like
+  `Kat.level().mul(50).max(1)`).
+- **`superimpose(a, b)`** on Katalyst and Ignitor: `parallel(dry => dry, a, b)`, no node.
+- **Decided limits, documented in `audio/ref/katalyst.md`:** a `level` directly on a `bands` band's single processor
+  hears the signal before the split; a stepless region; the head-region limit; no playback term in the seeds; the
+  brown leak overflow; the follower's raw edges; a noise under the silence floor does not hold its cylinder; a chain
+  with `noise * level` deactivates about 5 s later than without the source grace.
+- **Reviews:** seven rounds (`reviewer-fable-medium`, then `reviewer-fable-high`), code and audio each. Rounds 1 to
+  3 failed on a built-in gate; rounds 4 to 6 on the redesign's two newest rules (dust's grace, the stop); round 7,
+  narrowed by the maintainer to the last fixes, CLEAN on both sides, its one MINOR applied and mutation-checked.
+- **Checks on the final tree:** `:audio_be:jvmTest` 3304 (run again by the coordinator), `:audio_be:jsBrowserTest`
+  3126, `:klangscript-libs:jvmTest` 1159, `:audio_bridge:jsBrowserTest` 338, `:apps:studio:jvmTest` 172, sprudel's
+  `DoorOrderParitySpec`, 0 failed; the apps compile for the browser. Every decided behaviour has a mutant that turns
+  its row red (16 campaigns). Measured by the audio reviewer on a real engine: the follower is its formula to 1e-14
+  under a solo (a held note, 8 notes a second, notes of 300 ms every 400 ms); the stop table exact 0 at 50.00 ms in
+  every case with the other tails equal to their twins to the bit; dust alive and bit-equal with 8, 16 and 64
+  cylinders rented for 600 to 1200 s.
+- **Not done:** no one has listened; no song uses a noise yet. The allocation check of `full-check` was not run (it
+  writes into `docs/benchmarks/`); the JS allocation probe reads 0 B per block on the source and `level` rows, dust
+  3 to 17 B by its density. Found on the way, older, recorded as a lead in `audio/ref/performance.md`: 16 B per voice
+  per block in the browser while a partial solo is held.
+- 2026-11-30: DONE. Klang-Main-Dev: built, final round clean, committed

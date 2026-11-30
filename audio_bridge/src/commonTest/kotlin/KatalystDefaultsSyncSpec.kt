@@ -25,6 +25,8 @@ import io.peekandpoke.klang.audio_bridge.constants.DELAY_WET
 import io.peekandpoke.klang.audio_bridge.constants.DISTORT_AMOUNT
 import io.peekandpoke.klang.audio_bridge.constants.DUCK_DEPTH
 import io.peekandpoke.klang.audio_bridge.constants.DUCK_RELEASE_SECONDS
+import io.peekandpoke.klang.audio_bridge.constants.LEVEL_ATTACK_SECONDS_DEFAULT
+import io.peekandpoke.klang.audio_bridge.constants.LEVEL_RELEASE_SECONDS_DEFAULT
 import io.peekandpoke.klang.audio_bridge.constants.PHASER_CENTER_HZ
 import io.peekandpoke.klang.audio_bridge.constants.PHASER_FLOOR
 import io.peekandpoke.klang.audio_bridge.constants.PHASER_RATE_HZ
@@ -99,6 +101,12 @@ class KatalystDefaultsSyncSpec : StringSpec({
             is KatalystStageDsl.Min -> listOf(stage.other)
             is KatalystStageDsl.Max -> listOf(stage.other)
             is KatalystStageDsl.Abs -> emptyList()
+            // Nor any source (KLANG-00497).
+            is KatalystStageDsl.WhiteNoise -> listOf(stage.color)
+            is KatalystStageDsl.PinkNoise -> emptyList()
+            is KatalystStageDsl.BrownNoise -> listOf(stage.leak)
+            is KatalystStageDsl.Dust -> listOf(stage.density, stage.tail, stage.bipolar)
+            is KatalystStageDsl.Crackle -> listOf(stage.chaos)
         }
 
         return knobs.filterIsInstance<KatalystKnobDsl.Param>().map { it.name to it.default }
@@ -389,7 +397,7 @@ class KatalystDefaultsSyncSpec : StringSpec({
             is KatalystKnobDsl.Pow, is KatalystKnobDsl.Min, is KatalystKnobDsl.Max, is KatalystKnobDsl.Neg,
             is KatalystKnobDsl.Abs, is KatalystKnobDsl.Range,
             is KatalystKnobDsl.Sine, is KatalystKnobDsl.Saw, is KatalystKnobDsl.Ramp, is KatalystKnobDsl.Tri,
-            is KatalystKnobDsl.Square, is KatalystKnobDsl.PerlinNoise, is KatalystKnobDsl.BerlinNoise,
+            is KatalystKnobDsl.Square, is KatalystKnobDsl.PerlinNoise, is KatalystKnobDsl.BerlinNoise, is KatalystKnobDsl.Level,
             -> knob
         }
 
@@ -444,6 +452,14 @@ class KatalystDefaultsSyncSpec : StringSpec({
                     is KatalystStageDsl.Min -> KatalystStageDsl.Min(freshKnob(stage.other))
                     is KatalystStageDsl.Max -> KatalystStageDsl.Max(freshKnob(stage.other))
                     is KatalystStageDsl.Abs -> stage
+                    // Nor any source (KLANG-00497); the arms keep the `when` exhaustive.
+                    is KatalystStageDsl.WhiteNoise -> KatalystStageDsl.WhiteNoise(freshKnob(stage.color))
+                    is KatalystStageDsl.PinkNoise -> stage
+                    is KatalystStageDsl.BrownNoise -> KatalystStageDsl.BrownNoise(freshKnob(stage.leak))
+                    is KatalystStageDsl.Dust -> KatalystStageDsl.Dust(
+                        density = freshKnob(stage.density), tail = freshKnob(stage.tail), bipolar = freshKnob(stage.bipolar),
+                    )
+                    is KatalystStageDsl.Crackle -> KatalystStageDsl.Crackle(freshKnob(stage.chaos))
                 }
             }
         )
@@ -460,6 +476,34 @@ class KatalystDefaultsSyncSpec : StringSpec({
 
         rebuilt shouldBe KatalystDsl.classic
         rebuilt.uniqueId() shouldBe KatalystDsl.classic.uniqueId()
+    }
+
+    "the five source stages' bare defaults are the Ignitor slots' values, written out (KLANG-00497)" {
+        // The chain has no voice slot to read, so a bare source carries the value the Ignitor's slot stands for.
+        KatalystStageDsl.WhiteNoise().color shouldBe KatalystKnobDsl.Constant(0.0)
+        KatalystStageDsl.BrownNoise().leak shouldBe KatalystKnobDsl.Constant(0.02)
+        KatalystStageDsl.Dust().density shouldBe KatalystKnobDsl.Constant(0.2)
+        KatalystStageDsl.Dust().tail shouldBe KatalystKnobDsl.Constant(1.0)
+        KatalystStageDsl.Dust().bipolar shouldBe KatalystKnobDsl.Constant(0.0)
+        KatalystStageDsl.Crackle().chaos shouldBe KatalystKnobDsl.Constant(1.5)
+        // and the Ignitor's slots stand for the same values
+        (IgnitorDsl.Slots.color as IgnitorDsl.Param).default shouldBe 0.0
+        (IgnitorDsl.Slots.leak as IgnitorDsl.Param).default shouldBe 0.02
+        (IgnitorDsl.Slots.density as IgnitorDsl.Param).default shouldBe 0.2
+        (IgnitorDsl.Slots.tail as IgnitorDsl.Param).default shouldBe 1.0
+        (IgnitorDsl.Slots.bipolar as IgnitorDsl.Param).default shouldBe 0.0
+        (IgnitorDsl.Slots.chaos as IgnitorDsl.Param).default shouldBe 1.5
+    }
+
+    "Kat.level()'s two times: one home, the bare node and the typed door's default both read it (KLANG-00497)" {
+        // The script door bakes the same literals (KotlinKatObjectParitySpec pins its default node).
+        LEVEL_ATTACK_SECONDS_DEFAULT shouldBe 0.005
+        LEVEL_RELEASE_SECONDS_DEFAULT shouldBe 0.25
+        KatalystKnobDsl.Level() shouldBe KatalystKnobDsl.Level(
+            attack = KatalystKnobDsl.Constant(LEVEL_ATTACK_SECONDS_DEFAULT),
+            release = KatalystKnobDsl.Constant(LEVEL_RELEASE_SECONDS_DEFAULT),
+        )
+        Kat.level() shouldBe KatalystKnobDsl.Level()
     }
 
     "the compressor's lookahead is 0 bare and on the classic chain: no stage is late unless asked" {

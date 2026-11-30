@@ -68,6 +68,15 @@ class DoorOrderParitySpec : StringSpec({
         pairs.map { it.first.name }.toSet() shouldContainAll listOf("tremolo", "phaser", "delay", "compressor", "adsr")
     }
 
+    "superimpose is paired on both hosts and shares its transforms at the same position (KLANG-00497)" {
+        // The maintainer's word for the original plus the copies, on the voice and the chain as on a pattern.
+        val twinsOf = pairs.filter { it.first.name == "superimpose" }.map { it.second.receiver?.simpleName to it.second.knobNames() }
+
+        twinsOf.map { it.first }.toSet() shouldContainAll listOf("IgnitorDsl", "KatalystBuilder")
+        twinsOf.forEach { (receiver, knobs) -> withClue("superimpose on $receiver") { knobs.indexOf("transforms") shouldBe 0 } }
+        sprudelDoor("superimpose")!!.knobNames().indexOf("transforms") shouldBe 0
+    }
+
     "every sprudel door and its Ignitor or Katalyst twin take their shared parameters in the same order" {
         val disagreements = pairs.mapNotNull { (door, twin) ->
             val doorKnobs = door.knobNames()

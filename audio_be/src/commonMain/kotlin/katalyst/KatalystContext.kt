@@ -33,6 +33,15 @@ class KatalystContext(
     var sidechainBuffer: StereoBuffer? = null
 
     /**
+     * True once the playback this chain serves has STOPPED (KLANG-00497, the maintainer 2026-11-29: "noise fades out at
+     * stop"): written by the host each block from the engine's phase (`PlaybackEngine`, through `Cylinders.processAndMix`
+     * and `MasterBus.process`), copied by a `parallel`, a region and a swap's leaving run into their own contexts. Read
+     * only by a source stage (`KatalystNoiseEffect`), which fades out over `SOURCE_STOP_FADE_SECONDS` and stays silent
+     * while it holds (and fades in again if the playback resumes). False by default: a chain run with no host plays.
+     */
+    var stopped: Boolean = false
+
+    /**
      * The rate buses (KLANG-00214 (oversampling regions) step 3b): index k holds what the voices handed over at k 2x
      * steps above the base rate, `blockFrames shl k` frames; index 0 stays empty, [mixBuffer] is the base-rate bus.
      * A bus is made the first time a voice lands at its rate ([busAt]) and kept for the host's life. The chain brings

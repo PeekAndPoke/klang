@@ -358,6 +358,15 @@ class KotlinKatObjectParitySpec : StringSpec({
         Kat.square(f) shouldBe KatalystKnobDsl.Square(freq = k(0.7), duty = k(0.5), phase = k(0.0))
         Kat.perlin(f) shouldBe KatalystKnobDsl.PerlinNoise(rate = k(0.7), octaves = k(1.0), persistence = k(0.5))
         Kat.berlin(f) shouldBe KatalystKnobDsl.BerlinNoise(rate = k(0.7), octaves = k(1.0), persistence = k(0.5))
+
+        // the path's loudness (KLANG-00497): its default node written out, each time off its default, a slot as a time
+        Kat.level() shouldBe KatalystKnobDsl.Level(attack = k(0.005), release = k(0.25))
+        ks("Kat.level()") shouldBe KatalystKnobDsl.Level(attack = k(0.005), release = k(0.25))
+        Kat.level(attack = 0.02.kat) shouldBe KatalystKnobDsl.Level(attack = k(0.02), release = k(0.25))
+        ks("Kat.level(0.02)") shouldBe KatalystKnobDsl.Level(attack = k(0.02), release = k(0.25))
+        ks("Kat.level(release = 1.5)") shouldBe KatalystKnobDsl.Level(attack = k(0.005), release = k(1.5))
+        ks("Katalyst.level(Kat.param(\"att\", 0.1), 2)") shouldBe
+            KatalystKnobDsl.Level(attack = KatalystKnobDsl.Param(name = "att", default = 0.1), release = k(2.0))
     }
 
     "classic() lands at most once per builder, through both doors" {

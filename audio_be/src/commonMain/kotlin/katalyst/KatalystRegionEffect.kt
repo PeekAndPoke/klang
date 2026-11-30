@@ -84,6 +84,9 @@ class KatalystRegionEffect internal constructor(
     /** True while the body has an arithmetic stage that sounds on silence ([KatalystChain.soundsOnSilence]). */
     fun soundsOnSilence(): Boolean = body.soundsOnSilence()
 
+    /** True when the body holds a source stage ([KatalystChain.holdsSource]). Fixed at build. */
+    val holdsSource: Boolean = body.holdsSource
+
     /** The body joins the sounding bus with the stage, see [KatalystEffect.joinSoundingBus]. */
     override fun joinSoundingBus() {
         body.joinSoundingBus()
@@ -132,6 +135,8 @@ class KatalystRegionEffect internal constructor(
             ladder.addAbove(ctx = ctx, target = region)
         }
 
+        // A source in the body hears the stop as the chain around it (KLANG-00497).
+        inner.stopped = ctx.stopped
         body.process(inner)
 
         countQuiet(region = region, frames = frames)

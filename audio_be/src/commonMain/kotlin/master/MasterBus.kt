@@ -12,6 +12,7 @@ import io.peekandpoke.klang.audio_be.StereoBuffer
 import io.peekandpoke.klang.audio_be.katalyst.KatalystChain
 import io.peekandpoke.klang.audio_be.katalyst.KatalystChainBuilder
 import io.peekandpoke.klang.audio_be.katalyst.KatalystContext
+import io.peekandpoke.klang.audio_be.katalyst.KATALYST_MASTER_NOISE_HOST
 import io.peekandpoke.klang.audio_be.katalyst.KatalystRegistry
 import io.peekandpoke.klang.audio_be.warehouse.ReverbUnits
 import io.peekandpoke.klang.audio_be.warehouse.SizedBuffers
@@ -259,6 +260,8 @@ class MasterBus(
             blockFrames = blockFrames,
             rings = rings,
             reverbs = reverbs,
+            // The output's source streams are its own, apart from every cylinder's (KLANG-00497).
+            noiseHost = KATALYST_MASTER_NOISE_HOST,
         )
     }
 
@@ -364,8 +367,11 @@ class MasterBus(
      * draining chain is configured by nobody ([ChainSwap]): it rings out on the settings it left
      * with.
      */
-    fun process(bus: StereoBuffer, frames: Int) {
+    fun process(bus: StereoBuffer, frames: Int, stopped: Boolean = false) {
         val onBus = contextOver(bus)
+
+        // A source on the output fades at a stop (KLANG-00497, `KatalystContext.stopped`).
+        onBus.stopped = stopped
 
         current.applyParams(null)
         swap.configureLeaving(null)

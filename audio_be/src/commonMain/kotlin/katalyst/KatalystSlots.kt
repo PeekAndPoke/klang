@@ -79,6 +79,11 @@ internal class KatalystKnob(
     sampleRate: Int,
     /** The frames of one block of the chain, pinned to 128 in the engine: a modulator's clock steps by it per tick. */
     blockFrames: Int,
+    /**
+     * The meter of the path the knob is written in, what a `Kat.level()` in it reads (KLANG-00497): the chain builder
+     * passes the path's own. Null for a knob built alone (a spec): its `level` reads 0.
+     */
+    meter: KatalystPathMeter? = null,
 ) {
 
     /** The slot name when the knob is a plain [KatalystKnobDsl.Param], null otherwise. */
@@ -121,13 +126,14 @@ internal class KatalystKnob(
             is KatalystKnobDsl.Pow, is KatalystKnobDsl.Min, is KatalystKnobDsl.Max, is KatalystKnobDsl.Neg,
             is KatalystKnobDsl.Abs, is KatalystKnobDsl.Range,
             is KatalystKnobDsl.Sine, is KatalystKnobDsl.Saw, is KatalystKnobDsl.Ramp, is KatalystKnobDsl.Tri,
-            is KatalystKnobDsl.Square, is KatalystKnobDsl.PerlinNoise, is KatalystKnobDsl.BerlinNoise,
+            is KatalystKnobDsl.Square, is KatalystKnobDsl.PerlinNoise, is KatalystKnobDsl.BerlinNoise, is KatalystKnobDsl.Level,
             -> {
                 val compiled = KatalystKnobProgram.compile(
                     node = node,
                     sampleRate = sampleRate,
                     blockFrames = blockFrames,
                     noises = noises,
+                    meter = meter,
                 )
 
                 slot = null

@@ -315,6 +315,15 @@ data class KatalystBuilder(val node: KatalystDsl = KatalystDsl(emptyList())) {
     /** Appends a [KatalystStageDsl.Plus] stage (script knob `plus`, alias `add`). */
     fun plus(other: KatalystKnobDsl): KatalystBuilder = append(KatalystStageDsl.Plus(other = other))
 
+    /**
+     * Adds a SIGNAL to the bus, `parallel({ it }, { other })` (KLANG-00497): the bus as it is plus the bus run through
+     * [other]. A chain headed by a source (`Kat.pinknoise()` and the stages that shape it) ignores the bus it is given,
+     * so that is the bus plus the noise; any other chain is the bus plus the bus through it (a `gain(0.5)` adds half the
+     * bus again). The twin of the voice's `x.plus(signal)`; the script's `plus` takes a knob or a signal on one door
+     * (script knob `plus`, alias `add`).
+     */
+    fun plus(other: KatalystBuilder): KatalystBuilder = parallel({ it }, { other })
+
     /** Appends a [KatalystStageDsl.Minus] stage (script knob `minus`, alias `sub`). */
     fun minus(other: KatalystKnobDsl): KatalystBuilder = append(KatalystStageDsl.Minus(other = other))
 
@@ -329,6 +338,9 @@ data class KatalystBuilder(val node: KatalystDsl = KatalystDsl(emptyList())) {
 
     /** Alias for [plus], the script's `add`. */
     fun add(other: KatalystKnobDsl): KatalystBuilder = plus(other)
+
+    /** Alias for [plus] with a signal, the script's `add`. */
+    fun add(other: KatalystBuilder): KatalystBuilder = plus(other)
 
     /** Alias for [minus], the script's `sub`. */
     fun sub(other: KatalystKnobDsl): KatalystBuilder = minus(other)
@@ -384,6 +396,16 @@ data class KatalystBuilder(val node: KatalystDsl = KatalystDsl(emptyList())) {
     }
 
     /**
+     * The bus as it is, with what each of [transforms] makes of it summed on top: exactly `parallel({ it }, *transforms)`,
+     * a [KatalystStageDsl.Parallel] whose first branch is empty (KLANG-00497, the maintainer 2026-11-29). The same idea
+     * as sprudel's `superimpose` (the pattern as it is plus what each transform makes of it); not sprudel's `layer`,
+     * which gives the copies without the original. No node of its own, nothing on the wire; a plain sum, the dry at full
+     * level (a dry/wet mix is [blend]'s). With no transform it is the chain as it is. A noise that goes with the notes:
+     * `superimpose({ Kat.whitenoise().mul(Kat.level().times(0.2.kat)) })` (script knob `superimpose`).
+     */
+    fun superimpose(vararg transforms: (KatalystBuilder) -> KatalystBuilder): KatalystBuilder = parallel({ it }, *transforms)
+
+    /**
      * A dry/wet blend, the linear law: the bus times `1 - wet` beside [branch]'s stages (from an empty builder) times
      * [wet]. A plain number, as the script takes it (recorded asymmetry with the Ignitor's, which takes a slot or a
      * signal); one that is not finite reads as 0, the dry bus (script knob `blend`).
@@ -406,7 +428,8 @@ data class KatalystBuilder(val node: KatalystDsl = KatalystDsl(emptyList())) {
     /**
      * Splits the bus into frequency bands from this position, the bands from a [KatalystBandsBuilder] (`band`, `cut`),
      * the Linkwitz-Riley crossover in `BandsBuilders.kt`; no [configure], or no `cut`, is the one band, its stages in
-     * place (script knob `bands`).
+     * place (script knob `bands`). A `Kat.level()` written directly on a band's ONE processor hears the unsplit bus;
+     * with two processors, or inside a `superimpose` within the band, it hears the band (KLANG-00497).
      */
     fun bands(configure: ((KatalystBandsBuilder) -> KatalystBandsBuilder)? = null): KatalystBuilder =
         copy(node = KatalystDsl(node.stages + KatalystBandsBuilder().configured(configure).split()))

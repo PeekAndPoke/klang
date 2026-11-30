@@ -126,7 +126,7 @@ class Cylinders(
      * [Cylinder.tryDeactivate]).
      */
     // blockStart is an ABSOLUTE backend frame, a Double (see RenderClock.cursorFrame).
-    fun processAndMix(fusionMix: StereoBuffer, blockStart: Double) {
+    fun processAndMix(fusionMix: StereoBuffer, blockStart: Double, stopped: Boolean = false) {
         val count = rented.size
 
         // Step 1: Process katalyst pipeline on all cylinders
@@ -141,7 +141,7 @@ class Cylinders(
             // [Cylinder.pollPendingChain]). Nothing here can cut audio: an idle cylinder renders
             // nothing this block, and a sounding one gets the crossfade (step 3b).
             cylinder.pollPendingChain()
-            cylinder.processEffects()
+            cylinder.processEffects(blockStart = blockStart, stopped = stopped)
         }
 
         // Step 2: Apply ducking (cross-cylinder sidechain). The duck names its sidechain by the RAW cylinder id, not

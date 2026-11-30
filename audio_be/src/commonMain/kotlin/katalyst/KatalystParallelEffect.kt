@@ -107,6 +107,9 @@ class KatalystParallelEffect internal constructor(
         return false
     }
 
+    /** True when a branch holds a source stage, see [KatalystChain.holdsSource]. Fixed at build. */
+    val holdsSource: Boolean = branches.any { it.holdsSource }
+
     /** Every branch joins the sounding bus with the stage, see [KatalystEffect.joinSoundingBus]. */
     override fun joinSoundingBus() {
         for (i in branches.indices) {
@@ -142,6 +145,8 @@ class KatalystParallelEffect internal constructor(
             mix.left.copyRangeInto(destination = own.left, destinationOffset = 0, startIndex = 0, endIndex = frames)
             mix.right.copyRangeInto(destination = own.right, destinationOffset = 0, startIndex = 0, endIndex = frames)
 
+            // A source in a branch hears the stop as the chain around it (KLANG-00497).
+            contexts[i].stopped = ctx.stopped
             branches[i].process(contexts[i])
         }
 

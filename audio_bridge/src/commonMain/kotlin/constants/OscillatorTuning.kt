@@ -286,6 +286,12 @@ const val NOISE_COEFF_REFERENCE_RATE: Double = 48000.0
 const val BROWN_LEAK_DEFAULT: Double = 0.02
 
 // ── Dust ─────────────────────────────────────────────────────────────────────────────────────────
+/**
+ * Impulse density, 0..1 of dust's 200 impulses per second (so 40 a second): the voice's `density` slot default and the
+ * chain's `Kat.dust` default (KLANG-00497 gave the literal its one home).
+ */
+const val DUST_DENSITY_DEFAULT: Double = 0.2
+
 /** Heavy-tailed amplitude exponent: 1 = uniform (default, behavior-preserving); >1 = rare-loud pops. */
 const val DUST_TAIL_DEFAULT: Double = 1.0
 

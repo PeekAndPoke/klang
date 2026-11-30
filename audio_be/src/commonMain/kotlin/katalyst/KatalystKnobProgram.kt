@@ -62,6 +62,9 @@ internal enum class KatalystKnobModulator {
     SQUARE,
     PERLIN,
     BERLIN,
+
+    /** `Kat.level()`: the path's input loudness, a follower of the program's [KatalystPathMeter] (KLANG-00497). */
+    LEVEL,
 }
 
 /**
@@ -97,14 +100,48 @@ internal const val NOISE_CLOCK_SPAN: Double = 8388608.0
  * arguments reseeds a stage that holds two noises; and a noise inserted in an earlier stage reseeds every noise after
  * it (the rebuild restarts every clock anyway).
  */
-internal class KatalystNoiseOrdinals {
+internal class KatalystNoiseOrdinals(
+    /**
+     * Who builds the chain, for the SOURCE stages' seeds ([katalystSourceSeed], KLANG-00497): a cylinder's id, the
+     * output's [KATALYST_MASTER_NOISE_HOST]. Unlike a knob noise, a source is heard as itself, so two cylinders whose
+     * chains hold a hiss at the same position must not play the same hiss. The knob noises do not read it.
+     */
+    val sourceHost: Int = 0,
+) {
     /** The ordinal the next noise op takes. */
     var next: Int = 0
         private set
 
+    /** The ordinal the next source stage takes: its own count, so a source never reseeds a knob noise. */
+    private var nextSource: Int = 0
+
     /** Takes the next ordinal. */
     fun take(): Int = next++
+
+    /** Takes the next source ordinal, in build order (the stages as written, a `parallel`'s branches in theirs). */
+    fun takeSource(): Int = nextSource++
 }
+
+/**
+ * The base seed of the chain's SOURCE stages (KLANG-00497), apart from [KATALYST_KNOB_NOISE_SEED] so a source and a knob
+ * noise never share a stream.
+ */
+internal const val KATALYST_SOURCE_NOISE_SEED: Int = 0x6E6F6973
+
+/**
+ * The source host of the output's chains ([KatalystNoiseOrdinals.sourceHost]): outside the cylinder ids, which a
+ * cylinder count of at most 255 folds into -254..254, so the output never plays a cylinder's hiss.
+ */
+internal const val KATALYST_MASTER_NOISE_HOST: Int = 1024
+
+/**
+ * The seed of one side's stream of one source stage: the host ([KatalystNoiseOrdinals.sourceHost]), the source's ordinal
+ * in its chain and the side (0 left, 1 right). Fixed by position, as the knob noises' (every build of a chain on a host
+ * plays the same noise, so a render is repeatable), and apart per host, per source and per side. Wraps on overflow,
+ * which is fine for a seed.
+ */
+internal fun katalystSourceSeed(host: Int, ordinal: Int, side: Int): Int =
+    KATALYST_SOURCE_NOISE_SEED + host * 65536 + ordinal * 2 + side
 
 /**
  * A Katalyst knob EXPRESSION compiled once, when the chain is built, into flat arrays: the evaluator of decisions D4
@@ -191,6 +228,10 @@ internal class KatalystKnobProgram private constructor(
     private val bakedDt: DoubleArray,
     /** Per modulator: the duty its pulse shape was baked for, NaN before the first bake. */
     private val bakedDuty: DoubleArray,
+    /** Per modulator: its follower in [meter] when it is a `level`, -1 otherwise. */
+    private val followerOf: IntArray,
+    /** The meter of the path this knob is written in, the one a `level` reads; null for a knob built with none. */
+    private val meter: KatalystPathMeter?,
     /** Per modulator: its perlin generator, null unless it is a perlin. */
     private val perlins: Array<PerlinNoise?>,
     /** Per modulator: its berlin generator, null unless it is a berlin. */
@@ -272,6 +313,9 @@ internal class KatalystKnobProgram private constructor(
                         clocks[m] = wrapNoiseClock(x = next)
                     }
                 }
+
+                // The follower takes the value the run just read: one step per block (`KatalystPathMeter.commit`).
+                KatalystKnobModulator.LEVEL -> meter?.commit(index = followerOf[m], registers = r, outIndex = out[i])
             }
         }
     }
@@ -352,6 +396,28 @@ internal class KatalystKnobProgram private constructor(
             KatalystKnobModulator.PERLIN -> samplePerlin(i = i, m = m)
 
             KatalystKnobModulator.BERLIN -> sampleBerlin(i = i, m = m)
+
+            KatalystKnobModulator.LEVEL -> sampleLevel(i = i, m = m)
+        }
+    }
+
+    /**
+     * The `level` of instruction [i] (modulator [m]): its follower's value after this block's step, attack in A and
+     * release in B ([KatalystPathMeter.follow]); 0 for a knob built without a meter (no path to hear).
+     */
+    private fun sampleLevel(i: Int, m: Int) {
+        val path = meter
+
+        if (path == null) {
+            registers[out[i]] = 0.0
+        } else {
+            path.follow(
+                index = followerOf[m],
+                registers = registers,
+                attackReg = inA[i],
+                releaseReg = inB[i],
+                outIndex = out[i],
+            )
         }
     }
 
@@ -436,12 +502,13 @@ internal class KatalystKnobProgram private constructor(
             sampleRate: Int,
             blockFrames: Int,
             noises: KatalystNoiseOrdinals,
+            meter: KatalystPathMeter? = null,
         ): KatalystKnobProgram =
-            Compiler(noises).build(node = node, sampleRate = sampleRate, blockFrames = blockFrames)
+            Compiler(noises, meter).build(node = node, sampleRate = sampleRate, blockFrames = blockFrames)
     }
 
     /** The one compile pass: a post-order walk that allocates registers and folds constant subtrees. */
-    private class Compiler(private val noises: KatalystNoiseOrdinals) {
+    private class Compiler(private val noises: KatalystNoiseOrdinals, private val meter: KatalystPathMeter?) {
         private val values = ArrayList<Double>()
         private val constant = ArrayList<Boolean>()
         private val ops = ArrayList<KatalystKnobOp>()
@@ -456,6 +523,7 @@ internal class KatalystKnobProgram private constructor(
         private val modInstr = ArrayList<Int>()
         private val modKinds = ArrayList<KatalystKnobModulator>()
         private val clocks = ArrayList<Double>()
+        private val followerOf = ArrayList<Int>()
         private val perlins = ArrayList<PerlinNoise?>()
         private val berlins = ArrayList<BerlinNoise?>()
 
@@ -481,6 +549,8 @@ internal class KatalystKnobProgram private constructor(
                 waves = Array(modulators) { WaveVoiceState() },
                 bakedDt = DoubleArray(modulators) { Double.NaN },
                 bakedDuty = DoubleArray(modulators) { Double.NaN },
+                followerOf = followerOf.toIntArray(),
+                meter = meter,
                 perlins = perlins.toTypedArray(),
                 berlins = berlins.toTypedArray(),
                 sampleRate = sampleRate.toDouble(),
@@ -571,6 +641,17 @@ internal class KatalystKnobProgram private constructor(
                     clock = rng.nextDouble() * 256.0, berlin = noise,
                 )
             }
+
+            // The path's loudness (KLANG-00497): attack in A, release in B, a follower of the path's meter.
+            is KatalystKnobDsl.Level -> {
+                val attack = compile(node.attack)
+                val release = compile(node.release)
+
+                modulator(
+                    kind = KatalystKnobModulator.LEVEL, a = attack, b = release, c = release,
+                    clock = 0.0, follower = meter?.addFollower() ?: -1,
+                )
+            }
         }
 
         /**
@@ -619,6 +700,7 @@ internal class KatalystKnobProgram private constructor(
             clock: Double,
             perlin: PerlinNoise? = null,
             berlin: BerlinNoise? = null,
+            follower: Int = -1,
         ): Int {
             val reg = register(value = 0.0, isConstant = false)
 
@@ -626,6 +708,7 @@ internal class KatalystKnobProgram private constructor(
             modInstr.add(ops.size)
             modKinds.add(kind)
             clocks.add(clock)
+            followerOf.add(follower)
             perlins.add(perlin)
             berlins.add(berlin)
 

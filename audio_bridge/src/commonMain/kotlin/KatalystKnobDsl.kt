@@ -5,6 +5,9 @@
 
 package io.peekandpoke.klang.audio_bridge
 
+import io.peekandpoke.klang.audio_bridge.constants.LEVEL_ATTACK_SECONDS_DEFAULT
+import io.peekandpoke.klang.audio_bridge.constants.LEVEL_RELEASE_SECONDS_DEFAULT
+
 /**
  * The value of one Katalyst stage knob: the Katalyst's own small knob language, on the wire next to [KatalystStageDsl]
  * (decision D1 of KLANG-00302 (katalyst knob expressions), maintainer 2026-10-11: "yes separate wire
@@ -109,8 +112,9 @@ sealed interface KatalystKnobDsl {
     // trapezoid, the perlin and berlin fBm walks), sampled at the start of each block, so it is not bit-identical to
     // an Ignitor LFO's per-sample stream: the same law at block resolution. Every operand is a knob of its own, so a
     // rate can be a `Kat.param` or an expression. Recorded asymmetries with the Ignitor (Q11): no `analog`, no flank,
-    // reset or shape knobs (their effect lives at sample level), and the three audio-rate noises are not here (read
-    // once per block they are a random step, not a modulator).
+    // reset or shape knobs (their effect lives at sample level), and the audio-rate noises are not knobs (read once per
+    // block they are a random step, not a modulator): white, pink, brown, dust and crackle are SOUND on a chain, source
+    // stages (`Kat.whitenoise` and its siblings, `KatalystStageDsl.WhiteNoise`, KLANG-00497) added with `k.plus(...)`.
 
     /**
      * A sine, `-1` to `1`. Phase 0 is the upward zero crossing, as the Ignitor's `sine`.
@@ -217,6 +221,32 @@ sealed interface KatalystKnobDsl {
         val rate: KatalystKnobDsl = Constant(1.0),
         val octaves: KatalystKnobDsl = Constant(1.0),
         val persistence: KatalystKnobDsl = Constant(0.5),
+    ) : KatalystKnobDsl
+
+    /**
+     * The LOUDNESS of what enters the path this knob is written in (KLANG-00497, the maintainer's redesign of
+     * 2026-11-29): the top chain's input, a `parallel` / `superimpose` / `plus` branch's input (the bus as it reaches the
+     * split), a region body's input. Read once per block like every modulator, from that block's input (no delay): its
+     * peak, the larger side, followed by one pole that rises with [attack] and falls with [release] (each the time to
+     * cover 63 percent of a step, the engine's smoother law). A full-scale sine reads about 1, silence 0. It starts at 0
+     * when the chain is built or reset. It counts as modulated, so a stage glides it over one block.
+     *
+     * What it reads, by the build: on a band's ONE processor the unsplit bus (two processors, or a `superimpose` within
+     * the band, hear the band); a stepless region (`oversampleBy(1)`, an `oversampleAtLeast` already met) is
+     * inlined, so a `level` in it reads the outer path's input; a `duck` in a branch is built by the outermost chain; a
+     * chain headed by a region reads its base-rate mix alone in its top path. A non-finite time through a `Kat.param`
+     * unsets the knob (the stage takes its identity: a noise times it stands at full level); a constant one not above 0
+     * follows at once, `+Inf` never moves. A huge finite sample lifts it for `release * ln(sample)`, raw; NaN and
+     * infinity do not latch. The first block of a chain's life snaps to its value. Inside a region a steady tone reads
+     * as outside; a step or an impulse reads differently through the converter.
+     *
+     * @param attack the rise's time constant in seconds; 0 or less (or not a number) follows at once.
+     * @param release the fall's time constant in seconds; 0 or less (or not a number) follows at once.
+     */
+    @WireName("level")
+    data class Level(
+        val attack: KatalystKnobDsl = Constant(LEVEL_ATTACK_SECONDS_DEFAULT),
+        val release: KatalystKnobDsl = Constant(LEVEL_RELEASE_SECONDS_DEFAULT),
     ) : KatalystKnobDsl
 }
 

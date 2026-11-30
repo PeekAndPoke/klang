@@ -10,6 +10,7 @@ import io.peekandpoke.klang.audio_bridge.constants.BROWN_LEAK_DEFAULT
 import io.peekandpoke.klang.audio_bridge.constants.CRACKLE_CHAOS_DEFAULT
 import io.peekandpoke.klang.audio_bridge.constants.DISTORT_AMOUNT
 import io.peekandpoke.klang.audio_bridge.constants.DUST_BIPOLAR_DEFAULT
+import io.peekandpoke.klang.audio_bridge.constants.DUST_DENSITY_DEFAULT
 import io.peekandpoke.klang.audio_bridge.constants.DUST_TAIL_DEFAULT
 import io.peekandpoke.klang.audio_bridge.constants.EQ_BAND_DB
 import io.peekandpoke.klang.audio_bridge.constants.EQ_TAP_GAIN
@@ -252,7 +253,7 @@ sealed interface IgnitorDsl {
         val chaos: IgnitorDsl = Param(name = "chaos", default = CRACKLE_CHAOS_DEFAULT)
         val color: IgnitorDsl = Param(name = "color", default = NOISE_TILT_DEFAULT)
         val declick: IgnitorDsl = Param(name = "declick", default = 0.0)
-        val density: IgnitorDsl = Param(name = "density", default = 0.2)
+        val density: IgnitorDsl = Param(name = "density", default = DUST_DENSITY_DEFAULT)
         val duty: IgnitorDsl = Param(name = "duty", default = 0.5)
         val feedback: IgnitorDsl = Param(name = "feedback", default = 0.996)
         val leak: IgnitorDsl = Param(name = "leak", default = BROWN_LEAK_DEFAULT)
@@ -2740,6 +2741,15 @@ fun IgnitorDsl.parallel(vararg branches: (IgnitorDsl) -> IgnitorDsl): IgnitorDsl
     1 -> branches[0](this)
     else -> IgnitorDsl.Parallel(branches = branches.map { it(this) })
 }
+
+/**
+ * This signal as it is, with what each of [transforms] makes of it summed on top: exactly `parallel({ it },
+ * *transforms)`, the chain's `superimpose` twin (KLANG-00497, the maintainer 2026-11-29: the shortcut on both hosts).
+ * The same idea as sprudel's `superimpose` (the pattern as it is plus what each transform makes of it); not sprudel's
+ * `layer`, which gives the copies without the original. A plain sum; a blend is `blend`'s. With no transform it is the
+ * signal as it is.
+ */
+fun IgnitorDsl.superimpose(vararg transforms: (IgnitorDsl) -> IgnitorDsl): IgnitorDsl = parallel({ it }, *transforms)
 
 /**
  * Runs [body] in an oversampling REGION at the incoming rate times [factor] (1x to 2x, 4x to 8x), and hands back the

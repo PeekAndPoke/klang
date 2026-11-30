@@ -141,6 +141,7 @@ Two consequences, measured by the audio review of round 2 (KLANG-00468):
 | gain | never off | per-sample glide over `KNOB_GLIDE_SECONDS` |
 | arithmetic (`plus`, `minus`, `times`, `div`, `pow`, `min`, `max`, `abs`; 2026-10-11; `drive` is a `times`, 2026-11-18, whose slot amount glides linearly in the GAIN over the knob glide, where the bus `distort` glides linearly in the amount and a voice reads its amount once per block: halfway through a move from 0 to 1 the chain's drive stands at a gain of 8.4, the distort's at 3.98) | never off, memoryless: the Ignitor's per-sample law (`_arithmetic_laws.kt`) on every sample; an unset operand is the operator's identity, an unset cap or floor passes the bus | the operand glides per sample over `KNOB_GLIDE_SECONDS`, the law taken with the operand at each sample; a divisor glides as its reciprocal (a level) and divides again once settled; a cap's or a floor's first operand after unset arrives at once, and a cleared one lets go at the next block (`KatalystArithmeticEffect`) |
 | parallel | none of its own: each branch is a chain whose stages switch as above | none of its own: the cylinder's param state reaches every branch's stages (`KatalystNestedChainsWriter`) |
+| sources (`Kat.whitenoise`, `pinknoise`, `brownnoise`, `dust`, `crackle`; KLANG-00497) | none: steady, the noise every block its chain runs; a chain with one keeps its cylinder 5 s of silence (`SOURCE_SILENCE_GRACE_SECONDS`) while the playback runs; at a stop every source fades out over 50 ms and stays silent (`KatalystContext.stopped`); one that should follow the notes multiplies by `Kat.level()` (section "Sources on a chain") | every knob read once per block, as on a voice, no glide; a non-finite value is the Ignitor slot's default |
 | region (`oversampleBy`, `oversampleAtLeast`; KLANG-00214 step 3a) | none of its own: the body is a chain at the region's rate whose stages switch as above; the converters run while the cylinder does. At a chain's head it takes the cylinder's rate buses in (step 3b) | none of its own: the param state reaches the body's stages (`KatalystNestedChainsWriter`); the knobs keep the cylinder's clock |
 
 `KnobGlide` (`audio_be/.../KnobGlide.kt`, its KDoc is the contract) moves one knob linearly over
@@ -172,6 +173,178 @@ A guitar amp on a cylinder is the voice's rig words on a chain: `highpass`, `dri
 - **A drive raises the voices' cull floor with them** (computed, not measured): a note ends when its own output stays
   under 1e-5 (`SILENCE_FLOOR`), so behind a chain `drive` the last thing heard of a note is that floor times the gain,
   about 2.3e-5 at `drive(0.3)` and 2.5e-3 (-52 dBFS) at `drive(2)`.
+
+## Sources on a chain (KLANG-00497)
+
+The voice's audio noises on a bus: `Kat.whitenoise(color)`, `pinknoise()`, `brownnoise(leak)`, `dust(density, tail,
+bipolar)`, `crackle(chaos)`, the Ignitor's words and parameters, each default the value the Ignitor's slot stands for
+(0, 0.02, 0.2, 1, 0, 1.5; `DUST_DENSITY_DEFAULT` is the one home of dust's). Each returns a chain BUILDER whose one stage
+is a source (`KatalystStageDsl.WhiteNoise` and its siblings), so the chain's doors shape it. `k.superimpose(b =>
+signal)` (a function per path) or `k.plus(signal)` (alias `add`, the builder itself) adds it to the bus. Where it is
+added decides what it is: before an amp it goes through the distortion, after it it is clean. The design is the
+maintainer's of 2026-11-29 (the ticket's History): the built-in gate of review rounds 1 to 3 is gone; the author writes
+how a noise follows the notes, with `Kat.level()`.
+
+```KlangScript
+// the maintainer's example: the clean bus, plus a noise in proportion to its loudness
+Katalyst(k => k.parallel(clear => clear, x => Kat.whitenoise().mul(Kat.level())))
+// the same, shorter: `superimpose` is that parallel with the clean branch written for you
+Katalyst(k => k.superimpose(x => Kat.whitenoise().mul(Kat.level())))
+```
+
+- **A source REPLACES its bus** (`KatalystNoiseEffect`): what reaches it is dropped. The doors only write one at the
+  head of a fresh chain; a chain built by hand may hold one anywhere and it then replaces what came before it. Returned
+  alone from a chain (`Katalyst(k => Kat.pinknoise())`), a region's body, a `bands` processor or a `parallel` branch it
+  replaces that bus, and `serial(b => Kat.pinknoise())` drops what came before. Not refused (the maintainer was told,
+  2026-11-28).
+- **A source is STEADY** as written: it renders its noise every block its chain processes (`CylinderLevelSpec`: the
+  stream to the bit from the first block of a late first note).
+  - **It keeps its cylinder alive** while the playback runs: through the cylinder's silence scan while its noise is
+    over `SILENCE_FLOOR`, and, for a sparse one, through a grace in SECONDS: a cylinder whose chain holds a source
+    (`KatalystChain.holdsSource`, structural, whatever multiplies the noise, fixed when the chain is built) waits
+    `Cylinder.SOURCE_SILENCE_GRACE_SECONDS` (5 s, the maintainer, 2026-11-29) after its last sound before it
+    deactivates. The last sound is stamped from EVERY block the cylinder processes (`Cylinder.stampSound`: a voice's
+    check-in counts without a look, otherwise an early-exit scan of the mix), not from the silence visits, which look at
+    one rented cylinder per block: so 5 s of full silence is what it waits, for any number of cylinders rented (round 5:
+    the visit's stamp let `dust(0.02)` go after 14 to 293 s at 8 rented). Measured (`CylinderLevelSpec`): `dust(0.02)`
+    and `dust(0.005)` at 8 rented for 300 s and at 16 for 120 s keep their cylinder, the impulses the stream to the bit;
+    `dust(0.0001)` (one impulse in about 50 s) lets it go 5 s after its last sound (here its voice, block 1904), and
+    the dust then waits for the next note; a source inside `oversampleBy(4)` keeps it too. A chain without a source
+    pays a field read and deactivates as before, to the block. A noise under the silence floor after its chain
+    sounds nothing to the scan and does not hold its cylinder (the review measured `whitenoise().mul(0.00001)` off
+    after 4.97 s, `mul(0.0000101)` alive). `hasTail` stays false for a source.
+  - **A noise times `level` runs that grace longer**: once the notes are gone the level falls with its release, the
+    noise under the floor about 2.6 s after a sine at gain 0.5 (release 250 ms), and the cylinder goes 5 s after its
+    last sound: measured 7.54 s after the last voice (2.57 s before the grace). Accepted by the maintainer
+    (2026-11-29): a cylinder whose chain gates its source with `level` deactivates about 5 s later than it would
+    without the grace.
+  - **A swap** cuts a leaving chain that holds one at the fade's end (it answers `soundsOnSilence`, as an offset does):
+    the fade ramps a chain's INPUT, which a source ignores, so the leaving noise sounds at full level through the 60 ms
+    and then goes under the cut's raised cosine (`ChainSwap.CUT_SECONDS`, 0.15 s), over the arriving one. Two steady
+    noises overlap: the loudest 10 ms read +2.96 dB over the steady noise, over +1 dB for 113 ms (`CylinderLevelSpec`,
+    8 streams). The answer is static: a chain with `noise * level` answers it too, so a leaving chain that also holds a
+    reverb or a delay has its tail cut at the fade's end.
+  - **At a stop it fades out** (the maintainer, 2026-11-29: "noise fades out at stop"; it replaced the stop rule of
+    the round before, which kept a noise under a master chain without a source for ever). The engine tells its chains
+    (`KatalystContext.stopped`, set each block from its phase, on the cylinders' and the output's contexts, copied into
+    a `parallel` branch, a region's body and a swap's leaving run); the source fades its output linearly to an exact 0
+    over `SOURCE_STOP_FADE_SECONDS` (50 ms, at its own rate) and then writes exact zeros and draws nothing. Everything
+    else ends by the rules it always had: a source is no endless tail (`sustainsItself` leaves it out), and a stopped
+    cylinder waits no source grace. A resume (a stopped playback scheduled again) fades it in the same way. Measured
+    through the dispatcher (`SourceStopSpec`, a note from 0 to 0.5 s, the stop at 1.0 s, each case against its twin
+    without the noise): on a cylinder, at the output, and under `master(limiter())` the noise is exact 0 50 ms after
+    the stop, the engine gone 28, 19 and 28 blocks after its twin's (the fade and the cylinder's visits); beside a
+    reverb or a delay cylinder the other tail is its twin's to the bit and the engine goes with it; a note held at the
+    stop keeps its own release, to the bit; under `master(reverb(0.5, 0.9))` the master rings the noise's own tail
+    out (about 140 blocks more); `plus(white * 0.1).reverb(0.5, 8)` rings out from its input's end (-58 dB 1 s after
+    the stop, gone after 5.8 s, no release), as does a level-gated noise into a reverb; a stop 21 s after the last note
+    releases nothing. The fade is on the source: a noise loud enough to saturate a stage behind it holds its level
+    until the last milliseconds and leaves that stage's DC pulse (the review measured through `drive(2).shape("tube")`:
+    at a source level whose output stays under about -16 dBFS the fade follows its law within 1.5 points and the pulse
+    is under -47 dBFS; at `white * 0.1` the output holds 0.93 of its level 37.5 ms into the fade and the pulse is
+    -12.7 dBFS). A chain with a source that lands in a stopped engine (a swap parked behind a running one) starts
+    silent: a source whose first block after its build or reset is a stopped one starts its fade at 0.
+  - At the output a steady source sounds while the playback runs, notes or none.
+- **`Kat.level(attack, release)` is the loudness of what ENTERS the path it is written in** (`KatalystKnobDsl.Level`,
+  wire name `level`, `KatalystPathMeter`): the top chain's input, a `parallel` / `superimpose` / `plus` branch's input (the
+  bus as it reaches the split, the stages before the split included), a region body's input (the converted bus). It is a knob
+  like the modulators: read once per block, usable in any knob expression (`Kat.level().mul(50).max(1)`: note `max`
+  caps, a knob's `min` is a floor), counted as modulated, so a stage glides it over one block. Every path build makes a
+  meter; a path without a `level` is handed none and scans nothing.
+  - **In `bands`** (the maintainer's rule, 2026-11-29): a band's SINGLE processor sits in the band's chain behind the
+    split EQ, so a `level` written directly on it hears the UNSPLIT bus; a band with two processors makes each a path
+    of its own, which hears the band; and a `level` inside a `superimpose` or `parallel` within the band hears the band
+    (that path's entrance is the band). To hear the band with one processor, write it as
+    `b.band(m => m.superimpose(x => Kat.whitenoise().mul(Kat.level())))` (`KatalystLevelSpec`: a 5 kHz sine at 0.8
+    split at 1000 Hz, the low band's level reads 0.8 on its one processor, under 0.01 with two or inside the
+    superimpose). A wrap that made every single processor a path of its own was measured and undone: it cost 8 percent
+    of a `bands` chain in the browser (1 percent on the JVM), in eleven songs, for a case no song uses.
+  - **What it does not hear, by the build**: a STEPLESS region (`oversampleBy(1, ...)`, or `oversampleAtLeast(4, ...)`
+    inside an outer 4x region) is inlined into its outer path, so a `level` in it reads the OUTER path's input
+    (`KatalystLevelSpec`: 0 with a silent input under an offset of 0.5 before it, where a 2x body reads the 0.5). A
+    `duck` written in a branch is built by the outermost chain, so a `level` in its knobs is a follower of the
+    outermost path. A chain HEADED by a region measures its base-rate mix alone in its top path: a voice handed over
+    at 2x reads 0.000000 there, where a reader after the head region reads 0.417, as the same voice converting itself
+    (`LevelHandOverSpec`).
+  - **The detector** is the block peak of the path's input, both sides, the larger; a full-scale sine reads 1.
+  - **The law** is the engine's one smoother, `timeConstantCoeff` (`utils/time_constant.kt`, the compressor's, the
+    ducker's, the envelope de-click's): once per block `y += c * (peak - y)`, `c = 1 - exp(-blockFrames / (t * fs))`,
+    `t` the attack (default 0.005 s, `LEVEL_ATTACK_SECONDS_DEFAULT`) while the peak is above `y`, else the release
+    (0.25 s, `LEVEL_RELEASE_SECONDS_DEFAULT`). `t` is the time to cover 63 percent of a step; per block it is the
+    value a per-sample one-pole reaches at the block's end for a block held at that peak, so it holds at any rate:
+    measured 63 percent of a rise in 5.33 ms (48 kHz) and 5.80 ms (44.1 kHz), of a fall in 250.7 and 252.5 ms, one
+    block's resolution. The block rate is fixed with the chain. The follower steps once per block, whatever resolves
+    run, and each `level` has a follower of its own.
+  - **The times are knobs.** A CONSTANT time not above 0 (0, -1, NaN) follows at once; `+Inf` never moves. A time
+    written through a `Kat.param` follows the knob law: a non-finite value in that slot unsets the whole knob, so the
+    stage takes its identity and the noise stands at FULL level (the review of the redesign measured the multiplier 1.0 from
+    the first block with `rel = NaN` or `+Infinity` through `katp`, +9 dB over the level form) until a finite value is written; a finite
+    one moved while playing is the formula from that block on.
+  - **When it is read**: the chain measures its input at the top of `KatalystChain.process`, after the cylinder's rate
+    buses are summed in (a voice handed over at 2x is heard as its converting twin, 0.417418 at block 100) and before
+    its knobs tick and its stages run; a branch's or a body's input exists before that path runs, so there is NO block
+    delay: block k's knob reads block k's input, and the stage reaches that value at the block's last frame (a
+    one-block linear glide from the last value). The FIRST block of a chain's life snaps (the knob glide's first-value
+    law): a note that wakes its cylinder gives the noise that block's factor from the block's first frame, up to 127
+    frames (2.65 ms) before a mid-block onset; on a running cylinder the glide starts at the block's start.
+  - **Inside a region** the follower steps at the cylinder's block rate and the meter reads the converted bus: the same
+    loudness and times as outside, within 1 percent, for a steady tone (`KatalystLevelSpec`). A step or an impulse
+    reads differently through the converter: a DC step at frame 77 reads (the review) 0.3593 at its block's end in a 2x body against
+    0.2923 outside.
+  - **NaN-guards, and what latches**: a NaN sample is passed over by the peak scan; a step that is not finite (an
+    infinite bus) keeps the value it had; a finite step is flushed (`flushState`), so a long silence ends on an exact 0,
+    not a subnormal. Neither NaN nor infinity latches. A huge FINITE sample is the Motor raw: it lifts the follower,
+    which then falls with its release for `release * ln(sample)` before it is under 1 (the review measured one sample of
+    100: the noise over 1.0 for 0.93 s; 1e30: 17 s); no clamp. The gate-like form is capped by its `max(1)`. Reset, retire, a cylinder's next
+    life and a swap's arriving chain start the follower at 0, rising with its attack. Allocation-free
+    (`KatalystNoiseAllocationSpec`).
+  - **No feedback through it**: the level hears what ENTERS its path, so a noise added in that same path
+    (`k.plus(white).mul(Kat.level())`) never reaches its own meter, at any gain (measured at noise gains 0.01 to 10: a
+    second after the notes it reads 0.009, the notes' own release). A level in a BRANCH AFTER a steady noise hears that
+    noise in the bus at the split and holds itself up at about the noise's peak (0.019, 0.109, 1.006 and 9.995 at gains
+    0.01, 0.1, 1 and 10): write the level where it hears only what it should follow.
+  - **Through a real engine** (`CylinderLevelSpec`, the reviewers' failing scenarios of round 3): under a solo
+    elsewhere a noise times `Kat.level()` follows its notes' level, the follower over their peaks to 1e-9, with no
+    stairs: a held note's level falls from 0.354 at 0.5 s to 0.161 at 1.5 s with the solo's ramp; a line of 8 notes a
+    second dips by the release's own fall in each 62.5 ms gap (to about 0.8 of the level before it), nothing more. The
+    gate-like form is `min(1, 50 y)` of the same follower, and a `level` on the output's chain follows the whole
+    playback's bus.
+- **Writing a noise that goes with the notes**: proportional, `k.superimpose(b => Kat.whitenoise().mul(Kat.level().mul(0.2)))`
+  (about 17 dB under a held supersaw note); gate-like, full as soon as a note sounds and gone a while after the last,
+  `Kat.level().mul(50).max(1)` as the factor; a shorter or longer tail, the release: `Kat.level(release = 0.5)`.
+- **`superimpose(a, b)` is a shortcut, no node**: exactly `parallel(dry => dry, a, b)`, a `Parallel` stage whose first
+  branch is empty, nothing on the wire; a plain sum with the dry at full level (a dry/wet mix is `blend`'s). It is
+  sprudel's `superimpose` (the original plus what each transform makes of it), not sprudel's `layer` (the copies
+  without the original): the maintainer's word, 2026-11-29. `plus` / `add` with a signal is `superimpose` with one
+  path. The voice has the same `x.superimpose(...)` (its `parallel` with the signal first), on both doors; the three
+  doors take their `transforms` at the same position (`DoorOrderParitySpec`).
+- **One law, two hosts**: `NoiseCore` (`audio_be/.../ignitor/NoiseCore.kt`) holds the five laws, the voice's ignitors
+  and the stage each hand it a block and a knob holder (no double crosses the call). The voice renders the bits it
+  rendered before (`NoiseLawSpec`, oracles written in the test, green before and after the move).
+- **Two streams**: left and right each a `Random` of their own, seeded `katalystSourceSeed(host, ordinal, side)`: the
+  host is the cylinder's id (the output's is `KATALYST_MASTER_NOISE_HOST`, outside the ids), the ordinal the source's
+  position in the chain (its own count, `KatalystNoiseOrdinals.takeSource`, apart from the knob noises'). Every build of
+  a chain on one host plays the same noise; two cylinders never play the same hiss (the knob noises are seeded per
+  position only; `CylinderLevelSpec` holds the production builders to it). That holds within one playback. Two playbacks
+  with a source at the same cylinder id and position draw the same stream, and so do two playbacks' outputs (the
+  playback's identity is not at hand where a chain is built without new plumbing through the cylinder shelf and the
+  master; recorded, not built). A reset clears a core's state and does not reseed its stream (crackle reseeds its map
+  from it).
+- **Behind a saturating stage**: a curve holds its output near its knee while its input is above it, so a noise times a
+  falling level through `drive(2).shape("tube")` keeps more of its loudness through the release than the level says,
+  and then falls. The click rows of a noise times `level` at a note's onset and end, as written, gate-like and through
+  `drive(2).shape("tube")` read `jump_x` 0.96 to 1.01; like every noise row they are no evidence for a step under the
+  noise (`sens` under 3, and the hard-cut control reads under 1 too): what backs "no step" is the law, a factor that
+  moves once per block and glides over it.
+- **A colour moved between blocks steps** white's level in one sample (from 0 to -1, about -11 dB): the knobs of a source
+  are read once per block with no glide, as on a voice.
+- **Inside a region a source renders at the BASE rate** and is lifted by an `Oversampler` of its own over all the
+  region's steps from the base rate, as a voice's source is (`LiftedSourceIgnitor`): its sound in seconds and Hz and its
+  level after the region are those outside it (white, pink and dust within 0.1 dB at 4x, measured in
+  `KatalystNoiseEffectSpec`; rendered at the region's rate white would lose 6 dB at 4x, dust more).
+- **Knobs**: a number, a `Kat.param` or a Kat expression, read once per block, no glide (as on a voice); a non-finite
+  value is the Ignitor slot's default (`KatalystNoiseWriter`). Beyond that only the law's own coercions bound them (the
+  Motor stays raw): `color` to -1..1, `leak` and `tail` at least 0, `density` to 0..1, `chaos` to 0..2.
 
 ## When a cylinder may stop, and when a chain leaves
 
@@ -208,7 +381,8 @@ A guitar amp on a cylinder is the voice's rig words on a chain: `highpass`, `dri
   timeline gate its note-off, so a held note goes into its own release, and drops the voices not yet started
   (`VoiceScheduler.cleanup`; KLANG-00427, maintainer 2026-11-11, which changed decision (j)); finite tails ring out in
   full; only when an endless tail is present (`KatalystChain.sustainsItself`: a delay at `|feedback| >= 1`, or an
-  arithmetic stage that sounds on silence, an offset, since 2026-11-05) is the engine's whole output released, `MAX_TAIL_HOLD_SECONDS` (20 s) after the last note. A voice that at the stop still has more than the hold to live (a fixed realtime gate of minutes, a `release(1e6)`) counts as an endless tail: released 20 s after the stop if it still plays.
+  arithmetic stage that sounds on silence, an offset, since 2026-11-05) is the engine's whole output released, `MAX_TAIL_HOLD_SECONDS` (20 s) after the last note. A voice that at the stop still has more than the hold to live (a fixed realtime gate of minutes, a `release(1e6)`) counts as an endless tail: released 20 s after the stop if it still plays. A source on a chain (a noise,
+  KLANG-00497) is none of these: it fades out over 50 ms at the stop and stays silent ("Sources on a chain").
 - **Lookahead**: the Katalyst `compressor` and `limiter` take a build-time `lookahead`, at most
   `Compressor.MAX_LOOKAHEAD_SECONDS` (0.05), fixed per chain; the cylinder or playback runs late by it and nothing
   compensates, by the author's choice. The house limiter is not a Katalyst stage (`HouseStage`; `audio/MEMORY.md`, "House stage").

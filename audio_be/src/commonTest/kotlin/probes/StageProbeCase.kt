@@ -7,11 +7,14 @@ package io.peekandpoke.klang.audio_be.probes
 
 import io.peekandpoke.klang.audio_bridge.DistortionShapes
 import io.peekandpoke.klang.audio_bridge.IgnitorDsl
+import io.peekandpoke.klang.audio_bridge.Kat
 import io.peekandpoke.klang.audio_bridge.KatalystBuilder
 import io.peekandpoke.klang.audio_bridge.KatalystDsl
 import io.peekandpoke.klang.audio_bridge.LfoShapes
 import io.peekandpoke.klang.audio_bridge.classic
 import io.peekandpoke.klang.audio_bridge.kat
+import io.peekandpoke.klang.audio_bridge.max
+import io.peekandpoke.klang.audio_bridge.times
 
 /**
  * One row group of the stage probe: [stage] at the knob set [knobs] (a readable label of what was set; "default" is
@@ -231,6 +234,42 @@ fun katalystStageProbeCases(): List<StageProbeCase> = buildList {
     add(busCase(stage = "bands (parallel)", knobs = "cut 500, both bands empty") { it.bands { b -> b.cut(500.0) } })
     add(busCase(stage = "oversampleBy", knobs = "2x distort soft .5") { it.oversampleBy(2) { b -> b.distort(amount = 0.5.kat) } })
     add(busCase(stage = "oversampleBy", knobs = "16x distort hard 3") { it.oversampleBy(16) { b -> b.distort(amount = 3.0.kat, shape = "hard") } })
+
+    // The sources (KLANG-00497): each alone (it REPLACES the bus, so the input is dropped and the output never returns
+    // to silence: a source is steady), at its default and at an extreme of its law, then added to the bus by `plus`,
+    // lifted inside a 4x region, and following the bus through `Kat.level()` (as written, gate-like, inside a region).
+    add(busCase(stage = "source whitenoise", knobs = "color=0 (default)") { _ -> Kat.whitenoise() })
+    add(busCase(stage = "source whitenoise", knobs = "color=-1") { _ -> Kat.whitenoise(color = (-1.0).kat) })
+    add(busCase(stage = "source pinknoise", knobs = "-") { _ -> Kat.pinknoise() })
+    add(busCase(stage = "source brownnoise", knobs = "leak=0.02 (default)") { _ -> Kat.brownnoise() })
+    add(busCase(stage = "source brownnoise", knobs = "leak=1e6") { _ -> Kat.brownnoise(leak = 1e6.kat) })
+    add(busCase(stage = "source dust", knobs = "density=.2 tail=1 unipolar (default)") { _ -> Kat.dust() })
+    add(
+        busCase(stage = "source dust", knobs = "density=1 tail=8 bipolar") { _ ->
+            Kat.dust(density = 1.0.kat, tail = 8.0.kat, bipolar = 1.0.kat)
+        },
+    )
+    add(busCase(stage = "source crackle", knobs = "chaos=1.5 (default)") { _ -> Kat.crackle() })
+    add(busCase(stage = "source crackle", knobs = "chaos=2 (bound)") { _ -> Kat.crackle(chaos = 2.0.kat) })
+    add(busCase(stage = "plus(source)", knobs = "bus + pinknoise * 0.1") { it.plus(Kat.pinknoise().mul(0.1.kat)) })
+    add(
+        busCase(stage = "plus(source) in region", knobs = "4x, bus + whitenoise * 0.1") {
+            it.oversampleBy(4) { b -> b.plus(Kat.whitenoise().mul(0.1.kat)) }
+        },
+    )
+    add(busCase(stage = "level", knobs = "superimpose whitenoise * level") { it.superimpose({ Kat.whitenoise().mul(Kat.level()) }) })
+    add(
+        busCase(stage = "level", knobs = "superimpose whitenoise * level * 50 capped at 1, * 0.1") {
+            // The cap is `max` (at most 1): the knob's `min` is a floor (the crossing guardrail).
+            it.superimpose({ Kat.whitenoise().mul(Kat.level().times(50.kat).max(1.kat).times(0.1.kat)) })
+        },
+    )
+    add(busCase(stage = "level", knobs = "gain(level * 2) on the bus") { it.gain(Kat.level().times(2.kat)) })
+    add(
+        busCase(stage = "level", knobs = "4x region, superimpose whitenoise * level") {
+            it.oversampleBy(4) { b -> b.superimpose({ Kat.whitenoise().mul(Kat.level()) }) }
+        },
+    )
 
     add(busCase(stage = "duck", knobs = "cyl=1 depth=.8 (self-trigger)") { it.duck(cylinder = 1.0.kat, depth = 0.8.kat) })
     add(busCase(stage = "duck", knobs = "cyl=1 depth=1 release=0") { it.duck(cylinder = 1.0.kat, depth = 1.0.kat, release = 0.0.kat) })

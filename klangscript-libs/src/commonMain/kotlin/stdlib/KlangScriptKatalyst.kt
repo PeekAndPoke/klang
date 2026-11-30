@@ -7,6 +7,7 @@
 
 package io.peekandpoke.klang.script.stdlib
 
+import io.peekandpoke.klang.audio_bridge.Kat as KotlinKat
 import io.peekandpoke.klang.audio_bridge.KatalystBuilder
 import io.peekandpoke.klang.audio_bridge.KatalystDsl
 import io.peekandpoke.klang.audio_bridge.KatalystKnobDsl
@@ -15,9 +16,15 @@ import io.peekandpoke.klang.audio_bridge.KatalystSawBuilder
 import io.peekandpoke.klang.audio_bridge.KatalystSineBuilder
 import io.peekandpoke.klang.audio_bridge.KatalystSquareBuilder
 import io.peekandpoke.klang.audio_bridge.KatalystTriBuilder
+import io.peekandpoke.klang.audio_bridge.constants.BROWN_LEAK_DEFAULT
+import io.peekandpoke.klang.audio_bridge.constants.CRACKLE_CHAOS_DEFAULT
+import io.peekandpoke.klang.audio_bridge.constants.DUST_BIPOLAR_DEFAULT
+import io.peekandpoke.klang.audio_bridge.constants.DUST_DENSITY_DEFAULT
+import io.peekandpoke.klang.audio_bridge.constants.DUST_TAIL_DEFAULT
+import io.peekandpoke.klang.audio_bridge.constants.NOISE_TILT_DEFAULT
+import io.peekandpoke.klang.audio_bridge.kat
 import io.peekandpoke.klang.script.annotations.KlangScript
 import io.peekandpoke.klang.script.annotations.KlangScriptLibraries
-import io.peekandpoke.klang.audio_bridge.Kat as KotlinKat
 
 /**
  * `Katalyst` for KlangScript: builds [KatalystDsl] chains, for a cylinder or for the output.
@@ -308,6 +315,139 @@ internal object KlangScriptKatalyst {
             octaves = octaves.toKatalystKnob(),
             persistence = persistence.toKatalystKnob(),
         )
+
+    /**
+     * The LOUDNESS of what enters the path this knob is written in: the chain's input, or a `superimpose` / `parallel` /
+     * `plus` branch's (the bus as it reaches the split), or a region body's. Its peak, the larger side, smoothed: it
+     * rises with [attack] and falls with [release], each the time to cover 63 percent of a step. A full-scale sine
+     * reads about 1, silence 0. Read once per block from that block's input, like every Kat modulator, so a stage
+     * glides it over one block; it starts at 0 when the chain starts. Use it in any knob expression.
+     *
+     * What it reads, by the build: on a band's ONE processor the unsplit bus (to hear the band, write the processor as
+     * `m => m.superimpose(x => ...)`, or give the band two processors); a stepless region (`oversampleBy(1, ...)`) is
+     * inlined, so a `level` in it reads the outer path's input; a `duck` in a branch is built by the outermost chain;
+     * a chain headed by a region reads its base-rate mix alone in its top path. A non-finite time through a `Kat.param` unsets the knob: the stage takes its
+     * identity, and a noise times it stands at full level until a finite time is written. A huge finite sample lifts
+     * the level for `release * ln(sample)` (the Motor stays raw); NaN and infinity do not latch. The first block of a
+     * chain's life snaps to its value, up to 127 frames before a mid-block onset.
+     *
+     * ```KlangScript
+     * // hiss that goes with the notes, in proportion to their loudness: about 17 dB under a held supersaw note
+     * let air = Katalyst(k => k.superimpose(b => Kat.whitenoise().lowpass(6000).mul(Kat.level().mul(0.2))))
+     * note("c3 e3 g3").s("supersaw").cylinder(1).katalyst(air)
+     * // gate-like: full as soon as a note sounds, gone a while after the last one (`max(1)` caps: a knob's `min` floors)
+     * Katalyst(k => k.superimpose(b => Kat.pinknoise().mul(Kat.level().mul(50).max(1).mul(0.05))))
+     * ```
+     *
+     * @param attack the rise's time constant in seconds (default 0.005); 0 or less follows at once.
+     * @param release the fall's time constant in seconds (default 0.25); 0 or less follows at once.
+     */
+    @KlangScript.Method
+    fun level(attack: IgnitorDslLike = 0.005, release: IgnitorDslLike = 0.25): KatalystKnobDsl =
+        KotlinKat.level(attack = attack.toKatalystKnob(), release = release.toKatalystKnob())
+
+    // ── The sources: the Ignitor's audio noises, each a chain of its own (KLANG-00497) ─────────────────────────────
+    //
+    // The Ignitor's words, parameters and order. Each returns a chain BUILDER whose one stage is the noise: the chain's
+    // doors shape it (`highpass`, `mul`, `distort`, ...) and `superimpose` or `plus` adds it to a bus. Where it is added
+    // decides what it is: before an amp it goes through the distortion, after it it is clean. As written it is STEADY:
+    // it sounds for as long as its cylinder runs and keeps it running (at the output: while the playback plays). A noise
+    // that goes with the notes multiplies by `Kat.level()`, the loudness of what enters its path:
+    // `k.superimpose(b => Kat.whitenoise().mul(Kat.level().mul(0.1)))`. Left and right are two different noises. Every knob
+    // takes a number, a `Kat.param` or a Kat expression, read once per block, as on a voice, no glide; an omitted one is
+    // the Ignitor's default.
+    //
+    // A noise is a signal of its own: add it with `superimpose` or `plus`. Returned alone from a chain, a region's body, a
+    // `bands` processor or a `parallel` branch, it REPLACES that bus, and `serial(b => Kat.pinknoise())` drops what came
+    // before.
+
+    /**
+     * White noise as a chain: a flat spectrum, or tilted by [color]. A signal of its own: add it to a bus with `superimpose` or `plus`;
+     * returned alone from a chain it replaces the bus.
+     *
+     * ```KlangScript
+     * // air on the pad's cylinder that goes with its notes, under 6 kHz, about 17 dB under a held supersaw note
+     * let air = Katalyst(k => k.superimpose(b => Kat.whitenoise().lowpass(6000).mul(Kat.level().mul(0.2))))
+     * note("c3 e3 g3").s("supersaw").cylinder(1).katalyst(air)
+     * ```
+     *
+     * @param color the spectral tilt, -1 to 1 (default 0, flat white): below 0 darker toward pink and brown, above 0
+     *   brighter. Its corner is the same at every sample rate. Read once per block with no glide: a colour that jumps
+     *   between blocks steps the noise's level in one sample (from 0 to -1, by about 11 dB).
+     */
+    @KlangScript.Method
+    fun whitenoise(color: IgnitorDslLike? = null): KatalystBuilder =
+        KotlinKat.whitenoise(color = color?.toKatalystKnob() ?: NOISE_TILT_DEFAULT.kat)
+
+    /**
+     * Pink noise as a chain: equal energy per octave, a hiss. A signal of its own: add it to a bus with `superimpose` or `plus`; returned
+     * alone from a chain it replaces the bus.
+     *
+     * ```KlangScript
+     * // a hiss after the amp that goes with the notes: clean, above 2 kHz, about 18 dB under the driven supersaw
+     * let amp = Katalyst(k => k.drive(0.4).shape("tube").superimpose(b => Kat.pinknoise().highpass(2000).mul(Kat.level().mul(0.5))))
+     * note("e2 a2 d3").s("supersaw").cylinder(1).katalyst(amp)
+     * ```
+     */
+    @KlangScript.Method
+    fun pinknoise(): KatalystBuilder = KotlinKat.pinknoise()
+
+    /**
+     * Brown noise as a chain: a random walk, deep. A signal of its own: add it to a bus with `superimpose` or `plus`; returned alone from a
+     * chain it replaces the bus. Added before an amp, it goes through the drive and the shape with the notes.
+     *
+     * ```KlangScript
+     * // a rumble into the amp that goes with the notes, about 18 dB under the driven supersaw
+     * let amp = Katalyst(k => k.superimpose(b => Kat.brownnoise().mul(Kat.level())).drive(0.4).shape("tube"))
+     * note("e2 a2 d3").s("supersaw").cylinder(1).katalyst(amp)
+     * ```
+     *
+     * @param leak the white leak per sample at 48 kHz (default 0.02): lower is deeper and slower, higher brighter. Its
+     *   corner is the same at every sample rate.
+     */
+    @KlangScript.Method
+    fun brownnoise(leak: IgnitorDslLike? = null): KatalystBuilder =
+        KotlinKat.brownnoise(leak = leak?.toKatalystKnob() ?: BROWN_LEAK_DEFAULT.kat)
+
+    /**
+     * Dust as a chain: sparse random impulses, a record's dust. A signal of its own: add it to a bus with `superimpose` or `plus`; returned
+     * alone from a chain it replaces the bus.
+     *
+     * ```KlangScript
+     * // a record's dust, steady: about ten pops a second of both signs, mostly small, the loudest about 9 dB under
+     * // the note's level
+     * note("c4 e4 g4").s("sine").cylinder(2).katalyst(Katalyst(k => k.superimpose(b => Kat.dust(0.05, 4, 1).lowpass(5000).mul(0.5))))
+     * ```
+     *
+     * @param density how many, 0 to 1 of 200 impulses per second (default 0.2).
+     * @param tail the amplitude exponent: 1 uniform (default), above 1 mostly tiny and rarely loud.
+     * @param bipolar a random sign above 0.5 (default 0: every impulse positive).
+     */
+    @KlangScript.Method
+    fun dust(
+        density: IgnitorDslLike? = null,
+        tail: IgnitorDslLike? = null,
+        bipolar: IgnitorDslLike? = null,
+    ): KatalystBuilder = KotlinKat.dust(
+        density = density?.toKatalystKnob() ?: DUST_DENSITY_DEFAULT.kat,
+        tail = tail?.toKatalystKnob() ?: DUST_TAIL_DEFAULT.kat,
+        bipolar = bipolar?.toKatalystKnob() ?: DUST_BIPOLAR_DEFAULT.kat,
+    )
+
+    /**
+     * Crackle as a chain: a chaotic map, bipolar pops, a fire's crackle. A signal of its own: add it to a bus with `superimpose` or `plus`;
+     * returned alone from a chain it replaces the bus.
+     *
+     * ```KlangScript
+     * // a fire, steady, about 22 dB under the note
+     * note("c3 g3").s("sine").cylinder(2).katalyst(Katalyst(k => k.superimpose(b => Kat.crackle(1.9).highpass(800).mul(0.5))))
+     * ```
+     *
+     * @param chaos drives the map: about 1.0 sparse, 1.5 a clear crackle (default), 2.0 dense (held to 0..2).
+     */
+    @KlangScript.Method
+    fun crackle(chaos: IgnitorDslLike? = null): KatalystBuilder =
+        KotlinKat.crackle(chaos = chaos?.toKatalystKnob() ?: CRACKLE_CHAOS_DEFAULT.kat)
 
     /**
      * The knobs of the classic chain, one group per stage: `Katalyst.slot.reverb.wet`, `Katalyst.slot.gain.gain` and

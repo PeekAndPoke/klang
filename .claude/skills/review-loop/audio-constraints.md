@@ -50,6 +50,14 @@ gone is removed when someone notices, not kept for history.
   (`ResonatorBank`'s KDoc). The blend is not the table: a `wet` or `floor` change glides the dry and wet coefficients
   of the sounding banks in place and leaves the bands alone, except that a mix landing at 0 zeroes their state, so a
   return starts them from rest (knob expressions step 5c, Q8 (a), maintainer 2026-10-11).
+- **A chain's noise source is steady, on purpose, and `Kat.level()` reads its path's entrance** (KLANG-00497, maintainer
+  2026-11-29, after a built-in gate failed three review rounds): a source has no gate, `hasTail` false,
+  `soundsOnSilence` true, never `sustainsItself`; a cylinder holding one waits `SOURCE_SILENCE_GRACE_SECONDS` of
+  silence; at a stop it fades out over 50 ms and stays silent (also when its chain lands after the stop); inside a
+  region it renders at the base rate and is lifted. `Kat.level()` hears the path's INPUT, never its output, and in
+  `bands` a single processor's `level` hears the signal before the split (the fix cost 8 percent of every `bands`
+  chain in the browser and was undone). Do not add a gate back, make a source ring, move the read point, or wrap the
+  band's processor.
 - **The Katalyst chain's pass (`KatalystDsl.optimize`, KLANG-00468) has no kill switch and refuses on purpose.** It
   merges adjacent `eq` stages of numbers only; a `tap` in the later stage and any `Kat.param` section knob refuse a
   merge, and every other stage is a wall. Its promise is bit identity, not the voice optimizer's margin, so there is

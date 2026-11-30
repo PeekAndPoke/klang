@@ -170,6 +170,13 @@ playback until it ends. They are NOT clamped and get no per-sample guard:
   `10^(1.2 * amount)` is infinite, so a nonzero sample leaves as an infinity and an exact zero (silence) as a NaN;
   256 is finite. Behind a `shape` the core's guard catches both, as the fused `distort` does (audit L4-11).
 
+Recorded with KLANG-00497 (2026-11-28, audio review round 1, MINOR 3), not yet a decision of the maintainer and so not
+counted in the four: **brown noise's `leak`** at a sample rate under 48 kHz from about 1e284 on. The law scales the
+leak to the rate, `(1 + leak)^(48000 / fs)`, and that power is infinite there, so the walk reads infinity over infinity
+and latches NaN: on a voice for the note's life, and since the law is shared (`NoiseCore.Brown`) on a chain's
+`Kat.brownnoise(leak)` too, there on the cylinder's shared bus for as long as the cylinder runs. At 48 kHz the power is
+the leak itself and finite. Not clamped: a change of the law is the maintainer's to decide.
+
 What makes them visible: the house stage counts the non-finite samples its limiter stores as 0 ("poison seen",
 `HouseStage.nonFiniteSamples`), and every diagnostics report carries the count (`Diagnostics.nonFiniteSamples`). The
 count costs nothing on a finite block: it is taken on the branch the limiter's ring write already takes for a

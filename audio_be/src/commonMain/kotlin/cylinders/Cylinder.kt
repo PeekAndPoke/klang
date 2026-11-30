@@ -75,6 +75,17 @@ class Cylinder(
          * cylinder's tail resolves from what it authored.
          */
         private const val OWNER_STATE_BLOCKS: Int = 2
+
+        /**
+         * How long a cylinder whose chain holds a source ([KatalystChain.holdsSource], KLANG-00497) waits after its last
+         * sound before it may deactivate, while the playback runs: in seconds, and the last sound is stamped from every
+         * block the cylinder processes ([stampSound]), so it holds for any number of cylinders rented (the visits' grace
+         * does not). The maintainer, 2026-11-29: "a cylinder whose chain holds a source waits about 5 s of full silence
+         * before it goes", so a sparse source (dust) keeps its cylinder. A source holds no tail
+         * ([KatalystNoiseEffect.hasTail]): a noise times a level that has fallen still lets the cylinder go, this long after
+         * its last sound. A stopped playback's sources are silent for good: no grace then.
+         */
+        const val SOURCE_SILENCE_GRACE_SECONDS: Double = 5.0
     }
 
     // ════════════════════════════════════════════════════════════════════════════
@@ -232,12 +243,16 @@ class Cylinder(
      * (the count) a class with one instance, [silentGrace], created with the cylinder, so no transition allocates
      * (`audio/ref/effect-state-machines.md` §1).
      *
-     * | state \ event | [checkIn] | visit, mix sounds | visit, silent, inside the grace | visit, silent, grace over: tail or swap | ...: a voice checked in | ...: neither | [startNewLife] |
+     * | state \ event | [checkIn] | visit, mix sounds | visit, silent, inside the grace | visit, silent, grace over: tail or swap | ...: a voice checked in, or a source's grace | ...: neither | [startNewLife] |
      * |---|---|---|---|---|---|---|---|
      * | **Inactive** | **Sounding** | (no visit) | | | | | Inactive |
      * | **Sounding** | Sounding | Sounding | **SilentGrace** | Sounding | **Held** | **Inactive** | **Inactive** |
      * | **SilentGrace** | SilentGrace | **Sounding** | SilentGrace (counts on) | **Sounding** | **Held** | **Inactive** | **Inactive** |
      * | **Held** | Held | **Sounding** | (never: the grace is over) | **Sounding** | Held | **Inactive** | **Inactive** |
+     *
+     * "A source's grace" (KLANG-00497): the chain holds a source ([KatalystChain.holdsSource]), the playback runs, and
+     * its last sound ([stampSound], stamped from every processed block) is less than [SOURCE_SILENCE_GRACE_SECONDS]
+     * old.
      *
      * A visit is [tryDeactivate]: `Cylinders` visits ONE rented cylinder per block, round-robin, so each is visited
      * about once every N blocks for N rented cylinders (the grace in blocks is about N times the grace in visits).
@@ -269,7 +284,10 @@ class Cylinder(
             }
         }
 
-        /** In use and silent past the grace, nothing rings, but a voice still checks in: every visit asks again. */
+        /**
+         * In use and silent past the grace, nothing rings, but a voice still checks in, or a chain with a source sounded
+         * less than [SOURCE_SILENCE_GRACE_SECONDS] ago: every visit asks again.
+         */
         data object Held : Activity()
     }
 
@@ -337,6 +355,18 @@ class Cylinder(
 
     /** What the last silence visit ([tryDeactivate]) found: the mix above SILENCE_FLOOR. */
     private var soundAtLastVisit: Boolean = false
+
+    /** The block of the last sound of a chain with a source ([stampSound], [SOURCE_SILENCE_GRACE_SECONDS]). */
+    private var lastSoundFrame: Double = Double.NEGATIVE_INFINITY
+
+    /** The chain in service holds a source ([KatalystChain.holdsSource]), read from it: a chain that lands is read at once. */
+    private val holdsSource: Boolean get() = chain.holdsSource
+
+    /** True while the playback is stopped ([processEffects]): a source then is silent, and waits for no grace. */
+    private var playbackStopped: Boolean = false
+
+    /** [SOURCE_SILENCE_GRACE_SECONDS] in frames at this cylinder's rate. */
+    private val sourceGraceFrames: Double = SOURCE_SILENCE_GRACE_SECONDS * sampleRate
 
     /** The chain [judgeBus] last told, and what it told it: told again on a change or when another chain serves. */
     private var busToldChain: KatalystChain? = null
@@ -552,7 +582,7 @@ class Cylinder(
      *    drain; nothing here invents a decay); the master bus cut its leaving chain until step 12
      *    C4 put it on the same [ChainSwap].
      */
-    fun processEffects() {
+    fun processEffects(blockStart: Double = lastCheckInFrame, stopped: Boolean = false) {
         if (!isActive) return
 
         // The owner's committed state ages one block here, the one place that runs once per block per
@@ -567,9 +597,32 @@ class Cylinder(
             }
         }
 
+        // At a stop the chain's sources fade (KLANG-00497, `KatalystContext.stopped`).
+        katalystContext.stopped = stopped
+        playbackStopped = stopped
+
         // Idle, Fading or Draining: the [swap]'s table. The fade-to-drain edge fires at the start
         // of the block after the ramp's last one, inside this call (see [ChainSwap]).
         swap.process(chain, katalystContext)
+
+        stampSound(blockStart)
+    }
+
+    /**
+     * The last sound of a chain that holds a source ([SOURCE_SILENCE_GRACE_SECONDS], KLANG-00497), from EVERY block the
+     * cylinder processes, so the grace holds for any number of cylinders rented (the silence visits look at one block
+     * in N). A block in which a voice checked in counts as sound without a look; otherwise an early-exit scan of the
+     * mix over `SILENCE_FLOOR`. Not while the playback is stopped (a stopped source is silent for good). A chain
+     * without a source pays a field read.
+     */
+    private fun stampSound(blockStart: Double) {
+        if (!holdsSource || playbackStopped) {
+            return
+        }
+
+        if (voiceLastBlock || !isMixBufferSilent()) {
+            lastSoundFrame = blockStart
+        }
     }
 
     /**
@@ -679,6 +732,10 @@ class Cylinder(
      * `isActive`), so the same cylinder was reactivated the block after each deactivation and its
      * chain ran every block anyway, to the same final deactivation block. What the refusal
      * removes is the repeated reset of the chain and the re-dealing of the owner in between.
+     *
+     * **A chain that holds a source waits seconds** (KLANG-00497): past the visits' grace, while the playback runs, the
+     * cylinder is held until its last sound ([stampSound], every processed block) is [SOURCE_SILENCE_GRACE_SECONDS] old,
+     * so a sparse source keeps it for any number of cylinders rented. A plain chain never reaches that test.
      */
     fun tryDeactivate(blockStart: Double) {
         // The silent visits so far, this one included, from the state (see [Activity]'s table)
@@ -718,6 +775,12 @@ class Cylinder(
         // A voice still plays here (see the KDoc). The grace is held at its end rather than
         // restarted, so the cylinder goes at the first visit after the last check-in's grace.
         if (voiceCheckedIn(blockStart)) {
+            activity = Activity.Held
+            return
+        }
+
+        // A chain with a source waits seconds of silence, not visits (KLANG-00497): a sparse source keeps its cylinder.
+        if (!playbackStopped && blockStart - lastSoundFrame < sourceGraceFrames && holdsSource) {
             activity = Activity.Held
             return
         }
@@ -774,6 +837,7 @@ class Cylinder(
         voiceThisBlock = false
         voiceLastBlock = false
         soundAtLastVisit = false
+        lastSoundFrame = Double.NEGATIVE_INFINITY
         busToldChain = null
     }
 
@@ -984,5 +1048,8 @@ class Cylinder(
         blockFrames = blockFrames,
         rings = rings,
         reverbs = reverbs,
+        // A source stage's streams are this cylinder's own (KLANG-00497): within one playback two cylinders never play
+        // the same hiss (two playbacks' cylinders of one id do: audio/ref/katalyst.md, "Sources on a chain").
+        noiseHost = id,
     )
 }

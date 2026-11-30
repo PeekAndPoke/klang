@@ -117,6 +117,12 @@ class KatalystClassicMatchesUntouchedVoiceSpec : StringSpec({
                 is KatalystStageDsl.Min -> listOf(stage.other)
                 is KatalystStageDsl.Max -> listOf(stage.other)
                 is KatalystStageDsl.Abs -> emptyList()
+                // Nor any source (KLANG-00497).
+                is KatalystStageDsl.WhiteNoise -> listOf(stage.color)
+                is KatalystStageDsl.PinkNoise -> emptyList()
+                is KatalystStageDsl.BrownNoise -> listOf(stage.leak)
+                is KatalystStageDsl.Dust -> listOf(stage.density, stage.tail, stage.bipolar)
+                is KatalystStageDsl.Crackle -> listOf(stage.chaos)
             }.filterIsInstanceTo(params)
         }
 

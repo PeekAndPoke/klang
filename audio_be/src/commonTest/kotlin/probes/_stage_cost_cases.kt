@@ -8,8 +8,12 @@ package io.peekandpoke.klang.audio_be.probes
 import io.peekandpoke.klang.audio_be.ignitor.IgnitorRegistry
 import io.peekandpoke.klang.audio_be.ignitor.builtInSources
 import io.peekandpoke.klang.audio_bridge.IgnitorDsl
+import io.peekandpoke.klang.audio_bridge.Kat
 import io.peekandpoke.klang.audio_bridge.KatalystBuilder
 import io.peekandpoke.klang.audio_bridge.classic
+import io.peekandpoke.klang.audio_bridge.kat
+import io.peekandpoke.klang.audio_bridge.optimize
+import io.peekandpoke.klang.audio_bridge.times
 import kotlin.math.pow
 import kotlin.random.Random
 
@@ -93,6 +97,129 @@ fun stageCostCases(): List<StageCostCase> = buildList {
 
     addAll(filterEnvelopeCostCases())
     addAll(voiceCostCases())
+    addAll(soloCostCases())
+    addAll(bandsCostCases())
+}
+
+/**
+ * Kokon's master `bands` (three bands at 120 and 5000 Hz, a gain, a distort and a gain), as written and after the
+ * optimizer's pass: the cost of the split eleven songs' masters pay, a standing row (KLANG-00497 measured a wrap of a
+ * band's single processor against it, 8 percent on V8, and undid the wrap).
+ */
+fun bandsCostCases(): List<StageCostCase> = buildList {
+    val kokon = KatalystBuilder().bands { b ->
+        b.band { it.mul(1.0.kat) }.cut(120.0)
+            .band { it.distort(amount = 0.15.kat, shape = "soft").mul(0.95.kat) }.cut(5000.0)
+            .band { it.mul(1.0.kat) }
+    }.node
+
+    for ((knobs, dsl) in listOf("as written" to kokon, "after the pass" to kokon.optimize())) {
+        add(
+            StageCostCase(
+                family = "katalyst",
+                stage = "bands (Kokon's master)",
+                knobs = knobs,
+                baseline = COST_CONTROL_KATALYST,
+                probe = katalystProbeStage(dsl = dsl),
+            ),
+        )
+    }
+}
+
+/**
+ * A held voice on a cylinder at a solo/mute multiplier of 1 and of 0.25 (a held partial solo); the row set once
+ * separates the scheduler's per-block `setGainMultiplier(double)` (KLANG-00497, review
+ * round 2: `audio/ref/performance.md`). Then a noise times `Kat.level()` against the same noise steady.
+ */
+fun soloCostCases(): List<StageCostCase> = buildList {
+    val hiss = KatalystBuilder().plus(Kat.whitenoise().mul(0.1.kat)).node
+
+    add(
+        StageCostCase(
+            family = "voice",
+            stage = "voice on a cylinder",
+            knobs = "multiplier=1, gain=0.5",
+            baseline = COST_CONTROL_COPY,
+            probe = cylinderVoiceProbeStage(multiplier = 1.0, gain = 0.5),
+        ),
+    )
+    add(
+        StageCostCase(
+            family = "voice",
+            stage = "voice on a cylinder",
+            knobs = "multiplier=0.25, set once",
+            baseline = COST_CONTROL_COPY,
+            probe = cylinderVoiceProbeStage(multiplier = 0.25, setEveryBlock = false),
+        ),
+    )
+
+    for (multiplier in listOf(1.0, 0.25)) {
+        add(
+            StageCostCase(
+                family = "voice",
+                stage = "voice on a cylinder",
+                knobs = "multiplier=$multiplier",
+                baseline = COST_CONTROL_COPY,
+                probe = cylinderVoiceProbeStage(multiplier = multiplier),
+            ),
+        )
+    }
+
+    // A cylinder whose chain holds a source, after its voice (KLANG-00497): the per-block stamp's scan of the mix, against
+    // the same chain alone; the silent stretches of a sparse dust are the scan's full length.
+    val dust = KatalystBuilder().superimpose({ Kat.dust(density = 0.02.kat) }).node
+
+    add(
+        StageCostCase(
+            family = "voice",
+            stage = "source cylinder after its voice",
+            knobs = "superimpose dust(0.02), the voice for one block",
+            baseline = COST_CONTROL_COPY,
+            probe = cylinderVoiceProbeStage(multiplier = 1.0, chain = dust, voiceBlocks = 1),
+        ),
+    )
+    add(
+        StageCostCase(
+            family = "katalyst",
+            stage = "source cylinder after its voice",
+            knobs = "superimpose dust(0.02), the chain alone",
+            baseline = COST_CONTROL_KATALYST,
+            probe = katalystProbeStage(dsl = dust),
+        ),
+    )
+
+    // A noise times `Kat.level()` (the path meter and its follower, KLANG-00497), against the same noise steady.
+    add(
+        StageCostCase(
+            family = "katalyst",
+            stage = "level",
+            knobs = "superimpose whitenoise * level * 0.1",
+            baseline = COST_CONTROL_KATALYST,
+            probe = katalystProbeStage(dsl = KatalystBuilder().superimpose({ Kat.whitenoise().mul(Kat.level().times(0.1.kat)) }).node),
+        ),
+    )
+    // The same chain built at 44.1 kHz: the follower's block rate is non-integral there (344.53 per second), fixed at build.
+    add(
+        StageCostCase(
+            family = "katalyst",
+            stage = "level",
+            knobs = "superimpose whitenoise * level * 0.1, built at 44.1 kHz",
+            baseline = COST_CONTROL_KATALYST,
+            probe = katalystProbeStage(
+                dsl = KatalystBuilder().superimpose({ Kat.whitenoise().mul(Kat.level().times(0.1.kat)) }).node,
+                sampleRate = 44100,
+            ),
+        ),
+    )
+    add(
+        StageCostCase(
+            family = "katalyst",
+            stage = "level",
+            knobs = "superimpose whitenoise * 0.1 (steady, the control)",
+            baseline = COST_CONTROL_KATALYST,
+            probe = katalystProbeStage(dsl = hiss),
+        ),
+    )
 }
 
 /**

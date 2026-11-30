@@ -253,6 +253,24 @@ class WireCodecRoundTripSpec : StringSpec({
                     ),
                 ),
                 KatalystStageDsl.OversampleAtLeast(factor = 2, body = KatalystDsl(emptyList())),
+                // The sources (KLANG-00497): each knob off its default, a slot on one, the knob-free pink, a bare one,
+                // and a source at the head of a parallel branch as `plus(signal)` writes it.
+                KatalystStageDsl.WhiteNoise(color = KatalystKnobDsl.Constant(-0.4)),
+                KatalystStageDsl.WhiteNoise(),
+                KatalystStageDsl.PinkNoise,
+                KatalystStageDsl.BrownNoise(leak = KatalystKnobDsl.Param("leak", 0.05)),
+                KatalystStageDsl.Dust(
+                    density = KatalystKnobDsl.Constant(0.7),
+                    tail = KatalystKnobDsl.Constant(2.5),
+                    bipolar = KatalystKnobDsl.Param("bip", 1.0),
+                ),
+                KatalystStageDsl.Crackle(chaos = KatalystKnobDsl.Constant(1.9)),
+                KatalystStageDsl.Parallel(
+                    branches = listOf(
+                        KatalystDsl(emptyList()),
+                        KatalystDsl.of(KatalystStageDsl.PinkNoise, KatalystStageDsl.Times(other = KatalystKnobDsl.Constant(0.002))),
+                    ),
+                ),
             ),
         ).forEach { decode_KatalystDsl(encode_KatalystDsl(it)) shouldBe it }
     }
@@ -322,6 +340,10 @@ class WireCodecRoundTripSpec : StringSpec({
             KatalystKnobDsl.Square(freq = b),
             KatalystKnobDsl.PerlinNoise(),
             KatalystKnobDsl.BerlinNoise(),
+            // KLANG-00497: the path's loudness, its two times.
+            KatalystKnobDsl.Level(attack = a, release = b),
+            KatalystKnobDsl.Level(),
+            KatalystKnobDsl.Times(left = KatalystKnobDsl.Level(attack = c), right = KatalystKnobDsl.Constant(50.0)),
             KatalystKnobDsl.Range(
                 inner = KatalystKnobDsl.Square(
                     freq = KatalystKnobDsl.Sine(freq = a, phase = KatalystKnobDsl.Tri(freq = c)),
@@ -435,8 +457,10 @@ class WireCodecRoundTripSpec : StringSpec({
         // `Cmd.Sample.Chunk` left it, a sample crosses whole as one transferred buffer, D5; `Diagnostics.crushedBlocks`
         // and `Diagnostics.refusedFeedbackSends` joined it, L8-02 (c) and D10); KLANG-00429 from -1036617280 (the note
         // rings' six counts joined `Diagnostics.WarehouseStats`, L5-03); KLANG-00467 from 1286855684 (the Katalyst's
-        // `Shape` stage joined it, cylinder amp step 1).
-        WIRE_SCHEMA_HASH shouldBe -1222323678
+        // `Shape` stage joined it, cylinder amp step 1); KLANG-00497 from -1222323678 (the Katalyst's five source stages
+        // joined it: `WhiteNoise`, `PinkNoise`, `BrownNoise`, `Dust`, `Crackle`), and from 986050146 (the knob
+        // `Level`, `Kat.level()`, joined it).
+        WIRE_SCHEMA_HASH shouldBe -1093469396
     }
 
     "ScheduledVoice round-trips a minimal (mostly-null) VoiceData" {

@@ -9,6 +9,7 @@ import io.peekandpoke.klang.audio_be.Oversampler
 import io.peekandpoke.klang.audio_be.effects.Phaser
 import io.peekandpoke.klang.audio_be.filters.EqSectionSpec
 import io.peekandpoke.klang.audio_be.filters.eqSectionSpec
+import io.peekandpoke.klang.audio_be.ignitor.NoiseCore
 import io.peekandpoke.klang.audio_be.ignitor.REGION_MAX_STAGES
 import io.peekandpoke.klang.audio_be.utils.isFiniteInline
 import io.peekandpoke.klang.audio_be.warehouse.ReverbUnits
@@ -17,7 +18,14 @@ import io.peekandpoke.klang.audio_bridge.IgnitorDsl
 import io.peekandpoke.klang.audio_bridge.KatalystDsl
 import io.peekandpoke.klang.audio_bridge.KatalystKnobDsl
 import io.peekandpoke.klang.audio_bridge.KatalystStageDsl
+import io.peekandpoke.klang.audio_bridge.constants.BROWN_LEAK_DEFAULT
+import io.peekandpoke.klang.audio_bridge.constants.CRACKLE_CHAOS_DEFAULT
+import io.peekandpoke.klang.audio_bridge.constants.DUST_BIPOLAR_DEFAULT
+import io.peekandpoke.klang.audio_bridge.constants.DUST_DENSITY_DEFAULT
+import io.peekandpoke.klang.audio_bridge.constants.DUST_TAIL_DEFAULT
+import io.peekandpoke.klang.audio_bridge.constants.NOISE_TILT_DEFAULT
 import io.peekandpoke.klang.audio_bridge.constants.SLOT_UNSET
+import kotlin.random.Random
 
 /**
  * Builds the [KatalystChain] for one [KatalystDsl]: one exhaustive `when` over
@@ -67,13 +75,18 @@ object KatalystChainBuilder {
         rings: SizedBuffers,
         /** The unit shelf a reverb stage rents from. Required, same reason. */
         reverbs: ReverbUnits,
+        /**
+         * Who builds the chain, for its source stages' seeds (KLANG-00497, [KatalystNoiseOrdinals.sourceHost]): a
+         * cylinder passes its id, the output [KATALYST_MASTER_NOISE_HOST]; 0 for a chain built without a host (a spec).
+         */
+        noiseHost: Int = 0,
     ): KatalystChain = build(
         dsl = dsl,
         sampleRate = sampleRate,
         blockFrames = blockFrames,
         rings = rings,
         reverbs = reverbs,
-        noises = KatalystNoiseOrdinals(),
+        noises = KatalystNoiseOrdinals(sourceHost = noiseHost),
         stages = 0,
         knobRate = sampleRate,
         knobBlockFrames = blockFrames,
@@ -104,13 +117,17 @@ object KatalystChainBuilder {
         val pipeline = mutableListOf<KatalystEffect>()
         val writers = mutableListOf<KatalystSlotWriter>()
         var duckStage: KatalystStageDsl.Duck? = null
+        // This PATH's meter, what a `Kat.level()` written in it reads (KLANG-00497): every `build` is one path (the
+        // chain, a branch, a region's body), so every branch and body gets its own. Handed to the chain only when a
+        // knob took a follower in it.
+        val meter = KatalystPathMeter(blocksPerSecond = knobRate.toDouble() / knobBlockFrames)
 
         // Every knob of the chain, on the cylinder's sample rate and block size (a modulator's clock, also inside a region)
         // and its one noise counter. Each stage's knobs are built BEFORE the stage, in the order its writer lists them
         // (the noise ordinals follow that order), so the stage can glide a modulated knob over one block (`KnobGlide`'s
         // span, step 5b, D2).
         fun knob(node: KatalystKnobDsl): KatalystKnob =
-            KatalystKnob(node = node, noises = noises, sampleRate = knobRate, blockFrames = knobBlockFrames)
+            KatalystKnob(node = node, noises = noises, sampleRate = knobRate, blockFrames = knobBlockFrames, meter = meter)
 
         // One arithmetic stage and, when it has an operand, its writer (ABS has none). A non-finite operand the stage
         // reads as unset: its identity lives in the stage alone.
@@ -152,6 +169,27 @@ object KatalystChainBuilder {
 
             if (bodyDuck != null) {
                 duckStage = bodyDuck
+            }
+        }
+
+        // A source stage (KLANG-00497): two cores of one kind, left and right each on a stream of its own, seeded by the
+        // host, the source's ordinal in the chain and the side ([katalystSourceSeed]); at the base rate inside a region
+        // ([KatalystNoiseEffect]). Its knobs, built before it like every stage's, reach it through a writer, which
+        // substitutes [defaults] for a non-finite value; a source without a knob (pink) has no writer.
+        fun source(core: (Random) -> NoiseCore, knobs: List<KatalystKnobDsl>, defaults: DoubleArray) {
+            val built = Array(knobs.size) { knob(knobs[it]) }
+            val ordinal = noises.takeSource()
+            val fx = KatalystNoiseEffect(
+                sampleRate = sampleRate,
+                blockFrames = blockFrames,
+                steps = stages,
+                left = core(Random(katalystSourceSeed(host = noises.sourceHost, ordinal = ordinal, side = 0))),
+                right = core(Random(katalystSourceSeed(host = noises.sourceHost, ordinal = ordinal, side = 1))),
+            )
+            pipeline.add(fx)
+
+            if (built.isNotEmpty()) {
+                writers.add(KatalystNoiseWriter(fx = fx, knobs = built, defaults = defaults))
             }
         }
 
@@ -425,6 +463,24 @@ object KatalystChainBuilder {
 
                 is KatalystStageDsl.OversampleAtLeast ->
                     region(steps = regionSteps(relative = false, factor = stage.factor, stages = stages), body = stage.body)
+
+                // The sources (KLANG-00497): the voice's noises, each knob's default the Ignitor slot's value.
+                is KatalystStageDsl.WhiteNoise ->
+                    source(core = { NoiseCore.White(it) }, knobs = listOf(stage.color), defaults = doubleArrayOf(NOISE_TILT_DEFAULT))
+
+                is KatalystStageDsl.PinkNoise -> source(core = { NoiseCore.Pink(it) }, knobs = emptyList(), defaults = DoubleArray(0))
+
+                is KatalystStageDsl.BrownNoise ->
+                    source(core = { NoiseCore.Brown(it) }, knobs = listOf(stage.leak), defaults = doubleArrayOf(BROWN_LEAK_DEFAULT))
+
+                is KatalystStageDsl.Dust -> source(
+                    core = { NoiseCore.Dust(it) },
+                    knobs = listOf(stage.density, stage.tail, stage.bipolar),
+                    defaults = doubleArrayOf(DUST_DENSITY_DEFAULT, DUST_TAIL_DEFAULT, DUST_BIPOLAR_DEFAULT),
+                )
+
+                is KatalystStageDsl.Crackle ->
+                    source(core = { NoiseCore.Crackle(it) }, knobs = listOf(stage.chaos), defaults = doubleArrayOf(CRACKLE_CHAOS_DEFAULT))
             }
         }
 
@@ -462,6 +518,7 @@ object KatalystChainBuilder {
             // name the cylinder after the chain was built.
             duckWriter = duckWriter,
             firstStage = stages,
+            meter = if (meter.inUse) meter else null,
         )
     }
 
@@ -502,7 +559,9 @@ object KatalystChainBuilder {
             is KatalystStageDsl.Duck,
             is KatalystStageDsl.Eq, is KatalystStageDsl.Gain, is KatalystStageDsl.Plus, is KatalystStageDsl.Minus,
             is KatalystStageDsl.Times, is KatalystStageDsl.Div, is KatalystStageDsl.Pow, is KatalystStageDsl.Min,
-            is KatalystStageDsl.Max, is KatalystStageDsl.Abs, is KatalystStageDsl.Parallel -> listOf(stage)
+            is KatalystStageDsl.Max, is KatalystStageDsl.Abs, is KatalystStageDsl.Parallel,
+            is KatalystStageDsl.WhiteNoise, is KatalystStageDsl.PinkNoise, is KatalystStageDsl.BrownNoise, is KatalystStageDsl.Dust,
+            is KatalystStageDsl.Crackle -> listOf(stage)
         }
     }
 
@@ -522,7 +581,8 @@ object KatalystChainBuilder {
                 is KatalystStageDsl.Eq,
                 is KatalystStageDsl.Gain, is KatalystStageDsl.Plus, is KatalystStageDsl.Minus, is KatalystStageDsl.Times,
                 is KatalystStageDsl.Div, is KatalystStageDsl.Pow, is KatalystStageDsl.Min, is KatalystStageDsl.Max,
-                is KatalystStageDsl.Abs -> Unit
+                is KatalystStageDsl.Abs, is KatalystStageDsl.WhiteNoise, is KatalystStageDsl.PinkNoise, is KatalystStageDsl.BrownNoise,
+                is KatalystStageDsl.Dust, is KatalystStageDsl.Crackle -> Unit
             }
         }
 
@@ -543,7 +603,8 @@ object KatalystChainBuilder {
                 is KatalystStageDsl.Eq,
                 is KatalystStageDsl.Gain, is KatalystStageDsl.Plus, is KatalystStageDsl.Minus, is KatalystStageDsl.Times,
                 is KatalystStageDsl.Div, is KatalystStageDsl.Pow, is KatalystStageDsl.Min, is KatalystStageDsl.Max,
-                is KatalystStageDsl.Abs -> stage
+                is KatalystStageDsl.Abs, is KatalystStageDsl.WhiteNoise, is KatalystStageDsl.PinkNoise, is KatalystStageDsl.BrownNoise,
+                is KatalystStageDsl.Dust, is KatalystStageDsl.Crackle -> stage
             }
         }
     )

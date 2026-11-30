@@ -451,6 +451,15 @@ the bug.
   - a slot `q` with more than one pass is refused on a chain filter (every pass has its own q, and a section holds a
     number or a slot), where the voice multiplies the slot per stage.
 
+  Recorded with the chain's noise sources, `Kat.level` and `superimpose` (KLANG-00497, 2026-11-28, redesigned by the
+  maintainer 2026-11-29), one clause each, the detail in `door-shapes.md`:
+  - the chain's `Kat.whitenoise`, `pinknoise`, `brownnoise`, `dust` and `crackle` are the Ignitor's noise doors with
+    the slots' default VALUES as constants; each is a chain of one source stage, steady as written, with no sprudel
+    twin;
+  - `Kat.level` (the loudness of what enters the path it is written in) has no Ignitor and no sprudel twin yet;
+  - `superimpose` is on both hosts, Katalyst and Ignitor, as the same shortcut over `parallel`, under sprudel's word
+    for the original plus the copies; `plus` / `add` take a signal on a chain only.
+
   See KLANG-00137 (master dsl followups) section 1 for the parity audit brief.
 
 ---

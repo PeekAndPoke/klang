@@ -97,7 +97,15 @@ class KatalystChain internal constructor(
      * here, so [pureDelayFrames] counts them from it.
      */
     val firstStage: Int = 0,
+    /**
+     * The meter of this path, what a `Kat.level()` knob in it reads (KLANG-00497, [KatalystPathMeter]), or null when no
+     * knob in the path reads one: then [process] measures nothing.
+     */
+    private val meter: KatalystPathMeter? = null,
 ) {
+    /** Test seam: this path's meter, null when no `Kat.level()` in it reads one. */
+    internal val meterForTest: KatalystPathMeter? get() = meter
+
     /**
      * The processing order as a read-only view, for the hosts and the specs: `List`, not the
      * array, so no caller can swap a stage out from under the render path. Created once here.
@@ -111,6 +119,18 @@ class KatalystChain internal constructor(
      * meanings, and the next reader to append to "the lifecycle set" would change the pipeline).
      */
     private val stages: Array<KatalystEffect> = if (duck == null) serial.copyOf() else serial + duck
+
+    /**
+     * True when the chain holds a source stage ([KatalystNoiseEffect], KLANG-00497), also inside a `parallel` branch or
+     * a region's body: a structural answer, whatever multiplies the noise, fixed at build. A cylinder with such a chain
+     * waits `Cylinder.SOURCE_SILENCE_GRACE_SECONDS` of silence before it deactivates (a sparse source keeps it) and
+     * stamps its last sound from every block; read per block by the cylinder, never computed per block.
+     */
+    val holdsSource: Boolean = stages.any {
+        it is KatalystNoiseEffect ||
+            (it is KatalystParallelEffect && it.holdsSource) ||
+            (it is KatalystRegionEffect && it.holdsSource)
+    }
 
     /**
      * The writers with a modulated knob ([KatalystSlotWriter.isModulated]), in [writers]' order: the ones [process]
@@ -322,7 +342,10 @@ class KatalystChain internal constructor(
     /**
      * Runs the serial chain on the cylinder's buffers, in DSL order.
      *
-     * **First, the modulated knobs move** (knob expressions step 5b, "the hook"): each writer in [modulated] ticks its
+     * **First, the path's input is measured** when a `Kat.level()` in it reads one ([meter], KLANG-00497), after the
+     * cylinder's rate buses are summed in (a chain headed by a region: the base-rate mix alone).
+     *
+     * **Then the modulated knobs move** (knob expressions step 5b, "the hook"): each writer in [modulated] ticks its
      * knobs one block and applies, before any stage runs. HERE and not in [applyParams], because a chain processes
      * whenever it is active, and only an owned cylinder is configured: a cylinder with no owner, the master (configured
      * with no state), the leaving chain of a swap through its fade AND its drain (Q4: its modulators keep running, its
@@ -350,17 +373,25 @@ class KatalystChain internal constructor(
             applyParams(null)
         }
 
+        // The cylinder's rate buses meet at the chain's rate (step 3b): in the head region, or stepped down into the mix.
+        // Stepped down BEFORE the knobs tick, so a `Kat.level()` hears the voices handed over above the base rate too.
+        val head = busHead
+
+        if (head == null) {
+            busLadder?.addAbove(ctx = ctx, target = ctx.mixBuffer)
+        }
+
+        // What enters this path, measured before its knobs tick and its stages run (KLANG-00497, [KatalystPathMeter]): a
+        // `Kat.level()` reads this block's input. With a head region the base-rate bus alone (its rate buses meet inside).
+        meter?.measure(bus = ctx.mixBuffer, frames = ctx.blockFrames)
+
         tickModulated()
 
-        // The cylinder's rate buses meet at the chain's rate (step 3b): in the head region, or stepped down into the mix.
-        val head = busHead
         var first = 0
 
         if (head != null) {
             head.process(ctx = ctx, ladder = busLadder)
             first = 1
-        } else {
-            busLadder?.addAbove(ctx = ctx, target = ctx.mixBuffer)
         }
 
         for (i in first until serial.size) {
@@ -402,6 +433,8 @@ class KatalystChain internal constructor(
      * owner's tail.
      */
     fun reset() {
+        // The meter first: the forget re-runs the knobs from no state, which then read the follower at 0.
+        meter?.reset()
         forgetParams()
         configureOnFirstBlock = true
         busLadder?.reset()
@@ -421,6 +454,8 @@ class KatalystChain internal constructor(
      * the warehouse's housekeeping zeroes them a block at a time.
      */
     fun retire() {
+        // The meter first, as [reset] does: the forget re-runs the knobs, which then read the follower at 0.
+        meter?.reset()
         forgetParams()
         configureOnFirstBlock = false
         busLadder?.reset()
@@ -517,8 +552,9 @@ class KatalystChain internal constructor(
     }
 
     /**
-     * True while an arithmetic stage turns a silent input into sound ([KatalystArithmeticEffect.soundsOnSilence]),
-     * also inside a `parallel` branch or a region's body: the one kind of endless output that has no ring-out to wait
+     * True while an arithmetic stage turns a silent input into sound ([KatalystArithmeticEffect.soundsOnSilence]), or the
+     * chain holds a source ([KatalystNoiseEffect.soundsOnSilence], KLANG-00497), also inside a `parallel` branch or a
+     * region's body: the one kind of endless output that has no ring-out to wait
      * for. A swap's leaving chain that answers yes is cut at the fade's end instead of drained for
      * `ChainSwap.MAX_DRAIN_SECONDS` (KLANG-00428, audit finding L7a-03). Narrower than [sustainsItself], which also
      * counts a delay at |feedback| >= 1: that one drains to the cap by the maintainer's decision (i) of 2026-09-28.
@@ -528,6 +564,11 @@ class KatalystChain internal constructor(
             val stage = stages[i]
 
             if (stage is KatalystArithmeticEffect && stage.soundsOnSilence()) {
+                return true
+            }
+
+            // A steady source sounds on silence as an offset does (KLANG-00497, `KatalystNoiseEffect`).
+            if (stage is KatalystNoiseEffect && stage.soundsOnSilence()) {
                 return true
             }
 
@@ -550,7 +591,9 @@ class KatalystChain internal constructor(
      * ([KatalystDelayEffect.sustainsItself]), and an arithmetic stage that sounds on silence (an offset, a `max` above
      * 0: [KatalystArithmeticEffect.soundsOnSilence]) feeds the stages after it for ever, a reverb or a delay included
      * (before, such a chain kept a stopped engine for ever: its output never fell silent and nothing endless was
-     * declared).
+     * declared). A source stage does NOT count (KLANG-00497): at a stop it fades out and stays silent
+     * (`KatalystContext.stopped`), so it holds no stopped engine; it still keeps its cylinder while the playback runs
+     * ([holdsSource]).
      * Every other stage's tail ends: the reverb's comb feedback is at most 0.98 (its size is
      * bounded to 0..1 before it reaches the unit, `Reverb.normalizeSize`), the phaser's feedback is clamped at 0.95
      * (`PhaserCore.MAX_FEEDBACK`), the body and vowel resonators are stable filters, and the

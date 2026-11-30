@@ -7,12 +7,14 @@ package io.peekandpoke.klang.audio_bridge
 
 import io.peekandpoke.klang.audio_bridge.constants.BODY_FLOOR
 import io.peekandpoke.klang.audio_bridge.constants.BODY_WET
+import io.peekandpoke.klang.audio_bridge.constants.BROWN_LEAK_DEFAULT
 import io.peekandpoke.klang.audio_bridge.constants.COMPRESSOR_ATTACK_SECONDS
 import io.peekandpoke.klang.audio_bridge.constants.COMPRESSOR_KNEE_DB
 import io.peekandpoke.klang.audio_bridge.constants.COMPRESSOR_LOOKAHEAD_SECONDS
 import io.peekandpoke.klang.audio_bridge.constants.COMPRESSOR_RATIO
 import io.peekandpoke.klang.audio_bridge.constants.COMPRESSOR_RELEASE_SECONDS
 import io.peekandpoke.klang.audio_bridge.constants.COMPRESSOR_THRESHOLD_DB
+import io.peekandpoke.klang.audio_bridge.constants.CRACKLE_CHAOS_DEFAULT
 import io.peekandpoke.klang.audio_bridge.constants.DELAY_CAP
 import io.peekandpoke.klang.audio_bridge.constants.DELAY_FEEDBACK
 import io.peekandpoke.klang.audio_bridge.constants.DELAY_TIME_SECONDS
@@ -20,6 +22,10 @@ import io.peekandpoke.klang.audio_bridge.constants.DELAY_WET
 import io.peekandpoke.klang.audio_bridge.constants.DISTORT_AMOUNT
 import io.peekandpoke.klang.audio_bridge.constants.DUCK_DEPTH
 import io.peekandpoke.klang.audio_bridge.constants.DUCK_RELEASE_SECONDS
+import io.peekandpoke.klang.audio_bridge.constants.DUST_BIPOLAR_DEFAULT
+import io.peekandpoke.klang.audio_bridge.constants.DUST_DENSITY_DEFAULT
+import io.peekandpoke.klang.audio_bridge.constants.DUST_TAIL_DEFAULT
+import io.peekandpoke.klang.audio_bridge.constants.NOISE_TILT_DEFAULT
 import io.peekandpoke.klang.audio_bridge.constants.PHASER_CENTER_HZ
 import io.peekandpoke.klang.audio_bridge.constants.PHASER_FLOOR
 import io.peekandpoke.klang.audio_bridge.constants.PHASER_RATE_HZ
@@ -660,6 +666,79 @@ sealed interface KatalystStageDsl {
     /** The absolute value of every sample: full-wave rectification (the Ignitor's `Abs`). No knob. */
     @WireName("abs")
     data object Abs : KatalystStageDsl
+
+    // ── Sources: the Ignitor's audio noises on a chain (KLANG-00497) ─────────────────────────────────────────
+
+    /*
+     * A SOURCE stage REPLACES the signal on its bus with its own sound: what reaches it is dropped, and the stages
+     * after it shape the noise. The doors only ever write one at the head of a fresh chain (`Kat.whitenoise(...)` and
+     * its siblings return a builder holding it), and `k.plus(signal)` or `k.superimpose(...)` adds such a chain to the bus
+     * beside the bus as it is (a `parallel` with an empty branch), so a source is heard where it is added: before a
+     * `distort` it goes
+     * through the distortion, after it it is clean. A chain built by hand may hold one anywhere; it replaces what came
+     * before it.
+     *
+     * The laws are the voice's noises', one home in the engine (`NoiseCore`), each knob read once per block as on a
+     * voice; left and right each draw from a stream of their own. **It is steady** (the maintainer, 2026-11-29): it
+     * sounds every block its chain runs, and keeps its cylinder running as an authored offset does (at the output: while
+     * the playback runs). A noise that goes with the notes multiplies by `Kat.level()` ([KatalystKnobDsl.Level]), the
+     * loudness of what enters its path. Inside an oversampling region it renders at the base rate and is converted up,
+     * as a voice's source is, so its sound in seconds and Hz and its level do not move with the region.
+     *
+     * Every knob is a chain knob (a number, a `Kat.param`, a Kat expression) whose omitted value is the Ignitor's slot
+     * default, here as a constant; a non-finite value reads as that default.
+     */
+
+    /**
+     * White noise, the Ignitor's `whitenoise`: a flat spectrum, or tilted by [color].
+     *
+     * @param color the spectral tilt, -1 to 1: 0 is flat white (the default, [NOISE_TILT_DEFAULT]), below 0 darker toward
+     *   pink and brown, above 0 brighter. Its corner is the same at every rate.
+     */
+    @WireName("white-noise")
+    data class WhiteNoise(
+        val color: KatalystKnobDsl = KatalystKnobDsl.Constant(NOISE_TILT_DEFAULT),
+    ) : KatalystStageDsl
+
+    /** Pink noise, the Ignitor's `pinknoise`: equal energy per octave. No knob. */
+    @WireName("pink-noise")
+    data object PinkNoise : KatalystStageDsl
+
+    /**
+     * Brown noise, the Ignitor's `brownnoise`: a random walk, deep.
+     *
+     * @param leak the white leak per sample at 48 kHz (default [BROWN_LEAK_DEFAULT], 0.02): lower is deeper and slower,
+     *   higher brighter. Its corner is the same at every rate.
+     */
+    @WireName("brown-noise")
+    data class BrownNoise(
+        val leak: KatalystKnobDsl = KatalystKnobDsl.Constant(BROWN_LEAK_DEFAULT),
+    ) : KatalystStageDsl
+
+    /**
+     * Dust, the Ignitor's `dust`: sparse random impulses.
+     *
+     * @param density how many, 0 to 1 of 200 impulses per second (default [DUST_DENSITY_DEFAULT], 0.2).
+     * @param tail the amplitude exponent: 1 is uniform (default [DUST_TAIL_DEFAULT]), above 1 mostly tiny and rarely loud.
+     * @param bipolar a random sign above 0.5 (default [DUST_BIPOLAR_DEFAULT], 0: every impulse positive).
+     */
+    @WireName("dust")
+    data class Dust(
+        val density: KatalystKnobDsl = KatalystKnobDsl.Constant(DUST_DENSITY_DEFAULT),
+        val tail: KatalystKnobDsl = KatalystKnobDsl.Constant(DUST_TAIL_DEFAULT),
+        val bipolar: KatalystKnobDsl = KatalystKnobDsl.Constant(DUST_BIPOLAR_DEFAULT),
+    ) : KatalystStageDsl
+
+    /**
+     * Crackle, the Ignitor's `crackle`: a chaotic map, DC-blocked to bipolar pops.
+     *
+     * @param chaos drives the map: about 1.0 sparse, 1.5 a clear crackle (default [CRACKLE_CHAOS_DEFAULT]), 2.0 dense
+     *   (held to 0..2).
+     */
+    @WireName("crackle")
+    data class Crackle(
+        val chaos: KatalystKnobDsl = KatalystKnobDsl.Constant(CRACKLE_CHAOS_DEFAULT),
+    ) : KatalystStageDsl
 
     /**
      * Branches side by side: every branch runs on its own copy of the bus at this position, and the

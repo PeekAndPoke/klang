@@ -801,6 +801,8 @@ internal class ChainSwap(sampleRate: Int, private val blockFrames: Int) {
 
     /** One block of the host's mix (`ctx.mixBuffer`), through [chain] and whatever is leaving. */
     fun process(chain: KatalystChain, ctx: KatalystContext) {
+        // The leaving chain hears the stop as the one in service (KLANG-00497): its source fades as well.
+        leavingContext.stopped = ctx.stopped
         state.process(chain, ctx)
     }
 

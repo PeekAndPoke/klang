@@ -6,10 +6,16 @@
 package io.peekandpoke.klang.audio_be.probes
 
 import io.peekandpoke.klang.audio_be.AudioBuffer
+import io.peekandpoke.klang.audio_be.StereoBuffer
+import io.peekandpoke.klang.audio_be.cylinders.Cylinders
 import io.peekandpoke.klang.audio_be.ignitor.IgniteContext
 import io.peekandpoke.klang.audio_be.ignitor.SampleIgnitor
 import io.peekandpoke.klang.audio_be.ignitor.ScratchBuffers
 import io.peekandpoke.klang.audio_be.ignitor.buildExciter
+import io.peekandpoke.klang.audio_be.katalyst.KatalystRegistry
+import io.peekandpoke.klang.audio_be.voices.Voice
+import io.peekandpoke.klang.audio_be.voices.VoiceTestHelpers
+import io.peekandpoke.klang.audio_bridge.KatalystDsl
 import io.peekandpoke.klang.audio_bridge.IgnitorDsl
 import io.peekandpoke.klang.common.infra.toKlangMap
 import kotlin.concurrent.Volatile
@@ -293,4 +299,80 @@ fun sampleVoiceProbeStage(
     }
 
     ProbeOutput(left = left, right = null)
+}
+
+/**
+ * One held voice on a real cylinder, the engine's own path per block: the voice renders through `mixIntoCylinder`,
+ * then the cylinders commit, run their chain and mix (`Cylinders.processAndMix`). [chain] on the cylinder when given,
+ * the default chain without. The solo/mute [multiplier] is set every block to the same value, a held partial solo (its
+ * ramp across the block flat), so a row at 0.25 against one at 1.0 reads what a non-integral multiplier costs the
+ * voice (on V8 an integral double travels as a Smi). [gain] is the voice's own gain: a row at gain 0.5 and multiplier 1
+ * separates the voice's mix (it multiplies the two). [setEveryBlock] false sets the multiplier once, at the build: it
+ * separates the scheduler's per-block `setGainMultiplier(double)` (what a held solo costs the scheduler, every voice,
+ * every block, `audio/ref/performance.md`) from the rest. [voiceBlocks] lets the voice play only so many blocks: a chain
+ * with a source then keeps the cylinder on its own and stamps its last sound with a scan of the mix every block.
+ */
+fun cylinderVoiceProbeStage(
+    multiplier: Double,
+    gain: Double = 1.0,
+    chain: KatalystDsl? = null,
+    setEveryBlock: Boolean = true,
+    voiceBlocks: Int = Int.MAX_VALUE,
+    sampleRate: Int = PROBE_SAMPLE_RATE,
+    blockFrames: Int = PROBE_BLOCK_FRAMES,
+): ProbeStage = ProbeStage { signal ->
+    val registry = KatalystRegistry()
+    val cylinders = Cylinders(
+        blockFrames = blockFrames,
+        sampleRate = sampleRate,
+        silentBlocksBeforeTailCheck = 10,
+        katalysts = registry,
+    )
+
+    if (chain != null) {
+        registry.register("probe", chain)
+        cylinders.requestChain(cylinder = 0, name = "probe")
+    }
+
+    val ctx = Voice.RenderContext(
+        cylinders = cylinders,
+        sampleRate = sampleRate,
+        blockFrames = blockFrames,
+        voiceBuffer = AudioBuffer(blockFrames),
+        scratchBuffers = ScratchBuffers(blockFrames),
+    )
+    val voice = VoiceTestHelpers.createSynthVoice(
+        startFrame = 0.0,
+        gateEndFrame = 1e12,
+        endFrame = 1e12,
+        sampleRate = sampleRate,
+        blockFrames = blockFrames,
+        gain = gain,
+    ).also { it.setGainMultiplier(multiplier) }
+    val out = StereoBuffer(blockFrames)
+    val left = DoubleArray(signal.frames)
+    val right = DoubleArray(signal.frames)
+    var at = 0
+
+    while (at < signal.frames) {
+        val blockStart = at.toDouble()
+
+        ctx.blockStart = blockStart
+        cylinders.clearAll()
+        if (setEveryBlock) {
+            voice.setGainMultiplier(multiplier)
+        }
+
+        if (at / blockFrames < voiceBlocks) {
+            voice.render(ctx)
+        }
+
+        out.clear()
+        cylinders.processAndMix(out, blockStart)
+        out.left.copyInto(destination = left, destinationOffset = at, startIndex = 0, endIndex = blockFrames)
+        out.right.copyInto(destination = right, destinationOffset = at, startIndex = 0, endIndex = blockFrames)
+        at += blockFrames
+    }
+
+    ProbeOutput(left = left, right = right)
 }

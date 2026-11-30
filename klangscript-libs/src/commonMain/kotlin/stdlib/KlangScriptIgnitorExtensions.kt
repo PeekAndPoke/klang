@@ -13,6 +13,7 @@ import io.peekandpoke.klang.audio_bridge.FilterBuilder
 import io.peekandpoke.klang.audio_bridge.FmBuilder
 import io.peekandpoke.klang.audio_bridge.IgnitorBandsBuilder
 import io.peekandpoke.klang.audio_bridge.IgnitorDsl
+import io.peekandpoke.klang.audio_bridge.KatalystBuilder
 import io.peekandpoke.klang.audio_bridge.KatalystDsl
 import io.peekandpoke.klang.audio_bridge.KatalystKnobDsl
 import io.peekandpoke.klang.audio_bridge.PhaserBuilder
@@ -76,6 +77,7 @@ import io.peekandpoke.klang.audio_bridge.shimmer
 import io.peekandpoke.klang.audio_bridge.sign
 import io.peekandpoke.klang.audio_bridge.sq
 import io.peekandpoke.klang.audio_bridge.sqrt
+import io.peekandpoke.klang.audio_bridge.superimpose
 import io.peekandpoke.klang.audio_bridge.tanh
 import io.peekandpoke.klang.audio_bridge.times
 import io.peekandpoke.klang.audio_bridge.tremolo
@@ -107,6 +109,11 @@ internal fun IgnitorDslLike.toIgnitorDsl(): IgnitorDsl = when (this) {
     is Number -> IgnitorDsl.Constant(this.toDouble())
     is KatalystKnobDsl -> throw KlangScriptTypeError("a Katalyst knob in an Ignitor tree; use Ign.param", operation = "sound parameter")
     is Function<*> -> throw KlangScriptTypeError("expected a sound or a number, got a function", operation = "sound parameter")
+    // A chain's noise (`Kat.pinknoise()`) is a signal of a bus, not of a voice (KLANG-00497); on a voice the noise is `Ign`'s.
+    is KatalystBuilder -> throw KlangScriptTypeError(
+        "expected a sound or a number, got ${describeArgument(this)}: a chain's signal is added on a chain with plus",
+        operation = "sound parameter",
+    )
     else -> throw KlangScriptTypeError("expected a sound or a number, got ${this::class.simpleName}", operation = "sound parameter")
 }
 
@@ -204,7 +211,7 @@ internal fun isKatalystExpression(value: Any?): Boolean = when (value) {
         is KatalystKnobDsl.Pow, is KatalystKnobDsl.Min, is KatalystKnobDsl.Max, is KatalystKnobDsl.Neg,
         is KatalystKnobDsl.Abs, is KatalystKnobDsl.Range,
         is KatalystKnobDsl.Sine, is KatalystKnobDsl.Saw, is KatalystKnobDsl.Ramp, is KatalystKnobDsl.Tri,
-        is KatalystKnobDsl.Square, is KatalystKnobDsl.PerlinNoise, is KatalystKnobDsl.BerlinNoise,
+        is KatalystKnobDsl.Square, is KatalystKnobDsl.PerlinNoise, is KatalystKnobDsl.BerlinNoise, is KatalystKnobDsl.Level,
         -> true
     }
 
@@ -220,6 +227,7 @@ internal fun describeArgument(value: Any?): String = when (value) {
     is IgnitorDsl -> "a sound"
     is KatalystKnobDsl -> if (isKatalystExpression(value)) "a Kat expression" else "a Katalyst knob"
     is KatalystDsl -> "a Katalyst chain"
+    is KatalystBuilder -> "a signal (a chain)"
     is Function<*> -> "a function"
     is List<*> -> "an array"
     is Map<*, *> -> "an object"
@@ -774,6 +782,26 @@ internal object KlangScriptIgnitorExtensions {
     @KlangScript.Method(name = "parallel")
     internal fun scriptParallel(self: IgnitorDsl, vararg branches: (IgnitorDsl) -> IgnitorDsl): IgnitorDsl =
         self.parallel(*checkedStages(door = "Ignitor parallel", noun = "branch", stages = branches, example = "x => x.lowpass(800)"))
+
+    /**
+     * This signal as it is, with what each of the [transforms] makes of it summed on top: `x.superimpose(a, b)` is exactly
+     * `x.parallel(d => d, a, b)`, the twin of the chain's `superimpose`. The same idea as sprudel's `superimpose` (the
+     * pattern as it is plus what each transform makes of it); not sprudel's `layer`, which gives the copies without the
+     * original. A plain sum, the signal at full level; a blend is `blend`'s. With no transform, `superimpose()` returns the
+     * signal as it is. Every transform is checked as a `parallel` branch.
+     *
+     * ```KlangScript
+     * // the saw at full level, with a darker copy of itself on top
+     * note("c3").s(Ignitor.saw().superimpose(x => x.lowpass(1200).mul(0.3)))
+     * ```
+     *
+     * @param transforms functions from a signal to a signal, each given this signal.
+     */
+    @KlangScript.Method(name = "superimpose")
+    internal fun scriptSuperimpose(self: IgnitorDsl, vararg transforms: (IgnitorDsl) -> IgnitorDsl): IgnitorDsl =
+        self.superimpose(
+            *checkedStages(door = "Ignitor superimpose", noun = "branch", stages = transforms, example = "x => x.lowpass(800)"),
+        )
 
     /**
      * A dry/wet blend, the linear law: `x.blend(wet, f)` is `x.parallel(d => d.mul(1 - wet), w => f(w).mul(wet))`, so 0 is
