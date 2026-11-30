@@ -789,7 +789,7 @@ export song = stack(
   ,
   master(Katalyst(k => k
     .reverb(0.10, 7.5, 8500)
-    .mul(0.20) // the "saturation" knob
+    .mul(0.30) // the "saturation" knob
     .oversampleAtLeast(8, r => r
       .bands(b => b
         .band(low => low.mul(1.00)).cut(120)
@@ -797,7 +797,7 @@ export song = stack(
         .band(low => low.mul(1.00))
       ) // the glue on the mids only: the kick and the hats stay clean
     )
-    .mul(4.60)
+    .mul(4.80)
     .limiter(threshold = -3.0, ratio = 20.0, knee = 2.0, attack = 0.005 , release = 0.10, lookahead = 0.005)
   ))
 )
