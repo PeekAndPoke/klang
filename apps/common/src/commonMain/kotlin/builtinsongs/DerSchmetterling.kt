@@ -133,10 +133,10 @@ let cabStock = Kat.fn(x => x.lowpass(5000).lowpass(5000))
 // 4x12 closed back: the air in the sealed box thumps, the speaker barks in the upper mids, and above 5 kHz there is a wall.
 let cab4x12 = Kat.fn(x => x
   .eq(e => e
-    .band(freq =  110, q = 0.7, db =  4.20)        // thump: closed-back box resonance
-    .band(freq =  340, q = 0.7, db =  3.00)        // roar:  low mids
-    .band(freq =  900, q = 0.7, db =  5.20)        // roar:  low mids
-    .band(freq = 2700, q = 1.5, db =  3.20)        // bark:  the upper-mid speaker peak
+    .band(freq =  120, q = 0.7, db =  4.50)        // thump: closed-back box resonance
+    .band(freq =  320, q = 0.7, db =  3.00)        // roar:  low mids
+    .band(freq =  900, q = 0.7, db =  4.50)        // roar:  low mids
+    .band(freq = 2700, q = 1.5, db =  6.00)        // bark:  the upper-mid speaker peak
   )
   .lowpass(5000, 0.707, x => x.passes(2))          // the wall: 36 dB/oct, the fizz is gone
   .highpass(100, 0.707, x => x.passes(2)))
@@ -243,8 +243,9 @@ let bassCrack = (() => {
   let clank = Ign.whitenoise().bandpass(2400, 1.2).adsr(0.0005, 0.150, 0.0, 0.005).mul(1.0)
 
   return sub.plus(harmonics).plus(pluck.plus(clank).mul(pCrack))
-    .mul(0.2)
-    .distort(0.1, "fold")
+    .mul(0.5)
+    .distort(0.20, "soft")
+    .mul(0.3)
     .classic()
 })()
 
@@ -293,11 +294,11 @@ let trumpet2 = (() => {
   let breath = Ign.whitenoise().bandpass(1800, 0.8).adsr(0.005, 0.060, 0.12, 0.05).mul(0.5)
 
   return low.plus(high)
-    .pitchEnvelope(-0.5, x => x.adsr(0.005, 0.040, 0, 0))   // the scoop into the note
-    .tremolo(30, 0.40)                                       // the growl from the throat
-    .oversampleAtLeast(4, y => y.distort(0.45, "asym"))      // the lips: one-sided, before the bell
+    .pitchEnvelope(-0.5, x => x.adsr(0.005, 0.040, 0, 0))              // the scoop into the note
+    .tremolo(30, 0.40)                                                 // the growl from the throat
+    .oversampleAtLeast(4, y => y.distort(0.45, "asym").coarse(2))      // the lips: one-sided, before the bell
     .plus(breath)
-    .eq(e => e.band(1200, 1.2, 4.0).band(2800, 1.5, 3.0))    // the bell's two peaks
+    .eq(e => e.band(1200, 1.2, 4.0).band(2800, 1.5, 3.0))              // the bell's two peaks
     .mul(0.25)
     .shape("soft")
     .classic()
@@ -405,10 +406,13 @@ let melodyStages = Kat.fn(x => x.serial(pedalBoost, preampCrunch, powerPushPull,
 // One amp: the stages in one 4x region, the voice gain of the rig per note as its level, then the cylinder's usual
 // strip (body, reverb, compressor, fader), so the patterns' body, reverb, compressor and katp("gain.gain") still land.
 let makeAmp = (stages, level) => Katalyst(k => k
-  .oversampleAtLeast(8, r => r.serial(stages).parallel(
-    c => c,
-    // c => c.coa
-  ))
+  .oversampleAtLeast(8, r => r
+    .serial(stages)
+    .parallel(
+      c => c.mul(0.9),
+      c => c.coarse(2).mul(0.2) // add some extra grit
+    )
+  )
   .mul(level)
   .classic())
 
@@ -427,7 +431,7 @@ let hatsDesk = Katalyst(k => k
     .band(freq = 7500, q = 1.6, db = -2.0))  // the hash
   .bands(b => b
     .band(body => body.mul(1.00)).cut(11000)
-    .band(air => air.mul(1.20))             // the air: +1.6 dB
+    .band(air => air.mul(1.50))             // the air: +1.6 dB
   )
 )
 
@@ -576,7 +580,6 @@ export trumpet2_shape = x => x.sound(trumpet2).adsrOff() //  .solo()
 
 export trumpet_arrange = x => x.cylinder(5) // .solo(0.99)
   .scale("e5:minor").gain(0.070)
-  .coarse(2)
   .mute("<1!96 0!32 1!96  0!32 1!96 0!32 1!96>")                          
 
 export trumpet = n(trumpet_pat).apply(trumpet2_shape).tag("trommel") // trumpet_shape is the first trumpet
