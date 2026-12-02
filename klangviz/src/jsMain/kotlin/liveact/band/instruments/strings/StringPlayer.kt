@@ -25,6 +25,7 @@ import io.peekandpoke.klang.viz.liveact.band.hand.HandJoint
 import io.peekandpoke.klang.viz.liveact.band.hand.HandPose
 import io.peekandpoke.klang.viz.liveact.band.hand.HandPreset
 import io.peekandpoke.klang.viz.liveact.band.hand.Vec3
+import io.peekandpoke.klang.viz.liveact.band.instruments.GlowFlash
 import io.peekandpoke.klang.viz.liveact.band.members.Bearing
 import io.peekandpoke.klang.viz.liveact.band.members.Lap
 import io.peekandpoke.klang.viz.liveact.band.skills.BrowWipe
@@ -175,7 +176,10 @@ class StringPlayer(
     private val wander = Wander(seed = seed, s = rig.s)
     private val wanderClock = WanderClock()
 
-    /** How far the stage has gone dark for the glow, 0 to 1 (`WorldLook.Glow`): every string glows a little then. */
+    /**
+     * How far the stage has gone dark for the glow, 0 to 1 (`WorldLook.Glow`): every string glows a little then, and
+     * a plucked one flashes ([GlowFlash]).
+     */
     var glow: Double = 0.0
         set(value) {
             // NaN-guard: a share of no number is no glow
@@ -396,7 +400,7 @@ class StringPlayer(
             }
 
             for (string in n.strings) {
-                lit[string] = max(lit[string], n.v * level)
+                lit[string] = max(lit[string], n.v * level * GlowFlash.boost(age = age, share = glow))
             }
 
             i--

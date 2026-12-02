@@ -9,6 +9,7 @@ import io.peekandpoke.klang.viz.liveact.Three
 import io.peekandpoke.klang.viz.liveact.band.Place
 import io.peekandpoke.klang.viz.liveact.band.figure.Rig
 import io.peekandpoke.klang.viz.liveact.band.figure.Side
+import io.peekandpoke.klang.viz.liveact.band.instruments.GlowFlash
 import io.peekandpoke.klang.viz.liveact.band.instruments.PartGlow
 import io.peekandpoke.klang.viz.liveact.band.instruments.glowsByPart
 import io.peekandpoke.klang.viz.liveact.band.instruments.mergedByLook
@@ -316,7 +317,7 @@ class Marimba(rig: Rig, notes: List<Note>, grows: Boolean, home: Place? = null) 
         }
 
         // each bar at rest and dark
-        answerBars(t = 0.0)
+        answerBars(t = 0.0, glow = 0.0)
         group.add(barMesh)
 
         // the tubes: one cylinder, one long, drawn once for each tube and stretched to its length (one draw for all)
@@ -513,8 +514,11 @@ class Marimba(rig: Rig, notes: List<Note>, grows: Boolean, home: Place? = null) 
     /** How far it hovers above the stage at [t] (seconds): a slow breath up and down; the mallets follow it. */
     fun hoverAt(t: Double): Double = 0.012 * s * sin(t * 1.3)
 
-    /** The marimba at [t] (seconds), answering [notes] (sorted by time): the bars just hit glow and fade; it hovers. */
-    fun answer(t: Double, notes: List<Note>) {
+    /**
+     * The marimba at [t] (seconds), answering [notes] (sorted by time): the bars just hit glow and fade, flashing first
+     * where the stage has gone dark for the glow by [glow] ([GlowFlash]); it hovers.
+     */
+    fun answer(t: Double, notes: List<Note>, glow: Double = 0.0) {
         for (b in bars.values) {
             b.hitT = -9.0
         }
@@ -533,19 +537,23 @@ class Marimba(rig: Rig, notes: List<Note>, grows: Boolean, home: Place? = null) 
             i--
         }
 
-        answerBars(t)
+        answerBars(t = t, glow = glow)
 
         // it hovers, a slow breath up and down; the mallets follow it
         group.position.y = floor + hoverAt(t)
     }
 
     /** Each bar at [t] (seconds), as its last hit has it ([MarimbaBar.hitT]): it glows and fades, it dips and comes back. */
-    private fun answerBars(t: Double) {
+    private fun answerBars(t: Double, glow: Double) {
         for (b in bars.values) {
             val age = t - b.hitT
             val dip = if (b.hitT < 0) 0.0 else 0.004 * s * b.v * exp(-age / 0.05)
 
-            barGlows.set(part = b.index, color = b.glow, intensity = if (b.hitT < 0) 0.0 else 1.0 * max(0.6, b.v) * exp(-age / 0.22))
+            val flash = GlowFlash.boost(age = age, share = glow)
+
+            val light = if (b.hitT < 0) 0.0 else 1.0 * max(0.6, b.v) * exp(-age / 0.22) * flash
+
+            barGlows.set(part = b.index, color = b.glow, intensity = light)
             barPlace.asDynamic().makeScale(1.0, 1.0, b.long).setPosition(b.x, b.restY - dip, b.z)
             barMesh.setMatrixAt(b.index, barPlace)
         }

@@ -772,7 +772,8 @@ class Notstrom private constructor(
 
     /**
      * How far the stage has gone dark for the glow, 0 to 1 (`WorldLook.Glow`, see `WorldLight.glowShare`): every
-     * figure's hands glow by it, and every string of the string players. Call it before [play].
+     * figure's hands glow by it, and every string of the string players; every hit on an instrument flashes by it
+     * ([GlowFlash]). Call it before [play].
      */
     fun glow(share: Double) {
         for (figure in hands.values) {
@@ -782,6 +783,10 @@ class Notstrom private constructor(
         for ((_, player) in strings) {
             player.glow = share
         }
+
+        marimba?.glow = share
+        frontwoman?.glow = share
+        drummer.glow = share
     }
 
     /** The band at [t]: everyone where their walk-in has them, playing; the legs of those who walk step. */

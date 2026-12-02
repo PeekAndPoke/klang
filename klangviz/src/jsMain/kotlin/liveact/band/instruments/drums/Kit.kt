@@ -8,6 +8,7 @@ package io.peekandpoke.klang.viz.liveact.band.instruments.drums
 import io.peekandpoke.klang.viz.liveact.Three
 import io.peekandpoke.klang.viz.liveact.band.figure.Rig
 import io.peekandpoke.klang.viz.liveact.band.figure.Side
+import io.peekandpoke.klang.viz.liveact.band.instruments.GlowFlash
 import io.peekandpoke.klang.viz.liveact.band.instruments.mergedByLook
 import io.peekandpoke.klang.viz.liveact.lastIndexAt
 import io.peekandpoke.klang.viz.liveact.song.Drum
@@ -521,7 +522,7 @@ class Kit(rig: Rig, name: String) {
      * The kit at [t] (seconds), answering [hits] (sorted by time): what was hit lately lights up, a cymbal swings,
      * the kick is pushed.
      */
-    fun answer(t: Double, hits: List<DrumHit>) {
+    fun answer(t: Double, hits: List<DrumHit>, glow: Double = 0.0) {
         for (piece in pieces.values) {
             piece.hitT = -9.0
         }
@@ -545,7 +546,13 @@ class Kit(rig: Rig, name: String) {
 
             d.lights?.let { lights ->
                 for (m in lights.materials) {
-                    m.emissiveIntensity = if (d.hitT < 0) 0.0 else lights.glow.peak * max(0.6, d.v) * exp(-age / lights.glow.fade)
+                    m.emissiveIntensity = if (d.hitT < 0) {
+                        0.0
+                    } else {
+                        val flash = GlowFlash.boost(age = age, share = glow)
+
+                        lights.glow.peak * max(0.6, d.v) * exp(-age / lights.glow.fade) * flash
+                    }
                 }
             }
 

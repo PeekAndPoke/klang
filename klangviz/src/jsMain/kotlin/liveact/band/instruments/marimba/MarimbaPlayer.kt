@@ -23,6 +23,7 @@ import io.peekandpoke.klang.viz.liveact.band.hand.HandPose
 import io.peekandpoke.klang.viz.liveact.band.hand.HandPreset
 import io.peekandpoke.klang.viz.liveact.band.hand.HeldLine
 import io.peekandpoke.klang.viz.liveact.band.hand.Vec3
+import io.peekandpoke.klang.viz.liveact.band.instruments.GlowFlash
 import io.peekandpoke.klang.viz.liveact.band.instruments.StickHold
 import io.peekandpoke.klang.viz.liveact.band.instruments.StickPose
 import io.peekandpoke.klang.viz.liveact.band.instruments.Stroke
@@ -102,6 +103,14 @@ class MarimbaPlayer(
     /** Her place in the song, where the marimba stands; unless given, where her figure stands now. */
     private val home: Place? = null,
 ) {
+
+    /** How far the stage has gone dark for the glow, 0 to 1 (`WorldLook.Glow`): each hit flashes then ([GlowFlash]). */
+    var glow: Double = 0.0
+        set(value) {
+            // NaN-guard: a share of no number is no glow
+            field = if (value != value) 0.0 else value.coerceIn(0.0, 1.0)
+        }
+
     /** Her crossed mallets, where her sheet has them. */
     private val crossing: CrossedMallets? = crossingOf(skills)
 
@@ -223,7 +232,7 @@ class MarimbaPlayer(
         }
 
         // the bars just hit glow and fade; the marimba hovers, and the mallets follow it
-        marimba.answer(t = t, notes = notes)
+        marimba.answer(t = t, notes = notes, glow = glow)
 
         val hover = marimba.hoverAt(t)
 

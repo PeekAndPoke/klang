@@ -39,6 +39,7 @@ import io.peekandpoke.klang.viz.liveact.band.hand.gripBasis
 import io.peekandpoke.klang.viz.liveact.band.hand.heldLine
 import io.peekandpoke.klang.viz.liveact.band.hand.reach
 import io.peekandpoke.klang.viz.liveact.band.hand.towards
+import io.peekandpoke.klang.viz.liveact.band.instruments.GlowFlash
 import io.peekandpoke.klang.viz.liveact.band.instruments.strings.transposedTimes
 import io.peekandpoke.klang.viz.liveact.band.instruments.trumpet.TrumpetHands.CASINGS_X
 import io.peekandpoke.klang.viz.liveact.band.instruments.trumpet.TrumpetHands.CASINGS_Y
@@ -179,6 +180,14 @@ class TrumpetPlayer(
      */
     place: Place,
 ) {
+
+    /** How far the stage has gone dark for the glow, 0 to 1 (`WorldLook.Glow`): each hit flashes then ([GlowFlash]). */
+    var glow: Double = 0.0
+        set(value) {
+            // NaN-guard: a share of no number is no glow
+            field = if (value != value) 0.0 else value.coerceIn(0.0, 1.0)
+        }
+
     /**
      * Where she is and how she walks: [at] her place on the stage, [turn] which way she faces, [speed] how fast she
      * goes, [going] 0 standing to 1 walking, [hips] the kind of walk's modifier on her hips (see [WalkKind]). Put
@@ -653,7 +662,9 @@ class TrumpetPlayer(
             val age = t - before.t
             val held = min(before.d, if (after != null) after.t - before.t else 9.0)
 
-            bell = max(0.6, before.v) * exp(-age / 0.25 - max(0.0, age - held) / 0.06)
+            val flash = GlowFlash.boost(age = age, share = glow)
+
+            bell = max(0.6, before.v) * exp(-age / 0.25 - max(0.0, age - held) / 0.06) * flash
         }
 
         trumpet.glow(bell)

@@ -18,6 +18,7 @@ import io.peekandpoke.klang.viz.liveact.band.figure.Traits
 import io.peekandpoke.klang.viz.liveact.band.figure.asVector3
 import io.peekandpoke.klang.viz.liveact.band.hand.HandPose
 import io.peekandpoke.klang.viz.liveact.band.hand.HandPreset
+import io.peekandpoke.klang.viz.liveact.band.instruments.GlowFlash
 import io.peekandpoke.klang.viz.liveact.band.instruments.StickHold
 import io.peekandpoke.klang.viz.liveact.band.instruments.Stroke
 import io.peekandpoke.klang.viz.liveact.band.instruments.gripStick
@@ -93,6 +94,14 @@ class Drummer(
     name: String = "",
     private var idles: (Double) -> List<IdleInUse> = { emptyList() },
 ) {
+
+    /** How far the stage has gone dark for the glow, 0 to 1 (`WorldLook.Glow`): each hit flashes then ([GlowFlash]). */
+    var glow: Double = 0.0
+        set(value) {
+            // NaN-guard: a share of no number is no glow
+            field = if (value != value) 0.0 else value.coerceIn(0.0, 1.0)
+        }
+
     private val mover = Mover(show = show, seed = seed, traits = traits)
     private val s: Double = rig.s
     private var all: List<DrumHit> = emptyList()
@@ -151,7 +160,7 @@ class Drummer(
         }
 
         // what was hit: a cymbal swings, a drum dips (the kit answers), and it all feeds the body
-        kit.answer(t = t, hits = all)
+        kit.answer(t = t, hits = all, glow = glow)
 
         var energy = 0.0
         var snare = 0.0
