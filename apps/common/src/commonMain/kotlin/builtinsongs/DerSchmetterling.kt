@@ -34,14 +34,12 @@ let pickupStock = Ign.fn(x => x)
 
 // Single coil at the bridge: a high, sharp resonance, thin and bright, low output.
 let pickupSingle = Ign.fn(x => x
-  // .eq(e => e.tap(1330, 2.0))
-  .lowpass(5800, 1.5)                              // the peak, up high and narrow
+  .lowpass(4700, 1.9)                              // the peak, up high and narrow
   .mul(1.0))                                       // low output, the amp stays cleaner
 
 // Humbucker at the bridge: a lower, broader resonance, fat and dark, hot output that pushes the amp harder.
 let pickupHumbucker = Ign.fn(x => x
-  // .eq(e => e.tap(1630, 3.0))
-  .lowpass(3500, 1.6)                              // the peak, low and wide
+  .lowpass(2800, 1.6)                              // the peak, low and wide
   .mul(1.2))                                       // hot output
 
 // Humbucker at the neck: darker still, and the neck position cancels the 4th harmonic (the hollow, woody tell).
@@ -116,7 +114,7 @@ let powerStock = Kat.fn(x => x.drive(0.3))
 // Push-pull (class AB): symmetric clip, odd harmonics, and presence: the top opens up as it works.
 let powerPushPull = Kat.fn(x => x
   .distort(0.25, "soft")
-  .eq(e => e.band(freq = 1630, q = 0.7, db = 3.0)) // presence
+  .eq(e => e.band(freq = 1650, q = 0.7, db = 2.0)) // presence
   .mul(1.6))                                       // master
 
 // Class A: a lopsided clip, even harmonics, the chime.
@@ -133,13 +131,13 @@ let cabStock = Kat.fn(x => x.lowpass(5000).lowpass(5000))
 // 4x12 closed back: the air in the sealed box thumps, the speaker barks in the upper mids, and above 5 kHz there is a wall.
 let cab4x12 = Kat.fn(x => x
   .eq(e => e
-    .band(freq =  120, q = 0.7, db =  5.00)        // thump: closed-back box resonance
-    .band(freq =  320, q = 0.7, db =  3.00)        // roar:  low mids
-    .band(freq =  900, q = 0.7, db =  4.50)        // roar:  low mids
-    .band(freq = 2700, q = 1.5, db =  5.00)        // bark:  the upper-mid speaker peak
+    .band(freq =  120, q = 0.7, db =  4.50)        // thump: closed-back box resonance
+    .band(freq =  250, q = 0.7, db =  4.00)        // roar:  low mids
+    .band(freq =  850, q = 0.7, db =  3.80)        // roar:  low mids
+    .band(freq = 2700, q = 1.5, db =  3.50)        // bark:  the upper-mid speaker peak
   )
   .lowpass(5000, 0.707, x => x.passes(2))          // the wall: 36 dB/oct, the fizz is gone
-  .highpass(100, 0.707, x => x.passes(2)))
+  .highpass(80, 0.707, x => x.passes(2)))
 
 // 1x12 open back: the open back cancels the bass, the top chimes and rolls off late and soft.
 let cab1x12 = Kat.fn(x => x
@@ -168,7 +166,7 @@ let makeGuitar = (pickup) => {
   let pAnalog     = Ign.slot.analog
 
   // Sound knobs
-  let pBrightness = Ign.param("brightness", 5500.000, "Pre-distortion lowpass cutoff in Hz")
+  let pBrightness = Ign.param("brightness", 3800.000, "Pre-distortion lowpass cutoff in Hz")
  
   // ADSR
   let pAttack     = Ign.param("attack",       0.005, "Attack")
@@ -179,21 +177,20 @@ let makeGuitar = (pickup) => {
 
   let saw = Ign.supersaw(x => x.voices(pVoices).spread(pSpread)
     // enable the phase-pool for consistent onsets and fundamentals
-    .phasePool(on = 1, kMin = 0.75, kMax = 0.95, warmup = 0, selection = "normal")
+    .phasePool(on = 1, kMin = 0.65, kMax = 0.85, warmup = 0, selection = "normal")
     // character knobs, plain scalars on the supersaw builder
-    .spreadPower(1.5).sideAtten(0.2).gainJitter(0.15).centerJitter(1.00)
+    .spreadPower(1.5).sideAtten(0.2).gainJitter(0.2).centerJitter(0.50)
     // analog settings
     .analog(pAnalog).analogSpread(0.01)
   )
  
   let signal = saw.mul(Ign.slot.pregain)
     // Pre-distortion: sweeping lowpass adds dynamic character
-    .lowpass(Ign.sine(0.50).plus(1).times(1000).plus(pBrightness), 1.50)            
+    // .lowpass(Ign.freq().mul(2.pow(10)).adsr(0.0, pDecay, 0.8, pRelease))
     // Simulate plucked string
     .pitchEnvelope(0.2, x => x.adsr(pAttack.div(5), 0.100, 0, 0))
-    //.lowpass(freq = Ign.freq().times(4).add(Ign.constant(5000).adsr(pAttack, 1.0, 0.0, 0.050)), q = 0.7)
     // noise burst
-    .plus(Ign.crackle(1.3).highpass(1200).adsr(0.003, 0.015, 0.0, 0.05).mul(1.5))
+    .plus(Ign.crackle(1.3).highpass(2500).adsr(pAttack, 0.015, 0.0, 0.05).mul(0.5))
     // the string - lowpass adsr for the string sound and adsr for the string
     .adsr(pAttack, pDecay, pSustain, pRelease, e => e.curves("exp", "exp", "exp"))
            
@@ -230,18 +227,17 @@ let bassCrack = (() => {
 
   // Harmonics: sine partials at 2f .. 6f, gain 1/n, the fundamental left to the sub above. On the
   // low E that is 82 to 328 Hz, the band a small speaker can play and the ear folds back into 41 Hz.
-  let harmonics = Ign.sine(x => x.harmonics(6, 1.05).fundamental(0).analog(pAnalog).analogSpread(0.05)).mul(pHarm)
+  let harmonics = Ign.sine(x => x.harmonics(6, 1.15).fundamental(0).analog(pAnalog).analogSpread(0.2)).mul(pHarm)
 
   // the pluck: the string's upper partials, bright at the hit and gone in 60 ms (a saw, its low end left to the above)
-  let pluck = Ign.saw(x => x.analog(pAnalog)).highpass(400).lowpass(3000, 0.8).adsr(0.001, 0.06, 0.0, 0.02).mul(0.6)
+  let pluck = Ign.saw(x => x.analog(pAnalog)).highpass(400).lowpass(3000, 0.8).adsr(0.001, 0.06, 0.0, 0.02).mul(1.0)
 
   // the clank: the string slapping the frets, a 10 ms click around 2.4 kHz
-  let clank = Ign.whitenoise().bandpass(2400, 1.2).adsr(0.0005, 0.150, 0.0, 0.005).mul(1.0)
+  let clank = Ign.whitenoise().bandpass(2400, 1.2).adsr(0.0005, 0.150, 0.0, 0.005).mul(0.3)
 
   return sub.plus(harmonics).plus(pluck.plus(clank).mul(pCrack))
-    .mul(0.5)
-    .distort(0.20, "soft")
-    .mul(0.3)
+    .mul(0.30)
+    .distort(0.10, "soft")
     .classic()
 })()
 
@@ -312,13 +308,13 @@ let trumpet2 = (() => {
 // Measured against the kick before it at the same gain: as loud, 2 dB less from 150 Hz up, 0.4 dB more below.
 let metalKickDeep = (() => {
   // the whoom: the body glides down a fourth over a third of a second; a slow drop is what the ear hears as the boom
-  let glide = x => x.adsr(0.0001, 0.30, 0, 0)
-  let whoom = Ign.sine().pitchEnvelope(5, glide).adsr(0.001, 0.55, 0.0, 0.08)
+  let glide = x => x.adsr(0.0001, 0.10, 0, 0)
+  let whoom = Ign.sine().pitchEnvelope(5, glide).adsr(0.001, 0.35, 0.0, 0.08)
   // its octave, quieter and shorter: the pitch on small speakers, still under the mud band (74 to 100 Hz on d1)
   let octave = Ign.sine(Ign.freq().mul(2)).pitchEnvelope(5, glide).adsr(0.001, 0.22, 0.0, 0.05).mul(0.35)
   // the punch: a short, fast drop of an octave, from under the mud band (74 Hz on d1); clean, a drive here is mud
   let punch = Ign.sine().pitchEnvelope(12, x => x.adsr(0.0001, 0.015, 0, 0)).adsr(0.0005, 0.03, 0.0, 0.01).mul(0.7)
-  let crack = Ign.whitenoise().bandpass(2600, 0.8).adsr(0.0003, 0.035, 0.0, 0.02).mul(2.2)
+  let crack = Ign.whitenoise().bandpass(2600, 0.8).adsr(0.0003, 0.025, 0.0, 0.02).mul(2.5)
   return whoom.plus(octave).plus(punch).plus(crack)
     .mul(0.14)                                     // level: as loud as the kick before it at the same gain
     .classic()
@@ -403,18 +399,14 @@ let melodyStages = Kat.fn(x => x.serial(pedalBoost, preampCrunch, powerPushPull,
 // strip (body, reverb, compressor, fader), so the patterns' body, reverb, compressor and katp("gain.gain") still land.
 let makeAmp = (stages, level) => Katalyst(k => k
   .oversampleAtLeast(8, r => r
-    .plus(Kat.whitenoise().mul(0.01))   // the first tube's hiss: the gain stages make it loud
+    .plus(Kat.whitenoise().mul(0.001).mul(Kat.level()))   // the first tube's hiss: the gain stages make it loud
     .serial(stages)
-    .parallel(
-      c => c.mul(0.9),
-      c => c.coarse(2).mul(0.5) // add some extra grit
-    )
   )
   .mul(level)
   .classic())
 
-let rhythmAmp = makeAmp(rhythmStages, 0.150)     
-let melodyAmp = makeAmp(melodyStages, 0.150)     
+let rhythmAmp = makeAmp(rhythmStages, 0.180)     
+let melodyAmp = makeAmp(melodyStages, 0.180)     
 
 // Desks  -----------------------------------------------------------------------------------------------------------------------------------------------------
 
@@ -546,7 +538,7 @@ export bass_pat =
     [0 0  2 4  0 0 -2 -1] [0 0 2 4       0 0 -2 -1]
     [0 0 -1 3  7 0 -2 -1] [0 0 3 [0 -2]  0 0  0 -1]>/8`
 
-export bass_shape = x => x.velocity("0.98 0.96 0.97 0.96".fast(2)).sound(bassCrack).gain(0.30) // . mute()
+export bass_shape = x => x.velocity("0.98 0.96 0.97 0.96".fast(2)).sound(bassCrack).gain(0.33) // . mute()
     .ignp("sub", 1.00).ignp("harmonics", 1.00).clip("0.90".sub(perlin(0.0, 0.05).slow(8)))  //  . solo()
     .adsr(0.003, 5.00, 0.00, 0.015).hpf(35)
 
@@ -564,9 +556,11 @@ export bass = n(bass_pat).struct(
 
 // Trumpet line  ----------------------------------------------------------------------------------------------------------------------------------------------
 
-export trumpet_pat = `<[~ 0 1 ~  0 ~ 2 ~] [0 ~ 0 -4  -3@2 -1 0] [~ 0 -1 0  ~ 0 ~ 0] [~ 0 2 ~  2@2 1 0]>`
+export trumpet_pat = 
+  `<[~ 0 1 ~  0 ~ 2 ~] [0 ~ 0 -4  -3@2 -1 0] [~ 0 -1 0  ~ 2 ~ 0] [~ 0 2 ~  2@2 1 0]
+    [~ 0 1 ~  0 ~ 2 ~] [3 ~ 0 -2  -3@2 -1 0] [~ 0 -1 0  ~ 4 ~ 3] [~ 0 2 ~  3@2 2 0]>`
 
-export trumpet2_shape = x => x.sound(trumpet2).adsrOff() //  .solo()
+export trumpet2_shape = x => x.sound(trumpet2).adsrOff()  // .solo()
   .velocity("1.0 0.8 0.9 0.8".fast(2).sub(perlin(0.0, 0.02))).body(material = "brass", wet = 0.10)
   .vibrato(rate = 5.5, semitones = 0.135)
   .hpf(240).lpf("5400".add(perlin(-300, 300).fast(4))).clip(0.9)
@@ -584,7 +578,7 @@ export trumpet = n(trumpet_pat).apply(trumpet2_shape).tag("trommel") // trumpet_
 // Drums  -----------------------------------------------------------------------------------------------------------------------------------------------------
 
 export kick_pat = `<[bd!2]!2 [bd!4]!2 [bd!8]!2 [bd!16] [bd!24] [bd  ~ bd  ~]!32 [bd!4]!16 [bd ~ bd [~ bd]]!15 [bd!16]!1>`
-export kick_shape = x => x.sound(metalKickDeep).adsrOff().note("e1").transpose(transposition).gain(0.28).velocity("0.98 0.94 0.96 0.94").pan(0.5)
+export kick_shape = x => x.sound(metalKickDeep).adsrOff().note("e1").transpose(transposition).gain(0.35).velocity("0.98 0.94 0.96 0.94").pan(0.5)
 export kick_arrange = x => x.cylinder(6).mute("<0!160 1!32>").late(berlin(0.0000, 0.0005).mul(drunk).seg(4)) // .mute()
 export kick = sound(kick_pat).apply(kick_shape).tag("kick")  // . solo()
 
