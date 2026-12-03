@@ -48,14 +48,12 @@ let pickupStock = Ign.fn(x => x)
 
 // Single coil at the bridge: a high, sharp resonance, thin and bright, low output.
 let pickupSingle = Ign.fn(x => x
-  // .eq(e => e.tap(1330, 2.0))
-  .lowpass(5800, 1.5)                              // the peak, up high and narrow
+  .lowpass(4700, 1.9)                              // the peak, up high and narrow
   .mul(1.0))                                       // low output, the amp stays cleaner
 
 // Humbucker at the bridge: a lower, broader resonance, fat and dark, hot output that pushes the amp harder.
 let pickupHumbucker = Ign.fn(x => x
-  // .eq(e => e.tap(1630, 3.0))
-  .lowpass(3500, 1.6)                              // the peak, low and wide
+  .lowpass(2800, 1.6)                              // the peak, low and wide
   .mul(1.2))                                       // hot output
 
 // Humbucker at the neck: darker still, and the neck position cancels the 4th harmonic (the hollow, woody tell).
@@ -130,7 +128,7 @@ let powerStock = Kat.fn(x => x.drive(0.3))
 // Push-pull (class AB): symmetric clip, odd harmonics, and presence: the top opens up as it works.
 let powerPushPull = Kat.fn(x => x
   .distort(0.25, "soft")
-  .eq(e => e.band(freq = 1630, q = 0.7, db = 3.0)) // presence
+  .eq(e => e.band(freq = 1650, q = 0.7, db = 2.0)) // presence
   .mul(1.6))                                       // master
 
 // Class A: a lopsided clip, even harmonics, the chime.
@@ -147,13 +145,13 @@ let cabStock = Kat.fn(x => x.lowpass(5000).lowpass(5000))
 // 4x12 closed back: the air in the sealed box thumps, the speaker barks in the upper mids, and above 5 kHz there is a wall.
 let cab4x12 = Kat.fn(x => x
   .eq(e => e
-    .band(freq =  110, q = 0.7, db =  4.20)        // thump: closed-back box resonance
-    .band(freq =  340, q = 0.7, db =  3.00)        // roar:  low mids
-    .band(freq =  900, q = 0.7, db =  5.20)        // roar:  low mids
-    .band(freq = 2700, q = 1.5, db =  3.20)        // bark:  the upper-mid speaker peak
+    .band(freq =  120, q = 0.7, db =  4.50)        // thump: closed-back box resonance
+    .band(freq =  250, q = 0.7, db =  4.00)        // roar:  low mids
+    .band(freq =  850, q = 0.7, db =  3.80)        // roar:  low mids
+    .band(freq = 2700, q = 1.5, db =  3.50)        // bark:  the upper-mid speaker peak
   )
   .lowpass(5000, 0.707, x => x.passes(2))          // the wall: 36 dB/oct, the fizz is gone
-  .highpass(100, 0.707, x => x.passes(2)))
+  .highpass(80, 0.707, x => x.passes(2)))
 
 // 1x12 open back: the open back cancels the bass, the top chimes and rolls off late and soft.
 let cab1x12 = Kat.fn(x => x
@@ -171,9 +169,6 @@ let cabCombo = Kat.fn(x => x
   )
   .lowpass(3800, 0.707, x => x.passes(2)))         // early roll-off
 
-// The Mircophone for the guitar: from rig level to mix level, the last stage of the amp. Was guitarShape.
-let ampLevel = Kat.fn(x => x.mul(0.18).parallel(c => c, c => c.shape("soft")))
-
 // Guitar  ----------------------------------------------------------------------------------------------------------
 
 // The string, the pregain and the envelope, then the pickup: the voice ends there, the amp is the guitarist's cylinder.
@@ -185,7 +180,7 @@ let makeGuitar = (pickup) => {
   let pAnalog     = Ign.slot.analog
 
   // Sound knobs
-  let pBrightness = Ign.param("brightness", 5500.000, "Pre-distortion lowpass cutoff in Hz")
+  let pBrightness = Ign.param("brightness", 3800.000, "Pre-distortion lowpass cutoff in Hz")
  
   // ADSR
   let pAttack     = Ign.param("attack",       0.005, "Attack")
@@ -196,22 +191,20 @@ let makeGuitar = (pickup) => {
 
   let saw = Ign.supersaw(x => x.voices(pVoices).spread(pSpread)
     // enable the phase-pool for consistent onsets and fundamentals
-    .phasePool(on = 1, kMin = 0.75, kMax = 0.95, warmup = 0, selection = "normal")
+    .phasePool(on = 1, kMin = 0.65, kMax = 0.85, warmup = 0, selection = "normal")
     // character knobs, plain scalars on the supersaw builder
-    .spreadPower(1.5).sideAtten(0.2).gainJitter(0.15).centerJitter(1.00)
+    .spreadPower(1.5).sideAtten(0.2).gainJitter(0.2).centerJitter(0.50)
     // analog settings
     .analog(pAnalog).analogSpread(0.01)
   )
  
   let signal = saw.mul(Ign.slot.pregain)
     // Pre-distortion: sweeping lowpass adds dynamic character
-    .lowpass(Ign.sine(0.50).plus(1).times(1000).plus(pBrightness), 1.50)            
+    // .lowpass(Ign.freq().mul(2.pow(10)).adsr(0.0, pDecay, 0.8, pRelease))
     // Simulate plucked string
     .pitchEnvelope(0.2, x => x.adsr(pAttack.div(5), 0.100, 0, 0))
-    //.lowpass(freq = Ign.freq().times(4).add(Ign.constant(5000).adsr(pAttack, 1.0, 0.0, 0.050)), q = 0.7)
     // noise burst
-    .plus(Ign.pinknoise().adsr(pAttack.mul(5), pDecay, pSustain, pRelease).highpass(1500).lowpass(3200).mul(0.05))
-    //.plus(Ign.crackle(1.3).highpass(1200).adsr(0.003, 0.001, 0.0, 0.05).mul(1.5))
+    .plus(Ign.crackle(1.3).highpass(2500).adsr(pAttack, 0.015, 0.0, 0.05).mul(0.5))
     // the string - lowpass adsr for the string sound and adsr for the string
     .adsr(pAttack, pDecay, pSustain, pRelease, e => e.curves("exp", "exp", "exp"))
            
@@ -361,10 +354,10 @@ let metalSnare = (() => {
 //   preamp: preampStock | preampClean   | preampCrunch    | preampHighGain
 //   power:  powerStock  | powerPushPull | powerClassA
 //   cab:    cabStock    | cab4x12       | cab1x12         | cabCombo
-let cleanStages  = Kat.fn(x => x.serial(pedalStock, preampClean, powerStock, cab1x12, ampLevel))
-let brightStages = Kat.fn(x => x.serial(pedalBoost, preampCrunch, powerPushPull, cab4x12, ampLevel))
-let deepStages   = Kat.fn(x => x.serial(pedalStock, preampClean, powerClassA, cab4x12, ampLevel))
-let heavyStages  = Kat.fn(x => x.serial(pedalScreamer, preampHighGain, powerPushPull, cab4x12, ampLevel))
+let cleanStages  = Kat.fn(x => x.serial(pedalStock, preampClean, powerStock, cab1x12))
+let brightStages = Kat.fn(x => x.serial(pedalBoost, preampCrunch, powerPushPull, cab4x12))
+let deepStages   = Kat.fn(x => x.serial(pedalStock, preampClean, powerClassA, cab4x12))
+let heavyStages  = Kat.fn(x => x.serial(pedalScreamer, preampHighGain, powerPushPull, cab4x12))
 
 // A line's own low cut and top cut, behind its amp. They were the voice's hpf and lpf after the rig per note; on the
 // voice now they would filter what goes INTO the amp. Slots, because the parts move them: katp("amp.hp", ...) and
@@ -373,12 +366,15 @@ let lowCut = hz => Kat.fn(x => x.highpass(Kat.param("amp.hp", hz)))
 let topCut = hz => Kat.fn(x => x.lowpass(Kat.param("amp.lp", hz)))
 let noCuts = Kat.fn(x => x)
 
-// One amp: the stages in one 4x region, the trim the rig per note had after the microphone (Kokon's guitarShape ended
-// in mul(0.35), ampLevel does not), the line's cuts, then the cylinder's usual strip (body, reverb, compressor, fader),
-// so the lines' body, reverb, compressor and katp("gain.gain") still land.
+// One amp: the first tube's hiss and the stages in one 8x region, the amp's level, the line's cuts, then the cylinder's
+// usual strip (body, reverb, compressor, fader), so the lines' body, reverb, compressor and katp("gain.gain") still land.
+// The level is 0.35 times Der Schmetterling's step from 0.45 to 0.18, when ampLevel left the stages (2026-12-03).
 let makeAmp = (stages, cuts) => Katalyst(k => k
-  .oversampleAtLeast(8, r => r.serial(stages))
-  .mul(0.35)
+  .oversampleAtLeast(8, r => r
+    .plus(Kat.whitenoise().mul(0.001).mul(Kat.level()))   // the first tube's hiss: the gain stages make it loud
+    .serial(stages)
+  )
+  .mul(0.14)
   .serial(cuts)
   .classic())
 
