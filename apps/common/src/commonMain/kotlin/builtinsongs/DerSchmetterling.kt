@@ -114,7 +114,7 @@ let powerStock = Kat.fn(x => x.drive(0.3))
 // Push-pull (class AB): symmetric clip, odd harmonics, and presence: the top opens up as it works.
 let powerPushPull = Kat.fn(x => x
   .distort(0.25, "soft")
-  .eq(e => e.band(freq = 1650, q = 0.7, db = 2.0)) // presence
+  // .eq(e => e.band(freq = 1000, q = 1.2, db = 3.0)) // presence
   .mul(1.6))                                       // master
 
 // Class A: a lopsided clip, even harmonics, the chime.
@@ -131,9 +131,9 @@ let cabStock = Kat.fn(x => x.lowpass(5000).lowpass(5000))
 // 4x12 closed back: the air in the sealed box thumps, the speaker barks in the upper mids, and above 5 kHz there is a wall.
 let cab4x12 = Kat.fn(x => x
   .eq(e => e
-    .band(freq =  120, q = 0.7, db =  4.50)        // thump: closed-back box resonance
-    .band(freq =  250, q = 0.7, db =  4.00)        // roar:  low mids
-    .band(freq =  850, q = 0.7, db =  3.80)        // roar:  low mids
+    .band(freq =  115, q = 0.7, db =  4.20)        // thump: closed-back box resonance
+    .band(freq =  380, q = 0.7, db =  3.00)        // roar:  low mids
+    .band(freq =  760, q = 0.7, db =  3.00)        // roar:  low mids
     .band(freq = 2700, q = 1.5, db =  3.50)        // bark:  the upper-mid speaker peak
   )
   .lowpass(5000, 0.707, x => x.passes(2))          // the wall: 36 dB/oct, the fizz is gone

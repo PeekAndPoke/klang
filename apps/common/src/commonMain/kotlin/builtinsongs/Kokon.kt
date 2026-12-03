@@ -128,7 +128,7 @@ let powerStock = Kat.fn(x => x.drive(0.3))
 // Push-pull (class AB): symmetric clip, odd harmonics, and presence: the top opens up as it works.
 let powerPushPull = Kat.fn(x => x
   .distort(0.25, "soft")
-  .eq(e => e.band(freq = 1650, q = 0.7, db = 2.0)) // presence
+  // .eq(e => e.band(freq = 1650, q = 0.7, db = 2.0)) // presence
   .mul(1.6))                                       // master
 
 // Class A: a lopsided clip, even harmonics, the chime.
@@ -145,9 +145,9 @@ let cabStock = Kat.fn(x => x.lowpass(5000).lowpass(5000))
 // 4x12 closed back: the air in the sealed box thumps, the speaker barks in the upper mids, and above 5 kHz there is a wall.
 let cab4x12 = Kat.fn(x => x
   .eq(e => e
-    .band(freq =  120, q = 0.7, db =  4.50)        // thump: closed-back box resonance
-    .band(freq =  250, q = 0.7, db =  4.00)        // roar:  low mids
-    .band(freq =  850, q = 0.7, db =  3.80)        // roar:  low mids
+    .band(freq =  115, q = 0.7, db =  4.20)        // thump: closed-back box resonance
+    .band(freq =  380, q = 0.7, db =  3.00)        // roar:  low mids
+    .band(freq =  760, q = 0.7, db =  3.00)        // roar:  low mids
     .band(freq = 2700, q = 1.5, db =  3.50)        // bark:  the upper-mid speaker peak
   )
   .lowpass(5000, 0.707, x => x.passes(2))          // the wall: 36 dB/oct, the fizz is gone
@@ -546,7 +546,7 @@ export chug = roots => n(roots.add(-7)).struct("[x x] x@2  [x x] x@2  [x x] x")
   .ignp("attack", perlin(0.004, 0.005).seed(1))
   .ignp("decay", "[5.0 4.8]*8").clip(1)
   .velocity("1.0 0.85 0.90 0.85  0.90 0.85 0.90 0.93".sub(perlin(0.0, 0.2).seed(2)))
-  .pregain(0.6).gain(0.75).late(perlin(0.0005, 0.0010).seed(2)).apply(
+  .pregain(0.8).gain(0.75).late(perlin(0.0005, 0.0010).seed(2)).apply(
     x => x.pan(0.50),
     // x => x.pan(0.10),
   ).apply(heavyBus).tag("chug")
@@ -557,7 +557,7 @@ export wings = chords => n(chords).ply(16)
   .ignp("attack", perlin(0.004, 0.005).seed(1))
   .ignp("decay", "[5.0 4.8]*8").clip(1)
   .velocity("1.0 0.85 0.90 0.85  0.92 0.85 0.90 0.94".sub(perlin(0.0, 0.2).seed(3)))
-  .pregain(0.6).gain(0.75).late(perlin(0.0010, 0.0015).seed(3)).apply(
+  .pregain(0.8).gain(0.75).late(perlin(0.0010, 0.0015).seed(3)).apply(
     x => x.pan(0.95),
     x => x.pan(0.05),
   )
@@ -620,7 +620,7 @@ export bassGuitar = (roots, pat) => n(roots.add(-14)).struct(pat)
   .sound(bassCrack).velocity("0.98 0.94 0.96 0.94")
   .ignp("sub", 1.00).ignp("harmonics", 0.95)
   .adsr(0.003, 5.00, 0.0, 0.040).hpf(30)
-  .clip(0.90).gain(0.40).cylinder(15).tag("bass")
+  .clip(0.90).gain(0.50).cylinder(15).tag("bass")
 
 // Every line carries a tag with its own name (spin, sing, soar, swell, beat, chug, wings, strike, chime, strum, kick,
 // snare, hats, bass): the band of the live act reads the song by them and plays what it hears (who plays which is the
