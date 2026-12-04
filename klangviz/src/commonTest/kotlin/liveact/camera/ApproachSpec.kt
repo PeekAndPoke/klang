@@ -28,14 +28,15 @@ private fun walk(x0: Double, z0: Double, vx: Double, vz: Double, seconds: Double
 class ApproachSpec : StringSpec({
 
     "who walks straight at the camera has come as far as they walked" {
-        val approach = walk(x0 = 0.0, z0 = 0.0, vx = 0.0, vz = 0.8, seconds = 2.0)
+        val approach = walk(x0 = 0.0, z0 = 0.0, vx = 0.0, vz = 0.8, seconds = 2.6)
 
-        approach.come shouldBe (1.6 plusOrMinus 1e-6)
+        approach.come shouldBe (2.08 plusOrMinus 1e-6)
         approach.arrived shouldBe true
     }
 
-    "a short step at the camera is not enough" {
-        walk(x0 = 0.0, z0 = 0.0, vx = 0.0, vz = 0.8, seconds = 1.0).arrived shouldBe false
+    "a short step at the camera is not enough: the camera lets them come closer first" {
+        // 1.92 m (the maintainer, 2026-12-04: at 1.2 m it backed off "a bit too early")
+        walk(x0 = 0.0, z0 = 0.0, vx = 0.0, vz = 0.8, seconds = 2.4).arrived shouldBe false
     }
 
     "who walks across the stage has come nowhere, however long" {

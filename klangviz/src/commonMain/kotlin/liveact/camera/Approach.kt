@@ -31,8 +31,12 @@ object Approaching {
     /** and where at least this share of their way is toward it (the rest across). */
     const val STRAIGHT = 0.9
 
-    /** The camera answers when they have come this many metres straight at it: about half such a walk. */
-    const val COME = 1.2
+    /**
+     * The camera answers when they have come this many metres straight at it. 1.2 until 2026-12-04, when the maintainer
+     * found it backed off "a bit too early, it needs to let Sirene come a bit closer first". Her walks up to the
+     * camera go 2.4 to 3.1 m straight at it, her walks up close 5.0 to 5.2 m: this answers before the shortest ends.
+     */
+    const val COME = 2.0
 
     /** Two frames further apart than this many seconds are not one walk (the page slept, the time was moved). */
     const val GAP = 0.5
