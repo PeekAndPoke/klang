@@ -34,12 +34,12 @@ let pickupStock = Ign.fn(x => x)
 
 // Single coil at the bridge: a high, sharp resonance, thin and bright, low output.
 let pickupSingle = Ign.fn(x => x
-  .lowpass(4700, 1.9)                              // the peak, up high and narrow
+  .lowpass(4700, 2.0)                              // the peak, up high and narrow
   .mul(1.0))                                       // low output, the amp stays cleaner
 
 // Humbucker at the bridge: a lower, broader resonance, fat and dark, hot output that pushes the amp harder.
 let pickupHumbucker = Ign.fn(x => x
-  .lowpass(2800, 1.6)                              // the peak, low and wide
+  .lowpass(3000, 1.8)                              // the peak, low and wide
   .mul(1.2))                                       // hot output
 
 // Humbucker at the neck: darker still, and the neck position cancels the 4th harmonic (the hollow, woody tell).
@@ -59,7 +59,7 @@ let pedalScreamer = Kat.fn(x => x.parallel(
     dirt => dirt
       .highpass(300)
       .distort(0.25, "soft")
-      // .lowpass(6500, 1.0) // the tone knob, half way
+      // .lowpass(4000, 1.0) // the tone knob, half way
       .mul(0.55)  // the clipper only ever sees the mids, the clean bass carries, both aligned
   )
   .mul(0.55))                                       // level
@@ -94,16 +94,14 @@ let preampCrunch = Kat.fn(x => x
   .highpass(80)
   .distort(0.25, "tube").highpass(100)
   .distort(0.18, "asym").highpass(100)
-  // .lowpass(5200)
   .mul(0.62))                                       // volume
 
 // High gain: tighten the bass BEFORE it clips, three cascaded stages, the last one hard, then tame the fizz.
 let preampHighGain = Kat.fn(x => x
   .highpass(80)                                    // tight: no bass into the gain stages
-  .distort(0.10, "tube").highpass(100)
+  .distort(0.15, "tube").highpass(100)
   .distort(0.15, "softsat").highpass(100)
   .distort(0.45, "hard")
-  // .lowpass(4200)                                   // the fizz
   .mul(0.80))                                      // volume
 
 // Guitar rig - Power Amps  -----------------------------------------------------------------------------------------------------------------------------------
@@ -131,13 +129,13 @@ let cabStock = Kat.fn(x => x.lowpass(5000).lowpass(5000))
 // 4x12 closed back: the air in the sealed box thumps, the speaker barks in the upper mids, and above 5 kHz there is a wall.
 let cab4x12 = Kat.fn(x => x
   .eq(e => e
-    .band(freq =  115, q = 0.7, db =  4.20)        // thump: closed-back box resonance
+    .band(freq =  115, q = 0.7, db =  4.00)        // thump: closed-back box resonance
     .band(freq =  380, q = 0.7, db =  3.00)        // roar:  low mids
-    .band(freq =  760, q = 0.7, db =  3.00)        // roar:  low mids
-    .band(freq = 2700, q = 1.5, db =  3.50)        // bark:  the upper-mid speaker peak
+    .band(freq =  760, q = 0.7, db =  3.50)        // roar:  low mids
+    .band(freq = 2700, q = 1.5, db =  4.50)        // bark:  the upper-mid speaker peak
   )
   .lowpass(5000, 0.707, x => x.passes(2))          // the wall: 36 dB/oct, the fizz is gone
-  .highpass(80, 0.707, x => x.passes(2)))
+  .highpass(85, 0.707, x => x.passes(2)))
 
 // 1x12 open back: the open back cancels the bass, the top chimes and rolls off late and soft.
 let cab1x12 = Kat.fn(x => x
@@ -538,8 +536,8 @@ export bass_pat =
     [0 0  2 4  0 0 -2 -1] [0 0 2 4       0 0 -2 -1]
     [0 0 -1 3  7 0 -2 -1] [0 0 3 [0 -2]  0 0  0 -1]>/8`
 
-export bass_shape = x => x.velocity("0.98 0.96 0.97 0.96".fast(2)).sound(bassCrack).gain(0.33) // . mute()
-    .ignp("sub", 1.00).ignp("harmonics", 1.00).clip("0.90".sub(perlin(0.0, 0.05).slow(8)))  //  . solo()
+export bass_shape = x => x.velocity("0.98 0.96 0.97 0.96".fast(2)).sound(bassCrack).gain(0.30) // . mute()
+    .ignp("sub", 0.90).ignp("harmonics", 1.00).clip("0.90".sub(perlin(0.0, 0.05).slow(8)))  //  . solo()
     .adsr(0.003, 5.00, 0.00, 0.015).hpf(35)
 
 export bass_arrange = x => x.cylinder(4) // . mute()
@@ -557,8 +555,8 @@ export bass = n(bass_pat).struct(
 // Trumpet line  ----------------------------------------------------------------------------------------------------------------------------------------------
 
 export trumpet_pat = 
-  `<[~ 0 1 ~  0 ~ 2 ~] [0 ~ 0 -4  -3@2 -1 0] [~ 0 -1 0  ~ 2 ~ 0] [~ 0 2 ~  2@2 1 0]
-    [~ 0 1 ~  0 ~ 2 ~] [3 ~ 0 -2  -3@2 -1 0] [~ 0 -1 0  ~ 4 ~ 3] [~ 0 2 ~  3@2 2 0]>`
+  `<[~ 0 1 ~  0 ~ 2 ~] [0 ~ 0 -4  -3@2 -1 0] [~ 0 -1 0  ~ 2 ~ 0] [~ -2 0 ~  2@2 1 0]
+    [~ 0 1 ~  0 ~ 2 ~] [3 ~ 0 -2  -3@2 -1 0] [~ 0 -1 0  ~ 4 ~ 3] [~  0 2 ~  3@2 2 0]>`
 
 export trumpet2_shape = x => x.sound(trumpet2).adsrOff()  // .solo()
   .velocity("1.0 0.8 0.9 0.8".fast(2).sub(perlin(0.0, 0.02))).body(material = "brass", wet = 0.10)
@@ -578,7 +576,7 @@ export trumpet = n(trumpet_pat).apply(trumpet2_shape).tag("trommel") // trumpet_
 // Drums  -----------------------------------------------------------------------------------------------------------------------------------------------------
 
 export kick_pat = `<[bd!2]!2 [bd!4]!2 [bd!8]!2 [bd!16] [bd!24] [bd  ~ bd  ~]!32 [bd!4]!16 [bd ~ bd [~ bd]]!15 [bd!16]!1>`
-export kick_shape = x => x.sound(metalKickDeep).adsrOff().note("e1").transpose(transposition).gain(0.35).velocity("0.98 0.94 0.96 0.94").pan(0.5)
+export kick_shape = x => x.sound(metalKickDeep).adsrOff().note("e1").transpose(transposition).gain(0.38).velocity("0.98 0.94 0.96 0.94").pan(0.5)
 export kick_arrange = x => x.cylinder(6).mute("<0!160 1!32>").late(berlin(0.0000, 0.0005).mul(drunk).seg(4)) // .mute()
 export kick = sound(kick_pat).apply(kick_shape).tag("kick")  // . solo()
 
