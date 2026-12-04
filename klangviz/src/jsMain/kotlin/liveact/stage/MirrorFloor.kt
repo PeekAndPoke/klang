@@ -241,8 +241,8 @@ class MirrorFloor(
                 .replaceFirst("#include <normal_fragment_maps>", "#include <normal_fragment_maps>\nnormal = floorTilted(vFloorWorld);")
                 .replaceFirst(
                     "#include <opaque_fragment>",
-                    // the lamps' pools softer, the mirror image over them
-                    "outgoingLight = underFloor(outgoingLight * 0.3) + mirrored(vFloorWorld);\n#include <opaque_fragment>",
+                    // the lamps' pools softer and kept to the stage, the mirror image over them
+                    "outgoingLight = underFloor(outgoingLight * 0.3 * stageLit(vFloorWorld)) + mirrored(vFloorWorld);\n#include <opaque_fragment>",
                 )
             // the stage's edge (the mirror's reach) and its outline, over the mirror's image
             outlineOn(shader = shader, outline = outline, placed = true)
@@ -701,6 +701,7 @@ uniform vec2 uMirrorLens, uMirrorScale;
 uniform float uMirrorUnder, uRippleBroad, uRippleFine, uMirrorCone, uMarble;
 varying vec3 vFloorWorld;
 const float WIDE_LOD = ${glsl(WIDE_LOD)}, HERE_LOD = ${glsl(HERE_LOD)}, STAGE_FADE = ${glsl(StageEdge.FADE)};
+const float STAGE_SPILL = ${glsl(StageEdge.SPILL)}, STAGE_BEYOND = ${glsl(StageEdge.BEYOND)};
 const float BROAD_TILT = 200.0, FINE_TILT = 60.0;
 // the least blur, in the picture's pixels, at every level and also at the floor: the picture's pixels do not show on
 // thin things (the trumpet, the strings, the stands, the fence's wires), nor crawl as they move (measured 2026-11-20:
@@ -813,6 +814,11 @@ float mirrorWeight(vec3 c, float share) {
 // half metre to its edge, and none beyond (so a place there reads nothing of the picture, which is drawn there no more)
 float mirrorArea(vec3 world) {
   return smoothstep(0.0, STAGE_FADE, stageEdge(world.xz));
+}
+// how much of the lamps' own light the floor shows at a place (StageEdge.lit): all of it on the stage, fading out over
+// STAGE_SPILL past its edge, then STAGE_BEYOND, so a lamp's pool does not run on over the floor among the audience
+float stageLit(vec3 world) {
+  return mix(STAGE_BEYOND, 1.0, smoothstep(-STAGE_SPILL, 0.0, stageEdge(world.xz)));
 }
 vec3 mirrored(vec3 world) {
   float reach = mirrorArea(world);

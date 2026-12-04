@@ -5,6 +5,7 @@
 
 package io.peekandpoke.klang.viz.liveact.stage
 
+import io.peekandpoke.klang.viz.liveact.smooth
 import io.peekandpoke.klang.viz.liveact.theatre.CrowdPlaces
 import kotlin.math.min
 import kotlin.math.sqrt
@@ -32,6 +33,28 @@ object StageEdge {
 
     /** The mirror fades out over this much before the edge, in metres. */
     const val FADE = 0.5
+
+    /** The lamps' light on the mirror floor fades out over this much past the edge, in metres: gone before the crowd. */
+    const val SPILL = 1.0
+
+    /** How much of the lamps' light the mirror floor keeps beyond [SPILL], so the ground among the audience is not dead black. */
+    const val BEYOND = 0.1
+
+    /**
+     * How much of the lamps' own light the mirror floor shows at [distance] from the edge (see [distance]): all of it
+     * on the stage, fading out over [SPILL] m past the edge, then [BEYOND] (the maintainer, 2026-12-04: "The lighting
+     * sometimes overreaches the reflective stage"; a lamp's pool ran on over the floor among the audience). The twin of
+     * the shader's `stageLit` (the mirror floor's fragment shader): a change to one is made to the other.
+     * NaN-guard: a distance of no number is on the stage.
+     */
+    fun lit(distance: Double): Double {
+        // NaN-guard: no number is on the stage (every comparison with it is false)
+        if (!(distance < 0.0)) {
+            return 1.0
+        }
+
+        return BEYOND + (1.0 - BEYOND) * smooth((distance + SPILL) / SPILL)
+    }
 
     /**
      * How far the floor's point at [x], [z] lies inside the stage's edge, in metres: above 0 inside, 0 on the edge,

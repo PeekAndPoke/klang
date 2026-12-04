@@ -55,4 +55,16 @@ class StageEdgeSpec : StringSpec({
         }
         CrowdPlaces.all.forEach { light -> StageEdge.distance(x = light.x, z = light.z) shouldBeLessThan -1.0 }
     }
+
+    "the lamps' light on the mirror floor: all of it on the stage, fading past the edge, a little left among the crowd" {
+        StageEdge.lit(distance = 2.0) shouldBe 1.0
+        StageEdge.lit(distance = 0.0) shouldBe 1.0
+        StageEdge.lit(distance = -StageEdge.SPILL / 2) shouldBe (0.55 plusOrMinus 1e-9)
+        StageEdge.lit(distance = -StageEdge.SPILL) shouldBe (StageEdge.BEYOND plusOrMinus 1e-9)
+        StageEdge.lit(distance = -10.0) shouldBe (StageEdge.BEYOND plusOrMinus 1e-9)
+        // where the crowd stands it is all but dark
+        CrowdPlaces.all.forEach { light -> StageEdge.lit(StageEdge.distance(x = light.x, z = light.z)) shouldBe (StageEdge.BEYOND plusOrMinus 1e-9) }
+        // NaN-guard: no number is on the stage
+        StageEdge.lit(distance = Double.NaN) shouldBe 1.0
+    }
 })
