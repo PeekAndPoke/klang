@@ -13,6 +13,9 @@ import kotlin.math.abs
 /** The start screen's quiet button to the page, and the page's name. */
 const val MEET_THE_BAND = "Meet the band"
 
+/** The button that starts the show, on the start screen and on the page "Meet the band" (the maintainer, 2026-12-04). */
+const val START_THE_SHOW = "Start the show"
+
 /** What the start screen says where the band's figures did not load for the page. */
 const val MEET_FAILED = "The band could not be met (their figures did not load). Please reload the page."
 

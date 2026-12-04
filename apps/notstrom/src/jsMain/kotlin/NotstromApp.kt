@@ -83,7 +83,7 @@ fun Tag.NotstromApp(query: String) = comp(
  * walks onto the stage and plays Der Schmetterling live with the engine's sound, for as long as the page is open (the
  * song is a live pattern: it has no end).
  *
- * Nothing that costs is made before the click on the start button (a browser allows sound only after one). A page
+ * Nothing that costs is made before the click on "Start the show" (a browser allows sound only after one). A page
  * that is not secure (plain http on a network address) cannot have the engine's sound: the start screen says so and
  * starts nothing. Outside desktop Chrome it warns first ([BrowserCheck], as the studio does). With the click (or
  * "Continue anyway") the player is made, then the machine is tested: the engine's dynamometer ([KlangBenchmark], the
@@ -110,12 +110,15 @@ fun Tag.NotstromApp(query: String) = comp(
  * drawer at the bottom ([ShowDrawer]: the oversampling, the fog, the shadows, the reflections, the way back to the
  * start screen, fullscreen, the volume). What fails on the way is said on the start screen, in plain words.
  *
- * Beside Start, a quiet button "Meet the band" leads to a page of its own ([MeetTheBandPage]): the six members round a
+ * Beside "Start the show", a quiet button "Meet the band" leads to a page of its own ([MeetTheBandPage]), which has its
+ * own "Start the show" (the maintainer, 2026-12-04): the six members round a
  * hexagon of fence panels, one at a time at the front in the light of a lamp on the floor, their true self in the
  * shadow behind, their name, what they play and how wild they are laid over it. It has no sound, runs no test and is
  * not fullscreen; it draws with the oversampling of the test this machine has (just measured, or kept and fitting),
  * else at 1x ([meetSamples]). Its "Back" (or Escape) unmounts it, everything it made freed, and the start screen is
- * there again; where its figures do not load, the start screen says so ([MEET_FAILED]).
+ * there again; where its figures do not load, the start screen says so ([MEET_FAILED]). Its "Start the show" unmounts
+ * it as well and starts the show ([showFromMeet], [start]): what stops the start (an address that is not secure,
+ * a browser to warn about) is said on the start screen.
  *
  * The address's switches are the live act's ([Switch]: `?seed=7`, `?still`, `?oversample=2`, `?fog=low` and the rest);
  * `?nostrobe` presets the choice for the stroboscope. The line of text at the top is hidden for visitors; `?dev` shows
@@ -309,7 +312,8 @@ class NotstromApp(ctx: Ctx<Props>) : Component<NotstromApp.Props>(ctx) {
     }
 
     /**
-     * The click on the start button. A page that is not secure starts nothing (it says why). Outside desktop Chrome
+     * The click on "Start the show", on the start screen or on the page "Meet the band" ([showFromMeet]). A page
+     * that is not secure starts nothing (it says why). Outside desktop Chrome
      * the start screen warns first ([BrowserCheck], as the studio does), else it goes on ([go]), still in the click
      * where the browser's detection is there (it loads with the page; where it is not there yet, the click waits for
      * it, at most [DETECT_MS], then it goes on unchecked, said in the console).
@@ -568,8 +572,8 @@ class NotstromApp(ctx: Ctx<Props>) : Component<NotstromApp.Props>(ctx) {
     }
 
     /**
-     * The quiet button beside Start: the page "Meet the band" ([MeetTheBandPage]). No sound, so no player and no
-     * check of the browser; the start screen's problem, if any, is gone.
+     * The quiet button beside "Start the show": the page "Meet the band" ([MeetTheBandPage]). No sound, so no player
+     * and no check of the browser; the start screen's problem, if any, is gone.
      */
     private fun meet() {
         if (phase != Phase.Start || checking) {
@@ -579,6 +583,19 @@ class NotstromApp(ctx: Ctx<Props>) : Component<NotstromApp.Props>(ctx) {
         problem = null
         warning = null
         phase = Phase.Meet
+    }
+
+    /**
+     * The page "Meet the band"'s "Start the show": back to the start screen and on to the show ([start]),
+     * still in the click; what stops the start is said there.
+     */
+    private fun showFromMeet() {
+        if (phase != Phase.Meet) {
+            return
+        }
+
+        leaveMeet(problem = null)
+        start()
     }
 
     /** From the page "Meet the band" back to the start screen, saying [problem] where there is one. */
@@ -1129,6 +1146,7 @@ class NotstromApp(ctx: Ctx<Props>) : Component<NotstromApp.Props>(ctx) {
                         models = MODELS,
                         samples = meetSamples(),
                         onBack = { leaveMeet(problem = null) },
+                        onStart = { showFromMeet() },
                         onFailed = { leaveMeet(problem = MEET_FAILED) },
                     )
                 }
@@ -1204,7 +1222,7 @@ class NotstromApp(ctx: Ctx<Props>) : Component<NotstromApp.Props>(ctx) {
             }
 
             actions(gap = if (choosing) "28px" else "44px") {
-                actionButton(text = "Start") { start() }
+                actionButton(text = START_THE_SHOW) { start() }
                 actionButton(text = MEET_THE_BAND, primary = false) { meet() }
             }
 

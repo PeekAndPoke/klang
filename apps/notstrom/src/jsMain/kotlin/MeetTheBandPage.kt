@@ -26,8 +26,22 @@ import org.w3c.dom.events.Event
 import org.w3c.dom.events.KeyboardEvent
 
 @Suppress("FunctionName")
-fun Tag.MeetTheBandPage(release: String, models: String, samples: Double, onBack: () -> Unit, onFailed: () -> Unit) = comp(
-    MeetTheBandPage.Props(release = release, models = models, samples = samples, onBack = onBack, onFailed = onFailed)
+fun Tag.MeetTheBandPage(
+    release: String,
+    models: String,
+    samples: Double,
+    onBack: () -> Unit,
+    onStart: () -> Unit,
+    onFailed: () -> Unit,
+) = comp(
+    MeetTheBandPage.Props(
+        release = release,
+        models = models,
+        samples = samples,
+        onBack = onBack,
+        onStart = onStart,
+        onFailed = onFailed,
+    )
 ) {
     MeetTheBandPage(it)
 }
@@ -44,7 +58,9 @@ fun Tag.MeetTheBandPage(release: String, models: String, samples: Double, onBack
  *
  * Turning the carousel: a large quiet arrow at the left and the right edge, the arrow keys, a swipe on a touch screen
  * (to the left: the next member, who comes in from the right), and six small marks for the six, each a button
- * straight to that member. The way back: a quiet "Back" at the top left, or the Escape key ([Props.onBack]).
+ * straight to that member. The way back: a quiet "Back" at the top left, or the Escape key ([Props.onBack]). The way on:
+ * "Start the show", large so it is not missed, at the bottom right (on a tall window at the top right, where the
+ * member's words fill the bottom) ([Props.onStart]; the maintainer, 2026-12-04).
  *
  * While the figures load, the app's loading view covers the scene; where they cannot be loaded, [Props.onFailed] is
  * told. The keys, the swipes and the window's size are listened to while the page is mounted, and no longer.
@@ -53,13 +69,15 @@ class MeetTheBandPage(ctx: Ctx<Props>) : Component<MeetTheBandPage.Props>(ctx) {
 
     /**
      * [release]: the figures' release; [models]: where they lie; [samples]: the samples drawn for each pixel;
-     * [onBack]: the way back was asked for; [onFailed]: the figures could not be loaded.
+     * [onBack]: the way back was asked for; [onStart]: the show was asked for (in the click, which the sound and
+     * fullscreen need); [onFailed]: the figures could not be loaded.
      */
     data class Props(
         val release: String,
         val models: String,
         val samples: Double,
         val onBack: () -> Unit,
+        val onStart: () -> Unit,
         val onFailed: () -> Unit,
     )
 
@@ -195,6 +213,25 @@ class MeetTheBandPage(ctx: Ctx<Props>) : Component<MeetTheBandPage.Props>(ctx) {
                 }
 
                 plainButton(text = "Back", primary = false) { props.onBack() }
+            }
+
+            // the way on to the show, over everything, also while the figures load: large, so it is not missed; at
+            // the bottom right on a wide window (the maintainer, 2026-12-04), at the top right on a tall one, where the
+            // member's words fill the bottom
+            div {
+                css {
+                    put("position", "absolute")
+                    put("right", "max(16px, 2vw)")
+                    put("z-index", "20")
+
+                    if (wide) {
+                        put("bottom", "max(16px, 3vh)")
+                    } else {
+                        put("top", "16px")
+                    }
+                }
+
+                actionButton(text = START_THE_SHOW) { props.onStart() }
             }
         }
     }
