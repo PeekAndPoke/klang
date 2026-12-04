@@ -48,12 +48,12 @@ let pickupStock = Ign.fn(x => x)
 
 // Single coil at the bridge: a high, sharp resonance, thin and bright, low output.
 let pickupSingle = Ign.fn(x => x
-  .lowpass(4700, 1.9)                              // the peak, up high and narrow
+  .lowpass(4700, 2.0)                              // the peak, up high and narrow
   .mul(1.0))                                       // low output, the amp stays cleaner
 
 // Humbucker at the bridge: a lower, broader resonance, fat and dark, hot output that pushes the amp harder.
 let pickupHumbucker = Ign.fn(x => x
-  .lowpass(2800, 1.6)                              // the peak, low and wide
+  .lowpass(3000, 1.8)                              // the peak, low and wide
   .mul(1.2))                                       // hot output
 
 // Humbucker at the neck: darker still, and the neck position cancels the 4th harmonic (the hollow, woody tell).
@@ -73,7 +73,7 @@ let pedalScreamer = Kat.fn(x => x.parallel(
     dirt => dirt
       .highpass(300)
       .distort(0.25, "soft")
-      // .lowpass(6500, 1.0) // the tone knob, half way
+      // .lowpass(4000, 1.0) // the tone knob, half way
       .mul(0.55)  // the clipper only ever sees the mids, the clean bass carries, both aligned
   )
   .mul(0.55))                                       // level
@@ -108,16 +108,14 @@ let preampCrunch = Kat.fn(x => x
   .highpass(80)
   .distort(0.25, "tube").highpass(100)
   .distort(0.18, "asym").highpass(100)
-  // .lowpass(5200)
   .mul(0.62))                                       // volume
 
 // High gain: tighten the bass BEFORE it clips, three cascaded stages, the last one hard, then tame the fizz.
 let preampHighGain = Kat.fn(x => x
   .highpass(80)                                    // tight: no bass into the gain stages
-  .distort(0.10, "tube").highpass(100)
+  .distort(0.15, "tube").highpass(100)
   .distort(0.15, "softsat").highpass(100)
   .distort(0.45, "hard")
-  // .lowpass(4200)                                   // the fizz
   .mul(0.80))                                      // volume
 
 // Guitar rig - Power Amps  -----------------------------------------------------------------------------------------
@@ -128,7 +126,7 @@ let powerStock = Kat.fn(x => x.drive(0.3))
 // Push-pull (class AB): symmetric clip, odd harmonics, and presence: the top opens up as it works.
 let powerPushPull = Kat.fn(x => x
   .distort(0.25, "soft")
-  // .eq(e => e.band(freq = 1650, q = 0.7, db = 2.0)) // presence
+  // .eq(e => e.band(freq = 1000, q = 1.2, db = 3.0)) // presence
   .mul(1.6))                                       // master
 
 // Class A: a lopsided clip, even harmonics, the chime.
@@ -145,13 +143,13 @@ let cabStock = Kat.fn(x => x.lowpass(5000).lowpass(5000))
 // 4x12 closed back: the air in the sealed box thumps, the speaker barks in the upper mids, and above 5 kHz there is a wall.
 let cab4x12 = Kat.fn(x => x
   .eq(e => e
-    .band(freq =  115, q = 0.7, db =  4.20)        // thump: closed-back box resonance
+    .band(freq =  115, q = 0.7, db =  4.00)        // thump: closed-back box resonance
     .band(freq =  380, q = 0.7, db =  3.00)        // roar:  low mids
-    .band(freq =  760, q = 0.7, db =  3.00)        // roar:  low mids
-    .band(freq = 2700, q = 1.5, db =  3.50)        // bark:  the upper-mid speaker peak
+    .band(freq =  760, q = 0.7, db =  3.50)        // roar:  low mids
+    .band(freq = 2700, q = 1.5, db =  4.50)        // bark:  the upper-mid speaker peak
   )
   .lowpass(5000, 0.707, x => x.passes(2))          // the wall: 36 dB/oct, the fizz is gone
-  .highpass(80, 0.707, x => x.passes(2)))
+  .highpass(85, 0.707, x => x.passes(2)))
 
 // 1x12 open back: the open back cancels the bass, the top chimes and rolls off late and soft.
 let cab1x12 = Kat.fn(x => x
@@ -270,13 +268,13 @@ let bassCrack = (() => {
 // Measured against the kick before it at the same gain: as loud, 2 dB less from 150 Hz up, 0.4 dB more below.
 let metalKickDeep = (() => {
   // the whoom: the body glides down a fourth over a third of a second; a slow drop is what the ear hears as the boom
-  let glide = x => x.adsr(0.0001, 0.30, 0, 0)
-  let whoom = Ign.sine().pitchEnvelope(5, glide).adsr(0.001, 0.55, 0.0, 0.08)
+  let glide = x => x.adsr(0.0001, 0.10, 0, 0)
+  let whoom = Ign.sine().pitchEnvelope(5, glide).adsr(0.001, 0.35, 0.0, 0.08)
   // its octave, quieter and shorter: the pitch on small speakers, still under the mud band (74 to 100 Hz on d1)
   let octave = Ign.sine(Ign.freq().mul(2)).pitchEnvelope(5, glide).adsr(0.001, 0.22, 0.0, 0.05).mul(0.35)
   // the punch: a short, fast drop of an octave, from under the mud band (74 Hz on d1); clean, a drive here is mud
   let punch = Ign.sine().pitchEnvelope(12, x => x.adsr(0.0001, 0.015, 0, 0)).adsr(0.0005, 0.03, 0.0, 0.01).mul(0.7)
-  let crack = Ign.whitenoise().bandpass(2600, 0.8).adsr(0.0003, 0.035, 0.0, 0.02).mul(2.2)
+  let crack = Ign.whitenoise().bandpass(2600, 0.8).adsr(0.0003, 0.025, 0.0, 0.02).mul(2.5)
   return whoom.plus(octave).plus(punch).plus(crack)
     .mul(0.14)                                     // level: as loud as the kick before it at the same gain
     .classic()
@@ -599,7 +597,7 @@ let drumRoom = x => x.reverb(wet = 0.3, size = 5)
 
 export kick = pat => sound("bd").struct(pat)
   .sound(metalKickDeep).adsrOff().n("0").scale(songScale).transpose(-24).velocity("1.0 0.94 0.96 0.94")
-  .gain(0.70).pan(0.5)
+  .gain(0.80).pan(0.5)                                 // 0.70 before the shorter kick (2026-12-04): +1.2 dB, its hit as loud
   .cylinder(11).apply(drumRoom).tag("kick")
 
 export snare = pat => sound(pat)
