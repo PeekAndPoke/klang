@@ -430,7 +430,7 @@ let melodyBus = x => x.cylinder(1).katalyst(melodyAmp)
   // the rig per note heard it (constant-power pan); 1.4 would make that up, 1.0 is the start value.
   .body(material = "spruce", wet = 0.15)
   .compressor(threshold = -14.9, ratio = 4, knee = 6, attack = 0.001, release = beats(0.1))
-  .katp("gain.gain", 0.37)
+  .katp("gain.gain", 0.36)
 
 // The rhythm guitarists' cylinder: guitars 2 and 3 play through ONE amp. Everything the cylinder does is written here
 // once, so the two never write different bus settings (only the newest voice's would be heard).
@@ -439,7 +439,7 @@ let rhythmBus = x => x.cylinder(2).katalyst(rhythmAmp)
   // One amp, one wood: the maintainer's by ear. Maple was guitar 2's, mahogany guitar 3's.
   .body(material = "maple", wet = 0.15)
   .compressor(threshold = -14.9, ratio = 4, knee = 6, attack = 0.001, release = beats(0.1))
-  .katp("gain.gain", 0.36)
+  .katp("gain.gain", 0.35)
 
 // THE SONG: the parts, then the arrangement  -----------------------------------------------------------------------------------------------------------------
 
@@ -481,7 +481,7 @@ export guitar1_pat =
 
 export guitar1_shape = x => x.pregain(guitarDyna(1).fast(2).mul(0.8))
   .sound(guitarMelody).adsrOff().unison(voices = 25, spread = 0.07) // . solo()
-  .ignp("attack", perlin(0.004, 0.005).seed(1))
+  .ignp("attack", perlin(0.003, 0.004).seed(1))
   .ignp("decay", guitarDecay(1)) //. mute()
   .clip(guitarClip(1).fast(2)).pan(0.5)
 
@@ -521,7 +521,7 @@ export guitar23 = stack(
 // One take of the rhythm guitar: `s` gives the take its own feel (2 and 3, the two guitars' before), `side` its place
 export guitar23_take = (s, side) => guitar23.pregain(guitarDyna(s).fast(2))
   .sound(guitar).adsrOff().unison(voices = 27, spread = 0.07)
-  .ignp("attack", perlin(0.005, 0.006).seed(s))
+  .ignp("attack", perlin(0.003, 0.004).seed(s))
   .ignp("decay", guitarDecay(s))
   .clip(guitarClip(s).fast(2)).pan(side)
   .apply(rhythmBus)  // . solo()
@@ -624,9 +624,9 @@ export song_body = stack(
       // Guitar 1
       guitar1.apply(guitar1_arrange) // .solo() .mute()
       , // Rhythm guitar (guitar 2 + 3), far left
-      guitar23_take(2, 0.0) // .solo() .mute()
+      guitar23_take(2, 0.10) // .solo() .mute()
       , // ... and once more, far right
-      guitar23_take(3, 1.0) // .solo() .mute()
+      guitar23_take(3, 0.90) // .solo() .mute()
     ).reverb(wet = 0.20, size = 3.0, lowpass = 5000) // . solo()
     , // Bass
     bass.apply(bass_arrange) // .solo() // .mute()
