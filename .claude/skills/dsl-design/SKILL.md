@@ -460,6 +460,17 @@ the bug.
   - `superimpose` is on both hosts, Katalyst and Ignitor, as the same shortcut over `parallel`, under sprudel's word
     for the original plus the copies; `plus` / `add` take a signal on a chain only.
 
+  Recorded with the chain's `crush` and `coarse` (KLANG-00503, 2026-11-30), one clause each, the detail in
+  `door-shapes.md`:
+  - the chain's `crush` and `coarse` have no sprudel twin: sprudel's `crush` and `coarse` are the voice's doors; the
+    cylinder route is `katalyst(Katalyst(k => k.crush(...)))`;
+  - a non-finite knob is unset on a chain, the identity (a constant `+Infinity` included), where a voice's authored
+    `Constant(+Inf)` crush writes silence and a non-leaf `+Inf` coarse inside a voice's region holds for 1e15 samples;
+  - inside a region a coarse factor in (0, 1] holds `factor * ratio` region samples on a chain, where a voice's LEAF
+    factor there is gated off by the raw value (a moving factor on a voice holds as the chain does);
+  - a chain `coarse` starts fresh after a bypass block, a voice's carries its clock and held sample through it (the
+    maintainer, 2026-11-30).
+
   See KLANG-00137 (master dsl followups) section 1 for the parity audit brief.
 
 ---

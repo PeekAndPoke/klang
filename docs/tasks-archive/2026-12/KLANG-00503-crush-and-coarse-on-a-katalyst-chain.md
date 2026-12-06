@@ -1,6 +1,6 @@
 # KLANG-00503: crush and coarse on a Katalyst chain
 
-> **Status (2026-11-30): IN PROGRESS.** 
+> **Status (2026-12-06): DONE.** crush and coarse on a chain, e88a4bae1; two review rounds, the second clean; follow-up KLANG-00504
 
 ## Why this exists
 
@@ -80,4 +80,4 @@ audio.
     the live signal at once. The voice is not touched; the chain departs from the voice only there.
   - **`crush` stays raw at its identity crossing**: the setting takes effect at once, as on the voice; the numbers
     go into the docs (on a bus at -40 dBFS the level jumps +22, +34, +40 dB into 4, 2, 1 bits).
-
+- 2026-12-06: DONE. crush and coarse on a chain, e88a4bae1; two review rounds, the second clean; follow-up KLANG-00504

@@ -64,6 +64,11 @@ gone is removed when someone notices, not kept for history.
   nothing to settle by ear: do not ask for a switch, for merging slot stages, or for folding gains. The promise rests
   on a chain's stages being in place before its first processed block (`KatalystChain.configureOnFirstBlock`): do not
   remove that as dead code.
+- The chain's `crush` and `coarse` read their knob once per block with no glide, as a voice does and as the chain's
+  sources do; a slot that moves steps at the block's edge, and a crush that crosses its identity (below 1 bit) steps
+  from the identity to the grid with its DC: left raw by the maintainer (2026-11-30, KLANG-00503), the one exception
+  to "every stage switches without a click". Not a finding to "fix" with a glide or a fade without asking. A chain
+  `coarse` returning from its bypass starts fresh (decided the same day); a voice's does not.
 - **Numerical contract**: `SAFE_MIN 1e-15` / `SAFE_MAX 1e15` (matches SuperCollider `zapgremlins`);
   "safe" means finite, **not** small: consumers must be O(1) regardless of magnitude.
 - **Rejected optimisations, do not retry:** `fastCopy` (about 22x slower on JS), ProtoBuf for the
