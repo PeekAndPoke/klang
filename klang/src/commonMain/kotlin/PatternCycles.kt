@@ -17,6 +17,11 @@ import kotlin.math.floor
  * is not on a cycle is cut afterwards, by each event's start. So the fetch, the sample look-ahead, the catch-up and
  * the signal re-emit all get the same events for the same cycle.
  *
+ * Whole cycles are also what makes sprudel's places exact (KLANG-00506): a note meant for a bar line lands on it,
+ * snapped to the grid after every stretch, and a whole-cycle window never cuts it. A caller that asks a pattern other
+ * windows directly gets the pattern classes' own edge behaviour, where a note a few ticks from the edge may fall on
+ * the other side; there is no run-time check for that.
+ *
  * The last [capacity] answers stored are kept, so a cycle asked again is not computed again, and a pattern that reads
  * something that moves (the wall clock) still gives one answer per cycle, whoever asks it first: the scheduler, or a
  * reader beside it ([KlangCyclicPlayback.cycleEvents]). An answer belongs to its pattern, its cycle

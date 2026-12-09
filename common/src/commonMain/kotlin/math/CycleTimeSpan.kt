@@ -24,6 +24,32 @@ data class CycleTimeSpan(
     fun shift(offset: CycleTime): CycleTimeSpan =
         CycleTimeSpan(begin + offset, end + offset)
 
+    /**
+     * Both ends put on the musical grid with [CycleTime.snapToGrid] (see there for what it is for).
+     *
+     * A span that was not empty never becomes empty: when both ends would snap onto the same line (a short sample of
+     * a continuous signal under a slow, for example), the span is kept as it was. A span that nothing moves is
+     * returned as it is, with no new object.
+     */
+    fun snapToGrid(slack: Double): CycleTimeSpan {
+        if (slack <= 0.0) {
+            return this
+        }
+
+        val snappedBegin = begin.snapToGrid(slack)
+        val snappedEnd = end.snapToGrid(slack)
+
+        if (snappedEnd <= snappedBegin && end > begin) {
+            return this
+        }
+
+        if (snappedBegin == begin && snappedEnd == end) {
+            return this
+        }
+
+        return CycleTimeSpan(begin = snappedBegin, end = snappedEnd)
+    }
+
     /** Scale this span by a dimensionless factor (for tempo operations). Rounds to the grid. */
     fun scale(factor: Double): CycleTimeSpan =
         CycleTimeSpan(begin.scaleBy(factor), end.scaleBy(factor))

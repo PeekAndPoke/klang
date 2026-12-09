@@ -68,10 +68,14 @@ internal class PickSqueezePattern(
 
             val innerEvents = selectedPattern.queryArcContextual(innerStart, innerEnd, ctx)
 
+            val slack = CycleTime.stretchSlack(durCycles)
+
             // Map inner events back to outer time
             for (innerEvent in innerEvents) {
-                val scaledPart = innerEvent.part.scale(durCycles).shift(selectorEvent.part.begin)
-                val scaledWhole = innerEvent.whole.scale(durCycles).shift(selectorEvent.part.begin)
+                // KLANG-00506: a selector event longer than a cycle (after stretchBy, for one) stretches, so the mapped
+                // event goes back onto the grid
+                val scaledPart = innerEvent.part.scale(durCycles).shift(selectorEvent.part.begin).snapToGrid(slack)
+                val scaledWhole = innerEvent.whole.scale(durCycles).shift(selectorEvent.part.begin).snapToGrid(slack)
 
                 result.add(innerEvent.copy(part = scaledPart, whole = scaledWhole))
             }

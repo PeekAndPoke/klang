@@ -57,13 +57,15 @@ private fun applyZoom(source: SprudelPattern, args: List<SprudelDslArg<Any?>>): 
 
             // Using relative start to ensure correct periodicity even if s > 1
             val sRelTime = CycleTime.ofCycles(s - floor(s))
+            val slack = CycleTime.stretchSlack(1.0 / d)
 
             // Reanchor query/hap spans via withQuerySpan + withHapSpan + splitQueries.
             source
                 // Apply transformation to cycle-local time: t => t * d + sRel
                 ._withQuerySpan { span -> span.withCycle { t -> t.scaleBy(d) + sRelTime } }
                 // Apply transformation to cycle-local time: t => (t - sRel) / d
-                ._withHapSpan { span -> span.withCycle { t -> (t - sRelTime).divBy(d) } }
+                // KLANG-00506: a window under a cycle stretches, so the mapped event goes back onto the grid
+                ._withHapSpan { span -> span.withCycle { t -> (t - sRelTime).divBy(d) }.snapToGrid(slack) }
                 ._splitQueries()
                 .withSteps(steps)
         }
@@ -378,10 +380,13 @@ private fun SprudelPattern._focusKeepingCycle(span: CycleTimeSpan): SprudelPatte
     val cycle = begin.floorToCycle()
     val durCycles = span.duration.toCycles()
 
+    val slack = CycleTime.stretchSlack(durCycles)
+
     return _withQueryTime { t -> (t - begin).divBy(durCycles) + cycle }.mapEvents { ev ->
         ev.copy(
-            part = ev.part.shift(-cycle).scale(durCycles).shift(begin),
-            whole = ev.whole.shift(-cycle).scale(durCycles).shift(begin),
+            // KLANG-00506: a slice longer than a cycle stretches, so the mapped event goes back onto the grid
+            part = ev.part.shift(-cycle).scale(durCycles).shift(begin).snapToGrid(slack),
+            whole = ev.whole.shift(-cycle).scale(durCycles).shift(begin).snapToGrid(slack),
         )
     }
 }

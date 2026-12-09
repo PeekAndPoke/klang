@@ -243,9 +243,12 @@ private fun applyFocus(source: SprudelPattern, args: List<SprudelDslArg<Any?>>):
             val sTime = CycleTime.ofCycles(s)
             val sFlooredTime = sTime.floorToCycle()
 
+            val slack = CycleTime.stretchSlack(dCycles)
+
             source._withQueryTime { t -> (t - sTime).divBy(dCycles) + sFlooredTime }.mapEvents { ev ->
-                val scaledPart = ev.part.shift(-sFlooredTime).scale(dCycles).shift(sTime)
-                val scaledWhole = ev.whole.shift(-sFlooredTime).scale(dCycles).shift(sTime)
+                // KLANG-00506: a span longer than a cycle stretches, so the mapped event goes back onto the grid
+                val scaledPart = ev.part.shift(-sFlooredTime).scale(dCycles).shift(sTime).snapToGrid(slack)
+                val scaledWhole = ev.whole.shift(-sFlooredTime).scale(dCycles).shift(sTime).snapToGrid(slack)
                 ev.copy(part = scaledPart, whole = scaledWhole)
             }
         }

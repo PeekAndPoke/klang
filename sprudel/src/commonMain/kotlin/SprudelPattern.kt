@@ -757,12 +757,14 @@ private fun SprudelPattern._focusSpan(span: CycleTimeSpan): SprudelPattern {
     val duration = span.duration
     if (duration == CycleTime.ZERO) return silence
     val durCycles = duration.toCycles()
+    val slack = CycleTime.stretchSlack(durCycles)
 
     return this._withQueryTime { t -> (t - span.begin).divBy(durCycles) }
         .mapEvents { event ->
             event.copy(
-                part = event.part.scale(durCycles).shift(span.begin),
-                whole = event.whole.scale(durCycles).shift(span.begin),
+                // KLANG-00506: a span longer than a cycle stretches, so the mapped event goes back onto the grid
+                part = event.part.scale(durCycles).shift(span.begin).snapToGrid(slack),
+                whole = event.whole.scale(durCycles).shift(span.begin).snapToGrid(slack),
             )
         }
 }
@@ -786,9 +788,13 @@ fun SprudelPattern._bindSqueeze(
 
     // Map query time: t -> (t - b) / d  (map global [b, b+d] to local [0, 1])
     // Map event time: e -> b + e * d    (map local [0, 1] back to global [b, b+d])
+    val slack = CycleTime.stretchSlack(dCycles)
+
     innerPattern._withQueryTime { t -> (t - b).divBy(dCycles) }.mapEvents { e ->
-        val scaledPart = e.part.scale(dCycles).shift(b)
-        val scaledWhole = e.whole.scale(dCycles).shift(b)
+        // KLANG-00506: an outer event longer than a cycle (after stretchBy, for one) stretches, so the mapped event goes
+        // back onto the grid
+        val scaledPart = e.part.scale(dCycles).shift(b).snapToGrid(slack)
+        val scaledWhole = e.whole.scale(dCycles).shift(b).snapToGrid(slack)
         e.copy(part = scaledPart, whole = scaledWhole)
     }
 }
@@ -821,9 +827,12 @@ fun SprudelPattern._bindPoly(
 
             // Map query time: t -> t * factor
             // Map event time: e -> e / factor
+            val slack = CycleTime.stretchSlack(invFactor)
+
             innerPattern._withQueryTime { t -> t.scaleBy(factor) }.mapEvents { e ->
-                val scaledPart = e.part.scale(invFactor)
-                val scaledWhole = e.whole.scale(invFactor)
+                // KLANG-00506: more inner steps than outer ones stretch, so the mapped event goes back onto the grid
+                val scaledPart = e.part.scale(invFactor).snapToGrid(slack)
+                val scaledWhole = e.whole.scale(invFactor).snapToGrid(slack)
                 e.copy(part = scaledPart, whole = scaledWhole)
             }
         } else {

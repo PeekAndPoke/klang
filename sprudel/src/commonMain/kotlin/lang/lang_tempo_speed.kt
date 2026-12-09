@@ -8,6 +8,7 @@
 
 package io.peekandpoke.klang.sprudel.lang
 
+import io.peekandpoke.klang.common.math.CycleTime
 import io.peekandpoke.klang.common.math.CycleTimeSpan
 import io.peekandpoke.klang.script.annotations.KlangScript
 import io.peekandpoke.klang.script.ast.CallInfo
@@ -16,7 +17,7 @@ import io.peekandpoke.klang.sprudel.SprudelVoiceValue.Companion.asVoiceValue
 import io.peekandpoke.klang.sprudel._innerJoin
 import io.peekandpoke.klang.sprudel._liftNumericField
 import io.peekandpoke.klang.sprudel._outerJoin
-import io.peekandpoke.klang.sprudel._withHapTime
+import io.peekandpoke.klang.sprudel._withHapSpan
 import io.peekandpoke.klang.sprudel._withQueryTime
 import io.peekandpoke.klang.sprudel.lang.SprudelDslArg.Companion.asSprudelDslArgs
 import io.peekandpoke.klang.sprudel.pattern.ControlValueProvider
@@ -56,8 +57,11 @@ internal fun applySlow(pattern: SprudelPattern, args: List<SprudelDslArg<Any?>>)
         if (factor == 0.0) return@_innerJoin silence
         val inverseFactor = 1.0 / factor
 
+        val slack = CycleTime.stretchSlack(factor)
+
         src._withQueryTime { t -> t.scaleBy(inverseFactor) }
-            ._withHapTime { t -> t.divBy(inverseFactor) }
+            // KLANG-00506: slow stretches by its factor, so the mapped event goes back onto the grid
+            ._withHapSpan { s -> CycleTimeSpan(begin = s.begin.divBy(inverseFactor), end = s.end.divBy(inverseFactor)).snapToGrid(slack) }
             .withSteps(src.numSteps)
     }
 
@@ -131,8 +135,11 @@ internal fun applyFast(pattern: SprudelPattern, args: List<SprudelDslArg<Any?>>)
         val factor = factorVal?.asDouble ?: return@_innerJoin src
         if (factor == 0.0) return@_innerJoin silence
 
+        val slack = CycleTime.stretchSlack(1.0 / factor)
+
         src._withQueryTime { t -> t.scaleBy(factor) }
-            ._withHapTime { t -> t.divBy(factor) }
+            // KLANG-00506: fast under 1 stretches by 1 / factor, so the mapped event goes back onto the grid
+            ._withHapSpan { s -> CycleTimeSpan(begin = s.begin.divBy(factor), end = s.end.divBy(factor)).snapToGrid(slack) }
             .withSteps(src.numSteps)
     }
 
@@ -335,13 +342,18 @@ private fun applyStretchBy(pattern: SprudelPattern, args: List<SprudelDslArg<Any
     return pattern._outerJoin(control) { sourceEvent, controlEvent ->
         val factor = controlEvent?.data?.value?.asDouble ?: 1.0
 
-        val newPart = sourceEvent.part
-            .let { CycleTimeSpan(begin = it.begin, end = it.begin + it.duration.scaleBy(factor)) }
+        val slack = CycleTime.stretchSlack(factor)
 
-        val newWhole = sourceEvent.whole
-            .let { CycleTimeSpan(begin = it.begin, end = it.begin + it.duration.scaleBy(factor)) }
+        // KLANG-00506: a factor over 1 stretches the duration, so the stretched END goes back onto the grid; the begin is
+        // not stretched and stays where it is (snapping it could move an onset into the cycle before)
+        fun stretched(span: CycleTimeSpan): CycleTimeSpan {
+            val end = span.begin + span.duration.scaleBy(factor)
+            val snappedEnd = end.snapToGrid(slack)
 
-        sourceEvent.copy(part = newPart, whole = newWhole)
+            return CycleTimeSpan(begin = span.begin, end = if (snappedEnd > span.begin) snappedEnd else end)
+        }
+
+        sourceEvent.copy(part = stretched(sourceEvent.part), whole = stretched(sourceEvent.whole))
     }
 }
 

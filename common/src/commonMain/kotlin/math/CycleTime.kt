@@ -9,6 +9,7 @@ import io.peekandpoke.klang.common.math.CycleTime.Companion.T
 import io.peekandpoke.klang.common.math.CycleTime.Companion.ofCycles
 import io.peekandpoke.klang.common.math.CycleTime.Companion.ofSubdivision
 import kotlin.jvm.JvmInline
+import kotlin.math.abs
 import kotlin.math.floor
 
 /**
@@ -31,22 +32,23 @@ private fun roundTicks(x: Double): Double = floor(x + 0.5)
  * which is where the BigInt-backed `Rational` spent almost all of its time on Kotlin/JS.
  *
  * Stored as a [Double] holding an exact integer. This is safe because:
- * - IEEE-754 represents every integer up to 2^53 exactly, and our tick counts stay around 10^10
- *   even for marathon sessions (T ≈ 8.6e5 × ~1e4 cycles), far below 2^53 ≈ 9e15.
+ * - IEEE-754 represents every integer up to 2^53 exactly. 2^53 / [T] is about 13.0 million cycles, which is
+ *   75 days of playing at 2 cycles per second, far beyond any session.
  * - Therefore `+`, `-`, unary minus, and `times(Int)` are **bit-exact with no rounding**.
- * - Rounding is only applied where a value is first snapped to the grid: [ofCycles], [ofSubdivision],
- *   [scaleBy]/[divBy]. That snapping is the intended quantization (e.g. a `0.001`-cycle humanization
- *   offset snaps to the nearest tick instead of polluting denominators).
+ * - Rounding is only applied where a value is first put on the tick grid: [ofCycles], [ofSubdivision],
+ *   [scaleBy]/[divBy]. That rounding is the intended quantization (e.g. a `0.001`-cycle humanization
+ *   offset lands on the nearest tick instead of polluting denominators).
  *
- * As a [JvmInline] value class this compiles to a bare `number` on JS (no boxing — unlike `Long`) and
+ * As a [JvmInline] value class this compiles to a bare `number` on JS (no boxing, unlike `Long`) and
  * a primitive `double` on JVM, so the abstraction is zero-cost on the hot path.
  *
  * ### Exactness envelope
- * `T = 2^20 · 3 · 5 · 7 = 110100480` represents exactly: all dyadic subdivisions down to 1/1048576, and
- * triplets/quintuplets/septuplets and their products (1/3, 1/5, 1/7, 1/6, 1/12 … 1/96, 1/15, 1/105 …).
- * Subdivisions with denominators carrying 3^2 (1/9, 1/18 …), 5^2 (1/25), 7^2, or any prime ≥ 11
- * (1/11, 1/13 …), as well as dyadic finer than 1/1048576, are **rounded to the nearest tick**
- * (sub-microsecond at typical tempo). These are rare in practice.
+ * `T = 2^10 * 3^3 * 5^2 * 7 * 11 * 13 = 691891200` (KLANG-00506) represents exactly: dyadic subdivisions down to
+ * 1/1024, thirds, ninths and 1/27, fifths and 1/25, sevenths, elevenths, thirteenths, and every product of these
+ * (1/6, 1/12, 1/18, 1/36, 1/45, 1/52, 1/99, 1/105, 1/143 ...). Other subdivisions (a prime of 17 or more,
+ * 7^2, 11^2, 13^2, 3^4, 5^3, dyadic finer than 1/1024) are **rounded to the nearest tick**, a fraction of a
+ * microsecond at any tempo. Where a stretch would magnify that rounding, [snapToGrid] puts the result back on the
+ * musical grid.
  */
 @Suppress("MemberVisibilityCanBePrivate")
 @JvmInline
@@ -73,6 +75,38 @@ value class CycleTime(val ticks: Double) : Comparable<CycleTime> {
 
     /** Dimensionless ratio of two durations (e.g. mapping outer time into an inner step). */
     fun ratioTo(other: CycleTime): Double = ticks / other.ticks
+
+    /**
+     * The grid line within [slack] ticks of this value, or this value itself when no line is that close.
+     *
+     * What it is for: a stretch by a factor f (slow, rev(n), a cut or a zoom under a cycle, a bind into a span longer
+     * than a cycle) maps an inner time back out by multiplying it with f. The inner time was rounded to the nearest
+     * tick when it was made, so its error of up to half a tick grows to up to f / 2 ticks. A note meant for a bar
+     * line then lands a few ticks before or after it, and every per-cycle structure after it (seq, `<...>`, ply,
+     * struct, euclid, segment, a bind) puts it in the wrong cycle or the wrong step. The stretching sites therefore
+     * map an event back and then call this with [stretchSlack] of their factor.
+     *
+     * The grid has [GRID_LINES] lines per cycle, [GRID] ticks apart. A place k / n with n not dividing [GRID_LINES]
+     * is at least [GRID] / n ticks from every line, so it is never pulled onto one by mistake as long as
+     * n < [GRID] / slack.
+     *
+     * Why explicit and not inside [scaleBy]/[divBy]: most scaling compresses (fast, a seq step, a squeeze) and needs
+     * no snap; only the call that knows it stretches knows its factor and therefore the slack. A snap hidden in the
+     * arithmetic would move values that were exact.
+     *
+     * A [slack] of 0 or less returns this value unchanged. From a slack of [GRID] / 2 on (a stretch by about 51479
+     * or more) every value goes to its nearest line; harmless, as an end then moves by at most about 1e-4 cycle.
+     */
+    fun snapToGrid(slack: Double): CycleTime {
+        if (slack <= 0.0) {
+            return this
+        }
+
+        val line = floor(ticks / GRID + 0.5) * GRID
+
+        // NaN ticks fail the comparison and stay as they are
+        return if (abs(ticks - line) <= slack) CycleTime(line + 0.0) else this
+    }
 
     // --- Min / max without boxing (value class through Comparable would box) ---
 
@@ -114,8 +148,26 @@ value class CycleTime(val ticks: Double) : Comparable<CycleTime> {
     override fun toString(): String = "CycleTime(${ticks / T} cycles, $ticks ticks)"
 
     companion object {
-        /** Ticks per cycle: 2^20 · 3 · 5 · 7. Highly composite → exact tuplets + fine dyadic grid. */
-        const val T: Double = 110100480.0
+        /**
+         * Ticks per cycle: 2^10 * 3^3 * 5^2 * 7 * 11 * 13 (KLANG-00506). Highly composite: exact tuplets up to 13
+         * and their products, dyadic down to 1/1024. Before KLANG-00506 it was 110100480 (2^20 * 3 * 5 * 7).
+         */
+        const val T: Double = 691891200.0
+
+        /**
+         * Lines per cycle of the musical grid that [snapToGrid] snaps to: 6720 = 2^6 * 3 * 5 * 7, so every
+         * subdivision down to 1/64, the triplets, quintuplets and septuplets and their products are lines.
+         */
+        const val GRID_LINES: Double = 6720.0
+
+        /** Ticks between two grid lines: [T] / [GRID_LINES] = 102960. */
+        const val GRID: Double = T / GRID_LINES
+
+        /**
+         * The slack for [snapToGrid] after a stretch by [factor]: f + 1 ticks when the factor stretches (f > 1),
+         * covering the f / 2 ticks of a magnified rounding with room to spare; 0, no snap, when it does not.
+         */
+        fun stretchSlack(factor: Double): Double = if (factor > 1.0) factor + 1.0 else 0.0
 
         val ZERO = CycleTime(0.0)
         val ONE = CycleTime(T)
@@ -128,7 +180,11 @@ value class CycleTime(val ticks: Double) : Comparable<CycleTime> {
         /** From a whole cycle index — exact. */
         fun ofCycleIndex(index: Int): CycleTime = CycleTime(index * T)
 
-        /** Position of step [i] of [n] equal subdivisions (i/n of a cycle). Rounds if n ∤ T. */
+        /**
+         * Position of step [i] of [n] equal subdivisions (i/n of a cycle). Exact when n divides [T] (see the
+         * exactness envelope: 1/1024, 1/27, 1/25, 1/7, 1/11, 1/13 and their products), else rounded to the nearest
+         * tick.
+         */
         fun ofSubdivision(i: Int, n: Int): CycleTime = CycleTime(roundTicks(i.toDouble() * T / n))
     }
 }

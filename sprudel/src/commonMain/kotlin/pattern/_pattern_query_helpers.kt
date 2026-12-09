@@ -76,9 +76,12 @@ internal inline fun mapEventTimeByScale(
     scale: Double,
 ): Pair<CycleTimeSpan, CycleTimeSpan> {
     val inv = 1.0 / scale
+    val slack = CycleTime.stretchSlack(inv)
+
+    // KLANG-00506: a scale under 1 (rev(n)'s slow half) stretches, so the mapped event goes back onto the grid
     return Pair(
-        event.part.scale(inv),
-        event.whole.scale(inv),
+        event.part.scale(inv).snapToGrid(slack),
+        event.whole.scale(inv).snapToGrid(slack),
     )
 }
 
@@ -106,8 +109,11 @@ internal inline fun mapEventTimeBySpan(
     compressedStart: CycleTime,
     span: Double,
 ): Pair<CycleTimeSpan, CycleTimeSpan> {
-    val mappedPart = event.part.shift(-cycleBase).scale(span).shift(compressedStart)
-    val mappedWhole = event.whole.shift(-cycleBase).scale(span).shift(compressedStart)
+    val slack = CycleTime.stretchSlack(span)
+
+    // KLANG-00506: a span over a cycle (fastGap under 1) stretches, so the mapped event goes back onto the grid
+    val mappedPart = event.part.shift(-cycleBase).scale(span).shift(compressedStart).snapToGrid(slack)
+    val mappedWhole = event.whole.shift(-cycleBase).scale(span).shift(compressedStart).snapToGrid(slack)
 
     return Pair(mappedPart, mappedWhole)
 }

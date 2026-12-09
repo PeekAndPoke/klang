@@ -189,10 +189,12 @@ the item is a contribution in its category, not whether it exists.
 - **Category:** Technical optimization, with a domain transfer (DAW tick grids into a pattern algebra).
 - **Status:** built (2026-05-29, `13e3be4b`).
 - **What:**
-  - 110,100,480 ticks per cycle (2^20 · 3 · 5 · 7), so thirds, fifths, sevenths and twenty halvings are exact.
+  - 691,891,200 ticks per cycle (2^10 · 3^3 · 5^2 · 7 · 11 · 13) since 2026-12-09 (KLANG-00506), so thirds, ninths,
+    fifths, sevenths, elevenths, thirteenths and ten halvings are exact; from 2026-05-29 it was 110,100,480
+    (2^20 · 3 · 5 · 7). Since 2026-12-09 a stretch snaps its result back onto a musical grid of 6720 lines per cycle.
   - Held in a Double as an integer, so it is fast and safe on Kotlin/JS without `Long` or rationals.
   - `+`, `-` and `times(Int)` are bit-exact, with no gcd.
-  - Exact to about 80 million cycles.
+  - Exact to about 13 million cycles since 2026-12-09 (75 days at 2 cycles per second; about 80 million before).
   - It took five representations in five months to get here.
   - The guard `StructuralCycleSelectionSpec` covers the one bug class a fixed grid introduces: `slow(N)` when N
     does not divide the tick count.

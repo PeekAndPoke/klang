@@ -92,12 +92,15 @@ internal class TweaksPattern(
         val innerFrom = (event.part.begin - event.whole.begin).divBy(durCycles)
         val innerTo = (event.part.end - event.whole.begin).divBy(durCycles)
 
+        val slack = CycleTime.stretchSlack(durCycles)
+
         return transformed.queryArcContextual(innerFrom, innerTo, ctx).mapNotNull { inner ->
-            val part = inner.part.scale(durCycles).shift(event.whole.begin).clipTo(event.part)
+            // KLANG-00506: an event longer than a cycle stretches, so the mapped event goes back onto the grid
+            val part = inner.part.scale(durCycles).shift(event.whole.begin).snapToGrid(slack).clipTo(event.part)
                 ?: return@mapNotNull null
             inner.copy(
                 part = part,
-                whole = inner.whole.scale(durCycles).shift(event.whole.begin),
+                whole = inner.whole.scale(durCycles).shift(event.whole.begin).snapToGrid(slack),
             )
         }
     }
