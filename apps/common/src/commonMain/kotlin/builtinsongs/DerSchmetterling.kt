@@ -112,7 +112,7 @@ let powerStock = Kat.fn(x => x.drive(0.3))
 // Push-pull (class AB): symmetric clip, odd harmonics, and presence: the top opens up as it works.
 let powerPushPull = Kat.fn(x => x
   .distort(0.25, "soft")
-  // .eq(e => e.band(freq = 1000, q = 1.2, db = 3.0)) // presence
+  // .eq(e => e.tap(freq = 3200, q = 1.0, gain = 0.1)) // presence
   .mul(1.6))                                       // master
 
 // Class A: a lopsided clip, even harmonics, the chime.
@@ -135,7 +135,7 @@ let cab4x12 = Kat.fn(x => x
     .band(freq = 2700, q = 1.5, db =  5.00)        // bark:  the upper-mid speaker peak
   )
   .lowpass(5000, 0.707, x => x.passes(2))          // the wall: 36 dB/oct, the fizz is gone
-  .highpass(90, 0.707, x => x.passes(2)))
+  .highpass(60, 0.707, x => x.passes(2)))
 
 // 1x12 open back: the open back cancels the bass, the top chimes and rolls off late and soft.
 let cab1x12 = Kat.fn(x => x
@@ -182,20 +182,20 @@ let makeGuitar = (pickup) => {
     .analog(pAnalog).analogSpread(0.01)
   )
  
-  let signal = saw.mul(Ign.slot.pregain)
-    // Pre-distortion: sweeping lowpass adds dynamic character
-    // .lowpass(Ign.freq().mul(2.pow(10)).adsr(0.0, pDecay, 0.8, pRelease))
+  let signal = saw
     // Simulate plucked string
-    .pitchEnvelope(0.2, x => x.adsr(pAttack.div(5), 0.100, 0, 0))
+    .pitchEnvelope(0.33, x => x.adsr(0.001, 0.100, 0, 0))
     // noise burst
-    .plus(Ign.crackle(1.3).highpass(2500).adsr(pAttack, 0.015, 0.0, 0.05).mul(0.5))
+    .plus(Ign.crackle(1.3).highpass(3500).adsr(pAttack, 0.015, 0.0, 0.05).mul(0.75))
     // the string - lowpass adsr for the string sound and adsr for the string
     .adsr(pAttack, pDecay, pSustain, pRelease, e => e.curves("exp", "exp", "exp"))
+    // Pre-distortion: sweeping lowpass adds dynamic character
+    .lowpass(Ign.freq().mul(2.pow(10)).adsr(0.0, pDecay, 0.25, pRelease), 0.7)
            
   // the string through the pickup. No note-following highpass after the cab: the preamp tightens the bass at a fixed
   // frequency, and a filter that moves with every note gave every note the same shape, which the ear reads as
   // synthetic (2026-09-14)
-  return pickup(signal)
+  return pickup(signal.mul(Ign.slot.pregain))
     // sprudel classic
     .classic()
 }
@@ -401,7 +401,7 @@ let melodyStages = Kat.fn(x => x.serial(pedalBoost, preampCrunch, powerPushPull,
 // strip (body, reverb, compressor, fader), so the patterns' body, reverb, compressor and katp("gain.gain") still land.
 let makeAmp = (stages, level) => Katalyst(k => k
   .oversampleAtLeast(8, r => r
-    .plus(Kat.whitenoise().mul(0.001).mul(Kat.level()))   // the first tube's hiss: the gain stages make it loud
+    .plus(Kat.whitenoise().mul(0.002).mul(Kat.level()))   // the first tube's hiss: the gain stages make it loud
     .serial(stages)
   )
   .mul(level)
@@ -530,7 +530,6 @@ export guitar23_take = (s, side) => guitar23.pregain(guitarDyna(s).fast(2))
   .clip(guitarClip(s).fast(2)).pan(side)
   .apply(rhythmBus)  // . solo()
   .scale("<e2:minor>").mute("<0!160 1!16 0!16>") // .mute()
-  .vibrato(beatRate(0.25), 0.02)
   .late(berlin(0.0003, 0.0009).mul(drunk).seed(s))
 
 // Bass  ------------------------------------------------------------------------------------------------------------------------------------------------------
