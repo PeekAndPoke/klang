@@ -1,0 +1,84 @@
+# KLANG-00509: Live act scenery: a real theatre, a stone rim in water, a sky, and the screen behind the fence
+
+> **Status (2026-12-10): DESIGNED.** The theatre (steps 1 to 3) is chosen; the screen's style is not decided.
+>
+> **Part of:** KLANG-00447 (Live act: a band on a stage, played by the song)
+
+## Why this exists
+
+The live act's stage is liked, but the place around it is not there yet: in the main camera the upper half of the
+picture is black in every world, the crowd's lights lie as one uniform carpet ("confetti"), and only the camera from
+behind the drummer shows a landscape. The maintainer (2026-12-10) brought two research briefs
+(`docs/design/scenery/`, what makes scenery beautiful and what makes it spooky) and asked what would make "the whole
+scenery look more beautiful", and which parts could later be broken on purpose for unease. The order is theirs:
+"the beauty part is step one. Only when the whole scenery is rounded we can look for where to poke holes into it."
+
+Concept art came first (Gemini's image model painting over stills of the show; the pictures lie in
+`tmp/scenery-2026-12-10/`, not in git: `concept/` the theatre, `concept/screen/` the screen, the stills beside them).
+The maintainer on the first set (2026-12-10):
+
+- "The theater becoming a real theater with stairs and different sections. The solves the confetti problem."
+- "The stone rim is nice especially with the water circle surrounding it."
+- "The scenery behind the band could change, maybe over time or per song or whatever. Or the scenery might become
+  very 'foggy' so that the ghosts and shadow can be displayed." And: "We could also use the 'screen' behind the stage
+  to show all kinds of sceneries ... but am uncertain what style these would have."
+
+On the second set (the screen in four styles): "Wow they are all georgous". No style is chosen.
+
+## What is chosen: the theatre
+
+1. **Stone tiers with stairs and sections.** The crowd's lights sit on curved stone terraces that catch a little
+   moonlight, cut by dark radial stairs and a walkway, so the carpet of lights becomes architecture
+   (`concept/c-stadium-sea-behind-stage.jpg`, `concept/a-aerial-sea-behind-stage.jpg`).
+2. **A stone rim round the marble stage, in a ring of still black water** that mirrors the stage's light and the first
+   rows (`concept/f-side-moat-mist.jpg`, `concept/c-stadium-sea-behind-stage.jpg`).
+3. **A sky.** A band of afterglow at the horizon that fades into the night and follows the time of day; today the sky
+   is a night sky in every world, day included. Not named by the maintainer, but in every picture they liked.
+
+## What is open: the screen behind the fence
+
+The space behind the mesh, today a haze with the glow behind the drummer, becomes a screen for scenery that changes
+per song or over time and fogs over for the ghosts and the shadows. Four styles were painted, all from the main
+camera with the fence at its true size (`concept/screen/`):
+
+- `s1-real-sea`: a real place, open air beyond a cliff edge.
+- `s2-haze-sea`, `s2-haze-forest`, `s2-haze-abbey`, `s2-haze-peaks`: shadow play in fog, the scenery as soft
+  silhouettes in the fog's own light, one colour per place. Klang-Research's recommendation: it is the language the
+  ghosts speak already, each place follows a world's colour (cold, ember, day), and it is the cheapest to make.
+- `s3-painted-sea`: a colossal painted backdrop in the manner of Romantic landscape painting.
+- `s4-layers-sea`: flat silhouette layers with glowing mist between, as the forest and the ruins round the theatre
+  are made today.
+
+To test in the show before deciding: the low front lamp throws the band's shadows into that space, so with scenery
+in it they fall across the scenery.
+
+## Later, not part of this ticket
+
+- More of the beauty set: a low mist in the bowl, dust in the lamp beams, wind in the trees, moths at the front lamp,
+  a soft optical finish (it needs a post-processing pass, which the show does not have).
+- The unease set. The maintainer on the first ladder of ideas (2026-12-10): "does not seem to have that many good
+  ideas. Most rely on motion and/or stopping it. I think we need subtler approaches, things you only 'feel' if you
+  do not pay close attention." To be thought through anew once the scenery is whole.
+
+## Decide before implementing
+
+- The screen's style (above), and what happens to the glow behind the drummer in each scenery.
+- Whether the sea behind the stage is one of the screen's sceneries only, or the place the theatre stands in.
+
+## The work
+
+Each step behind a switch of its own, off until the maintainer has seen stills of it; one step at a time.
+
+1. The tiers, the stairs and the sections; the crowd's lights placed on them.
+2. The stone rim and the water ring.
+3. The sky and its horizon band, following the worlds.
+4. The screen, once its style is chosen.
+
+## Acceptance
+
+- The maintainer has seen each step in the running show and kept it.
+- The frame cost of each step is measured against the show before it (KLANG-00493 holds the frame cost idea).
+
+## History
+
+- 2026-12-10: created from the scenery session (the briefs, the stills, two rounds of concept art).
