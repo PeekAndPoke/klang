@@ -3,6 +3,7 @@
 
   mutate.py run SPEC.json            # baseline, then each mutant: apply, test, restore, classify
   mutate.py restore BACKUP_DIR       # put files back after a hard kill (the path is printed at start)
+  mutate.py restore                  # list the backups a crashed campaign left behind
 
 SPEC.json:
   {
@@ -27,7 +28,10 @@ Verdicts:
 
 Safety:
 - Before anything else every file is copied to a backup that mirrors its path (commonMain/x.kt and
-  jvmMain/x.kt never collide). Restore is a byte copy from that backup, never git checkout, and every
+  jvmMain/x.kt never collide). The backup lives in ~/.cache/mutate/ ($MUTATE_BACKUP_DIR), not /tmp,
+  so it survives a crash and a reboot; `run` refuses to start while a backup of the same repo is
+  left over. Untracked files are refused (no git copy to fall back on): stage them first, or pass
+  --allow-untracked. Restore is a byte copy from that backup, never git checkout, and every
   restore is verified by hash. Ctrl-C and SIGTERM restore before exiting.
 - A baseline run (skip with --no-baseline) must show every expected spec ran and is green; otherwise
   every mutant would look "killed" by a test that was already failing.
@@ -47,6 +51,7 @@ import os
 import re
 import shutil
 import signal
+import subprocess
 import sys
 import tempfile
 from datetime import datetime, timezone
@@ -56,6 +61,33 @@ import test_digest as td  # noqa: E402
 
 MANIFEST = "manifest.json"
 DEFAULT_TIMEOUT = 1800  # seconds per test run; spec-wide or per mutant via "timeout_seconds"
+
+
+def backup_base():
+    # Not /tmp: a reboot empties it, and a crash mid-campaign then leaves the mutant with nothing to
+    # restore from. Not the repo's build/ either: it can belong to the IDE's user (MC-00031). (spross)
+    return os.environ.get("MUTATE_BACKUP_DIR") or os.path.join(
+        os.environ.get("XDG_CACHE_HOME") or os.path.expanduser("~/.cache"), "mutate")
+
+
+def leftover_backups(root=None):
+    base = backup_base()
+    found = []
+    for name in sorted(os.listdir(base)) if os.path.isdir(base) else []:
+        try:
+            with open(os.path.join(base, name, MANIFEST)) as f:
+                owner = json.load(f)["root"]
+        except (OSError, ValueError, KeyError):
+            continue
+        if root is None or owner == root:
+            found.append((os.path.join(base, name), owner))
+    return found
+
+
+def untracked(root, rel):
+    r = subprocess.run(["git", "ls-files", "--error-unmatch", "--", rel], cwd=root,
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    return r.returncode != 0
 
 
 def sha(path):
@@ -68,8 +100,10 @@ class Backup:
 
     def __init__(self, root, files):
         self.root = root
-        self.dir = tempfile.mkdtemp(prefix=f"mutate-{os.path.basename(root)}-")
+        os.makedirs(backup_base(), exist_ok=True)
+        self.dir = tempfile.mkdtemp(prefix=f"{os.path.basename(root)}-", dir=backup_base())
         self.files = {}
+        self.removed = False  # set once every file was restored, verified and the backup deleted
         for rel in sorted(set(files)):
             src, dst = os.path.join(root, rel), os.path.join(self.dir, "files", rel)
             os.makedirs(os.path.dirname(dst), exist_ok=True)
@@ -82,7 +116,9 @@ class Backup:
 
     def restore(self, rel):
         # The bytes only, not copy2: setting the timestamps needs the file's owner, and in the per-user build
-        # (MC-00031) a source file can belong to the IDE's user. The hash check below proves the content.
+        # (MC-00031) a source file can belong to the IDE's user. The hash check proves the content. (klang)
+        if self.removed:  # the signal handler already restored and verified everything
+            return True
         shutil.copyfile(os.path.join(self.dir, "files", rel), os.path.join(self.root, rel))
         return sha(os.path.join(self.root, rel)) == self.files[rel]
 
@@ -101,6 +137,8 @@ def restore_from(backup_dir):
         same = sha(dst) == digest
         ok &= same
         print(f"{'restored' if same else 'MISMATCH'}  {rel}")
+    if ok:
+        print(f"all restored and verified; check the files, then delete {backup_dir}")
     return 0 if ok else 3
 
 
@@ -130,9 +168,16 @@ def classify(d, mutant, log_text, exit_code=None, timeout=DEFAULT_TIMEOUT):
     return "KILLED-OTHER", f"{spec}: {failed} failed, but not with /{pattern}/; got: {hint[0][:120]}"
 
 
-def run_campaign(spec_path, root, baseline=True, log_dir=None, final_run=True):
+def run_campaign(spec_path, root, baseline=True, log_dir=None, final_run=True, allow_untracked=False):
     with open(spec_path) as f:
         spec = json.load(f)
+    left = leftover_backups(root)
+    if left:
+        print("mutate: a backup from an earlier campaign on this repo is left over, so a mutant may still be in")
+        print("the source. Check it, restore it, then delete the backup folder:")
+        for d, _ in left:
+            print(f"  {os.path.abspath(__file__)} restore {d}")
+        return 3, []
     default_cmd = spec.get("test_command")
     default_timeout = spec.get("timeout_seconds", DEFAULT_TIMEOUT)
     mutants = spec["mutants"]
@@ -152,6 +197,8 @@ def run_campaign(spec_path, root, baseline=True, log_dir=None, final_run=True):
             results.append((m, "NOT-APPLIED", why))
         elif not (m.get("test_command") or default_cmd) or not m.get("expect_spec"):
             results.append((m, "NOT-APPLIED", "needs test_command and expect_spec"))
+        elif not allow_untracked and untracked(root, m["file"]):
+            results.append((m, "NOT-APPLIED", "untracked, so git holds no copy: stage it first, or pass --allow-untracked"))
         else:
             applicable.append(m)
 
@@ -165,6 +212,9 @@ def run_campaign(spec_path, root, baseline=True, log_dir=None, final_run=True):
         # and exiting with it alive would release the build lock while Gradle still runs
         td.stop_running()
         print(f"\nmutate: interrupted, files restored {'and verified' if ok else 'BUT NOT VERIFIED'}", file=sys.stderr)
+        if ok:
+            shutil.rmtree(backup.dir, ignore_errors=True)
+            backup.removed = True  # the loop's `finally` still runs on the way out
         sys.exit(130 if ok else 3)
 
     signal.signal(signal.SIGINT, on_signal)
@@ -249,13 +299,22 @@ def main(argv=None):
     r.add_argument("--logs", default=None, help="directory for per-mutant build logs")
     r.add_argument("--json", default=None, help="also write the results to this JSON file")
     r.add_argument("--no-final-run", action="store_true", help="skip the run on the restored code (leaves the last mutant's XML behind)")
+    r.add_argument("--allow-untracked", action="store_true", help="mutate files git does not track (the backup is their only copy)")
     s = sub.add_parser("restore")
-    s.add_argument("backup_dir")
+    s.add_argument("backup_dir", nargs="?")
     a = p.parse_args(argv)
     if a.mode == "restore":
-        return restore_from(a.backup_dir)
+        if a.backup_dir:
+            return restore_from(a.backup_dir)
+        left = leftover_backups()
+        for d, owner in left:
+            print(f"{d}  (repo {owner})")
+        if not left:
+            print(f"no backups left in {backup_base()}")
+        return 0
     root = os.path.abspath(a.root or td.git_root())
-    code, results = run_campaign(a.spec, root, baseline=not a.no_baseline, log_dir=a.logs, final_run=not a.no_final_run)
+    code, results = run_campaign(a.spec, root, baseline=not a.no_baseline, log_dir=a.logs, final_run=not a.no_final_run,
+                                 allow_untracked=a.allow_untracked)
     if a.json:
         with open(a.json, "w") as f:
             json.dump([{"id": m["id"], "file": m["file"], "verdict": v, "detail": d} for m, v, d in results], f, indent=1)
