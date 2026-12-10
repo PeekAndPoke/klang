@@ -343,6 +343,10 @@ The recipe in full:
 4. **WebGL:** headless Chrome has none, not even with `--use-angle=swiftshader --enable-unsafe-swiftshader` alone;
    under `xvfb-run -a` with those flags it has. Start it in a process group of its own and stop the group: stopping
    `xvfb-run` alone leaves Chrome and Xvfb running (tried 2026-10-30).
+   On the graphics card (the plan's `"webgl": "gpu"`, gfx-playground's recipe, 2026-12-10): ANGLE on EGL
+   (`--ozone-platform=headless --use-gl=angle --use-angle=gl-egl --ignore-gpu-blocklist`), `DISPLAY` not set, no
+   xvfb; the user is in the `render` group. A still of the live act takes half a minute instead of over a minute,
+   and the show runs at its real speed. Under `nice -n 19` and one browser at a time: the card is the desktop's own.
 5. Stop the server and Chrome by their own PIDs; remove the worktree when the shots are in.
 
 ## ui-wiring

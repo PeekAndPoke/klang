@@ -11,7 +11,8 @@ plan:
    "profile": "<scratch dir>",      Chrome's profile folder, a fresh one per plan
    "width": 1600, "height": 1000,
    "scale": 1,                      deviceScaleFactor; 2 shows what a fine display shows
-   "webgl": false,                  true: a software WebGL context (swiftshader) under xvfb-run
+   "webgl": false,                  true: a software WebGL context (swiftshader) under xvfb-run;
+                                    "gpu": WebGL on the machine's graphics card (ANGLE on EGL), at the lowest priority
    "shots": [{"url": "http://127.0.0.1:18731/", "out": "<file>.png", "wait": 6,
               "steps": [{"js": "..."}, {"click": "css selector"}, {"wait": 2}]}]}
 
@@ -19,6 +20,10 @@ Traps it guards against (2026-10-28 to 30, the dev history screenshots and Klang
 - Headless Chrome has no window focus, so a UI that rests on blur stops drawing: focus is emulated.
 - Headless Chrome has no WebGL, not even with the swiftshader flags alone: "webgl" adds them and runs Chrome under
   xvfb-run (tried 2026-10-30), in a process group of its own that is stopped as a whole.
+- On the graphics card ("webgl": "gpu", gfx-playground's recipe, 2026-12-10): ANGLE on EGL, and DISPLAY must not be
+  set, or ANGLE tries the X server and the page gets no WebGL; no xvfb. The user needs the render group
+  (/dev/dri/renderD*). ANGLE on Vulkan gave no WebGL there. It runs under nice 19, and one browser at a time: the
+  card is the desktop's own.
 - Only 127.0.0.1 and localhost are visited; any other host is refused.
 """
 import base64
@@ -117,6 +122,10 @@ def chrome_command(plan):
         f"--remote-debugging-port={plan.get('port', 9333)}", f"--user-data-dir={plan['profile']}",
         f"--window-size={width},{height}", "--autoplay-policy=no-user-gesture-required",
     ]
+    if plan.get("webgl") == "gpu":
+        return ["nice", "-n", "19", "google-chrome", *flags, "--ozone-platform=headless", "--use-gl=angle",
+                "--use-angle=gl-egl", "--ignore-gpu-blocklist", "about:blank"]
+
     if plan.get("webgl"):
         return ["xvfb-run", "-a", "google-chrome", *flags,
                 "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "about:blank"]
@@ -138,8 +147,11 @@ def main():
     server = serve(plan["serve"], plan.get("serve_port", 18731)) if plan.get("serve") else None
     port = plan.get("port", 9333)
     # its own process group: xvfb-run leaves Chrome and Xvfb running when only the wrapper is stopped
+    env = dict(os.environ)
+    if plan.get("webgl") == "gpu":
+        env.pop("DISPLAY", None)
     chrome = subprocess.Popen(chrome_command(plan), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                              start_new_session=True)
+                              start_new_session=True, env=env)
     try:
         page = None
         for _ in range(100):
