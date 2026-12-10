@@ -44,6 +44,15 @@ object CrowdPlaces {
      */
     val all: List<CrowdLight> by lazy { build() }
 
+    /**
+     * The lights of a theatre of stone ([TheatreTiers]): the same ones, without those who would stand on a stair or
+     * on the walkway, and those on the upper tier [TheatreTiers.LIFT] higher.
+     */
+    val seated: List<CrowdLight> by lazy {
+        all.filterNot { TheatreTiers.isWay(x = it.x, z = it.z) }
+            .map { if (TheatreTiers.upper(x = it.x, z = it.z)) it.copy(y = it.y + TheatreTiers.LIFT) else it }
+    }
+
     private fun build(): List<CrowdLight> {
         val lights = mutableListOf<CrowdLight>()
 
@@ -99,10 +108,10 @@ object CrowdPlaces {
     // 2026-11-17: "say 50% more people in the crowd")
 
     /** A place about every so many metres along a row. */
-    private const val APART = 0.57
+    const val APART = 0.57
 
     /** The rows are this far apart, in metres. */
-    private const val ROWS = 0.69
+    const val ROWS = 0.69
 
     /**
      * How far the open ground before the stage reaches to the sides (half its width at the stage's middle): just

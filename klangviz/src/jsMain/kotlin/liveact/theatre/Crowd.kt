@@ -6,7 +6,10 @@
 package io.peekandpoke.klang.viz.liveact.theatre
 
 import io.peekandpoke.klang.viz.liveact.Three
+import io.peekandpoke.klang.viz.liveact.lights.SkyColors
+import io.peekandpoke.klang.viz.liveact.toFixed
 import io.peekandpoke.klang.workshop.threejs.Blending
+import io.peekandpoke.klang.workshop.threejs.Points
 import io.peekandpoke.klang.workshop.threejs.ShaderMaterialParameters
 import io.peekandpoke.klang.workshop.threejs.createBufferGeometry
 import io.peekandpoke.klang.workshop.threejs.createCylinderGeometry
@@ -21,6 +24,7 @@ import io.peekandpoke.klang.workshop.threejs.uniform
 import io.peekandpoke.klang.workshop.threejs.uniformsOf
 import io.peekandpoke.kraft.addons.threejs.js.MaterialParameters
 import io.peekandpoke.kraft.addons.threejs.js.MaterialSide
+import io.peekandpoke.kraft.addons.threejs.js.Mesh
 import io.peekandpoke.kraft.addons.threejs.js.Scene
 import io.peekandpoke.kraft.utils.jsObject
 import kotlin.math.PI
@@ -35,8 +39,12 @@ import kotlin.math.PI
 // straight ahead of the stage are seen only when it looks back from behind the band, or from far away (the
 // stadium shot); those at the stage's sides also stand behind the band when it is seen from the other side.
 
-/** Adds the audience's lights to [scene] (where they stand: [CrowdPlaces]). Each frame: [update]. */
-class Crowd(scene: Scene) {
+/**
+ * Adds the audience's lights to [scene] (where they stand: [CrowdPlaces]), on the ground [look] asks for
+ * ([TheatreLook]: the open ground, or a theatre of stone, [StoneTheatre]; [theatre] turns it over). Each frame:
+ * [update].
+ */
+class Crowd(private val scene: Scene, look: TheatreLook = TheatreLook.Open) {
 
     private val time = uniform(0.0)
     private val size = uniform(60.0)
@@ -45,8 +53,40 @@ class Crowd(scene: Scene) {
     private val beat = uniform(0.0)
     private val level = uniform(1.0)
 
+    /** The lights all over the open ground, and those of the theatre of stone once it was asked for. */
+    private val open: Points
+    private var seated: Points? = null
+
+    /** The open ground's dark terraces, and the theatre of stone once it was asked for. */
+    private val terraces: Mesh
+    private var stone: StoneTheatre? = null
+
     init {
-        val lights = CrowdPlaces.all
+        open = lights(CrowdPlaces.all)
+        terraces = terraces()
+        theatre(look)
+    }
+
+    /**
+     * The ground turned to [to], at once: the theatre of stone and its lights are made the first time it is asked
+     * for, and kept.
+     */
+    fun theatre(to: TheatreLook) {
+        val tiers = to == TheatreLook.Tiers
+
+        if (tiers && stone == null) {
+            seated = lights(CrowdPlaces.seated)
+            stone = StoneTheatre(scene = scene, time = time, level = level, size = size)
+        }
+
+        open.visible = !tiers
+        terraces.visible = !tiers
+        seated?.visible = tiers
+        stone?.show(tiers)
+    }
+
+    /** The held-up [lights] as points in the scene. */
+    private fun lights(lights: List<CrowdLight>): Points {
         val geometry = Three.addon.createBufferGeometry()
         geometry.setAttribute(
             "position",
@@ -69,11 +109,16 @@ class Crowd(scene: Scene) {
         points.frustumCulled = false
         scene.add(points)
 
+        return points
+    }
+
+    /** The open ground's terraces. */
+    private fun terraces(): Mesh {
         // The terraces they stand on, where the ground climbs, and they themselves: nothing is seen of them in the
         // dark, but they are there, and what lies behind them is hidden: the sky shows above the last row only, between the lights of
         // those who stand on the theatre's rim, and not down among the audience (the moon's glow did: the
         // maintainer, 2026-11-17).
-        val top = CrowdPlaces.LAST + 0.8
+        val top = TheatreTiers.TOP
         val climbs = CrowdPlaces.SLOPE * (top - CrowdPlaces.RISE)
         val terraces = Three.addon.createMesh(
             // half a ring, open at both ends, on the side the band looks to
@@ -99,16 +144,20 @@ class Crowd(scene: Scene) {
         // up to the people's shoulders: they stand there, dark, and only their held-up lights are above them. (At
         // the ground's own height the sky showed through the last rows, between the ground and the lights two
         // metres above it: the maintainer, 2026-11-17, "the moon glow reaching too deep into the audience".)
-        terraces.position.y = -CrowdPlaces.PIT + climbs / 2 + SHOULDERS
+        terraces.position.y = -CrowdPlaces.PIT + climbs / 2 + TheatreTiers.SHOULDERS
         scene.add(terraces)
+
+        return terraces
     }
 
     /**
      * Sets the lights for [t]: [height] is the picture's, in pixels; [energy] how loud the music is (0 to 1) and
      * [low] its low end; [beat] the time in beats; [level] how bright they are (0 to 1: the stage's light coming up
-     * in a show that opens, from pitch black; 1 otherwise).
+     * in a show that opens, from pitch black; 1 otherwise); [sky] the sky's own light at this time of day, which the
+     * theatre of stone's water mirrors (none: the night sky as made).
      */
-    fun update(t: Double, height: Double, energy: Double, low: Double, beat: Double, level: Double = 1.0) {
+    fun update(t: Double, height: Double, energy: Double, low: Double, beat: Double, level: Double = 1.0, sky: SkyColors? = null) {
+        stone?.sky(sky)
         time.value = t
         this.level.value = level
         this.energy.value = energy
@@ -118,9 +167,6 @@ class Crowd(scene: Scene) {
     }
 
     private companion object {
-        /** How high the people stand who hold the lights up, to their shoulders, in metres: the lowest light is at 1.95 m. */
-        const val SHOULDERS = 1.65
-
         val VERTEX = """
   attribute float seed, group;
   uniform float uTime, uSize, uEnergy, uLow, uBeat;
@@ -136,7 +182,12 @@ class Crowd(scene: Scene) {
     // one in six goes their own way altogether)
     float g = fract(seed * 31.0) > 0.84 ? seed : group;
     float own = fract(seed * 17.0);
-    float lively = (0.5 + g) * (0.6 + 0.8 * own);
+    // the further back, the less they dance: by the last rows most only sway a little, but not all alike, a group
+    // here and there is as lively as the front (the maintainer, 2026-12-10: "the further to crowd is to the back the
+    // less it should 'dance' ... but randomized so that it does not look too uniform")
+    float back = smoothstep(${CrowdPlaces.FIRST.toFixed(1)}, ${CrowdPlaces.LAST.toFixed(1)}, length(position.xz));
+    float calm = 1.0 - back * (0.45 + 0.5 * fract(g * 5.3 + own * 0.4)) * step(0.12, fract(g * 9.7));
+    float lively = (0.5 + g) * (0.6 + 0.8 * own) * calm;
     float off = 1.5 * (seed - 0.5);
     // (the sway goes along the row, which is a circle round the stage: sideways for whoever looks at the stage)
     vec2 along = normalize(vec2(position.z, -position.x));

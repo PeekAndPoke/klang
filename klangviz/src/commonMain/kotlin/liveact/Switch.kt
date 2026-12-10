@@ -308,6 +308,13 @@ enum class Switch(val key: String) {
      */
     Around("around"),
 
+    /**
+     * `?theatre=tiers`: the audience stands in a theatre of stone ([TheatreLook], KLANG-00509): in sections between
+     * stairs that run up the slope and a walkway half way up, the bare stone of the ways pale in the moon. Any other
+     * value, or none, open: the lights all over the ground, as it was made. No key.
+     */
+    Theatre("theatre"),
+
     // The look as a whole
 
     /**

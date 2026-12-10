@@ -6,6 +6,7 @@
 package io.peekandpoke.klang.viz.liveact.theatre
 
 import io.peekandpoke.klang.viz.liveact.Three
+import io.peekandpoke.klang.viz.liveact.lights.SkyColors
 import io.peekandpoke.klang.viz.liveact.mat4
 import io.peekandpoke.klang.viz.liveact.stage.Stage
 import io.peekandpoke.klang.viz.liveact.vec
@@ -25,6 +26,7 @@ import io.peekandpoke.klang.workshop.threejs.setAttribute
 import io.peekandpoke.klang.workshop.threejs.uniform
 import io.peekandpoke.klang.workshop.threejs.uniformsOf
 import io.peekandpoke.kraft.addons.threejs.js.Group
+import io.peekandpoke.kraft.addons.threejs.js.MaterialSide
 import io.peekandpoke.kraft.addons.threejs.js.Mesh
 import io.peekandpoke.kraft.addons.threejs.js.PerspectiveCamera
 import io.peekandpoke.kraft.addons.threejs.js.Scene
@@ -51,8 +53,29 @@ class NightSky(scene: Scene) {
     private val level = uniform(1.0)
     private val streak: Mesh
 
+    /** The stars' own brightness against the sky's light (1 as made), and the sky's light itself ([horizon]). */
+    private val stars = uniform(1.0)
+    private val horizon = uniform(vec(0.0, 0.0, 0.0))
+    private val zenith = uniform(vec(0.0, 0.0, 0.0))
+    private val toward = uniform(0.0)
+
     init {
         scene.add(sky)
+
+        // the sky's own light: a band along the horizon that fades into the dark above (where from and how bright:
+        // SkyLight). A ball round whoever looks, drawn first of all; with no band it adds nothing.
+        val dome = Three.addon.createMesh(
+            Three.addon.createSphereGeometry(radius = FAR * 0.98, widthSegments = 48, heightSegments = 24),
+            material(
+                vertex = DOME_VERTEX,
+                fragment = DOME_FRAGMENT,
+                uniforms = uniformsOf("uHorizon" to horizon, "uZenith" to zenith, "uToward" to toward, "uLevel" to level),
+            ).also { it.side = MaterialSide.BackSide },
+        )
+
+        dome.frustumCulled = false
+        dome.renderOrder = ORDER - 1
+        sky.add(dome)
 
         // the stars
         val stars = Sky.stars
@@ -69,7 +92,7 @@ class NightSky(scene: Scene) {
             material(
                 vertex = STAR_VERTEX,
                 fragment = STAR_FRAGMENT,
-                uniforms = uniformsOf("uTime" to time, "uSize" to size, "uLevel" to level),
+                uniforms = uniformsOf("uTime" to time, "uSize" to size, "uLevel" to level, "uStars" to this.stars),
             ),
         )
 
@@ -117,11 +140,17 @@ class NightSky(scene: Scene) {
 
     /**
      * The sky at [t] (seconds); [ratio]: how many of the screen's points make one of the page's; [level]: how bright it
-     * shines (0 to 1: the stage's light coming up in a show that opens, from pitch black; 1 otherwise).
+     * shines (0 to 1: the stage's light coming up in a show that opens, from pitch black; 1 otherwise); [light]: the
+     * sky's own light at this time of day (`SkyLight`), none where the sky is the night sky as it was made.
      */
-    fun update(t: Double, ratio: Double, level: Double = 1.0) {
+    fun update(t: Double, ratio: Double, level: Double = 1.0, light: SkyColors? = null) {
         time.value = t
         this.level.value = level
+        // the sky's own light, where the theatre has one ([light]; none: the night sky as it was made)
+        stars.value = light?.stars ?: 1.0
+        toward.value = light?.toward ?: 0.0
+        horizon.value.set(light?.horizon?.first ?: 0.0, light?.horizon?.second ?: 0.0, light?.horizon?.third ?: 0.0)
+        zenith.value.set(light?.zenith?.first ?: 0.0, light?.zenith?.second ?: 0.0, light?.zenith?.third ?: 0.0)
         // a star is a point, not a disc: a good point of the page wide, whatever the picture's size (sized by the
         // picture's height they were circles on a large screen: the maintainer, 2026-11-17)
         size.value = ratio * 1.25
@@ -173,6 +202,32 @@ class NightSky(scene: Scene) {
          */
         private const val FAR = Stage.FAR - 10.0
 
+        // The sky's own light: brightest along the horizon (the look's own height: the ball goes with whoever looks),
+        // fading upward, fast at first and then slowly, as haze does, and gone a little way below the horizon; stronger
+        // on the side the light comes from.
+        private val DOME_VERTEX = """
+  varying vec3 vWay;
+  void main() {
+    vWay = normalize(position);
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  }"""
+
+        private val DOME_FRAGMENT = """
+  uniform vec3 uHorizon, uZenith;
+  uniform float uToward, uLevel;
+  varying vec3 vWay;
+  void main() {
+    vec3 way = normalize(vWay);
+    float up = way.y;
+    // (slow enough that the light still stands above the theatre's rim and the horizon's silhouettes, some twenty
+    // degrees up: below them it is hidden anyway)
+    float band = up >= 0.0 ? 0.45 * exp(-up * 6.0) + 0.55 * exp(-up * 1.9) : exp(up * 30.0);
+    vec2 level2 = normalize(way.xz + vec2(0.0, 1e-5));
+    float side = 0.62 + 0.38 * level2.y * uToward;
+    vec3 sky = mix(uZenith, uHorizon * side, band);
+    gl_FragColor = vec4(sky * uLevel, 1.0);
+  }"""
+
         /** Half the width of the patch of sky round the moon, in radians: room for its glow and the clouds. */
         private const val PATCH = 0.16
 
@@ -200,14 +255,14 @@ class NightSky(scene: Scene) {
   }"""
 
         private val STAR_FRAGMENT = """
-  uniform float uLevel;
+  uniform float uLevel, uStars;
   varying float vGlow;
   varying vec3 vTint;
   void main() {
     // a sharp middle that falls off at once: a point of light, not a disc
     float d = length(gl_PointCoord - 0.5) * 2.0;
     float a = 1.0 - smoothstep(0.0, 1.0, d);
-    gl_FragColor = vec4(vTint * a * a * vGlow * 2.4 * uLevel, 1.0);
+    gl_FragColor = vec4(vTint * a * a * vGlow * 2.4 * uLevel * uStars, 1.0);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
   }"""

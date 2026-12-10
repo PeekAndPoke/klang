@@ -7,6 +7,7 @@ package io.peekandpoke.klang.viz.liveact.stage
 
 import io.peekandpoke.klang.viz.liveact.Switch
 import io.peekandpoke.klang.viz.liveact.Switches
+import io.peekandpoke.klang.viz.liveact.theatre.TheatreLook
 
 /**
  * The variants of the band's look chosen while the show plays (KLANG-00478): what stands behind the band ([stage]),
@@ -15,7 +16,8 @@ import io.peekandpoke.klang.viz.liveact.Switches
  * ([ghosts]; no key, it shows in the ghosts world only), the other world in the mirror
  * floor ([underworld]), how uneven the mirror floor's stone is ([ripple]), how blurred its reflection is ([blur]) and
  * what stone it is ([stone]); a working aid, the stage's outline ([outline]); and what surrounds the stage and the
- * audience ([around]; no key: an app's controls choose it). A later variant joins them here, with its key and its line.
+ * audience ([around]; no key: an app's controls choose it), and whether the audience stands in a theatre of stone
+ * ([theatre]; no key). A later variant joins them here, with its key and its line.
  *
  * They start as the address asks ([of]); a key turns one of them over ([nextStage], the key m; [nextFloor], the key
  * p; [nextHaze], the key h; [nextEyes], the key i; [nextSkin], the key l; [nextWorld], the key n; [nextUnderworld],
@@ -38,6 +40,7 @@ data class LookVariants(
     val stone: StoneLook = StoneLook.Marble,
     val outline: OutlineLook = OutlineLook.Off,
     val around: AroundLook = AroundLook.Off,
+    val theatre: TheatreLook = TheatreLook.Open,
 ) {
     /** The next of the stage's looks, after the last the first again. */
     fun nextStage(): LookVariants = copy(stage = StageLook.entries[(stage.ordinal + 1) % StageLook.entries.size])
@@ -240,7 +243,8 @@ data class LookVariants(
         /**
          * The variants the address asks for (`?stage=mesh`, `?floor=mirror`, `?haze=parts`, `?eyes=shadow`,
          * `?skin=lacquer`, `?world=night`, `?ghosts=red`, `?underworld=on`, `?ripple=faint`, `?blur=crisp`,
-         * `?stone=plain`, `?edge=on`, `?around=ruins`), each over the look as made, or with `?look=new` over [NEW]
+         * `?stone=plain`, `?edge=on`, `?around=ruins`, `?theatre=tiers`), each over the look as made, or with
+         * `?look=new` over [NEW]
          * (`?look=new&world=night`: the new look at night). A variant's switch counts where it is given at all, also
          * empty or with another word (`?look=new&stage` is the wall).
          */
@@ -261,6 +265,7 @@ data class LookVariants(
                 stone = if (switches.has(Switch.Stone)) StoneLook.of(switches) else base.stone,
                 outline = if (switches.has(Switch.Edge)) OutlineLook.of(switches) else base.outline,
                 around = if (switches.has(Switch.Around)) AroundLook.of(switches) else base.around,
+                theatre = if (switches.has(Switch.Theatre)) TheatreLook.of(switches) else base.theatre,
             )
         }
     }

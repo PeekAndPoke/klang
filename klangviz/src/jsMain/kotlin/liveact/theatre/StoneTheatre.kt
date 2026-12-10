@@ -1,0 +1,472 @@
+/*
+ * Copyright (C) 2025-2026 The Klangmotor Authors (see AUTHORS.MD)
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+
+package io.peekandpoke.klang.viz.liveact.theatre
+
+import io.peekandpoke.klang.viz.liveact.Three
+import io.peekandpoke.klang.viz.liveact.hash01
+import io.peekandpoke.klang.viz.liveact.lights.SkyColors
+import io.peekandpoke.klang.viz.liveact.mat4
+import io.peekandpoke.klang.viz.liveact.quat
+import io.peekandpoke.klang.viz.liveact.toFixed
+import io.peekandpoke.klang.viz.liveact.vec
+import io.peekandpoke.klang.workshop.threejs.Blending
+import io.peekandpoke.klang.workshop.threejs.ShaderMaterialParameters
+import io.peekandpoke.klang.workshop.threejs.Uniform
+import io.peekandpoke.klang.workshop.threejs.Uniforms
+import io.peekandpoke.klang.workshop.threejs.createBufferGeometry
+import io.peekandpoke.klang.workshop.threejs.createCylinderGeometry
+import io.peekandpoke.klang.workshop.threejs.createFloat32Attribute
+import io.peekandpoke.klang.workshop.threejs.createInstancedMesh
+import io.peekandpoke.klang.workshop.threejs.createPoints
+import io.peekandpoke.klang.workshop.threejs.createShaderMaterial
+import io.peekandpoke.klang.workshop.threejs.fog
+import io.peekandpoke.klang.workshop.threejs.frustumCulled
+import io.peekandpoke.klang.workshop.threejs.setAttribute
+import io.peekandpoke.klang.workshop.threejs.uniformsOf
+import io.peekandpoke.kraft.addons.threejs.js.BufferGeometry
+import io.peekandpoke.kraft.addons.threejs.js.Group
+import io.peekandpoke.kraft.addons.threejs.js.Material
+import io.peekandpoke.kraft.addons.threejs.js.MaterialParameters
+import io.peekandpoke.kraft.addons.threejs.js.MaterialSide
+import io.peekandpoke.kraft.addons.threejs.js.Scene
+import io.peekandpoke.kraft.utils.jsObject
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.atan2
+import kotlin.math.cos
+import kotlin.math.sin
+
+// The audience's ground as a theatre of stone (KLANG-00509, `?theatre=tiers`; the maintainer, 2026-12-10: "The
+// theater becoming a real theater with stairs and different sections"; the concept art of 2026-12-11 for the rest).
+// What is seen of it at night, from the stage:
+//
+// - The stone where the crowd stands, at the height of their shoulders (the people themselves are dark): a faint warm
+//   grain from the lights they hold, the steps' edges showing through.
+// - The ways where nobody stands, pale in the moon: aisles over the flat ground, stairs up the slope, the walkway.
+// - The wall behind the walkway on which the upper tier begins, with dark arched doorways and the upper stairs cut
+//   into it; the rim wall behind the last row, broken along its top, with column stumps on it against the sky.
+// - Fires in iron baskets where each lower stair meets the first row, the walkway and the rim, each throwing a warm,
+//   restless pool of light on the stone round it.
+// - Before the first row, round the stage: a low stone rim along its edge and a ring of still black water ([Water]).
+//
+// All of it is drawn by its own shaders from where a point lies (no textures, no lights: the fires' pools are worked
+// out from the fires' places, which follow from [TheatreTiers]), so it costs little; the fires are a few points.
+
+/** A fire basket's leg, in metres. */
+internal const val LEG = 1.0
+
+/** How tall a flame's picture is, in metres; its middle stands 0.2 m above the basket's rim, over the leg. */
+internal const val FLAME = 0.9
+
+/**
+ * Where a fire burns brightest above the stone it stands on, in metres: low in its flame's picture, where the core is
+ * (what the water mirrors).
+ */
+internal const val FIRE_HEART = LEG + 0.45
+
+/**
+ * The theatre of stone, built into [scene]; [time], [level] and [size] are the crowd's own (the time, how bright the
+ * stage's light is, a hand's width in pixels at a metre). [show] hides or shows it.
+ */
+class StoneTheatre(scene: Scene, time: Uniform<Double>, level: Uniform<Double>, size: Uniform<Double>) {
+
+    private val group: Group = Three.addon.createGroup()
+
+    /** The stage's stone rim and the water round it. */
+    private val water: Water
+
+    init {
+        scene.add(group)
+
+        val uniforms = uniformsOf("uTime" to time, "uLevel" to level)
+        val stone = shader(vertex = AT_VERTEX, fragment = TERRACE_FRAGMENT, uniforms = uniforms)
+
+        // the flat ground before the slope, from the first row on (the maintainer, 2026-12-10: "the area of the crowd
+        // close to the circle needs 'some floor' instead of full black"); the open ground before it the shader leaves
+        add(geometry = ring(inner = CrowdPlaces.FIRST - 1.0, outer = CrowdPlaces.RISE, high = 0.0), material = stone, y = TheatreTiers.surface(0.0))
+
+        // the lower tier, up the slope to the walkway's end, and the upper one, lifted onto the wall
+        val lowFrom = TheatreTiers.surface(CrowdPlaces.RISE)
+        val lowTo = TheatreTiers.surface(TheatreTiers.WALK_END - 1e-6)
+        add(
+            geometry = ring(inner = CrowdPlaces.RISE, outer = TheatreTiers.WALK_END, high = lowTo - lowFrom),
+            material = stone,
+            y = (lowFrom + lowTo) / 2,
+        )
+
+        val upFrom = TheatreTiers.surface(TheatreTiers.WALK_END)
+        val upTo = TheatreTiers.surface(TheatreTiers.TOP)
+        add(geometry = ring(inner = TheatreTiers.WALK_END, outer = TheatreTiers.TOP, high = upTo - upFrom), material = stone, y = (upFrom + upTo) / 2)
+
+        // the wall behind the walkway: its face from the walkway up to the upper tier
+        add(
+            geometry = ring(inner = TheatreTiers.WALK_END, outer = TheatreTiers.WALK_END, high = TheatreTiers.LIFT),
+            material = shader(vertex = AT_VERTEX, fragment = wall(doors = true, high = TheatreTiers.LIFT), uniforms = uniforms),
+            y = lowTo + TheatreTiers.LIFT / 2,
+        )
+
+        // the rim wall behind the last row
+        add(
+            geometry = ring(inner = TheatreTiers.TOP, outer = TheatreTiers.TOP, high = RIM),
+            material = shader(vertex = AT_VERTEX, fragment = wall(doors = false, high = RIM), uniforms = uniforms),
+            y = upTo + RIM / 2,
+        )
+
+        stumps(top = upTo)
+        fires(size = size, time = time, level = level)
+        water = Water(group = group, time = time, level = level)
+    }
+
+    /** The sky at this time of day ([SkyColors]), for what mirrors it; none: the night sky as made. */
+    fun sky(light: SkyColors?) {
+        water.sky(light)
+    }
+
+    /** Shows the theatre of stone ([visible]) or hides it. */
+    fun show(visible: Boolean) {
+        group.visible = visible
+    }
+
+    /** Adds [geometry] drawn with [material], raised to [y]. */
+    private fun add(geometry: BufferGeometry, material: Material, y: Double) {
+        val mesh = Three.addon.createMesh(geometry, material)
+
+        mesh.position.y = y
+        mesh.frustumCulled = false
+        group.add(mesh)
+    }
+
+    /**
+     * The column stumps on the rim behind the last row, between the upper stairs: of uneven height, some fallen, dark
+     * against the sky's band, none before the moon; their foot at [top].
+     */
+    private fun stumps(top: Double) {
+        val places = (0 until 2 * TheatreTiers.LOWER).map { -PI / 2 + (it + 0.5) * PI / (2 * TheatreTiers.LOWER) }
+            .filter { hash01(it * 31.7 + 2.0) > 0.25 }
+            // none before the moon, which stands low over the back rows: a stump across it read as a mistake
+            .filter { abs(it - atan2(Sky.MOON.x, Sky.MOON.z)) > 0.12 }
+        val column = Three.addon.createCylinderGeometry(
+            radiusTop = 0.36,
+            radiusBottom = 0.42,
+            height = 1.0,
+            radialSegments = 10,
+            heightSegments = 1,
+            openEnded = false,
+            thetaStart = 0.0,
+            thetaLength = 2 * PI,
+        )
+        val dark = Three.addon.createMeshBasicMaterial(jsObject<MaterialParameters> { color = 0x07080c }).also { it.fog = false }
+        val stumps = Three.addon.createInstancedMesh(geometry = column, material = dark, count = places.size)
+        val upright = quat()
+        val off = TheatreTiers.TOP + 0.5
+
+        places.forEachIndexed { i, angle ->
+            val high = RIM + 0.6 + 3.6 * hash01(angle * 17.3 + 5.0)
+
+            stumps.setMatrixAt(
+                i,
+                mat4().compose(position = vec(off * sin(angle), top + high / 2, off * cos(angle)), quaternion = upright, scale = vec(1.0, high, 1.0)),
+            )
+        }
+
+        stumps.frustumCulled = false
+        group.add(stumps)
+    }
+
+    /** The fires: an iron basket on a leg at each of [TheatreTiers.fires], and a flame in it. */
+    private fun fires(size: Uniform<Double>, time: Uniform<Double>, level: Uniform<Double>) {
+        val fires = TheatreTiers.fires
+        val iron = Three.addon.createMeshBasicMaterial(jsObject<MaterialParameters> { color = 0x1a120c }).also { it.fog = false }
+        val leg = Three.addon.createInstancedMesh(
+            geometry = Three.addon.createCylinderGeometry(
+                radiusTop = 0.035,
+                radiusBottom = 0.05,
+                height = LEG,
+                radialSegments = 6,
+                heightSegments = 1,
+                openEnded = false,
+                thetaStart = 0.0,
+                thetaLength = 2 * PI,
+            ),
+            material = iron,
+            count = fires.size,
+        )
+        val basket = Three.addon.createInstancedMesh(
+            geometry = Three.addon.createCylinderGeometry(
+                radiusTop = 0.30,
+                radiusBottom = 0.12,
+                height = 0.22,
+                radialSegments = 12,
+                heightSegments = 1,
+                openEnded = false,
+                thetaStart = 0.0,
+                thetaLength = 2 * PI,
+            ),
+            material = iron,
+            count = fires.size,
+        )
+        val upright = quat()
+        val asBuilt = vec(1.0, 1.0, 1.0)
+
+        fires.forEachIndexed { i, fire ->
+            leg.setMatrixAt(i, mat4().compose(position = vec(fire.x, fire.y + LEG / 2, fire.z), quaternion = upright, scale = asBuilt))
+            basket.setMatrixAt(i, mat4().compose(position = vec(fire.x, fire.y + LEG + 0.11, fire.z), quaternion = upright, scale = asBuilt))
+        }
+
+        leg.frustumCulled = false
+        basket.frustumCulled = false
+        group.add(leg)
+        group.add(basket)
+
+        // the flames: a point each, its middle above the basket's rim
+        val geometry = Three.addon.createBufferGeometry()
+
+        geometry.setAttribute(
+            "position",
+            Three.addon.createFloat32Attribute(fires.flatMap { listOf(it.x, it.y + LEG + 0.2 + FLAME / 2, it.z) }.toTypedArray(), 3),
+        )
+        geometry.setAttribute("seed", Three.addon.createFloat32Attribute(fires.indices.map { hash01(it * 7.1 + 0.3) }.toTypedArray(), 1))
+
+        val flames = Three.addon.createPoints(
+            geometry,
+            Three.addon.createShaderMaterial(jsObject<ShaderMaterialParameters> {
+                this.uniforms = uniformsOf("uTime" to time, "uLevel" to level, "uSize" to size)
+                vertexShader = FLAME_VERTEX
+                fragmentShader = FLAME_FRAGMENT
+                transparent = true
+                depthWrite = false
+                blending = Blending.AdditiveBlending
+            }),
+        )
+
+        flames.frustumCulled = false
+        group.add(flames)
+    }
+
+    private fun shader(vertex: String, fragment: String, uniforms: Uniforms): Material =
+        Three.addon.createShaderMaterial(jsObject<ShaderMaterialParameters> {
+            this.uniforms = uniforms
+            vertexShader = vertex
+            fragmentShader = fragment
+            side = MaterialSide.DoubleSide          // seen from within, and from below by the mirror
+        })
+
+    /**
+     * Half a ring round the stage's middle, on the side the band looks to: from [inner] m to [outer] m off the middle,
+     * climbing [high] m (both the same: an upright wall [high] m tall; no height: flat), its middle at 0.
+     */
+    private fun ring(inner: Double, outer: Double, high: Double): BufferGeometry = Three.addon.createCylinderGeometry(
+        radiusTop = outer,
+        radiusBottom = inner,
+        height = high,
+        radialSegments = 128,
+        heightSegments = 1,
+        openEnded = true,
+        thetaStart = -PI / 2,
+        thetaLength = PI,
+    )
+
+    private companion object {
+        /** The rim wall's height above the last row's stone, in metres. */
+        const val RIM = 1.4
+
+
+
+        // The numbers of the theatre, for its shaders
+        val NUMBERS = """
+  const float PI = 3.14159265;
+  const float WALK = ${TheatreTiers.WALK.toFixed(3)};
+  const float WALK_END = ${TheatreTiers.WALK_END.toFixed(3)};
+  const float WALK_WIDE = ${TheatreTiers.WALK_WIDE.toFixed(3)};
+  const float TOP = ${TheatreTiers.TOP.toFixed(3)};
+  const float HALF_STAIR = ${(TheatreTiers.STAIR / 2).toFixed(3)};
+  const float STAIR_STEP = ${TheatreTiers.STAIR_STEP.toFixed(3)};
+  const float LOWER = ${TheatreTiers.LOWER.toDouble().toFixed(1)};
+  const float STEP = ${TheatreTiers.STEP.toFixed(3)};
+  const float RISE = ${CrowdPlaces.RISE.toFixed(3)};
+  const float FRONT = ${CrowdPlaces.FRONT.toFixed(3)};
+  const float OPEN_SIDE = ${CrowdPlaces.OPEN_SIDE.toFixed(3)};
+  const float ROWS = ${CrowdPlaces.ROWS.toFixed(3)};
+  const float APART = ${CrowdPlaces.APART.toFixed(3)};
+  uniform float uTime, uLevel;
+  varying vec3 vAt;
+  // exactly the dark's colour, as the dark itself is drawn, so the edges do not show
+  const vec3 DARK = vec3(2.0, 3.0, 8.0) / 255.0;
+  float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+  // the lower stairs' axis nearest to [angle] (their fires stand on it), at most three to either side of the middle
+  float lowerAxis(float angle) {
+    float turn = PI / LOWER;
+    return clamp(floor(angle / turn + 0.5), -(LOWER / 2.0 - 1.0), LOWER / 2.0 - 1.0) * turn;
+  }
+  // the first row's distance from the stage's middle at [angle]: the open ground's oval
+  float firstRow(float angle) {
+    vec2 o = vec2(sin(angle) / OPEN_SIDE, cos(angle) / FRONT);
+    return 1.0 / length(o);
+  }
+  // a fire's restless light, 0.7 to 1.1, each its own
+  float flicker(float axis, float which) {
+    float s = axis * 7.0 + which * 3.3;
+    return 0.9 + 0.12 * sin(uTime * 11.0 + s) * sin(uTime * 7.3 + s * 2.1) + 0.08 * sin(uTime * 23.0 + s * 5.0);
+  }
+  // the fires' warm light on the stone at a place [off] m out, [angle] round
+  vec3 firelight(float off, float angle, float wall) {
+    float axis = lowerAxis(angle);
+    float across = off * (angle - axis);
+    float a = off - (firstRow(axis) + 0.9);
+    float b = off - (WALK_END - 0.5);
+    float c = off - (TOP - 0.7);
+    float light = exp(-(a * a + across * across) / 5.0) * flicker(axis, 0.0)
+      + exp(-(b * b + across * across) / 5.0) * flicker(axis, 1.0) * (1.0 - step(WALK_END, off) * (1.0 - wall))
+      + exp(-(c * c + across * across) / 5.0) * flicker(axis, 2.0);
+    return vec3(0.26, 0.105, 0.028) * light;
+  }
+"""
+
+        val AT_VERTEX = """
+  varying vec3 vAt;
+  void main() {
+    vAt = position;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  }"""
+
+        // The stone where the crowd stands and the ways where nobody does. A way is pale stone in the moon: on the
+        // slope its steps a fine pattern of lit treads and dark risers (the moon stands behind the last rows, so a
+        // riser, which faces the stage, lies in shadow), before it level paving; far off, where the steps are finer
+        // than the picture's dots, they melt into their mean. Between the ways the crowd: the lights they hold up fall
+        // on their heads and shoulders and on the stone between them, a faint warm grain, head by head and row by row.
+        val TERRACE_FRAGMENT = """
+$NUMBERS
+  void main() {
+    // nothing on the open ground before the stage
+    vec2 oval = vAt.xz / vec2(OPEN_SIDE, FRONT);
+    if (dot(oval, oval) < 1.0) {
+      discard;
+    }
+    float off = length(vAt.xz);
+    float angle = atan(vAt.x, vAt.z);
+    float slope = step(RISE, off);
+    float turn = PI / (off < WALK ? LOWER : LOWER * 2.0);
+    float nearest = floor(angle / turn + 0.5) * turn;
+    float across = off * abs(angle - nearest);
+    float soft = fwidth(off) + 0.02;
+    float stair = (1.0 - smoothstep(HALF_STAIR - soft, HALF_STAIR + soft, across)) * step(abs(nearest), PI / 2.0 - turn / 2.0);
+    float walk = smoothstep(WALK - soft, WALK + soft, off) * (1.0 - smoothstep(WALK_END - soft, WALK_END + soft, off));
+    float way = max(stair, walk);
+    // the steps: a dark riser, then the tread, brightest at its edge; the walkway one wide tread; level paving before
+    // the slope
+    float deep = walk > stair ? WALK_WIDE : STAIR_STEP;
+    float s = fract((off - WALK) / deep);
+    float tread = smoothstep(0.0, 0.25, s) * (0.55 + 0.45 * s);
+    float fine = clamp(fwidth(off) / deep * 2.5, 0.0, 1.0);
+    float lit = mix(mix(0.62, tread, slope), 0.62, fine);
+    // worn stone: uneven from slab to slab, and darker down the middle of a stair, where the feet went
+    float slab = hash(vec2(floor(off / deep), floor(across * 3.0 + nearest * 40.0)));
+    float worn = 1.0 - 0.35 * stair * (1.0 - smoothstep(0.0, HALF_STAIR * 0.6, across)) * slope;
+    vec3 stone = vec3(0.060, 0.074, 0.105) * lit * (0.8 + 0.4 * slab) * worn;
+    // the crowd between the ways
+    float along = off * angle;
+    float grain = mix(hash(vec2(floor(off / ROWS), floor(along / APART))), 0.5, clamp(fwidth(off) / ROWS * 1.5, 0.0, 1.0));
+    float ring = fract((off - WALK) / STEP);
+    float edge = mix(smoothstep(0.78, 0.98, ring), 0.2, clamp(fwidth(off) / STEP * 2.5, 0.0, 1.0)) * slope;
+    float clump = 0.6 + 0.4 * sin(along * 0.21 + off * 0.13) * sin(off * 0.17 - along * 0.09);
+    vec3 crowd = vec3(0.050, 0.030, 0.014) * (0.35 + 0.65 * grain) * clump + vec3(0.022, 0.026, 0.036) * edge;
+    // the candle light reaches a little way onto the stairs from either side
+    float spill = stair * (1.0 - smoothstep(0.0, 0.7, HALF_STAIR - across));
+    stone += vec3(0.040, 0.022, 0.008) * max(spill, walk * 0.5);
+    vec3 fire = firelight(off, angle, 0.0) * mix(0.5, 1.0, way);
+    gl_FragColor = vec4(DARK + (mix(crowd, stone, way) + fire) * uLevel, 1.0);
+  }"""
+
+        /**
+         * An upright wall's face, [high] m tall: courses of worn blocks, a lighter coping along the top, the fires'
+         * light from below. With [doors] (the wall behind the walkway): a dark arched doorway in every second section
+         * of the upper tier, and the upper stairs cut into it. Without (the rim): its top broken, blocks missing.
+         */
+        fun wall(doors: Boolean, high: Double): String = """
+$NUMBERS
+  const float HIGH = ${high.toFixed(3)};
+  const bool DOORS = $doors;
+  void main() {
+    float off = length(vAt.xz);
+    float angle = atan(vAt.x, vAt.z);
+    float along = off * angle;
+    float h = vAt.y + HIGH / 2.0;
+    // a broken top: a block missing here and there, deeper in places
+    float gap = hash(vec2(floor(along / 1.9), 7.0));
+    if (!DOORS && h > HIGH - gap * gap * 0.9) {
+      discard;
+    }
+    // the courses and the blocks, every other course shifted by half a block
+    float row = floor(h / 0.42);
+    float bx = along / 0.95 + mod(row, 2.0) * 0.5;
+    float fx = fract(bx);
+    float fy = fract(h / 0.42);
+    float w = clamp(fwidth(bx) * 2.0, 0.0, 1.0);
+    float mortar = mix(smoothstep(0.0, 0.05, fx) * smoothstep(1.0, 0.95, fx) * smoothstep(0.0, 0.07, fy) * smoothstep(1.0, 0.93, fy), 0.8, w);
+    float tone = 0.7 + 0.6 * hash(vec2(floor(bx), row));
+    vec3 stone = vec3(0.046, 0.054, 0.072) * tone * (0.5 + 0.5 * mortar);
+    stone *= 1.0 + 0.7 * smoothstep(HIGH - 0.16, HIGH - 0.12, h) * (DOORS ? 1.0 : 0.0);
+    if (DOORS) {
+      // the upper stairs cut into the wall: steps up to the upper tier
+      float turn = PI / (LOWER * 2.0);
+      float axis = floor(angle / turn + 0.5) * turn;
+      float across = off * abs(angle - axis);
+      if (across < HALF_STAIR && abs(axis) <= PI / 2.0 - turn / 2.0) {
+        float t = fract(h / 0.3);
+        stone = vec3(0.060, 0.072, 0.098) * mix(smoothstep(0.0, 0.3, t) * (0.5 + 0.5 * t), 0.6, clamp(fwidth(h) / 0.3 * 2.5, 0.0, 1.0));
+      }
+      // a doorway in the middle of every second upper section: dark within, its frame catching a little light
+      float m = floor(angle / turn);
+      float mid = (m + 0.5) * turn;
+      vec2 u = vec2(off * (angle - mid), h);
+      float arch = u.y < 1.0 ? abs(u.x) : length(u - vec2(0.0, 1.0));
+      if (mod(m, 2.0) < 0.5 && abs(mid) < PI / 2.0 - turn) {
+        if (arch < 0.62) {
+          stone = vec3(0.003, 0.003, 0.005);
+        } else if (arch < 0.74) {
+          stone *= 1.7;
+        }
+      }
+    }
+    vec3 fire = firelight(off, angle, 1.0) * exp(-max(h - 0.6, 0.0) * 0.9) * 1.6;
+    gl_FragColor = vec4(DARK + (stone + fire) * uLevel, 1.0);
+  }"""
+
+        val FLAME_VERTEX = """
+  attribute float seed;
+  uniform float uSize;
+  varying float vSeed;
+  void main() {
+    vSeed = seed;
+    vec4 mv = modelViewMatrix * vec4(position, 1.0);
+    gl_Position = projectionMatrix * mv;
+    // the crowd's hand is about a tenth of a metre at uSize: a flame ${FLAME.toFixed(1)} m tall
+    gl_PointSize = max(2.0, uSize * ${(FLAME * 9.0).toFixed(2)} / -mv.z);
+  }"""
+
+        // A small fire: a body that narrows to a tip and sways, licks taller and lower on its own, yellow at its heart
+        // and orange to red at its edges, in a faint warm halo.
+        val FLAME_FRAGMENT = """
+  uniform float uTime, uLevel;
+  varying float vSeed;
+  void main() {
+    vec2 q = vec2(gl_PointCoord.x - 0.5, 1.0 - gl_PointCoord.y);
+    float t = uTime + vSeed * 50.0;
+    float tall = 0.62 + 0.12 * sin(t * 6.1) + 0.07 * sin(t * 13.7 + 1.3);
+    float y = q.y / tall;
+    float sway = 0.05 * sin(t * 4.3 + y * 5.0) * y;
+    float hw = 0.17 * pow(max(1.0 - y, 0.0), 0.7) * smoothstep(-0.05, 0.2, y);
+    float d = abs(q.x - sway) / max(hw, 0.001);
+    float body = (1.0 - smoothstep(0.55, 1.0, d)) * step(0.0, y) * (1.0 - smoothstep(0.8, 1.0, y));
+    float core = (1.0 - smoothstep(0.0, 0.6, d)) * (1.0 - smoothstep(0.15, 0.55, y));
+    vec3 colour = mix(vec3(1.0, 0.30, 0.05), vec3(1.0, 0.75, 0.32), core) * body * 1.7;
+    colour += vec3(1.0, 0.40, 0.10) * exp(-length(q - vec2(0.0, 0.18)) * 7.0) * 0.30;
+    gl_FragColor = vec4(colour * uLevel, 1.0);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+  }"""
+    }
+}

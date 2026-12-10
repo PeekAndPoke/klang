@@ -16,6 +16,7 @@ import io.peekandpoke.klang.viz.liveact.lights.Lights
 import io.peekandpoke.klang.viz.liveact.lights.SceneSkill
 import io.peekandpoke.klang.viz.liveact.lights.SceneryQueue
 import io.peekandpoke.klang.viz.liveact.lights.ShadowQuality
+import io.peekandpoke.klang.viz.liveact.lights.SkyLight
 import io.peekandpoke.klang.viz.liveact.lights.WorldCourse
 import io.peekandpoke.klang.viz.liveact.lights.WorldFade
 import io.peekandpoke.klang.viz.liveact.lights.WorldLight
@@ -24,6 +25,7 @@ import io.peekandpoke.klang.viz.liveact.lights.WorldVisits
 import io.peekandpoke.klang.viz.liveact.theatre.Crowd
 import io.peekandpoke.klang.viz.liveact.theatre.CrowdPlaces
 import io.peekandpoke.klang.viz.liveact.theatre.NightSky
+import io.peekandpoke.klang.viz.liveact.theatre.TheatreLook
 import io.peekandpoke.klang.viz.liveact.vec
 import io.peekandpoke.klang.workshop.threejs.CompiledShader
 import io.peekandpoke.klang.workshop.threejs.ToneMapping
@@ -303,7 +305,7 @@ class Stage(
 
         riser = Riser(scene)
 
-        crowd = Crowd(scene)
+        crowd = Crowd(scene = scene, look = variants.theatre)
         sky = if (show.switches.has(Switch.NoSky)) null else NightSky(scene)
         fogAsChosen()
         mirrorAsChosen()
@@ -397,6 +399,13 @@ class Stage(
         stone(to.stone)
         outline(to.outline)
         around(to.around)
+        theatre(to.theatre)
+    }
+
+    /** The audience's theatre turned to [to] ([TheatreLook]), at once. */
+    fun theatre(to: TheatreLook) {
+        variants = variants.copy(theatre = to)
+        crowd.theatre(to)
     }
 
     /**
@@ -723,7 +732,10 @@ class Stage(
             )
         }
 
-        sky?.update(t = t, ratio = renderer.getPixelRatio(), level = glow)
+        // the sky has a light of its own over the theatre of stone; over the open ground it is the night sky as made
+        val skyLight = if (variants.theatre == TheatreLook.Tiers) SkyLight.at(world) else null
+
+        sky?.update(t = t, ratio = renderer.getPixelRatio(), level = glow, light = skyLight)
 
         // the crowd moves with the music: still while it waits, and by how loud it is once it plays
         val sound = if (waiting || t < 0) null else show.energyAt(t)
@@ -734,6 +746,7 @@ class Stage(
             low = if (sound != null) min(1.0, sound.low) else 0.0,
             beat = show.beatAt(t),
             level = glow,
+            sky = skyLight,
         )
     }
 

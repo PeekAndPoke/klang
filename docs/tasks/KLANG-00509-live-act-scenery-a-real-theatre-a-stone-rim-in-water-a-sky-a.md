@@ -49,8 +49,20 @@ camera with the fence at its true size (`concept/screen/`):
 - `s4-layers-sea`: flat silhouette layers with glowing mist between, as the forest and the ruins round the theatre
   are made today.
 
+The maintainer on `s4-layers-sea` (2026-12-10): "treating the backdrop too much as a screen somehow limits the
+experience as in this one". So whatever stands behind the fence is a place, not a picture: no frame, no lit box with
+dark edges; it runs on into the surroundings left and right of the fence and into the horizon round the audience.
+
 To test in the show before deciding: the low front lamp throws the band's shadows into that space, so with scenery
 in it they fall across the scenery.
+
+## Found on the way
+
+- The right fence post stands behind Rune's head, and its shadow falls into hers, so the Medusa hair of her shadow is
+  hard to read (the maintainer, 2026-12-10: "the right fence-bar always collides with Runes head and the shadow does
+  too, making the medusa hair less recognizable"). The posts stand 3.2 m apart, the two nearest the middle 1.6 m to
+  either side (they were moved once already, for Sirene's eyes in her ghost: `Fence.kt`). To fix: where the posts
+  stand against every player's place and shadow, from the main camera.
 
 ## Later, not part of this ticket
 
@@ -82,3 +94,10 @@ Each step behind a switch of its own, off until the maintainer has seen stills o
 ## History
 
 - 2026-12-10: created from the scenery session (the briefs, the stills, two rounds of concept art).
+- 2026-12-10: step 1 as a first try, `?theatre=tiers`: stairs and a walkway drawn on the dark terraces, no lights on
+  them (`TheatreTiers`, `Crowd`); stills in `tmp/scenery-2026-12-10/tiers/`. Waiting for the maintainer's look.
+- 2026-12-11: `?theatre=tiers` grown into a theatre of stone (`StoneTheatre`, `Water`, `SkyLight`): paved ground
+  from the first row, an upper tier lifted onto a wall with arched doorways, a broken rim wall with column stumps
+  (none before the moon), 21 fires in iron baskets with their light on the stone, a stone rim round the stage with
+  a ring of black water mirroring sky and fires, a sky band per world, and the back rows dancing less (randomly).
+  Rune's fence post is still open. Stills in `tmp/scenery-2026-12-10/stone/`.
