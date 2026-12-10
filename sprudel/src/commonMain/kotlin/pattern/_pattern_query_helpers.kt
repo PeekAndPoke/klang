@@ -10,6 +10,7 @@ package io.peekandpoke.klang.sprudel.pattern
 import io.peekandpoke.klang.common.math.CycleTime
 import io.peekandpoke.klang.common.math.CycleTimeSpan
 import io.peekandpoke.klang.sprudel.SprudelPatternEvent
+import io.peekandpoke.klang.sprudel.withSpansOnGrid
 
 /**
  * Helper utilities for pattern query operations.
@@ -68,21 +69,20 @@ internal inline fun calculateOverlapRange(
 // ============================================================================
 
 /**
- * Maps event time by dividing by a scale factor (faster playback). Scales part and whole equally.
- * Returns (scaledPart, scaledWhole).
+ * Maps event time by dividing by a scale factor (faster playback). Scales part and whole equally and returns the
+ * event on the grid, or null for a sliver to drop ([withSpansOnGrid], KLANG-00507); [query] is the query
+ * that asked for the event.
  */
 internal inline fun mapEventTimeByScale(
     event: SprudelPatternEvent,
     scale: Double,
-): Pair<CycleTimeSpan, CycleTimeSpan> {
+    query: CycleTimeSpan,
+): SprudelPatternEvent? {
     val inv = 1.0 / scale
     val slack = CycleTime.stretchSlack(inv)
 
-    // KLANG-00506: a scale under 1 (rev(n)'s slow half) stretches, so the mapped event goes back onto the grid
-    return Pair(
-        event.part.scale(inv).snapToGrid(slack),
-        event.whole.scale(inv).snapToGrid(slack),
-    )
+    // KLANG-00506, KLANG-00507: a scale under 1 (rev(n)'s slow half) stretches, so the mapped event goes onto the grid
+    return event.withSpansOnGrid(part = event.part.scale(inv), whole = event.whole.scale(inv), slack = slack, query = query)
 }
 
 /** Maps event time by adding an offset (early/late). Returns (shiftedPart, shiftedWhole). */
@@ -102,20 +102,25 @@ internal inline fun offsetEventTime(
  * @param cycleBase The cycle start
  * @param compressedStart The start of the compressed region
  * @param span The span of the compressed region as a fraction of a cycle (Double)
+ * @param query The query that asked for the event (see [withSpansOnGrid])
+ * @return The event on the grid, or null for a sliver to drop ([withSpansOnGrid], KLANG-00507)
  */
 internal inline fun mapEventTimeBySpan(
     event: SprudelPatternEvent,
     cycleBase: CycleTime,
     compressedStart: CycleTime,
     span: Double,
-): Pair<CycleTimeSpan, CycleTimeSpan> {
+    query: CycleTimeSpan,
+): SprudelPatternEvent? {
     val slack = CycleTime.stretchSlack(span)
 
-    // KLANG-00506: a span over a cycle (fastGap under 1) stretches, so the mapped event goes back onto the grid
-    val mappedPart = event.part.shift(-cycleBase).scale(span).shift(compressedStart).snapToGrid(slack)
-    val mappedWhole = event.whole.shift(-cycleBase).scale(span).shift(compressedStart).snapToGrid(slack)
-
-    return Pair(mappedPart, mappedWhole)
+    // KLANG-00506, KLANG-00507: a span over a cycle (fastGap under 1) stretches, so the mapped event goes onto the grid
+    return event.withSpansOnGrid(
+        part = event.part.shift(-cycleBase).scale(span).shift(compressedStart),
+        whole = event.whole.shift(-cycleBase).scale(span).shift(compressedStart),
+        slack = slack,
+        query = query,
+    )
 }
 
 /**

@@ -120,18 +120,30 @@ setter semantics) and `/dsl-design`. What they produce today:
 - **Structural cycle selection is exact.** `<...>` (`AlternationPattern`) and `arrange` pick the active item
   by integer cycle index and place it with integer-tick shifts, never by `slow(N)` scaling, which rounds
   whenever N does not divide `CycleTime.T`. Guards: `StructuralCycleSelectionSpec`, `LangLateAlternationSpec`.
-- **A stretch snaps the event it maps back onto the grid.** Time is fixed-point (`CycleTime.T` = 691891200 =
-  2^10 * 3^3 * 5^2 * 7 * 11 * 13 ticks), so a place whose denominator does not divide T is rounded by half a tick,
-  and a stretch by f multiplies that by f: a note meant for a bar line landed ticks off it, and `seq`, `<...>`,
-  `ply`, `struct`, `euclid`, `segment` and the binds put it in the wrong cycle or slot. Every stretching map
-  (`slow`, `fast` under 1, `rev(n)`, `take`, `drop`, `zoom` under a cycle, `bite`, `focus`, `_squeezeJoin`'s focus,
-  `_bindPoly`, `_bindSqueeze`, `PickSqueezePattern`, `TweaksPattern`, `fastGap` under 1) calls
-  `snapToGrid(stretchSlack(f))` on part and whole; `stretchBy` snaps the stretched end only, never the begin: within
-  f + 1 ticks of one of 6720 lines per cycle the value is that line. `_bindSqueeze` and `PickSqueezePattern` stretch
-  only after `stretchBy` (a part longer than a cycle). Query edges are the pattern classes' own; places are exact for
-  whole-cycle queries, which is how the engine asks (KLANG-00450). A snapped note can leave a sliver outside it at a
-  query edge (KLANG-00507). A struct or segment slot off the grid that meets a stretched step's start can still go
-  silent (KLANG-00506, known limit). Guard: `TickRoundingOnsetSpec` (KLANG-00505, KLANG-00506).
+- **A stretch snaps the event it maps back onto the grid.** Time is fixed-point (`CycleTime.T` = 691891200 = 2^10 *
+  3^3 * 5^2 * 7 * 11 * 13 ticks), so a place whose denominator does not divide T is rounded by half a tick, and a
+  stretch by f multiplies that by f: a note meant for a bar line landed ticks off it, and `seq`, `<...>`, `ply`,
+  `struct`, `euclid`, `segment` and the binds put it in the wrong cycle or slot. Every stretching map (`slow`, `fast`
+  under 1, `rev(n)`, `take`, `drop`, `zoom` under a cycle, `bite`, `focus`, `_squeezeJoin`'s focus, `_bindPoly`,
+  `_bindSqueeze`, `PickSqueezePattern`, `TweaksPattern`, `fastGap` under 1) puts the event it maps back onto the grid
+  as a unit with `withSpansOnGrid(part, whole, stretchSlack(f), query)`. A part that collapses onto a line becomes
+  what the query holds of the snapped whole: a point sample keeps it (also at the note's own begin), a sliver a
+  query edge cut is dropped (the query across the line brings it). A query edge a few ticks from a line is widened
+  for the source and the result clipped back (`widenedForSnap`, `_snapEventsInQuery`), so a point sample there finds
+  the note the snapped grid puts there (KLANG-00507; known regressions of that, a hole exactly M ticks after a line,
+  a control read early, `ply` and `struct` cases, are listed in KLANG-00507 and handed to KLANG-00508); `stretchBy` snaps the stretched end only, never the begin:
+  within f + 1 ticks of one of 6720 lines per cycle the value is that line. `_bindSqueeze` and `PickSqueezePattern`
+  stretch only after `stretchBy` (a part longer than a cycle). Places are exact for whole-cycle queries, which is how
+  the engine asks (KLANG-00450). Every part lies inside its whole after a snap site; `stretchBy` itself still breaks
+  that (`seq("0 1 2 3").slow(9).stretchBy(1.0 / 9)`: 35 of 53 parts, the same before KLANG-00507). A struct or
+  segment slot off the grid that meets a stretched step's start can still go silent (KLANG-00506, known limit). Guard:
+  `TickRoundingOnsetSpec` (KLANG-00505, KLANG-00506, KLANG-00507).
+- **`zoom` strikes a note when its start lies in the window** (KLANG-00507, the maintainer's decision of
+  2026-12-10): the whole is mapped from the cycle its part lies in, so a long note that began before the window
+  sounds on into it without a new onset. A deliberate departure from the `withCycle` mapping taken over from Strudel
+  (each span from its own cycle), which struck such tails as new notes and struck some notes twice. One source note
+  now has one whole per cycle it reaches into (`seq("0 1").slow(4).zoom(0, 0.25)`: `[0, 8)` and `[-3, 5)`).
+  `linger` goes through `zoom` and follows it.
 - **Control patterns need a join**, or they silently break while static values work: `ref/control-patterns.md`.
 - **Step-based, not cycle-based**: `take(2)` takes two steps. `repeatCycles(n)` repeats each cycle n times
   (source cycle `floor(c / n)`). `extend(n)` is `fast(n)`. `iter(n)` is a slowcat of `early(i / n)` copies,
@@ -267,3 +279,6 @@ One line per step; the narrative is in the linked record or in `ref/memory-histo
   played (KLANG-00482).
 - 2026-12-09: a richer T and a snap after every stretch; a note meant for a bar line lands on it, and `slow(N)` no
   longer loses notes at bar lines (KLANG-00506, closing KLANG-00505).
+- 2026-12-10: a stretch snaps an event as a unit and drops the sliver a query edge cuts, so press, ply and struct no
+  longer make an extra note of it; a point sample at a note's begin finds it; `zoom` strikes a note when its start
+  lies in the window, a departure from Strudel the maintainer decided (KLANG-00507).

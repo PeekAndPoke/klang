@@ -6,6 +6,7 @@
 package io.peekandpoke.klang.sprudel.pattern
 
 import io.peekandpoke.klang.common.math.CycleTime
+import io.peekandpoke.klang.common.math.CycleTimeSpan
 
 import io.peekandpoke.klang.sprudel.SprudelPattern
 import io.peekandpoke.klang.sprudel.SprudelPattern.QueryContext
@@ -107,10 +108,10 @@ internal class TempoModifierPattern(
         val innerEvents = source.queryArcContextual(innerFrom, innerTo, ctx)
 
         return innerEvents.mapNotNull { ev ->
-            val (scaledPart, scaledWhole) = mapEventTimeByScale(ev, scale)
+            val mapped = mapEventTimeByScale(ev, scale, query = CycleTimeSpan(begin = from, end = to)) ?: return@mapNotNull null
 
-            if (hasOverlap(scaledPart.begin, scaledPart.end, from, to)) {
-                ev.copy(part = scaledPart, whole = scaledWhole)
+            if (hasOverlap(mapped.part.begin, mapped.part.end, from, to)) {
+                mapped
             } else {
                 null
             }

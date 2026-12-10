@@ -18,16 +18,16 @@ import io.peekandpoke.klang.sprudel.SprudelVoiceValue.Companion.asVoiceValue
 import io.peekandpoke.klang.sprudel._bind
 import io.peekandpoke.klang.sprudel._bindRestart
 import io.peekandpoke.klang.sprudel._innerJoin
+import io.peekandpoke.klang.sprudel._snapEventsInQuery
 import io.peekandpoke.klang.sprudel._splitQueries
-import io.peekandpoke.klang.sprudel._withHapSpan
 import io.peekandpoke.klang.sprudel._withQuerySpan
 import io.peekandpoke.klang.sprudel._withQueryTime
 import io.peekandpoke.klang.sprudel.createSprudelVoiceData
 import io.peekandpoke.klang.sprudel.lang.SprudelDslArg.Companion.asSprudelDslArgs
-import io.peekandpoke.klang.sprudel.mapEvents
 import io.peekandpoke.klang.sprudel.pattern.AtomicPattern
 import io.peekandpoke.klang.sprudel.pattern.SequencePattern
 import io.peekandpoke.klang.sprudel.pattern.StackPattern
+import io.peekandpoke.klang.sprudel.withSpansOnGrid
 import io.peekandpoke.klang.sprudel.withSteps
 import kotlin.math.floor
 
@@ -63,9 +63,26 @@ private fun applyZoom(source: SprudelPattern, args: List<SprudelDslArg<Any?>>): 
             source
                 // Apply transformation to cycle-local time: t => t * d + sRel
                 ._withQuerySpan { span -> span.withCycle { t -> t.scaleBy(d) + sRelTime } }
-                // Apply transformation to cycle-local time: t => (t - sRel) / d
-                // KLANG-00506: a window under a cycle stretches, so the mapped event goes back onto the grid
-                ._withHapSpan { span -> span.withCycle { t -> (t - sRelTime).divBy(d) }.snapToGrid(slack) }
+                // Apply transformation to cycle-local time: t => (t - sRel) / d.
+                // KLANG-00507, a deliberate departure from Strudel's withCycle (each span mapped from its own cycle): the
+                // whole is mapped from the cycle its part lies in, so a note is struck when its start lies in the window.
+                // The old mapping struck the tails of long notes as new notes, struck some notes twice, and put a whole
+                // that begins a tick before the bar line a cycle away from its part.
+                // KLANG-00506: a window under a cycle stretches, so the event goes onto the grid as a unit
+                // A widened query stays in its cycle: the window of the cycle next to it is not this one's
+                ._snapEventsInQuery(slack = slack, withinCycle = true) { event, query ->
+                    val sam = event.part.begin.floorToCycle()
+
+                    event.withSpansOnGrid(
+                        part = event.part.withCycle { t -> (t - sRelTime).divBy(d) },
+                        whole = CycleTimeSpan(
+                            begin = sam + (event.whole.begin - sam - sRelTime).divBy(d),
+                            end = sam + (event.whole.end - sam - sRelTime).divBy(d),
+                        ),
+                        slack = slack,
+                        query = query,
+                    )
+                }
                 ._splitQueries()
                 .withSteps(steps)
         }
@@ -77,6 +94,11 @@ private fun applyZoom(source: SprudelPattern, args: List<SprudelDslArg<Any?>>): 
  *
  * The window `[start, end]` is zoomed in on — events within that portion are stretched to fill the cycle.
  * Both `start` and `end` can be pattern strings for dynamic zooming (e.g. `"<0 0.25>"`).
+ *
+ * A note is struck when its start lies in the window. A longer note that began before the window sounds on into it
+ * but is not struck again. This departs on purpose from the mapping Klang took over from Strudel (each event span
+ * mapped from its own cycle), which struck such tails as new notes and struck some notes twice (KLANG-00507, the
+ * maintainer's decision of 2026-12-10).
  *
  * @param start Start of the zoom window (0.0 to 1.0). Can be a pattern string.
  * @param end End of the zoom window (0.0 to 1.0). Can be a pattern string.
@@ -276,7 +298,8 @@ private fun applyLinger(pattern: SprudelPattern, args: List<SprudelDslArg<Any?>>
  * - `linger(-0.5)`: Takes last 50% of pattern, repeats it to fill the cycle
  * - `linger(0)`: Returns silence
  *
- * The selected portion is slowed down by the fraction amount to fill the full cycle time.
+ * The selected portion is slowed down by the fraction amount to fill the full cycle time. It goes through [zoom], so
+ * a note is struck when its start lies in the selected portion (see there).
  *
  * @param t Fraction to select (positive = from start, negative = from end, 0 = silence). Can be a pattern string.
  * @return A pattern of the selected fraction, looped to fill the cycle.
@@ -382,11 +405,13 @@ private fun SprudelPattern._focusKeepingCycle(span: CycleTimeSpan): SprudelPatte
 
     val slack = CycleTime.stretchSlack(durCycles)
 
-    return _withQueryTime { t -> (t - begin).divBy(durCycles) + cycle }.mapEvents { ev ->
-        ev.copy(
-            // KLANG-00506: a slice longer than a cycle stretches, so the mapped event goes back onto the grid
-            part = ev.part.shift(-cycle).scale(durCycles).shift(begin).snapToGrid(slack),
-            whole = ev.whole.shift(-cycle).scale(durCycles).shift(begin).snapToGrid(slack),
+    return _withQueryTime { t -> (t - begin).divBy(durCycles) + cycle }._snapEventsInQuery(slack = slack) { ev, query ->
+        // KLANG-00506, KLANG-00507: a slice longer than a cycle stretches, so the mapped event goes onto the grid
+        ev.withSpansOnGrid(
+            part = ev.part.shift(-cycle).scale(durCycles).shift(begin),
+            whole = ev.whole.shift(-cycle).scale(durCycles).shift(begin),
+            slack = slack,
+            query = query,
         )
     }
 }

@@ -51,20 +51,19 @@ collapse rule go away. Not measured yet.
    it. Run the whole sprudel suite with the reference T = 670442572800 (rounding almost nil) and assert flag and
    comparison agree on every event. Each disagreement is a missed cutting place.
 3. **Switch.** Playback reads the flag at the normal T. Remove KLANG-00507's widened query, clip and collapse rule
-   (they live only in KLANG-00507's uncommitted change, so the branch starts without them).
+   (kept on main after its unclean round 2, the maintainer's word of 2026-12-10).
 4. **Shrink the snap.** Measure how much of KLANG-00506's grid snap is still needed, and keep only that.
 5. **Judge.** Against the laws below. Then the review loop at the strict level (rungs 2, 3, 3): this is sprudel's
    timing core.
 
 ## Test coverage to start from
 
-- `TickRoundingOnsetSpec` (on main; KLANG-00507's uncommitted version has 29 rows, kept in
-  `tmp/k507/klang-00507-uncommitted-r2.patch`, git-ignored) and `CycleTimeSpec`.
+- `TickRoundingOnsetSpec` (29 rows with KLANG-00507) and `CycleTimeSpec`.
 - The 18 built-in songs over 64 cycles with a fixed tempo: onsets identical to main.
-- The composition sweep of KLANG-00507 round 2: 17 sites times 252 combinations, whole-cycle queries, against main
-  with T = 670442572800. At main 2902 of 4284 right; KLANG-00507's change 3379 with 16 newly wrong.
+- The composition sweep of KLANG-00507 round 2: 17 sites times 252 combinations, whole-cycle queries, against
+  54f4e7d90's code with T = 670442572800: 2902 of 4284 right at 54f4e7d90; 3379 on main since KLANG-00507, 16 newly wrong.
 - The control sweep: 44 control sources under 23 stretches and cuts (gain on four steps a cycle), judged by the law.
-- KLANG-00507 round 2's MAJOR cases, each right at main (`x17` is `seq("0 1 ... 16")`, one tick is
+- KLANG-00507 round 2's MAJOR cases, each right at 54f4e7d90 and wrong on main since KLANG-00507 (`x17` is `seq("0 1 ... 16")`, one tick is
   `late(1.0 / 691891200)`):
   - `seq("0 1 2 3").slow(4.0).zoom(0.25, 0.75).fast(0.5).late(7 ticks)` over cycles 0 to 33: 0 onsets due.
   - `x17.late(1 tick).fastGap(1.0 / 17).fast(2.0)` over cycles 0 to 3: 12 onsets due.
@@ -79,15 +78,15 @@ collapse rule go away. Not measured yet.
 
 ## Acceptance
 
-- Every row and sweep above is at least as right as main and as KLANG-00507's change, with nothing right at main
-  wrong now.
+- Every row and sweep above is at least as right as main, with nothing right at main or at 54f4e7d90 wrong now.
 - The 18 songs give identical onsets.
 - Cost flat against main on the composition sweep.
 - Less machinery than KLANG-00507's change (the stone rule "complexity is the enemy").
-- If not reached: the worktree and branch are dropped, the findings go into this ticket, and KLANG-00507 is decided
-  on its own.
+- If not reached: the worktree and branch are dropped, the findings go into this ticket, and KLANG-00507's known
+  regressions are fixed on their own (its reviewer's sketch: look ahead only, one keep test).
 
 ## History
 
 - 2026-12-10: created on the maintainer's word, after KLANG-00507 review round 2 came back NOT CLEAN (5 MAJOR, all
   in the widened query, clip and collapse rule). Go pending.
+- 2026-12-10: KLANG-00507 kept on main (the maintainer's word); its round 2 regressions are this ticket's cases.

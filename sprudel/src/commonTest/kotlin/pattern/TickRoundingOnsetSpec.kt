@@ -9,6 +9,7 @@ import io.kotest.core.spec.style.StringSpec
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.shouldBe
 import io.peekandpoke.klang.common.math.CycleTime
+import io.peekandpoke.klang.common.math.CycleTimeSpan
 import io.peekandpoke.klang.sprudel.SprudelPattern
 import io.peekandpoke.klang.sprudel.SprudelPattern.QueryContext
 import io.peekandpoke.klang.sprudel.SprudelPatternEvent
@@ -25,8 +26,12 @@ import io.peekandpoke.klang.sprudel.lang.fast
 import io.peekandpoke.klang.sprudel.lang.fastGap
 import io.peekandpoke.klang.sprudel.lang.focus
 import io.peekandpoke.klang.sprudel.lang.gain
+import io.peekandpoke.klang.sprudel.lang.iter
 import io.peekandpoke.klang.sprudel.lang.late
+import io.peekandpoke.klang.sprudel.lang.linger
 import io.peekandpoke.klang.sprudel.lang.ply
+import io.peekandpoke.klang.sprudel.lang.press
+import io.peekandpoke.klang.sprudel.lang.pressBy
 import io.peekandpoke.klang.sprudel.lang.rev
 import io.peekandpoke.klang.sprudel.lang.segment
 import io.peekandpoke.klang.sprudel.lang.seq
@@ -40,6 +45,7 @@ import io.peekandpoke.klang.sprudel.lang.tweak
 import io.peekandpoke.klang.sprudel.lang.tweaks
 import io.peekandpoke.klang.sprudel.lang.zoom
 import io.peekandpoke.klang.sprudel.sampleAt
+import io.peekandpoke.klang.sprudel.withSpansOnGrid
 import kotlin.math.abs
 import kotlin.math.floor
 
@@ -372,18 +378,8 @@ class TickRoundingOnsetSpec : StringSpec({
             checkLaw(label = label, found = found, law = law, tolerance = 0.0, findings = findings)
         }
 
-        // Every part of the tweaks row lies inside its whole. (Snap, then clip, and clip, then snap, give the same events
-        // here and under a one-tick nudge; the nudge leaves slivers outside their whole either way: KLANG-00507)
-        val tweaked = seq("0").tweak("x").slow(17.0).tweaks(mapOf<String, PatternMapperFn>("x" to { p -> p.ply(17) }))
-        val outside = (0 until 17).flatMap { c -> tweaked.queryArc(c.toDouble(), c + 1.0) }
-            .filter { it.part.begin < it.whole.begin || it.part.end > it.whole.end }
-
-        if (outside.isNotEmpty()) {
-            findings += "tweaks: ${outside.size} part(s) outside their whole, first ${outside.first().part} in ${outside.first().whole}"
-        }
-
         // stretchBy(17): step 0 lasts 1 / 17 cycle (rounded); stretched by 17 it ends exactly on the next bar line
-        val stretched = src.stretchBy(17.0).queryArc(0.0, 1.0).filter { it.isOnset && it.whole.begin == CycleTime.ZERO }
+        val stretched = src.stretchBy(17.0).queryArc(0.0, 1.0).partsInsideWholes().filter { it.isOnset && it.whole.begin == CycleTime.ZERO }
         val ends = stretched.map { it.whole.end to it.part.end }
 
         if (ends != listOf(CycleTime.ONE to CycleTime.ONE)) {
@@ -425,7 +421,7 @@ class TickRoundingOnsetSpec : StringSpec({
 
         // A one-tick sample one tick after a bar line, stretched by 4, would have its end snapped back onto the line,
         // before its begin; the end then stays unsnapped
-        val sample = sine.stretchBy(4.0).queryArc(from = CycleTime(T + 1.0), to = CycleTime(T + 2.0))
+        val sample = sine.stretchBy(4.0).queryArc(from = CycleTime(T + 1.0), to = CycleTime(T + 2.0)).partsInsideWholes()
         val inverted = sample.filter { it.whole.end <= it.whole.begin || it.part.end <= it.part.begin }
 
         if (sample.isEmpty() || inverted.isNotEmpty()) {
@@ -433,7 +429,7 @@ class TickRoundingOnsetSpec : StringSpec({
         }
 
         // The same on the bar line itself: the end would snap onto the begin and leave an empty event
-        val onLine = sine.stretchBy(4.0).queryArc(from = CycleTime.ONE, to = CycleTime(T + 1.0))
+        val onLine = sine.stretchBy(4.0).queryArc(from = CycleTime.ONE, to = CycleTime(T + 1.0)).partsInsideWholes()
         val empty = onLine.filter { it.whole.end <= it.whole.begin || it.part.end <= it.part.begin }
 
         if (onLine.isEmpty() || empty.isNotEmpty()) {
@@ -528,6 +524,450 @@ class TickRoundingOnsetSpec : StringSpec({
         findings.shouldBeEmpty()
     }
 
+    "withSpansOnGrid snaps an event as a unit and drops a sliver" {
+        val event = seq("0").queryArc(0.0, 1.0).first()
+        fun span(from: Double, to: Double) = CycleTimeSpan(begin = CycleTime(from), end = CycleTime(to))
+        fun snapped(part: CycleTimeSpan, whole: CycleTimeSpan, query: CycleTimeSpan, slack: Double = 18.0) =
+            event.withSpansOnGrid(part = part, whole = whole, slack = slack, query = query)?.let { it.part to it.whole }
+
+        // Both ends a few ticks off the bar lines: whole and part go onto them
+        snapped(part = span(T - 5, 2 * T), whole = span(T - 5, 2 * T + 7), query = span(0.0, 2 * T)) shouldBe
+            (span(T, 2 * T) to span(T, 2 * T))
+        // A sliver at the end of a query, cut from a step that begins 5 ticks early: dropped, the next query brings it
+        snapped(part = span(T - 5, T), whole = span(T - 5, 3 * T), query = span(0.0, T)) shouldBe null
+        // A sliver at the start of a query, cut from a step that ends 5 ticks late: dropped, the query before had it
+        snapped(part = span(T, T + 5), whole = span(0.0, T + 5), query = span(T, 2 * T)) shouldBe null
+        // A point sample inside a long event, on a bar line: what the one-tick query holds, in the snapped whole
+        snapped(part = span(T - 2, T + 3), whole = span(5.0, 3 * T), query = span(T, T + 1)) shouldBe (span(T, T + 1) to span(0.0, 3 * T))
+        // A point sample at the event's own begin (a one-tick query stretched by 17), the whole a few ticks early: kept
+        snapped(part = span(T - 3, T + 14), whole = span(T - 3, 3 * T), query = span(T, T + 1)) shouldBe (span(T, T + 1) to span(T, 3 * T))
+        // A point sample at the event's last tick, where the stretched part snaps onto the line the whole ends at
+        snapped(part = span(3 * T - 4, 3 * T), whole = span(T, 3 * T), query = span(3 * T - 1, 3 * T)) shouldBe
+            (span(3 * T - 1, 3 * T) to span(T, 3 * T))
+        // A collapsed part is what the query holds of the snapped whole, at most as long as it was
+        snapped(part = span(T - 2, T + 3), whole = span(0.0, 3 * T), query = span(T - 2, T + 30)) shouldBe
+            (span(T - 2, T + 3) to span(0.0, 3 * T))
+        // A collapsed part never reaches past the snapped whole's end, even in a query that goes on
+        snapped(part = span(T - 15, T + 10), whole = span(0.0, T + 15), query = span(T - 15, T + 40)) shouldBe
+            (span(T - 15, T) to span(0.0, T))
+        // A point sample on the line the event ends at belongs to the event after it
+        snapped(part = span(T - 3, T + 2), whole = span(0.0, T + 4), query = span(T, T + 1)) shouldBe null
+        // A tiny whole stays as it is
+        snapped(part = span(T - 2, T + 3), whole = span(T - 2, T + 3), query = span(T, T + 1)) shouldBe
+            (span(T - 2, T + 3) to span(T - 2, T + 3))
+        // An empty whole snaps like any span, its part too
+        snapped(part = span(T - 3, T - 3), whole = span(T - 3, T - 3), query = span(T, T + 1)) shouldBe (span(T, T) to span(T, T))
+        // Slack 0 snaps nothing
+        snapped(part = span(T - 5, T), whole = span(T - 5, 3 * T), query = span(0.0, T), slack = 0.0) shouldBe
+            (span(T - 5, T) to span(T - 5, 3 * T))
+    }
+
+    "a sliver never becomes a note: press, pressBy, ply, euclid and struct on top of every stretching site and cut" {
+        // KLANG-00507. Each source puts steps a few ticks before or after a grid line (17 does not divide T, or a
+        // one-tick nudge), so a whole-cycle query cuts a sliver at its edge. The snap puts the whole on the line and
+        // drops the sliver, so a consumer on top sees each note once, in its own cycle, exactly on its place
+        val findings = mutableListOf<String>()
+        val x17 = seq(numbers(17))
+        val late = x17.late(1.0 / 17)
+        val outer = seq("0").slow(17.0)
+
+        // A cycle's plain notes: (offset in the cycle, value, length)
+        val bars: (Int) -> List<Note> = { c -> listOf(Note(0.0, c % 17, 1.0)) }
+        val firstTwo: (Int) -> List<Note> = { _ -> listOf(Note(0.0, 16, 0.5), Note(0.5, 0, 0.5)) }
+        val zero: (Int) -> List<Note> = { _ -> listOf(Note(0.0, 0, 1.0)) }
+        val quarters: (Int) -> List<Note> = { c -> listOf(Note(0.0, c % 4, 1.0)) }
+        val sites = listOf(
+            Triple("slow(17)", x17.slow(17.0), bars),
+            Triple("fast(1/17)", x17.fast(1.0 / 17), bars),
+            Triple("focus(0, 17)", x17.focus(0.0, 17.0), bars),
+            Triple("bite(1, an index 17 cycles long)", x17.bite(1, outer), bars),
+            Triple("_squeezeJoin into an event 17 cycles long", outer._fmap { x17 }._squeezeJoin(), bars),
+            Triple("_bindPoly of 17 inner steps over 1 outer step", seq("0")._bindPoly { x17 }, bars),
+            Triple("slow(17).rev(17)", x17.slow(17.0).rev(17), { c: Int -> listOf(Note(0.0, 16 - c % 17, 1.0)) }),
+            Triple("_bindSqueeze into a stretchBy(17) event", seq("0").stretchBy(17.0)._bindSqueeze { x17 }, zero),
+            Triple("squeeze (PickSqueezePattern) into a stretchBy(17) event", seq("0").stretchBy(17.0).squeeze(listOf(x17)), zero),
+            Triple(
+                "tweaks on an event 17 cycles long",
+                seq("0").tweak("x").slow(17.0).tweaks(mapOf<String, PatternMapperFn>("x" to { p -> p.ply(17) })),
+                zero,
+            ),
+            Triple("take(2) of 17 steps one step late", late.take(2), firstTwo),
+            Triple("drop(-15) of 17 steps one step late", late.drop(-15), firstTwo),
+            Triple("drop(15) of 17 steps one step late", late.drop(15), { _: Int -> listOf(Note(0.0, 14, 0.5), Note(0.5, 15, 0.5)) }),
+            Triple("zoom(0, 2/17) of 17 steps one step late", late.zoom(0.0, 2.0 / 17), firstTwo),
+            Triple("zoom(0, 0.25) of a step one tick early", seq("0 1 2 3").early(1.0 / T).zoom(0.0, 0.25), zero),
+            Triple(
+                "linger(0.25) of a step one tick early",
+                seq("0 1 2 3").early(1.0 / T).linger(0.25),
+                { _: Int -> (0 until 4).map { j -> Note(j / 4.0, 0, 0.25) } },
+            ),
+            Triple(
+                "drop(1) of a step one tick early",
+                seq("0 1 2 3").early(1.0 / T).drop(1),
+                { _: Int -> (1..3).map { v -> Note((v - 1) / 3.0, v, 1 / 3.0) } },
+            ),
+            Triple("slow(4) of a step one tick early", seq("0 1 2 3").early(1.0 / T).slow(4.0), quarters),
+            Triple("slow(4) of a step one tick late", seq("0 1 2 3").late(1.0 / T).slow(4.0), quarters),
+        )
+
+        for ((site, pattern, plain) in sites) {
+            for ((suffix, consumer, make) in sliverConsumers) {
+                checkNotes(
+                    label = site + suffix,
+                    pattern = consumer(pattern),
+                    cycles = 34,
+                    plain = plain,
+                    make = make,
+                    tolerance = 0.0,
+                    findings = findings,
+                )
+            }
+        }
+
+        findings.shouldBeEmpty()
+    }
+
+    "a sliver never becomes a note at the sites that need a nudge to make one" {
+        // _squeezeJoin, _bindPoly, tweaks, rev(n), fastGap, _bindSqueeze and PickSqueezePattern map a query edge and a
+        // step's place the same way, so 17 plain steps leave no sliver there; a nudge of a tick does. The nudge,
+        // stretched, may land past the snap's slack (up to 30 ticks off the line); the count and the values are exact
+        val findings = mutableListOf<String>()
+        val early = seq(numbers(17)).early(1.0 / T)
+        val late = seq(numbers(17)).late(1.0 / T)
+        val outer = seq("0").slow(17.0)
+        val bars: (Int) -> List<Note> = { c -> listOf(Note(0.0, c % 17, 1.0)) }
+        val zero: (Int) -> List<Note> = { _ -> listOf(Note(0.0, 0, 1.0)) }
+        // rev(17) of one cycle of steps: every cycle reversed, step by step
+        val steps: (Int) -> List<Note> = { _ -> (0 until 17).map { j -> Note(j / 17.0, 16 - j, 1 / 17.0) } }
+        val sites = listOf(
+            Triple("_squeezeJoin of 17 steps one tick early", outer._fmap { early }._squeezeJoin(), bars),
+            Triple("_bindPoly of 17 steps one tick early", seq("0")._bindPoly { early }, bars),
+            Triple(
+                "tweaks of 17 steps one tick early",
+                seq("0").tweak("x").slow(17.0).tweaks(mapOf<String, PatternMapperFn>("x" to { _ -> early })),
+                bars,
+            ),
+            Triple("rev(17) of 17 steps one tick late", late.rev(17), steps),
+            Triple(
+                "_bindSqueeze of 4 steps one tick early into a stretchBy(4) event",
+                seq("0").stretchBy(4.0)._bindSqueeze { seq("0 1 2 3").early(1.0 / T) },
+                zero,
+            ),
+            Triple(
+                "squeeze (PickSqueezePattern) of 4 steps one tick early into a stretchBy(4) event",
+                seq("0").stretchBy(4.0).squeeze(listOf(seq("0 1 2 3").early(1.0 / T))),
+                zero,
+            ),
+        )
+
+        for ((site, pattern, plain) in sites) {
+            // No ply on top: a note the nudge keeps off its line really crosses the bar line, and ply squeezes into each
+            // part of it (the same with any note that crosses a bar line)
+            for ((suffix, consumer, make) in sliverConsumers.filter { it.first in listOf("", ".press()") }) {
+                checkNotes(
+                    label = site + suffix,
+                    pattern = consumer(pattern),
+                    cycles = 34,
+                    plain = plain,
+                    make = make,
+                    tolerance = 30.0,
+                    findings = findings,
+                )
+            }
+        }
+
+        // fastGap(1/17) of 17 steps one tick late: one onset per whole cycle, and (the invariant) no part outside its whole
+        val gapped = everyHit(late.fastGap(1.0 / 17), 34)
+
+        if (gapped.size != 34) {
+            findings += "fastGap(1/17) of 17 steps one tick late: ${gapped.size} onsets, the law says 34"
+        }
+
+        findings.shouldBeEmpty()
+    }
+
+    "the cases of KLANG-00507: each note once, with its value" {
+        // A source one step late (late(1 / 17)) adds a rounding that the stretch by 17 carries past the snap's slack, so
+        // a place may lie up to 20 ticks off its line (and no snap moves it); the count and the values are exact
+        val findings = mutableListOf<String>()
+        val late = seq(numbers(17)).late(1.0 / 17)
+        val stretched: (Int) -> List<Note> = { c -> listOf(Note(0.0, (c + 16) % 17, 1.0)) }
+        val firstTwo: (Int) -> List<Note> = { _ -> listOf(Note(0.0, 16, 0.5), Note(0.5, 0, 0.5)) }
+        val pressed = sliverConsumers.first { it.first == ".press()" }
+        val pressedBy0 = sliverConsumers.first { it.first == ".pressBy(0)" }
+        val plied = sliverConsumers.first { it.first == ".ply(2)" }
+        val euclid = sliverConsumers.first { it.first == ".euclid(3, 8)" }
+        val struct = sliverConsumers.first { it.first == ".struct(1 1 1 1)" }
+
+        // label, pattern, cycles, plain notes, consumer's law, tolerance in ticks
+        val cases = listOf(
+            Case("late(1/17).slow(17).pressBy(0.5)", late.slow(17.0).pressBy(0.5), 36, stretched, pressed.third, 20.0),
+            Case("late(1/17).slow(17).press()", late.slow(17.0).press(), 36, stretched, pressed.third, 20.0),
+            Case("late(1/17).fast(1/17).press()", late.fast(1.0 / 17).press(), 36, stretched, pressed.third, 20.0),
+            Case("late(1/17).focus(0, 17).press()", late.focus(0.0, 17.0).press(), 36, stretched, pressed.third, 20.0),
+            Case("late(1/17).bite(1, slow(17)).press()", late.bite(1, seq("0").slow(17.0)).press(), 36, stretched, pressed.third, 20.0),
+            Case("late(1/17).take(2).ply(2)", late.take(2).ply(2), 4, firstTwo, plied.third, 0.0),
+            Case("late(1/17).take(2).pressBy(0)", late.take(2).pressBy(0), 4, firstTwo, pressedBy0.third, 0.0),
+            Case(
+                "late(1/17).slow(17).rev(17).euclid(3, 8)",
+                late.slow(17.0).rev(17).euclid(3, 8),
+                34,
+                { c -> listOf(Note(0.0, (32 - c % 17) % 17, 1.0)) },
+                euclid.third,
+                20.0,
+            ),
+            Case(
+                "early(1/T).zoom(0, 0.25)",
+                seq("0 1 2 3").early(1.0 / T).zoom(0.0, 0.25),
+                8,
+                { _ -> listOf(Note(0.0, 0, 1.0)) },
+                { it },
+                0.0,
+            ),
+            Case(
+                "early(1/T).linger(0.25)",
+                seq("0 1 2 3").early(1.0 / T).linger(0.25),
+                8,
+                { _ -> (0 until 4).map { j -> Note(j / 4.0, 0, 0.25) } },
+                { it },
+                0.0,
+            ),
+            Case(
+                "early(1/T).slow(4).pressBy(0)",
+                seq("0 1 2 3").early(1.0 / T).slow(4.0).pressBy(0),
+                8,
+                { c -> listOf(Note(0.0, c % 4, 1.0)) },
+                pressedBy0.third,
+                0.0,
+            ),
+            Case(
+                "late(1/T).slow(4).struct(1 1 1 1)",
+                seq("0 1 2 3").late(1.0 / T).slow(4.0).struct("1 1 1 1"),
+                8,
+                { c -> listOf(Note(0.0, c % 4, 1.0)) },
+                struct.third,
+                0.0,
+            ),
+        )
+
+        for (case in cases) {
+            checkNotes(
+                label = case.label,
+                pattern = case.pattern,
+                cycles = case.cycles,
+                plain = case.plain,
+                make = case.make,
+                tolerance = case.tolerance,
+                findings = findings,
+            )
+        }
+
+        // The tweak one tick late inside a step 17 cycles long lands 17 ticks late, so off its line, and stays one note
+        val tweaked = seq("0").tweak("x").slow(17.0).tweaks(mapOf<String, PatternMapperFn>("x" to { p -> p.ply(17).late(1.0 / T) }))
+
+        checkNotes(
+            label = "tweaks, its ply(17) one tick late",
+            pattern = tweaked,
+            cycles = 17,
+            plain = { _ -> listOf(Note(0.0, 0, 1.0)) },
+            make = { it },
+            tolerance = 30.0,
+            findings = findings,
+        )
+
+        findings.shouldBeEmpty()
+    }
+
+    "a point sample at a note's own begin finds the note: every stretching site and cut" {
+        // KLANG-00507 round 1: sampleAt asks one tick; stretched, that tick collapses onto the note's begin line, and
+        // it must be kept (no other query brings it back), while a sliver at a query edge is dropped
+        val findings = mutableListOf<String>()
+        val x17 = seq(numbers(17))
+        val late = x17.late(1.0 / 17)
+        val early4 = seq("0 1 2 3").early(1.0 / T)
+        val late4 = seq("0 1 2 3").late(1.0 / T)
+        val outer = seq("0").slow(17.0)
+        val patterns = listOf(
+            "slow(17)" to x17.slow(17.0),
+            "late(1/17).slow(17)" to late.slow(17.0),
+            "late(1/17).fast(1/17)" to late.fast(1.0 / 17),
+            "late(1/17).focus(0, 17)" to late.focus(0.0, 17.0),
+            "late(1/17).bite(1, slow(17))" to late.bite(1, outer),
+            "late(1/17).slow(17).rev(17)" to late.slow(17.0).rev(17),
+            "late(1/17).take(2)" to late.take(2),
+            "late(1/17).drop(15)" to late.drop(15),
+            "late(1/17).drop(-15)" to late.drop(-15),
+            "late(1/17).zoom(0, 2/17)" to late.zoom(0.0, 2.0 / 17),
+            "early(1/T).slow(4)" to early4.slow(4.0),
+            "late(1/T).slow(4)" to late4.slow(4.0),
+            "early(1/T).zoom(0, 0.25)" to early4.zoom(0.0, 0.25),
+            "early(1/T).linger(0.25)" to early4.linger(0.25),
+            "early(1/T).drop(1)" to early4.drop(1),
+            "_squeezeJoin of 17 steps one tick early" to outer._fmap { x17.early(1.0 / T) }._squeezeJoin(),
+            "_bindPoly of 17 steps one tick early" to seq("0")._bindPoly { x17.early(1.0 / T) },
+            "rev(17) of 17 steps one tick late" to x17.late(1.0 / T).rev(17),
+            "fastGap(1/17) of 17 steps one tick late" to x17.late(1.0 / T).fastGap(1.0 / 17),
+            "_bindSqueeze into a stretchBy(4) event" to seq("0").stretchBy(4.0)._bindSqueeze { early4 },
+            "squeeze into a stretchBy(4) event" to seq("0").stretchBy(4.0).squeeze(listOf(early4)),
+            "tweaks of 17 steps one tick early" to seq("0").tweak("x").slow(17.0)
+                .tweaks(mapOf<String, PatternMapperFn>("x" to { _ -> x17.early(1.0 / T) })),
+        )
+
+        for ((label, pattern) in patterns) {
+            val misses = (0 until 34).flatMap { c ->
+                pattern.queryArc(c.toDouble(), c + 1.0).partsInsideWholes().filter { it.isOnset }.mapNotNull { onset ->
+                    val sample = pattern.sampleAt(onset.whole.begin, QueryContext.empty)
+
+                    if (sample?.data?.value != onset.data.value) "${onset.whole.begin.ticks / T}: ${sample?.data?.value}" else null
+                }
+            }
+
+            if (misses.isNotEmpty()) {
+                findings += "$label: ${misses.size} onset(s) sampled at their begin find another value, first ${misses.take(3)}"
+            }
+        }
+
+        // Three ticks after a bar line, under a window: the widened query stays in its cycle (the window of the cycle
+        // before is not this one's)
+        val windowed = seq("0 1 2 3").slow(4.0).zoom(0.0, 0.25)
+
+        for (k in -2 until 9) {
+            val sample = windowed.sampleAt(CycleTime(k * T + 3), QueryContext.empty)?.data?.value?.asDouble?.toInt()
+
+            if (sample != ((k % 4) + 4) % 4) {
+                findings += "slow(4).zoom(0, 0.25) sampled 3 ticks after $k: $sample, the law says ${((k % 4) + 4) % 4}"
+            }
+        }
+
+        // Bar lines and half bars of the two cases the review found void
+        val slowed = late.slow(17.0)
+        val taken = late.take(2)
+
+        for (c in 0 until 19) {
+            val bar = slowed.sampleAt(c.toDouble(), QueryContext.empty)?.data?.value?.asDouble?.toInt()
+
+            if (bar != (c + 16) % 17) {
+                findings += "late(1/17).slow(17) sampled at $c: $bar, the law says ${(c + 16) % 17}"
+            }
+
+            val first = taken.sampleAt(c.toDouble(), QueryContext.empty)?.data?.value?.asDouble?.toInt()
+            val second = taken.sampleAt(c + 0.5, QueryContext.empty)?.data?.value?.asDouble?.toInt()
+
+            if (first != 16 || second != 0) {
+                findings += "late(1/17).take(2) sampled at $c and ${c + 0.5}: $first and $second, the law says 16 and 0"
+            }
+        }
+
+        findings.joinToString(separator = "\n") shouldBe ""
+    }
+
+    "a control under every snap site gives every onset its gain: late, early and iter controls" {
+        // The gain an onset takes is the value of the control's note that covers it, as the control's own
+        // whole-cycle query (the battery's law) places it
+        val findings = mutableListOf<String>()
+        val controls = listOf(
+            "late(0.25)" to seq("1 2 3 4").late(0.25),
+            "early(0.25)" to seq("1 2 3 4").early(0.25),
+            "iter(4)" to seq("1 2 3 4").iter(4),
+        )
+        val sites = listOf<Pair<String, (SprudelPattern) -> SprudelPattern>>(
+            "slow(4)" to { p -> p.slow(4.0) },
+            "fast(1/4)" to { p -> p.fast(0.25) },
+            "focus(0, 4)" to { p -> p.focus(0.0, 4.0) },
+            "bite(1, slow(4))" to { p -> p.bite(1, seq("0").slow(4.0)) },
+            "slow(4).rev(4)" to { p -> p.slow(4.0).rev(4) },
+            "_squeezeJoin into an event 4 cycles long" to { p -> seq("0").slow(4.0)._fmap { p }._squeezeJoin() },
+            "_bindPoly" to { p -> seq("0")._bindPoly { p } },
+            "fastGap(1/4)" to { p -> p.fastGap(0.25) },
+            "take(2)" to { p -> p.take(2) },
+            "drop(1)" to { p -> p.drop(1) },
+            "drop(-1)" to { p -> p.drop(-1) },
+            "zoom(0, 0.5)" to { p -> p.zoom(0.0, 0.5) },
+            "linger(0.5)" to { p -> p.linger(0.5) },
+        )
+
+        for ((cName, control) in controls) {
+            for ((sName, site) in sites) {
+                val stretched = site(control)
+                val pattern = seq("0 1 2 3").gain(stretched)
+                var wrong = 0
+                var first = ""
+
+                for (c in 0 until 16) {
+                    val notes = stretched.queryArc(c.toDouble(), c + 1.0).partsInsideWholes()
+
+                    for (onset in pattern.queryArc(c.toDouble(), c + 1.0).partsInsideWholes().filter { it.isOnset }) {
+                        val t = onset.whole.begin
+                        val want = notes.firstOrNull { it.part.begin <= t && t < it.part.end }?.data?.value?.asDouble
+
+                        if (onset.data.gain != want) {
+                            wrong++
+                            if (first.isEmpty()) first = "at ${t.ticks / T}: ${onset.data.gain}, the law says $want"
+                        }
+                    }
+                }
+
+                if (wrong > 0) {
+                    findings += "$cName.$sName: $wrong onset(s) with a wrong gain, first $first"
+                }
+            }
+        }
+
+        findings.joinToString(separator = "\n") shouldBe ""
+    }
+
+    "zoom and linger strike a note when its start lies in the window: bar-crossing sources, negative cycles" {
+        // KLANG-00507, the maintainer's decision of 2026-12-10. The oracle is the window law, worked out here from the
+        // source's notes and not from the code: output cycle k shows the source's window [k + s, k + e), each note
+        // mapped by t -> k + (t - k - s) / (e - s), whole and part alike; press and ply(2) act on each shown piece
+        val findings = mutableListOf<String>()
+        // (label, steps, slow, values)
+        val sources = listOf(
+            Triple("seq(0 1 2 3).slow(3)", seq("0 1 2 3").slow(3.0), 4 to 3.0),
+            Triple("seq(0 1).slow(4)", seq("0 1").slow(4.0), 2 to 4.0),
+        )
+        val windows = listOf(0.25 to 0.75, 0.0 to 0.5, 0.0 to 0.25)
+
+        for ((sLabel, source, shape) in sources) {
+            val (steps, stretch) = shape
+
+            for ((from, to) in windows) {
+                val shown = { k: Int -> windowNotes(steps = steps, stretch = stretch, from = from, to = to, k = k) }
+
+                for ((cLabel, consumer, pieces) in windowConsumers) {
+                    checkWindowLaw(
+                        label = "$sLabel.zoom($from, $to)$cLabel",
+                        pattern = consumer(source.zoom(from, to)),
+                        shown = shown,
+                        pieces = pieces,
+                        findings = findings,
+                    )
+                }
+            }
+
+            // linger(0.25) is zoom(0, 0.25), fast by 4, its first cycle looped: quarter j of every cycle shows zoom cycle j
+            val lingered = { k: Int ->
+                (0 until 4).flatMap { j ->
+                    windowNotes(steps = steps, stretch = stretch, from = 0.0, to = 0.25, k = j).map { it.scaled(0.25, k.toDouble()) }
+                }
+            }
+
+            // Not press: an atom's part is its whole cycle whatever the query (AtomicPattern), so press after a
+            // window that cuts a note mid-cycle strikes the pressed half even where the cut part does not reach it
+            for ((cLabel, consumer, pieces) in windowConsumers.filter { it.first != ".press()" }) {
+                checkWindowLaw(
+                    label = "$sLabel.linger(0.25)$cLabel",
+                    pattern = consumer(source.linger(0.25)),
+                    shown = lingered,
+                    pieces = pieces,
+                    findings = findings,
+                )
+            }
+        }
+
+        findings.joinToString(separator = "\n") shouldBe ""
+    }
+
     "point sampling through a stretch: every onset gets its control value (slow(9), rev(9), rev(11), rev(13), rev(3))" {
         val control = seq("1 2 3 4 5 6 7 8 9")
         // (label, pattern, cycles, the gains of one cycle's onsets in time order)
@@ -546,7 +986,10 @@ class TickRoundingOnsetSpec : StringSpec({
             val (label, pattern, cycles) = case
 
             for (c in 0 until cycles) {
-                val gains = pattern.queryArc(c.toDouble(), c + 1.0).filter { it.isOnset }.sortedBy { it.part.begin }.map { it.data.gain }
+                val gains = pattern.queryArc(c.toDouble(), c + 1.0).partsInsideWholes()
+                    .filter { it.isOnset }
+                    .sortedBy { it.part.begin }
+                    .map { it.data.gain }
 
                 if (gains != want(c)) {
                     findings += "$label, cycle $c: gains $gains, the law says ${want(c)}"
@@ -628,15 +1071,74 @@ private fun numbers(n: Int): String = (0 until n).joinToString(" ")
 /** The onsets of [pattern] asked for `[from, to)` (ticks) that begin inside that window. */
 private fun onsetsIn(pattern: SprudelPattern, from: Double, to: Double): List<Onset> =
     pattern.queryArc(from = CycleTime(from), to = CycleTime(to))
+        .partsInsideWholes()
         .filter { it.isOnset && it.whole.begin.ticks >= from && it.whole.begin.ticks < to }
         .map { it.toOnset() }
 
 /** Every onset each whole-cycle query returns, unfiltered: what the scheduler would play. */
 private fun everyOnsetCycleByCycle(pattern: SprudelPattern, cycles: Int): List<Onset> = (0 until cycles).flatMap { c ->
     pattern.queryArc(from = CycleTime(c * T), to = CycleTime((c + 1) * T))
+        .partsInsideWholes()
         .filter { it.isOnset }
         .map { it.toOnset() }
 }
+
+/**
+ * The invariant of every query in this battery (KLANG-00507): each part lies inside its whole. A part outside it is a
+ * sliver that a consumer on top (press, ply, struct) turns into a note of its own.
+ */
+private fun List<SprudelPatternEvent>.partsInsideWholes(): List<SprudelPatternEvent> {
+    val outside = firstOrNull { it.part.begin < it.whole.begin || it.part.end > it.whole.end }
+
+    check(outside == null) { "a part outside its whole: ${outside?.part} in ${outside?.whole}" }
+
+    return this
+}
+
+/** A case of the KLANG-00507 rows: a pattern, how many cycles to ask, its plain notes per cycle, what its consumer makes of them. */
+private data class Case(
+    val label: String,
+    val pattern: SprudelPattern,
+    val cycles: Int,
+    val plain: (Int) -> List<Note>,
+    val make: (List<Note>) -> List<Note>,
+    val tolerance: Double,
+)
+
+/** The consumers on top of the KLANG-00507 rows: label suffix, the consumer, what it makes of a cycle's plain notes. */
+private val sliverConsumers = listOf<Triple<String, (SprudelPattern) -> SprudelPattern, (List<Note>) -> List<Note>>>(
+    Triple("", { p -> p }, { notes -> notes }),
+    Triple(".press()", { p -> p.press() }, { notes -> notes.map { it.secondHalf() } }),
+    Triple(".pressBy(0.5)", { p -> p.pressBy(0.5) }, { notes -> notes.map { it.secondHalf() } }),
+    Triple(".pressBy(0)", { p -> p.pressBy(0) }, { notes -> notes }),
+    Triple(".ply(2)", { p -> p.ply(2) }, { notes -> notes.flatMap { listOf(it, it.secondHalf()) } }),
+    Triple(".euclid(3, 8)", { p -> p.euclid(3, 8) }, { notes -> listOf(0.0, 3 / 8.0, 6 / 8.0).map { s -> notes.covering(s) } }),
+    Triple(".struct(1 1 1 1)", { p -> p.struct("1 1 1 1") }, { notes -> (0 until 4).map { j -> notes.covering(j / 4.0) } }),
+)
+
+/** Checks every whole-cycle query of [pattern] over [cycles] against the notes [make] makes of each cycle's [plain] notes. */
+private fun checkNotes(
+    label: String,
+    pattern: SprudelPattern,
+    cycles: Int,
+    plain: (Int) -> List<Note>,
+    make: (List<Note>) -> List<Note>,
+    tolerance: Double,
+    findings: MutableList<String>,
+) {
+    val law = (0 until cycles).flatMap { c -> make(plain(c)).map { Expected(cycles = c + it.offset, value = it.value) } }
+
+    checkLaw(label = label, found = everyHit(pattern, cycles), law = law, tolerance = tolerance, findings = findings)
+}
+
+/** A plain note of a law: its offset in its cycle and its length, in cycles, and its value. */
+private data class Note(val offset: Double, val value: Int, val length: Double) {
+    fun secondHalf(): Note = Note(offset = offset + length / 2, value = value, length = length / 2)
+}
+
+/** The note a structure's hit at [slot] (an offset in the cycle) takes: the one that covers the slot, its value. */
+private fun List<Note>.covering(slot: Double): Note =
+    Note(offset = slot, value = first { slot >= it.offset && slot < it.offset + it.length }.value, length = 0.0)
 
 private fun SprudelPatternEvent.toOnset() = Onset(
     begin = whole.begin.ticks,
@@ -663,7 +1165,7 @@ private fun checkBothWays(
     for (c in 0 until cycles) {
         val from = c * T
         val to = (c + 1) * T
-        val events = pattern.queryArc(from = CycleTime(from), to = CycleTime(to))
+        val events = pattern.queryArc(from = CycleTime(from), to = CycleTime(to)).partsInsideWholes()
         val onsets = events.filter { it.isOnset }
         val strays = onsets.count { it.whole.begin.ticks < from || it.whole.begin.ticks >= to }
         val empties = events.count { it.part.end <= it.part.begin }
@@ -769,4 +1271,79 @@ private fun checkSlots(
             findings += "$label: slot $slot carries ${onset.value}, the law says $want"
         }
     }
+}
+
+/** A shown piece of a note under the window law: its whole and its part, in cycles, and its value. */
+private data class Piece(val wholeBegin: Double, val wholeEnd: Double, val partBegin: Double, val partEnd: Double, val value: Int) {
+    fun scaled(factor: Double, offset: Double): Piece =
+        Piece(wholeBegin * factor + offset, wholeEnd * factor + offset, partBegin * factor + offset, partEnd * factor + offset, value)
+}
+
+/**
+ * The window law of zoom: the notes `steps` steps stretched over `stretch` cycles show in output cycle [k] as
+ * the window `[k + from, k + to)` mapped by `t -> k + (t - k - from) / (to - from)`, whole and part alike.
+ */
+private fun windowNotes(steps: Int, stretch: Double, from: Double, to: Double, k: Int): List<Piece> {
+    val length = stretch / steps
+    val windowBegin = k + from
+    val windowEnd = k + to
+    val d = to - from
+    fun map(t: Double) = k + (t - k - from) / d
+
+    return (floor(windowBegin / length).toInt()..floor((windowEnd - 1e-9) / length).toInt()).mapNotNull { j ->
+        val begin = j * length
+        val end = begin + length
+        val partBegin = maxOf(begin, windowBegin)
+        val partEnd = minOf(end, windowEnd)
+
+        if (partEnd <= partBegin) null else Piece(map(begin), map(end), map(partBegin), map(partEnd), ((j % steps) + steps) % steps)
+    }
+}
+
+/** The consumers on top of the window-law rows: suffix, consumer, the pieces it makes of one shown piece. */
+private val windowConsumers = listOf<Triple<String, (SprudelPattern) -> SprudelPattern, (Piece) -> List<Piece>>>(
+    Triple("", { p -> p }, { listOf(it) }),
+    Triple(".press()", { p -> p.press() }, { piece -> piece.halves().filter { it.wholeBegin > piece.wholeBegin } }),
+    // ply squeezes into each shown part (a piece of a note that crosses a bar line makes notes of its own)
+    Triple(".ply(2)", { p -> p.ply(2) }, { it.partHalves() }),
+)
+
+/** The two halves of a piece's whole, each with what of the piece's part lies in it. */
+private fun Piece.halves(): List<Piece> {
+    val mid = (wholeBegin + wholeEnd) / 2
+
+    return listOf(wholeBegin to mid, mid to wholeEnd).mapNotNull { (b, e) ->
+        val pb = maxOf(b, partBegin)
+        val pe = minOf(e, partEnd)
+
+        if (pe <= pb) null else Piece(b, e, pb, pe, value)
+    }
+}
+
+/** The two halves of a piece's part, each a note of its own. */
+private fun Piece.partHalves(): List<Piece> {
+    val mid = (partBegin + partEnd) / 2
+
+    return listOf(Piece(partBegin, mid, partBegin, mid, value), Piece(mid, partEnd, mid, partEnd, value))
+}
+
+/** Checks the onsets of [pattern] in whole cycles -4 to 7 against the pieces whose part begins where their whole does. */
+private fun checkWindowLaw(
+    label: String,
+    pattern: SprudelPattern,
+    shown: (Int) -> List<Piece>,
+    pieces: (Piece) -> List<Piece>,
+    findings: MutableList<String>,
+) {
+    val law = (-4 until 8).flatMap { k -> shown(k).flatMap(pieces) }
+        .filter { abs(it.partBegin - it.wholeBegin) < 1e-9 }
+        .map { Expected(cycles = it.wholeBegin, value = it.value) }
+        .sortedWith(compareBy({ it.cycles }, { it.value }))
+    val found = (-4 until 8).flatMap { c ->
+        pattern.queryArc(from = CycleTime(c * T), to = CycleTime((c + 1) * T)).partsInsideWholes()
+            .filter { it.isOnset }
+            .map { it.toOnset() }
+    }.sortedWith(compareBy({ it.begin }, { it.value }))
+
+    checkLaw(label = label, found = found, law = law, tolerance = 2.0, findings = findings)
 }

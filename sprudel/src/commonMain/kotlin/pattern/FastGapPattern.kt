@@ -6,6 +6,7 @@
 package io.peekandpoke.klang.sprudel.pattern
 
 import io.peekandpoke.klang.common.math.CycleTime
+import io.peekandpoke.klang.common.math.CycleTimeSpan
 import io.peekandpoke.klang.sprudel.SprudelPattern
 import io.peekandpoke.klang.sprudel.SprudelPattern.QueryContext
 import io.peekandpoke.klang.sprudel.SprudelPatternEvent
@@ -104,16 +105,11 @@ internal class FastGapPattern(
 
             // Map each event from source cycle [0,1) to compressed region [start, start+span)
             for (ev in sourceEvents) {
-                val (mappedPart, mappedWhole) = mapEventTimeBySpan(ev, cycleStart, compressedStart, spanCycles)
+                val mapped = mapEventTimeBySpan(ev, cycleStart, compressedStart, spanCycles, query = CycleTimeSpan(begin = from, end = to)) ?: continue
 
                 // Only include if it intersects with our query range
-                if (hasOverlap(mappedPart.begin, mappedPart.end, from, to)) {
-                    result.add(
-                        ev.copy(
-                            part = mappedPart,
-                            whole = mappedWhole
-                        )
-                    )
+                if (hasOverlap(mapped.part.begin, mapped.part.end, from, to)) {
+                    result.add(mapped)
                 }
             }
         }

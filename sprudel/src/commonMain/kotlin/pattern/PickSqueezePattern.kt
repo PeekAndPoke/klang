@@ -6,10 +6,13 @@
 package io.peekandpoke.klang.sprudel.pattern
 
 import io.peekandpoke.klang.common.math.CycleTime
-
+import io.peekandpoke.klang.common.math.CycleTimeSpan
 import io.peekandpoke.klang.sprudel.SprudelPattern
 import io.peekandpoke.klang.sprudel.SprudelPatternEvent
 import io.peekandpoke.klang.sprudel.SprudelVoiceData
+import io.peekandpoke.klang.sprudel.clippedTo
+import io.peekandpoke.klang.sprudel.widenedForSnap
+import io.peekandpoke.klang.sprudel.withSpansOnGrid
 
 /**
  * Pattern that selects from a lookup table based on a selector pattern and flattens with innerJoin.
@@ -63,21 +66,28 @@ internal class PickSqueezePattern(
             if (duration == CycleTime.ZERO) continue
             val durCycles = duration.toCycles()
 
-            val innerStart = (intersectStart - selectorEvent.part.begin).divBy(durCycles)
-            val innerEnd = (intersectEnd - selectorEvent.part.begin).divBy(durCycles)
+            val slack = CycleTime.stretchSlack(durCycles)
+            val query = CycleTimeSpan(begin = intersectStart, end = intersectEnd)
+            // KLANG-00507: the inner query widened where the snap can carry a note across an edge, within the selector event
+            val asked = query.widenedForSnap(slack).clipTo(selectorEvent.part) ?: query
+
+            val innerStart = (asked.begin - selectorEvent.part.begin).divBy(durCycles)
+            val innerEnd = (asked.end - selectorEvent.part.begin).divBy(durCycles)
 
             val innerEvents = selectedPattern.queryArcContextual(innerStart, innerEnd, ctx)
 
-            val slack = CycleTime.stretchSlack(durCycles)
-
             // Map inner events back to outer time
             for (innerEvent in innerEvents) {
-                // KLANG-00506: a selector event longer than a cycle (after stretchBy, for one) stretches, so the mapped
-                // event goes back onto the grid
-                val scaledPart = innerEvent.part.scale(durCycles).shift(selectorEvent.part.begin).snapToGrid(slack)
-                val scaledWhole = innerEvent.whole.scale(durCycles).shift(selectorEvent.part.begin).snapToGrid(slack)
+                // KLANG-00506, KLANG-00507: a selector event longer than a cycle (after stretchBy, for one) stretches, so
+                // the mapped event goes onto the grid
+                val mapped = innerEvent.withSpansOnGrid(
+                    part = innerEvent.part.scale(durCycles).shift(selectorEvent.part.begin),
+                    whole = innerEvent.whole.scale(durCycles).shift(selectorEvent.part.begin),
+                    slack = slack,
+                    query = query,
+                )?.clippedTo(query) ?: continue
 
-                result.add(innerEvent.copy(part = scaledPart, whole = scaledWhole))
+                result.add(mapped)
             }
         }
 

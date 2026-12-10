@@ -34,6 +34,7 @@ import io.peekandpoke.klang.sprudel.pattern.StackPattern
 import io.peekandpoke.klang.sprudel.pattern.createEventList
 import io.peekandpoke.ultra.datetime.Kronos
 import kotlin.jvm.JvmName
+import kotlin.math.ceil
 import kotlin.random.Random
 
 /**
@@ -760,11 +761,13 @@ private fun SprudelPattern._focusSpan(span: CycleTimeSpan): SprudelPattern {
     val slack = CycleTime.stretchSlack(durCycles)
 
     return this._withQueryTime { t -> (t - span.begin).divBy(durCycles) }
-        .mapEvents { event ->
-            event.copy(
-                // KLANG-00506: a span longer than a cycle stretches, so the mapped event goes back onto the grid
-                part = event.part.scale(durCycles).shift(span.begin).snapToGrid(slack),
-                whole = event.whole.scale(durCycles).shift(span.begin).snapToGrid(slack),
+        ._snapEventsInQuery(slack = slack) { event, query ->
+            // KLANG-00506, KLANG-00507: a span longer than a cycle stretches, so the mapped event goes onto the grid
+            event.withSpansOnGrid(
+                part = event.part.scale(durCycles).shift(span.begin),
+                whole = event.whole.scale(durCycles).shift(span.begin),
+                slack = slack,
+                query = query,
             )
         }
 }
@@ -790,12 +793,15 @@ fun SprudelPattern._bindSqueeze(
     // Map event time: e -> b + e * d    (map local [0, 1] back to global [b, b+d])
     val slack = CycleTime.stretchSlack(dCycles)
 
-    innerPattern._withQueryTime { t -> (t - b).divBy(dCycles) }.mapEvents { e ->
-        // KLANG-00506: an outer event longer than a cycle (after stretchBy, for one) stretches, so the mapped event goes
-        // back onto the grid
-        val scaledPart = e.part.scale(dCycles).shift(b).snapToGrid(slack)
-        val scaledWhole = e.whole.scale(dCycles).shift(b).snapToGrid(slack)
-        e.copy(part = scaledPart, whole = scaledWhole)
+    innerPattern._withQueryTime { t -> (t - b).divBy(dCycles) }._snapEventsInQuery(slack = slack) { e, query ->
+        // KLANG-00506, KLANG-00507: an outer event longer than a cycle (after stretchBy, for one) stretches, so the
+        // mapped event goes onto the grid
+        e.withSpansOnGrid(
+            part = e.part.scale(dCycles).shift(b),
+            whole = e.whole.scale(dCycles).shift(b),
+            slack = slack,
+            query = query,
+        )
     }
 }
 
@@ -829,11 +835,9 @@ fun SprudelPattern._bindPoly(
             // Map event time: e -> e / factor
             val slack = CycleTime.stretchSlack(invFactor)
 
-            innerPattern._withQueryTime { t -> t.scaleBy(factor) }.mapEvents { e ->
-                // KLANG-00506: more inner steps than outer ones stretch, so the mapped event goes back onto the grid
-                val scaledPart = e.part.scale(invFactor).snapToGrid(slack)
-                val scaledWhole = e.whole.scale(invFactor).snapToGrid(slack)
-                e.copy(part = scaledPart, whole = scaledWhole)
+            innerPattern._withQueryTime { t -> t.scaleBy(factor) }._snapEventsInQuery(slack = slack) { e, query ->
+                // KLANG-00506, KLANG-00507: more inner steps than outer ones stretch, so the mapped event goes onto the grid
+                e.withSpansOnGrid(part = e.part.scale(invFactor), whole = e.whole.scale(invFactor), slack = slack, query = query)
             }
         } else {
             innerPattern
@@ -1363,6 +1367,150 @@ fun SprudelPattern._withHapSpan(transform: (CycleTimeSpan) -> CycleTimeSpan): Sp
         part = transform(event.part),
         whole = transform(event.whole)
     )
+}
+
+/**
+ * [_withHapSpan] for a map that stretches: each event's mapped spans go onto the grid as a unit with
+ * [withSpansOnGrid], and a sliver it drops leaves the result (KLANG-00507).
+ */
+fun SprudelPattern._withHapSpanOnGrid(slack: Double, transform: (CycleTimeSpan) -> CycleTimeSpan): SprudelPattern =
+    _snapEventsInQuery(slack = slack) { event, query ->
+        event.withSpansOnGrid(part = transform(event.part), whole = transform(event.whole), slack = slack, query = query)
+    }
+
+/**
+ * The snap site of a stretch by [slack] (KLANG-00507): asks this pattern for the query widened by
+ * [widenedForSnap] (kept within the query's cycle when [withinCycle]), maps each event with [transform], which
+ * puts it on the grid ([withSpansOnGrid]) or drops it (null), and clips what is left to the query.
+ */
+fun SprudelPattern._snapEventsInQuery(
+    slack: Double,
+    withinCycle: Boolean = false,
+    transform: (event: SprudelPatternEvent, query: CycleTimeSpan) -> SprudelPatternEvent?,
+): SprudelPattern {
+    val source = this
+
+    return object : SprudelPattern {
+        override val weight: Double get() = source.weight
+        override val numSteps: Double? get() = source.numSteps
+        override fun estimateCycleDuration(): Double = source.estimateCycleDuration()
+
+        override fun queryArcContextual(from: CycleTime, to: CycleTime, ctx: QueryContext): List<SprudelPatternEvent> {
+            val query = CycleTimeSpan(begin = from, end = to)
+            val widened = query.widenedForSnap(slack)
+            val asked = if (withinCycle && widened !== query) {
+                val sam = from.floorToCycle()
+
+                CycleTimeSpan(begin = widened.begin.coerceAtLeast(sam), end = widened.end.coerceAtMost(sam + CycleTime.ONE))
+            } else {
+                widened
+            }
+            val events = source.queryArcContextual(asked.begin, asked.end, ctx)
+
+            if (asked == query) {
+                return events.mapNotNull { transform(it, query) }
+            }
+
+            return events.mapNotNull { transform(it, query)?.clippedTo(query) }
+        }
+    }
+}
+
+/**
+ * The query a snap site of a stretch by [slack] asks its source for (KLANG-00507). An edge on a grid line, or far
+ * from every line, stays. An edge a few ticks from a line moves out by a margin: the snap can carry a note across
+ * it (by up to [slack] ticks, plus the rounding of the stretch), and a point sample there (`sampleAt` asks one tick)
+ * must still find the note the snapped grid puts there. The site clips what it gets back to the query
+ * ([clippedTo]).
+ */
+fun CycleTimeSpan.widenedForSnap(slack: Double): CycleTimeSpan {
+    if (slack <= 0.0) {
+        return this
+    }
+
+    val margin = 2.0 * ceil(slack) + 2.0
+    val widenBegin = begin.snapToGrid(margin) != begin
+    val widenEnd = end.snapToGrid(margin) != end
+
+    if (!widenBegin && !widenEnd) {
+        return this
+    }
+
+    return CycleTimeSpan(
+        begin = if (widenBegin) begin - CycleTime(margin) else begin,
+        end = if (widenEnd) end + CycleTime(margin) else end,
+    )
+}
+
+/** This event with its part clipped to [query]; null when nothing of it is left there (KLANG-00507). */
+fun SprudelPatternEvent.clippedTo(query: CycleTimeSpan): SprudelPatternEvent? {
+    if (part.begin >= query.begin && part.end <= query.end) {
+        return this
+    }
+
+    val clipped = part.clipTo(query) ?: return null
+
+    return copy(part = clipped)
+}
+
+/**
+ * This event with [part] and [whole], the spans a stretching site mapped it to, put on the musical grid as a unit
+ * ([CycleTime.snapToGrid], [slack] from [CycleTime.stretchSlack]); null when what is left is a sliver to drop
+ * (KLANG-00507). [query] is the query that asked for the event, in the same time as the spans.
+ *
+ * - The whole snaps both ends. A whole that would snap empty (a point sample of a continuous signal, a tiny event)
+ *   stays as it is, with its part.
+ * - The part snaps both ends. The snap never moves a time past another, so a part inside its whole stays inside it.
+ * - A part that collapses onto one line is a piece of the event only a few ticks long: a sliver cut at a query edge,
+ *   or a point sample (`sampleAt` asks one tick, which a stretch by f makes f ticks long). It becomes what the query
+ *   holds of the snapped whole, at most as long as it was; when the query holds none of it, it is dropped (null):
+ *   - the start of a step that begins a few ticks before a line, cut at the end of a query that ends on the line:
+ *     the next query brings it, with its onset;
+ *   - the end of a step that ends a few ticks after a line, cut at the start of a query that starts on the line:
+ *     the query before brought it.
+ */
+fun SprudelPatternEvent.withSpansOnGrid(
+    part: CycleTimeSpan,
+    whole: CycleTimeSpan,
+    slack: Double,
+    query: CycleTimeSpan,
+): SprudelPatternEvent? {
+    if (slack <= 0.0) {
+        return copy(part = part, whole = whole)
+    }
+
+    val wholeBegin = whole.begin.snapToGrid(slack)
+    val wholeEnd = whole.end.snapToGrid(slack)
+
+    if (wholeEnd <= wholeBegin) {
+        // A tiny whole stays as it is; an empty one snaps like any span
+        return if (whole.end > whole.begin) {
+            copy(part = part, whole = whole)
+        } else {
+            copy(part = part.snapToGrid(slack), whole = CycleTimeSpan(begin = wholeBegin, end = wholeEnd))
+        }
+    }
+
+    val snappedWhole = if (wholeBegin == whole.begin && wholeEnd == whole.end) whole else CycleTimeSpan(begin = wholeBegin, end = wholeEnd)
+    val partBegin = part.begin.snapToGrid(slack)
+    val partEnd = part.end.snapToGrid(slack)
+
+    if (partEnd > partBegin) {
+        val snappedPart = if (partBegin == part.begin && partEnd == part.end) part else CycleTimeSpan(begin = partBegin, end = partEnd)
+
+        return copy(part = snappedPart, whole = snappedWhole)
+    }
+
+    // A collapsed part: what the query holds of the snapped whole, at most as long as the part was
+    val begin = query.begin.coerceAtLeast(wholeBegin)
+    val end = query.end.coerceAtMost(wholeEnd).coerceAtMost(begin + part.duration)
+
+    if (end <= begin) {
+        // A sliver: the query on the other side of the line brings this piece of the event
+        return null
+    }
+
+    return copy(part = CycleTimeSpan(begin = begin, end = end), whole = snappedWhole)
 }
 
 /**

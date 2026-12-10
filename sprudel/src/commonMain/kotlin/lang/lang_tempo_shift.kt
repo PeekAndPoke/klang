@@ -13,11 +13,13 @@ import io.peekandpoke.klang.script.annotations.KlangScript
 import io.peekandpoke.klang.script.ast.CallInfo
 import io.peekandpoke.klang.sprudel.SprudelPattern
 import io.peekandpoke.klang.sprudel._bind
+import io.peekandpoke.klang.sprudel._snapEventsInQuery
 import io.peekandpoke.klang.sprudel._outerJoin
 import io.peekandpoke.klang.sprudel._splitQueries
 import io.peekandpoke.klang.sprudel._withQueryTime
 import io.peekandpoke.klang.sprudel.lang.SprudelDslArg.Companion.asSprudelDslArgs
 import io.peekandpoke.klang.sprudel.mapEvents
+import io.peekandpoke.klang.sprudel.withSpansOnGrid
 
 // -- early() ----------------------------------------------------------------------------------------------------------
 
@@ -245,11 +247,14 @@ private fun applyFocus(source: SprudelPattern, args: List<SprudelDslArg<Any?>>):
 
             val slack = CycleTime.stretchSlack(dCycles)
 
-            source._withQueryTime { t -> (t - sTime).divBy(dCycles) + sFlooredTime }.mapEvents { ev ->
-                // KLANG-00506: a span longer than a cycle stretches, so the mapped event goes back onto the grid
-                val scaledPart = ev.part.shift(-sFlooredTime).scale(dCycles).shift(sTime).snapToGrid(slack)
-                val scaledWhole = ev.whole.shift(-sFlooredTime).scale(dCycles).shift(sTime).snapToGrid(slack)
-                ev.copy(part = scaledPart, whole = scaledWhole)
+            source._withQueryTime { t -> (t - sTime).divBy(dCycles) + sFlooredTime }._snapEventsInQuery(slack = slack) { ev, query ->
+                // KLANG-00506, KLANG-00507: a span longer than a cycle stretches, so the mapped event goes onto the grid
+                ev.withSpansOnGrid(
+                    part = ev.part.shift(-sFlooredTime).scale(dCycles).shift(sTime),
+                    whole = ev.whole.shift(-sFlooredTime).scale(dCycles).shift(sTime),
+                    slack = slack,
+                    query = query,
+                )
             }
         }
     }

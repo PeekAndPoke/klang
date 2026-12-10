@@ -17,7 +17,7 @@ import io.peekandpoke.klang.sprudel.SprudelVoiceValue.Companion.asVoiceValue
 import io.peekandpoke.klang.sprudel._innerJoin
 import io.peekandpoke.klang.sprudel._liftNumericField
 import io.peekandpoke.klang.sprudel._outerJoin
-import io.peekandpoke.klang.sprudel._withHapSpan
+import io.peekandpoke.klang.sprudel._withHapSpanOnGrid
 import io.peekandpoke.klang.sprudel._withQueryTime
 import io.peekandpoke.klang.sprudel.lang.SprudelDslArg.Companion.asSprudelDslArgs
 import io.peekandpoke.klang.sprudel.pattern.ControlValueProvider
@@ -60,8 +60,8 @@ internal fun applySlow(pattern: SprudelPattern, args: List<SprudelDslArg<Any?>>)
         val slack = CycleTime.stretchSlack(factor)
 
         src._withQueryTime { t -> t.scaleBy(inverseFactor) }
-            // KLANG-00506: slow stretches by its factor, so the mapped event goes back onto the grid
-            ._withHapSpan { s -> CycleTimeSpan(begin = s.begin.divBy(inverseFactor), end = s.end.divBy(inverseFactor)).snapToGrid(slack) }
+            // KLANG-00506, KLANG-00507: slow stretches by its factor, so the mapped event goes onto the grid as a unit
+            ._withHapSpanOnGrid(slack) { s -> CycleTimeSpan(begin = s.begin.divBy(inverseFactor), end = s.end.divBy(inverseFactor)) }
             .withSteps(src.numSteps)
     }
 
@@ -138,8 +138,8 @@ internal fun applyFast(pattern: SprudelPattern, args: List<SprudelDslArg<Any?>>)
         val slack = CycleTime.stretchSlack(1.0 / factor)
 
         src._withQueryTime { t -> t.scaleBy(factor) }
-            // KLANG-00506: fast under 1 stretches by 1 / factor, so the mapped event goes back onto the grid
-            ._withHapSpan { s -> CycleTimeSpan(begin = s.begin.divBy(factor), end = s.end.divBy(factor)).snapToGrid(slack) }
+            // KLANG-00506, KLANG-00507: fast under 1 stretches by 1 / factor, so the mapped event goes onto the grid as a unit
+            ._withHapSpanOnGrid(slack) { s -> CycleTimeSpan(begin = s.begin.divBy(factor), end = s.end.divBy(factor)) }
             .withSteps(src.numSteps)
     }
 

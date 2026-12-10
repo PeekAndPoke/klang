@@ -15,7 +15,7 @@ import io.peekandpoke.klang.script.ast.CallInfo
 import io.peekandpoke.klang.sprudel.SprudelPattern
 import io.peekandpoke.klang.sprudel.SprudelVoiceValue.Companion.asVoiceValue
 import io.peekandpoke.klang.sprudel._stepJoin
-import io.peekandpoke.klang.sprudel._withHapSpan
+import io.peekandpoke.klang.sprudel._withHapSpanOnGrid
 import io.peekandpoke.klang.sprudel._withQueryTime
 import io.peekandpoke.klang.sprudel.createSprudelVoiceData
 import io.peekandpoke.klang.sprudel.lang.SprudelDslArg.Companion.asSprudelDslArgs
@@ -358,8 +358,8 @@ private fun applyTake(source: SprudelPattern, args: List<SprudelDslArg<Any?>>): 
             val slack = CycleTime.stretchSlack(1.0 / end)
 
             source._withQueryTime { t -> t.scaleBy(end) }
-                // KLANG-00506: the cut stretches by 1 / end, so the mapped event goes back onto the grid
-                ._withHapSpan { s -> CycleTimeSpan(begin = s.begin.divBy(end), end = s.end.divBy(end)).snapToGrid(slack) }
+                // KLANG-00506, KLANG-00507: the cut stretches by 1 / end, so the mapped event goes onto the grid as a unit
+                ._withHapSpanOnGrid(slack) { s -> CycleTimeSpan(begin = s.begin.divBy(end), end = s.end.divBy(end)) }
                 .withSteps(n)
         } else {
             silence
@@ -445,12 +445,12 @@ private fun applyDrop(source: SprudelPattern, args: List<SprudelDslArg<Any?>>): 
 
                 source
                     ._withQueryTime { t -> startTime + t.scaleBy(durationCycles) }
-                    // KLANG-00506: the cut stretches by 1 / duration, so the mapped event goes back onto the grid
-                    ._withHapSpan { s ->
+                    // KLANG-00506, KLANG-00507: the cut stretches by 1 / duration, so the mapped event goes onto the grid as a unit
+                    ._withHapSpanOnGrid(slack) { s ->
                         CycleTimeSpan(
                             begin = (s.begin - startTime).divBy(durationCycles),
                             end = (s.end - startTime).divBy(durationCycles),
-                        ).snapToGrid(slack)
+                        )
                     }
                     .withSteps(steps - n)
             } else {
@@ -464,8 +464,8 @@ private fun applyDrop(source: SprudelPattern, args: List<SprudelDslArg<Any?>>): 
                 val slack = CycleTime.stretchSlack(1.0 / end)
 
                 source._withQueryTime { t -> t.scaleBy(end) }
-                    // KLANG-00506: the cut stretches by 1 / end, so the mapped event goes back onto the grid
-                    ._withHapSpan { s -> CycleTimeSpan(begin = s.begin.divBy(end), end = s.end.divBy(end)).snapToGrid(slack) }
+                    // KLANG-00506, KLANG-00507: the cut stretches by 1 / end, so the mapped event goes onto the grid as a unit
+                    ._withHapSpanOnGrid(slack) { s -> CycleTimeSpan(begin = s.begin.divBy(end), end = s.end.divBy(end)) }
                     .withSteps(steps + n)
             }
         } else {

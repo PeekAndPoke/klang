@@ -10,6 +10,8 @@ import io.peekandpoke.klang.sprudel.SprudelPattern
 import io.peekandpoke.klang.sprudel.SprudelPattern.QueryContext
 import io.peekandpoke.klang.sprudel.SprudelPatternEvent
 import io.peekandpoke.klang.sprudel.lang.PatternMapperFn
+import io.peekandpoke.klang.sprudel.widenedForSnap
+import io.peekandpoke.klang.sprudel.withSpansOnGrid
 
 /**
  * Binds tweak names to transforms and applies them to the events carrying those names.
@@ -88,20 +90,26 @@ internal class TweaksPattern(
                 AtomicPattern(data = event.data, sourceLocations = event.sourceLocations),
             ) { pattern, transform -> transform(pattern) }
 
-        // Outer time maps onto the atom's single cycle: whole.begin -> 0, whole.end -> 1.
-        val innerFrom = (event.part.begin - event.whole.begin).divBy(durCycles)
-        val innerTo = (event.part.end - event.whole.begin).divBy(durCycles)
-
         val slack = CycleTime.stretchSlack(durCycles)
+        // KLANG-00507: the inner query widened where the snap can carry a note across an edge, within the whole
+        val asked = event.part.widenedForSnap(slack).clipTo(event.whole) ?: event.part
+
+        // Outer time maps onto the atom's single cycle: whole.begin -> 0, whole.end -> 1.
+        val innerFrom = (asked.begin - event.whole.begin).divBy(durCycles)
+        val innerTo = (asked.end - event.whole.begin).divBy(durCycles)
 
         return transformed.queryArcContextual(innerFrom, innerTo, ctx).mapNotNull { inner ->
-            // KLANG-00506: an event longer than a cycle stretches, so the mapped event goes back onto the grid
-            val part = inner.part.scale(durCycles).shift(event.whole.begin).snapToGrid(slack).clipTo(event.part)
-                ?: return@mapNotNull null
-            inner.copy(
-                part = part,
-                whole = inner.whole.scale(durCycles).shift(event.whole.begin).snapToGrid(slack),
-            )
+            // KLANG-00506, KLANG-00507: an event longer than a cycle stretches, so the mapped event goes onto the grid,
+            // then its part is clipped to the outer part
+            val mapped = inner.withSpansOnGrid(
+                part = inner.part.scale(durCycles).shift(event.whole.begin),
+                whole = inner.whole.scale(durCycles).shift(event.whole.begin),
+                slack = slack,
+                query = event.part,
+            ) ?: return@mapNotNull null
+            val part = mapped.part.clipTo(event.part) ?: return@mapNotNull null
+
+            mapped.copy(part = part)
         }
     }
 }
