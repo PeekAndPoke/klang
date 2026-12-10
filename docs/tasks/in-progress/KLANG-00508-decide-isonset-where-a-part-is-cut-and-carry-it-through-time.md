@@ -1,7 +1,6 @@
 # KLANG-00508: Decide isOnset where a part is cut and carry it through time maps
 
-> **Status (2026-12-10): NOT SCHEDULED.** Written on the maintainer's word; the experiment starts on their go, in its
-> own worktree, and is dropped if it hits a complication we cannot overcome.
+> **Status (2026-12-10): IN PROGRESS.** the maintainer's go; step 1, the survey
 
 ## Why this exists
 
@@ -90,3 +89,4 @@ collapse rule go away. Not measured yet.
 - 2026-12-10: created on the maintainer's word, after KLANG-00507 review round 2 came back NOT CLEAN (5 MAJOR, all
   in the widened query, clip and collapse rule). Go pending.
 - 2026-12-10: KLANG-00507 kept on main (the maintainer's word); its round 2 regressions are this ticket's cases.
+- 2026-12-10: IN PROGRESS. the maintainer's go; step 1, the survey
