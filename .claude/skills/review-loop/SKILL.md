@@ -148,17 +148,14 @@ Apply this standard whenever reviewing changes or writing tests — including wh
   | rung | reviewers | how to spawn |
   |---|---|---|
   | 1 | `opus`, high | `subagent_type: reviewer-opus-high` |
-  | 2 | `fable`, medium | `subagent_type: reviewer-fable-medium` |
-  | 3 (the top) | `fable`, high | `subagent_type: reviewer-fable-high` |
+  | 2 | `opus`, xhigh | `subagent_type: reviewer-opus-xhigh` |
+  | 3 (the top) | `opus`, max | `subagent_type: reviewer-opus-max` |
 
-  There is no xhigh rung (maintainer, 2026-11-19: "the current setup eats too many tokens"; measured since
-  2026-11-13, reviewers wrote 35% of Klang's output tokens, in 79 runs, none of them on xhigh: the cost is the
-  number of rounds, not the top rung). From 2026-11-13 to 2026-11-19 a rung 4 existed, `reviewer-fable-xhigh`.
-
-  `fable` follows the newest Fable; it replaces Opus on rungs 2 and 3 and does not run beside it (the "no Fable"
-  rule of 2026-10-24 ended 2026-11-13). Rung 1 is Opus pinned to high, never the session's effort. A definition
-  added, renamed or removed may not be picked up at once: if a spawn fails, try again later, and ask for a restart
-  only if it still fails.
+  All three rungs are Opus since 2026-12-10 (maintainer: "1. opus high 2. opus xhigh 3. opus max"); from
+  2026-11-13 to 2026-12-10 rungs 2 and 3 were Fable at medium and high (`reviewer-fable-medium`,
+  `reviewer-fable-high`, deleted), and from 2026-11-13 to 2026-11-19 a rung 4 existed, `reviewer-fable-xhigh`.
+  Each rung is pinned in its definition, never the session's effort. A definition added, renamed or removed may
+  not be picked up at once: if a spawn fails, try again later, and ask for a restart only if it still fails.
 
   A loop has a level, 1 to 3, and the code's tier maps the level to a rung: **standard** code runs rungs 1, 2, 3;
   **strict** code runs rungs 2, 3, 3 (its levels 2 and 3 are the same rung). Strict in Klang is the mandatory mutation scope below (`audio_be`,
@@ -377,6 +374,10 @@ reader.
 
 ## Changelog
 
+- **2026-12-10**: the rungs are Opus at high, xhigh and max (maintainer, in the coordinator's session:
+  "1. opus high 2. opus xhigh 3. opus max"): `reviewer-opus-xhigh` and `reviewer-opus-max` are new,
+  `reviewer-fable-medium` and `reviewer-fable-high` are deleted. Levels, tiers and the rules of the ladder are
+  unchanged. A deviation from Mission Control's blueprint names, reported there.
 - **2026-11-19**: the ladder costs less (maintainer, through Mission Control `fc29a57`, confirmed in this repo: "Yes
   please update the review skill and the xhigh reviewer"): the xhigh rung is gone, the top rung is `fable` high;
   standard code runs rungs 1, 2, 3, strict code 2, 3, 3; `reviewer-fable-xhigh` is deleted. A new step starts at the

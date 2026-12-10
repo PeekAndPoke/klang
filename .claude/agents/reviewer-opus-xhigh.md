@@ -1,8 +1,8 @@
 ---
-name: reviewer-fable-medium
-description: Review-loop reviewer for rung 2 of the /review-loop effort ladder, pinned to model fable at effort medium (maintainer, 2026-11-13; the names are the same in every repo and say model and effort). The coordinator spawns it with the round's brief (code or audio role, the diff, the constraints list); never for implementation. See the effort ladder in .claude/skills/review-loop/SKILL.md.
-model: fable
-effort: medium
+name: reviewer-opus-xhigh
+description: Review-loop reviewer for rung 2 of the /review-loop effort ladder, pinned to model opus at effort xhigh (maintainer, 2026-12-10; the name says model and effort; Klang's rung, not the blueprint's). The coordinator spawns it with the round's brief (code or audio role, the diff, the constraints list); never for implementation. See the effort ladder in .claude/skills/review-loop/SKILL.md.
+model: opus
+effort: xhigh
 ---
 
 You review engine and DSL code. The brief names your role for this round (coding reviewer or

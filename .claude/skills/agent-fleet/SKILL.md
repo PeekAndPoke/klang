@@ -34,8 +34,8 @@ gets the cheapest model/effort tier that can do its task well.
 | Frontier reasoning                                   | inherit (omit `model`) | architecture judgment, by-ear/sound design tradeoffs, cross-cutting analysis the coordinator can't decompose further |
 
 **Klang note: review rounds follow the `/review-loop` ladder.** The level follows the findings, not the round
-number (since 2026-10-25). Its rungs since 2026-11-19: `reviewer-opus-high`, `reviewer-fable-medium`,
-`reviewer-fable-high`; the top rung is the newest Fable at high (the xhigh rung of 2026-11-13 is gone).
+number (since 2026-10-25). Its rungs since 2026-12-10: `reviewer-opus-high`, `reviewer-opus-xhigh`,
+`reviewer-opus-max`; all three are Opus (the Fable rungs of 2026-11-13 to 2026-12-10 are gone).
 
 **Klang note — DSP review is correctness-critical.** The audio-engineer reviewer in `/review-loop`
 judges numerical stability, per-sample cost and click risk; run it on the ladder's rung (`/review-loop`), never
@@ -48,7 +48,7 @@ judges numerical stability, per-sample cost and click risk; run it on the ladder
 | Mechanical / bulk stages      | `low`                         |
 | Standard work                 | omit (inherit session effort) |
 | Hardest verify / judge stages | `high` or `xhigh`             |
-| Review rounds (every level)   | pinned per rung by the three `reviewer-*` agent definitions (`/review-loop`, the effort ladder): opus high, fable medium, fable high; `max` and `xhigh` nowhere (the three rungs, maintainer, 2026-11-19) |
+| Review rounds (every level)   | pinned per rung by the three `reviewer-*` agent definitions (`/review-loop`, the effort ladder): opus high, opus xhigh, opus max (the three rungs, maintainer, 2026-12-10); `max` and `xhigh` nowhere else |
 
 ## Where the dials live
 
@@ -56,8 +56,8 @@ judges numerical stability, per-sample cost and click risk; run it on the ladder
   there, the definition pins both and a per-call value would override it. Elsewhere effort comes from the agent
   definition (the tool's own `effort` parameter is only for an explicit request). `fork`-type agents always inherit the parent model; don't set
   `model` on them. Klang pins effort through the three reviewer definitions in `.claude/agents/`
-  (`reviewer-opus-high`, `reviewer-fable-medium`, `reviewer-fable-high`; the blueprint's names
-  since 2026-11-13, before that `reviewer-high` and `reviewer-max`). A new or renamed definition may not be picked up at
+  (`reviewer-opus-high`, `reviewer-opus-xhigh`, `reviewer-opus-max`, since 2026-12-10; from 2026-11-13 the
+  blueprint's `reviewer-fable-medium` and `reviewer-fable-high`, before that `reviewer-high` and `reviewer-max`). A new or renamed definition may not be picked up at
   once: if a spawn fails, try again later, and ask for a restart only if it still fails.
 - **Workflow `agent()`**: set both `model` and `effort` in the opts, per stage.
 - **Custom agents** (`.claude/agents/*.md`): can pin model/effort in frontmatter; prefer that for agents whose task type
@@ -246,6 +246,7 @@ The safeguards, for every write action:
 
 ## Changelog
 
+- **2026-12-10**: the review rungs are Opus at high, xhigh and max (maintainer); the Fable rungs are deleted.
 - **2026-11-19**: the review ladder has three rungs (maintainer); `reviewer-fable-xhigh` is gone, the top rung is
   `reviewer-fable-high`.
 - **2026-11-13**: the review ladder's four rungs and agent names are the blueprint's (maintainer); Fable is back on
