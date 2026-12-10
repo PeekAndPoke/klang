@@ -34,12 +34,12 @@ let pickupStock = Ign.fn(x => x)
 
 // Single coil at the bridge: a high, sharp resonance, thin and bright, low output.
 let pickupSingle = Ign.fn(x => x
-  .lowpass(4700, 1.8)                              // the peak, up high and narrow
+  .lowpass(4700, 1.85)                              // the peak, up high and narrow
   .mul(1.0))                                       // low output, the amp stays cleaner
 
 // Humbucker at the bridge: a lower, broader resonance, fat and dark, hot output that pushes the amp harder.
 let pickupHumbucker = Ign.fn(x => x
-  .lowpass(3260, 1.4)                              // the peak, low and wide
+  .lowpass(3260, 1.45)                              // the peak, low and wide
   .mul(1.2))                                       // hot output
 
 // Humbucker at the neck: darker still, and the neck position cancels the 4th harmonic (the hollow, woody tell).
@@ -98,6 +98,7 @@ let preampCrunch = Kat.fn(x => x
 
 // High gain: tighten the bass BEFORE it clips, three cascaded stages, the last one hard, then tame the fizz.
 let preampHighGain = Kat.fn(x => x
+  .mul(0.9)
   .highpass(80)                                    // tight: no bass into the gain stages
   .distort(0.15, "tube").highpass(80)
   .distort(0.15, "softsat").highpass(80)
@@ -129,13 +130,13 @@ let cabStock = Kat.fn(x => x.lowpass(5000).lowpass(5000))
 // 4x12 closed back: the air in the sealed box thumps, the speaker barks in the upper mids, and above 5 kHz there is a wall.
 let cab4x12 = Kat.fn(x => x
   .eq(e => e
-    .band(freq =  120, q = 0.7, db =  3.50)        // thump: closed-back box resonance
+    .band(freq =  120, q = 0.7, db =  4.20)        // thump: closed-back box resonance
     .band(freq =  320, q = 0.7, db =  3.20)        // roar:  low mids
-    .band(freq =  760, q = 0.7, db =  4.00)        // roar:  low mids
-    .band(freq = 2700, q = 1.5, db =  5.00)        // bark:  the upper-mid speaker peak
+    .band(freq =  760, q = 0.7, db =  3.80)        // roar:  low mids
+    .band(freq = 2700, q = 0.7, db =  4.20)        // bark:  the upper-mid speaker peak
   )
   .lowpass(5000, 0.707, x => x.passes(2))          // the wall: 36 dB/oct, the fizz is gone
-  .highpass(60, 0.707, x => x.passes(2)))
+  .highpass(90, 0.707, x => x.passes(2)))
 
 // 1x12 open back: the open back cancels the bass, the top chimes and rolls off late and soft.
 let cab1x12 = Kat.fn(x => x
@@ -190,7 +191,7 @@ let makeGuitar = (pickup) => {
     // the string - lowpass adsr for the string sound and adsr for the string
     .adsr(pAttack, pDecay, pSustain, pRelease, e => e.curves("exp", "exp", "exp"))
     // Pre-distortion: sweeping lowpass adds dynamic character
-    .lowpass(Ign.freq().mul(2.pow(10)).adsr(0.0, pDecay, 0.25, pRelease), 0.7)
+    .lowpass(Ign.freq().mul(2.pow(10)).adsr(0.0, pDecay, 0.5, pRelease), 0.7)
            
   // the string through the pickup. No note-following highpass after the cab: the preamp tightens the bass at a fixed
   // frequency, and a filter that moves with every note gave every note the same shape, which the ear reads as
@@ -443,7 +444,7 @@ let rhythmBus = x => x.cylinder(2).katalyst(rhythmAmp)
   // One amp, one wood: the maintainer's by ear. Maple was guitar 2's, mahogany guitar 3's.
   .body(material = "maple", wet = 0.15)
   .compressor(threshold = -14.9, ratio = 4, knee = 6, attack = 0.001, release = beats(0.1))
-  .katp("gain.gain", 0.35)
+  .katp("gain.gain", 0.36)
 
 // THE SONG: the parts, then the arrangement  -----------------------------------------------------------------------------------------------------------------
 
@@ -572,7 +573,7 @@ export trumpet2_shape = x => x.sound(trumpet2).adsrOff()  // .solo()
   )
 
 export trumpet_arrange = x => x.cylinder(5) // .solo(0.99)
-  .scale("e5:minor").gain(0.070)
+  .scale("e5:minor").gain(0.075)
   .mute("<1!96 0!32 1!96  0!32 1!96 0!32 1!96>")                          
 
 export trumpet = n(trumpet_pat).apply(trumpet2_shape).tag("trommel") // trumpet_shape is the first trumpet

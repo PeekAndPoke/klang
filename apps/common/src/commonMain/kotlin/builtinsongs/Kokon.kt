@@ -48,12 +48,12 @@ let pickupStock = Ign.fn(x => x)
 
 // Single coil at the bridge: a high, sharp resonance, thin and bright, low output.
 let pickupSingle = Ign.fn(x => x
-  .lowpass(4700, 1.8)                              // the peak, up high and narrow
+  .lowpass(4700, 1.85)                              // the peak, up high and narrow
   .mul(1.0))                                       // low output, the amp stays cleaner
 
 // Humbucker at the bridge: a lower, broader resonance, fat and dark, hot output that pushes the amp harder.
 let pickupHumbucker = Ign.fn(x => x
-  .lowpass(3260, 1.4)                              // the peak, low and wide
+  .lowpass(3260, 1.45)                              // the peak, low and wide
   .mul(1.2))                                       // hot output
 
 // Humbucker at the neck: darker still, and the neck position cancels the 4th harmonic (the hollow, woody tell).
@@ -112,6 +112,7 @@ let preampCrunch = Kat.fn(x => x
 
 // High gain: tighten the bass BEFORE it clips, three cascaded stages, the last one hard, then tame the fizz.
 let preampHighGain = Kat.fn(x => x
+  .mul(0.9)
   .highpass(80)                                    // tight: no bass into the gain stages
   .distort(0.15, "tube").highpass(80)
   .distort(0.15, "softsat").highpass(80)
@@ -143,13 +144,13 @@ let cabStock = Kat.fn(x => x.lowpass(5000).lowpass(5000))
 // 4x12 closed back: the air in the sealed box thumps, the speaker barks in the upper mids, and above 5 kHz there is a wall.
 let cab4x12 = Kat.fn(x => x
   .eq(e => e
-    .band(freq =  120, q = 0.7, db =  3.50)        // thump: closed-back box resonance
+    .band(freq =  120, q = 0.7, db =  4.20)        // thump: closed-back box resonance
     .band(freq =  320, q = 0.7, db =  3.20)        // roar:  low mids
-    .band(freq =  760, q = 0.7, db =  4.00)        // roar:  low mids
-    .band(freq = 2700, q = 1.5, db =  5.00)        // bark:  the upper-mid speaker peak
+    .band(freq =  760, q = 0.7, db =  3.80)        // roar:  low mids
+    .band(freq = 2700, q = 0.7, db =  4.20)        // bark:  the upper-mid speaker peak
   )
   .lowpass(5000, 0.707, x => x.passes(2))          // the wall: 36 dB/oct, the fizz is gone
-  .highpass(60, 0.707, x => x.passes(2)))
+  .highpass(90, 0.707, x => x.passes(2)))
 
 // 1x12 open back: the open back cancels the bass, the top chimes and rolls off late and soft.
 let cab1x12 = Kat.fn(x => x
@@ -204,7 +205,7 @@ let makeGuitar = (pickup) => {
     // the string - lowpass adsr for the string sound and adsr for the string
     .adsr(pAttack, pDecay, pSustain, pRelease, e => e.curves("exp", "exp", "exp"))
     // Pre-distortion: sweeping lowpass adds dynamic character
-    .lowpass(Ign.freq().mul(2.pow(10)).adsr(0.0, pDecay, 0.25, pRelease), 0.7)
+    .lowpass(Ign.freq().mul(2.pow(10)).adsr(0.0, pDecay, 0.5, pRelease), 0.7)
            
   // the string through the pickup. No note-following highpass after the cab: the preamp tightens the bass at a fixed
   // frequency, and a filter that moves with every note gave every note the same shape, which the ear reads as
@@ -440,7 +441,7 @@ let beatBus = x => x.cylinder(3).katalyst(beatAmp)
 // 0.40 the gain of chug. Chug keeps that ratio as how hard it hits the amp (0.73 = 0.40 / 0.55).
 let heavyBus = x => x.cylinder(4).katalyst(heavyAmp)
   .compressor(threshold = -14.9, ratio = 4, knee = 6, attack = 0.001, release = beats(0.1))
-  .katp("gain.gain", 0.38 * heavyTrim)
+  .katp("gain.gain", 0.40 * heavyTrim)
 
 let strikeBus = x => x.cylinder(5).katalyst(strikeAmp)
   .compressor(threshold = -14.9, ratio = 4, knee = 6, attack = 0.001, release = beats(0.1))
@@ -518,7 +519,7 @@ export sing = notes => n(notes.add(7))
 // Soar: the melody two octaves up, wider, over the wings.
 export soar = notes => n(notes.add(14))
   .sound(bright).adsrOff().unison(voices = 7, spread = 0.06)
-  .ignp("decay", 3.5).clip(1.5)
+  .ignp("decay", 3.0).clip(1.2)
   .pregain(0.8).gain(0.5).pan(0.5)
   .apply(soarBus).tag("soar")
 
@@ -544,7 +545,7 @@ export chug = roots => n(roots.add(-7)).struct("[x x] x@2  [x x] x@2  [x x] x")
   .ignp("attack", perlin(0.004, 0.005).seed(1))
   .ignp("decay", "[8.0 7.8]*8").clip(1)
   .velocity("1.0 0.85 0.90 0.85  0.90 0.85 0.90 0.93".sub(perlin(0.0, 0.2).seed(2)))
-  .pregain(0.9).gain(0.75).late(perlin(0.0005, 0.0010).seed(2)).apply(
+  .pregain(1.0).gain(0.85).late(perlin(0.0005, 0.0010).seed(2)).apply(
     x => x.pan(0.50),
     // x => x.pan(0.10),
   ).apply(heavyBus).tag("chug")
@@ -555,7 +556,7 @@ export wings = chords => n(chords).ply(16)
   .ignp("attack", perlin(0.004, 0.005).seed(1))
   .ignp("decay", "[8.0 7.8]*8").clip(1)
   .velocity("1.0 0.85 0.90 0.85  0.92 0.85 0.90 0.94".sub(perlin(0.0, 0.2).seed(3)))
-  .pregain(0.9).gain(0.75).late(perlin(0.0010, 0.0015).seed(3)).apply(
+  .pregain(1.0).gain(0.85).late(perlin(0.0010, 0.0015).seed(3)).apply(
     x => x.pan(0.95),
     x => x.pan(0.05),
   )
@@ -685,7 +686,7 @@ let breakingOpen = stack(
 // The melody steps aside and the cocoon's own thread unravels over the heavy wall: the arpeggio an octave up, leading,
 // in the centre between the wings.
 let unravelling = stack(
-  spin(cocoonArp.add(7)).ply(2).katp("gain.gain", 0.40 * spinTrim).pregain(1.0).gain(0.8).hpf(500, 0.6).superimpose(
+  spin(cocoonArp.add(7)).ply(2).katp("gain.gain", 0.40 * spinTrim).pregain(1.5).gain(0.7).hpf(500, 0.7).superimpose(
     pan(0.25).transpose(12),
     pan(0.75).transpose(12),
   ),
@@ -760,16 +761,16 @@ let heavyDrums = arrange(
 
 export song = stack(
   arrange(
-    [8, spinning],
-    [4, answering],
-    [4, quickening],
-    [4, stretching],
-    [4, holdingBreath],
+    // [8, spinning],
+    // [4, answering],
+    // [4, quickening],
+    // [4, stretching],
+    // [4, holdingBreath],
     [12, heavyBlock],
     [12, stack(heavyBlock, heavyDrums)],
-    [12, flyingOff],
-    [4, lastChord],
-    [2, silence]
+    // [12, flyingOff],
+    // [4, lastChord],
+    // [2, silence]
   )
     .scale(songScale)
     .analog(feel)
@@ -783,11 +784,11 @@ export song = stack(
   ,
   master(Katalyst(k => k
     .reverb(0.10, 7.5, 8500)
-    .mul(0.40) // the "saturation" knob
+    .mul(0.30) // the "saturation" knob
     .oversampleAtLeast(8, r => r
       .bands(b => b
         .band(low => low.mul(1.00)).cut(120)
-        .band(mid => mid.distort(0.150, "soft").mul(0.95)).cut(5000)
+        .band(mid => mid.distort(0.10, "soft").mul(0.92)).cut(5000)
         .band(low => low.mul(1.00))
       ) // the glue on the mids only: the kick and the hats stay clean
     )
