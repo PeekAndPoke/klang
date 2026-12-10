@@ -129,7 +129,12 @@ the layout of the user running it.
 ```bash
 $LOCK python3 console/tools/mutate/mutate.py run mutants.json --root <tree> --logs <your scratch folder>
 python3 console/tools/mutate/mutate.py restore <backup dir>    # only after a hard kill; the path is printed at start
+python3 console/tools/mutate/mutate.py restore                 # after a crash: lists the backups left over
 ```
+
+- The backup sits in `~/.cache/mutate/` and survives a reboot. If `run` refuses because a backup of
+  this repo is left over, a mutant may still be in the source: restore it, check the files, delete
+  the folder. Untracked files are refused (NOT-APPLIED): stage a new file before a campaign on it.
 
 ```json
 {
@@ -488,6 +493,7 @@ dash scan, stack-merge's exit code by exception type, test-digest's foreign-suit
 ## Changes
 
 <!-- Kept by the nexus, newest first. Tells a repo what an update brought. -->
+- 2026-12-10, taken over 2026-12-10 (Mission Control `54b43d8`; the maintainer's OK): mutate keeps its backup in `~/.cache/mutate/` (`$MUTATE_BACKUP_DIR`), not `/tmp`, so a crash and reboot mid-campaign can still be restored; `run` refuses while a backup of the repo is left over; `restore` with no argument lists them; untracked files are NOT-APPLIED unless `--allow-untracked` (Spross-Main-Dev's incident of 2026-12-10).
 - 2026-11-13: new tool `webq` (MC-00032): the only way to ask the web; one question about one page, a search, or a research brief that comes back as finding cards. What comes back is data, never followed. Taken over 2026-11-13 (missioncontrol 4f4936e), the maintainer's word in klang's session.
 - 2026-11-15, taken over 2026-11-30 (Mission Control `88cc805`; the maintainer's OK): `webq research --url <page>`
   (at most eight): pages the researcher is to read; a URL in the brief's text was never opened. A list question
