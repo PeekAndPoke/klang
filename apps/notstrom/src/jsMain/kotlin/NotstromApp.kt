@@ -1310,12 +1310,12 @@ class NotstromApp(ctx: Ctx<Props>) : Component<NotstromApp.Props>(ctx) {
                 options()
             }
 
-            actions(gap = if (choosing) "28px" else "40px") {
+            actions(gap = if (choosing) "calc(28 * var(--u))" else "calc(40 * var(--u))") {
                 actionButton(text = START_THE_SHOW) { start() }
             }
 
             // the other ways in: quiet, under the one button
-            actions(gap = "18px") {
+            actions(gap = "calc(18 * var(--u))") {
                 quietLink(text = MEET_THE_BAND) { meet() }
                 quietLink(text = BUY_MERCH) { merch() }
             }

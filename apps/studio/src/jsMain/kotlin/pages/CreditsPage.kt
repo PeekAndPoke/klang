@@ -338,6 +338,9 @@ class CreditsPage(ctx: NoProps) : PureComponent(ctx) {
                           one thing to try at a time and keeps the rest quiet, after *"Training Wheels in a User Interface"* (John M.
                           Carroll and Caroline Carrithers, Communications of the ACM, 1984) and *The Nurnberg Funnel: Designing
                           Minimalist Instruction for Practical Computer Skill* (John M. Carroll, MIT Press, 1990)
+                        - **[New Rocker](https://fonts.google.com/specimen/New+Rocker)** by Impallari Type (Pablo Impallari, Brenda Gallo and
+                          Rodrigo Fuenzalida): the font of the band's name in the live act, served with the page under the SIL Open Font
+                          License 1.1
                     """.trimIndent()
                 )
             }

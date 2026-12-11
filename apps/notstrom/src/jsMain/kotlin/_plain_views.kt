@@ -32,7 +32,7 @@ import kotlin.math.sin
 // layers are drawn by the page's own CSS (`index_template.html`, the `ns-` classes); these views place them.
 
 /** A screen's leading line: a test's name, the result's verdict. */
-private const val LEAD_SIZE = "clamp(26px, 2.6vw, 44px)"
+private const val LEAD_SIZE = "clamp(calc(20 * var(--u)), 2.6vw, calc(44 * var(--u)))"
 
 /** The amber of what leads: a kicker, a meter's lit marks, the progress. */
 const val AMBER = "#e3a067"
@@ -53,10 +53,10 @@ enum class ScreenLight(val glow: Double, val moving: Boolean) {
 }
 
 /** The gap from the leading line to the body, and between the body's parts. */
-private const val BODY_GAP = "18px"
+private const val BODY_GAP = "calc(18 * var(--u))"
 
 /** The gap above the action (the screen's button). */
-private const val ACTION_GAP = "44px"
+private const val ACTION_GAP = "calc(44 * var(--u))"
 
 /**
  * A screen before the show, over the whole page: the band's mark at the top ([mark], placed by the page's size, the
@@ -76,8 +76,9 @@ fun FlowContent.notstromScreen(marked: Boolean = true, light: ScreenLight = Scre
             put("z-index", "10")
             put("background", "#020308")
             put("display", "grid")
-            // the middle row's centre at 60vh: (top + 100vh - bottom) / 2 = 60vh
-            put("grid-template-rows", "$top 1fr max(0px, calc($top - 20vh))")
+            // the middle row's centre at 60vh: (top + 100vh - bottom) / 2 = 60vh; on a short window (under 900px) the
+            // bottom row gives its room to the words, so what a screen holds fits without scrolling
+            put("grid-template-rows", "$top 1fr max(0px, min(calc($top - 20vh), calc(100vh - 760px)))")
             put("overflow", "hidden")
             // the backdrop's blends stay inside the screen, never with the stage drawn under it
             put("isolation", "isolate")
@@ -97,7 +98,7 @@ fun FlowContent.notstromScreen(marked: Boolean = true, light: ScreenLight = Scre
                 put("display", "flex")
                 put("flex-direction", "column")
                 put("align-items", "center")
-                put("padding", "0 16px")
+                put("padding", "0 calc(16 * var(--u))")
                 put("text-align", "center")
             }
 
@@ -132,11 +133,11 @@ private fun FlowContent.backdrop(light: ScreenLight) {
 fun FlowContent.kicker(text: String) {
     div {
         css {
-            put("font-size", "12px")
+            put("font-size", "max(10px, calc(12 * var(--u)))")
             put("letter-spacing", "0.32em")
             put("text-transform", "uppercase")
             put("color", AMBER)
-            put("margin-bottom", "12px")
+            put("margin-bottom", "calc(12 * var(--u))")
         }
         +text
     }
@@ -146,8 +147,8 @@ fun FlowContent.kicker(text: String) {
 fun FlowContent.diamond(lit: Boolean, size: Int = 9) {
     div {
         css {
-            put("width", "${size}px")
-            put("height", "${size}px")
+            put("width", "calc($size * var(--u))")
+            put("height", "calc($size * var(--u))")
             put("box-sizing", "border-box")
             put("transform", "rotate(45deg) scaleY(1.15)")
             put("border", "1.2px solid $AMBER")
@@ -161,9 +162,9 @@ fun FlowContent.diamond(lit: Boolean, size: Int = 9) {
 fun FlowContent.quietLink(text: String, onClick: () -> Unit) {
     button(classes = "ns-quiet") {
         css {
-            put("padding", "12px 4px")
+            put("padding", "calc(12 * var(--u)) calc(4 * var(--u))")
             put("font", "inherit")
-            put("font-size", "16px")
+            put("font-size", "max(10px, calc(16 * var(--u)))")
             put("letter-spacing", "0.02em")
             put("background", "transparent")
             put("border", "0")
@@ -180,11 +181,11 @@ fun FlowContent.footNote(text: String) {
     div {
         css {
             put("position", "absolute")
-            put("left", "16px")
-            put("right", "16px")
+            put("left", "calc(16 * var(--u))")
+            put("right", "calc(16 * var(--u))")
             put("bottom", "4.5vh")
             put("text-align", "center")
-            put("font-size", "13px")
+            put("font-size", "max(10px, calc(13 * var(--u)))")
             put("color", "#a3abbd")
         }
         +text
@@ -241,7 +242,7 @@ fun FlowContent.leadLine(text: String) {
             put("font-weight", "600")
             put("letter-spacing", "0.02em")
             put("color", "#e6eaf2")
-            put("text-shadow", "0 2px 24px rgba(0,0,0,0.8)")
+            put("text-shadow", "0 2px calc(24 * var(--u)) rgba(0,0,0,0.8)")
         }
         +text
     }
@@ -255,9 +256,9 @@ fun FlowContent.songList(titles: List<String>) {
             put("flex-wrap", "wrap")
             put("justify-content", "center")
             put("align-items", "center")
-            put("column-gap", "18px")
-            put("row-gap", "6px")
-            put("font-size", "clamp(17px, 1.5vw, 22px)")
+            put("column-gap", "calc(18 * var(--u))")
+            put("row-gap", "calc(6 * var(--u))")
+            put("font-size", "clamp(max(11px, calc(17 * var(--u))), 1.5vw, calc(22 * var(--u)))")
             put("letter-spacing", "0.03em")
             put("color", "#e6eaf2")
         }
@@ -278,7 +279,7 @@ fun FlowContent.bodyText(color: String = "#8a93a8", content: FlowContent.() -> U
         css {
             put("margin-top", BODY_GAP)
             put("max-width", "36em")
-            put("font-size", "16px")
+            put("font-size", "max(10px, calc(16 * var(--u)))")
             put("color", color)
         }
 
@@ -297,14 +298,14 @@ fun FlowContent.actionButton(text: String, primary: Boolean = true, disabled: Bo
             put("display", "inline-flex")
             put("align-items", "center")
             put("justify-content", "center")
-            put("gap", "14px")
-            put("min-width", "180px")
-            put("padding", if (primary) "20px 52px 20px 44px" else "18px 36px")
+            put("gap", "calc(14 * var(--u))")
+            put("min-width", "calc(180 * var(--u))")
+            put("padding", if (primary) "calc(20 * var(--u)) calc(52 * var(--u)) calc(20 * var(--u)) calc(44 * var(--u))" else "calc(18 * var(--u)) calc(36 * var(--u))")
             put("font", "inherit")
-            put("font-size", "19px")
+            put("font-size", "max(11px, calc(19 * var(--u)))")
             put("font-weight", "600")
             put("letter-spacing", "0.02em")
-            put("border-radius", "999px")
+            put("border-radius", "calc(999 * var(--u))")
             put("cursor", if (disabled) "default" else "pointer")
 
             if (primary) {
@@ -325,9 +326,9 @@ fun FlowContent.actionButton(text: String, primary: Boolean = true, disabled: Bo
                 css {
                     put("width", "0")
                     put("height", "0")
-                    put("border-top", "8px solid transparent")
-                    put("border-bottom", "8px solid transparent")
-                    put("border-left", "13px solid #120a05")
+                    put("border-top", "calc(8 * var(--u)) solid transparent")
+                    put("border-bottom", "calc(8 * var(--u)) solid transparent")
+                    put("border-left", "calc(13 * var(--u)) solid #120a05")
                 }
             }
         }
@@ -346,7 +347,7 @@ fun FlowContent.actions(gap: String = ACTION_GAP, content: FlowContent.() -> Uni
             put("align-items", "center")
             // three buttons on the start screen: on a narrow window they go onto a second line
             put("flex-wrap", "wrap")
-            put("gap", "16px")
+            put("gap", "calc(16 * var(--u))")
         }
 
         content()
@@ -358,10 +359,10 @@ fun FlowContent.plainButton(text: String, primary: Boolean = true, disabled: Boo
     button {
         this.disabled = disabled
         css {
-            put("padding", "8px 20px")
+            put("padding", "calc(8 * var(--u)) calc(20 * var(--u))")
             put("font", "inherit")
-            put("font-size", "15px")
-            put("border-radius", "6px")
+            put("font-size", "max(10px, calc(15 * var(--u)))")
+            put("border-radius", "calc(6 * var(--u))")
             put("cursor", if (disabled) "default" else "pointer")
 
             if (primary) {
@@ -406,13 +407,13 @@ fun FlowContent.soundTest(progress: KlangBenchmark.Progress?) {
             put("margin-top", BODY_GAP)
             put("display", "flex")
             put("align-items", "baseline")
-            put("gap", "12px")
+            put("gap", "calc(12 * var(--u))")
             put("font-variant-numeric", "tabular-nums")
         }
 
         div {
             css {
-                put("font-size", "clamp(48px, 5vw, 72px)")
+                put("font-size", "clamp(calc(48 * var(--u)), 5vw, calc(72 * var(--u)))")
                 put("font-weight", "700")
                 put("line-height", "1")
                 put("color", "#e6eaf2")
@@ -422,23 +423,23 @@ fun FlowContent.soundTest(progress: KlangBenchmark.Progress?) {
 
         div {
             css {
-                put("font-size", "19px")
+                put("font-size", "max(11px, calc(19 * var(--u)))")
                 put("color", "#c9cfdb")
             }
             +"PS, the engine's power"
         }
     }
 
-    marks(lit = round, of = rounds, gap = "10px", size = 12)
+    marks(lit = round, of = rounds, gap = "calc(10 * var(--u))", size = 12)
     bodyText(color = "#a3abbd") { +"Round $round of $rounds" }
     bodyText(color = "#c9cfdb") { +"How many voices this machine's engine renders in time." }
 }
 
 /** A row of [of] diamonds, the first [lit] of them filled: the rounds, a score's tenths. */
-fun FlowContent.marks(lit: Int, of: Int, gap: String = "5px", size: Int = 9) {
+fun FlowContent.marks(lit: Int, of: Int, gap: String = "calc(5 * var(--u))", size: Int = 9) {
     div {
         css {
-            put("margin-top", "14px")
+            put("margin-top", "calc(14 * var(--u))")
             put("display", "flex")
             put("justify-content", "center")
             put("gap", gap)
@@ -457,11 +458,11 @@ private fun FlowContent.levelMeter(share: Double) {
 
     div {
         css {
-            put("margin-top", "26px")
+            put("margin-top", "calc(26 * var(--u))")
             put("display", "flex")
             put("align-items", "flex-end")
-            put("gap", "7px")
-            put("height", "90px")
+            put("gap", "calc(7 * var(--u))")
+            put("height", "calc(90 * var(--u))")
         }
 
         repeat(bars) { index ->
@@ -470,9 +471,9 @@ private fun FlowContent.levelMeter(share: Double) {
 
             div {
                 css {
-                    put("width", "6px")
-                    put("height", "${high.roundToInt()}px")
-                    put("border-radius", "3px")
+                    put("width", "calc(6 * var(--u))")
+                    put("height", "calc(${high.roundToInt()} * var(--u))")
+                    put("border-radius", "calc(3 * var(--u))")
                     put("background", if (index < lit) AMBER else "rgba(227,160,103,0.25)")
                 }
             }
@@ -512,7 +513,7 @@ fun FlowContent.progressBar(share: Double) {
             put("margin-top", BODY_GAP)
             put("width", "18em")
             put("max-width", "100%")
-            put("height", "3px")
+            put("height", "calc(3 * var(--u))")
             put("border-radius", "2px")
             put("background", "rgba(227,160,103,0.2)")
         }
@@ -523,7 +524,7 @@ fun FlowContent.progressBar(share: Double) {
                 put("border-radius", "2px")
                 put("width", "${(100.0 * share.coerceIn(0.0, 1.0)).roundToInt()}%")
                 put("background", AMBER)
-                put("box-shadow", "0 0 10px rgba(232,140,60,0.8)")
+                put("box-shadow", "0 0 calc(10 * var(--u)) rgba(232,140,60,0.8)")
             }
         }
     }
@@ -537,11 +538,11 @@ fun FlowContent.progressBar(share: Double) {
 fun FlowContent.showOptions(strobe: Boolean, fullscreen: Boolean, onStrobe: (Boolean) -> Unit, onFullscreen: (Boolean) -> Unit) {
     div {
         css {
-            put("margin-top", "20px")
+            put("margin-top", "calc(20 * var(--u))")
             put("display", "flex")
             put("flex-wrap", "wrap")
             put("justify-content", "center")
-            put("gap", "14px")
+            put("gap", "calc(14 * var(--u))")
         }
 
         toggle(text = "Without the stroboscope (its fast flashing lights)", checked = !strobe) { onStrobe(!it) }
@@ -555,13 +556,13 @@ private fun FlowContent.toggle(text: String, checked: Boolean, onChange: (Boolea
         css {
             put("display", "flex")
             put("align-items", "center")
-            put("gap", "12px")
-            put("padding", "12px 20px")
-            put("border-radius", "999px")
+            put("gap", "calc(12 * var(--u))")
+            put("padding", "calc(12 * var(--u)) calc(20 * var(--u))")
+            put("border-radius", "calc(999 * var(--u))")
             put("border", "1px solid rgba(230,234,242,0.25)")
             put("background", "rgba(4,5,10,0.6)")
             put("color", "#c9cfdb")
-            put("font-size", "15px")
+            put("font-size", "max(10px, calc(15 * var(--u)))")
             put("cursor", "pointer")
         }
 
@@ -569,8 +570,8 @@ private fun FlowContent.toggle(text: String, checked: Boolean, onChange: (Boolea
             this.checked = checked
             css {
                 put("accent-color", AMBER)
-                put("width", "18px")
-                put("height", "18px")
+                put("width", "calc(18 * var(--u))")
+                put("height", "calc(18 * var(--u))")
                 put("margin", "0")
             }
             onChange { event -> onChange((event.target as? HTMLInputElement)?.checked == true) }
@@ -586,9 +587,9 @@ fun FlowContent.plainCheckbox(text: String, checked: Boolean, onChange: (Boolean
         css {
             put("display", "flex")
             put("align-items", "center")
-            put("gap", "8px")
+            put("gap", "calc(8 * var(--u))")
             put("color", "#8a93a8")
-            put("font-size", "16px")
+            put("font-size", "max(10px, calc(16 * var(--u)))")
             put("cursor", "pointer")
         }
 
@@ -622,7 +623,7 @@ fun FlowContent.testResult(
     // the three numbers side by side, the score in the middle and warm
     div {
         css {
-            put("margin-top", "20px")
+            put("margin-top", "calc(20 * var(--u))")
             put("display", "grid")
             put("grid-template-columns", "repeat(3, minmax(0, 1fr))")
             put("width", "min(900px, 92vw)")
@@ -647,13 +648,13 @@ fun FlowContent.testResult(
 
     options()
 
-    actions(gap = "20px") {
+    actions(gap = "calc(20 * var(--u))") {
         actionButton(text = "Start the show", onClick = onStart)
     }
 
     onTestAgain?.let { again ->
         div {
-            css { put("margin-top", "10px") }
+            css { put("margin-top", "calc(10 * var(--u))") }
             quietLink(text = TEST_AGAIN, onClick = again)
         }
     }
@@ -669,8 +670,8 @@ private fun FlowContent.resultColumn(label: String, value: Int, detail: String, 
             put("display", "flex")
             put("flex-direction", "column")
             put("align-items", "center")
-            put("gap", "8px")
-            put("padding", "14px 12px")
+            put("gap", "calc(8 * var(--u))")
+            put("padding", "calc(14 * var(--u)) calc(12 * var(--u))")
             put("font-variant-numeric", "tabular-nums")
 
             if (main) {
@@ -681,7 +682,7 @@ private fun FlowContent.resultColumn(label: String, value: Int, detail: String, 
 
         div {
             css {
-                put("font-size", "12px")
+                put("font-size", "max(10px, calc(12 * var(--u)))")
                 put("letter-spacing", "0.24em")
                 put("text-transform", "uppercase")
                 put("color", "#a3abbd")
@@ -691,7 +692,7 @@ private fun FlowContent.resultColumn(label: String, value: Int, detail: String, 
 
         div {
             css {
-                put("font-size", if (main) "clamp(52px, 5vw, 76px)" else "clamp(40px, 3.8vw, 56px)")
+                put("font-size", if (main) "clamp(calc(52 * var(--u)), 5vw, calc(76 * var(--u)))" else "clamp(calc(40 * var(--u)), 3.8vw, calc(56 * var(--u)))")
                 put("font-weight", "700")
                 put("line-height", "1")
                 put("color", if (main) "#f3c9a0" else "#e6eaf2")
@@ -703,7 +704,7 @@ private fun FlowContent.resultColumn(label: String, value: Int, detail: String, 
 
         div {
             css {
-                put("font-size", "14px")
+                put("font-size", "max(10px, calc(14 * var(--u)))")
                 put("color", "#a3abbd")
             }
             +detail

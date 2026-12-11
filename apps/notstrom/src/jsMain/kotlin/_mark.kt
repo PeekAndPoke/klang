@@ -7,25 +7,87 @@ package io.peekandpoke.klang.notstrom
 
 import io.peekandpoke.ultra.html.css
 import kotlinx.browser.document
+import kotlinx.browser.window
 import kotlinx.html.FlowContent
 import kotlinx.html.div
 import kotlinx.html.span
 import org.w3c.dom.CanvasRenderingContext2D
 import org.w3c.dom.HTMLCanvasElement
 
-// The band's mark on the screens before the show: the name NOTSTROM as a banner in the upper part of the page, and
-// `powered by klangmotor` close under it, right-aligned to the M, the two read as one mark. Where the letters stand
-// depends on the font the machine has (the page names system fonts): what the placing needs of it is measured once in
-// the page, so the credit's right edge meets the M's on every machine.
+// The band's mark on the screens before the show: the name MØRTSTØN as a banner in the upper part of the page, and
+// `powered by klangmotor` close under it, right-aligned to the N, the two read as one mark. The name is set in the
+// band's font, served with the page ([NAME_FONTS]); the credit in the page's system fonts. What the placing needs of
+// each is measured once in the page (after the band's font has loaded, [whenNameFontReady]), so the credit's right
+// edge meets the name's on every machine.
 
 /** The page's fonts (as index_template.html sets them for the body). */
 const val PAGE_FONTS = "system-ui, -apple-system, \"Segoe UI\", sans-serif"
 
-/** The name's size: about three quarters of the window's width from its first letter to its last, within bounds. */
-private const val NAME_SIZE = "clamp(40px, 10.6vw, 260px)"
+/** The band's font (the maintainer, 2026-12-11: New Rocker), served with the page; the page's own where it did not load. */
+const val NAME_FONT = "New Rocker"
+
+/** The name's fonts, the band's first. */
+const val NAME_FONTS = "\"$NAME_FONT\", $PAGE_FONTS"
+
+/** How long the page waits for the band's font before it shows itself without it, in milliseconds. */
+private const val NAME_FONT_WAIT_MS = 2500
+
+/**
+ * The fonts the name is drawn and measured in: [NAME_FONTS] where the band's font had loaded when the page showed
+ * itself, else the page's own for this visit (a font that comes later would swap in under a mark placed without it).
+ */
+private var nameFonts: String = PAGE_FONTS
+
+/**
+ * Calls [then] once the band's font has loaded (the mark measures it once, at its first drawing), or after
+ * [NAME_FONT_WAIT_MS] where it has not, or at once where the browser cannot tell.
+ */
+fun whenNameFontReady(then: () -> Unit) {
+    var done = false
+
+    fun once(loaded: Boolean) {
+        if (!done) {
+            done = true
+
+            if (loaded) {
+                nameFonts = NAME_FONTS
+            }
+
+            then()
+        }
+    }
+
+    val fonts = document.asDynamic().fonts
+
+    // where the browser cannot tell, the name asks for the band's font all the same, and is measured with it
+    if (fonts == null || fonts == undefined || fonts.load == undefined) {
+        once(loaded = true)
+
+        return
+    }
+
+    // the load gives the faces it loaded: none where the font is not there
+    fonts.load("1em \"$NAME_FONT\"").then(
+        { faces: dynamic -> once(loaded = (faces?.length as? Number)?.toInt()?.let { it > 0 } == true) },
+        { _: dynamic -> once(loaded = false) },
+    )
+    window.setTimeout({ once(loaded = false) }, NAME_FONT_WAIT_MS)
+}
+
+/**
+ * The name's size: about three quarters of the window's width from its first letter to its last, but no more than the
+ * window's height allows (the screens under it must fit without scrolling), within bounds.
+ */
+private const val NAME_SIZE = "clamp(40px, min(10.6vw, 17vh), 260px)"
 
 /** The name's letter-spacing, of its size. */
-private const val NAME_SPACING = 0.18
+private const val NAME_SPACING = 0.08
+
+/** The band's name, as the mark measures it. */
+private const val NAME = "MØRTSTØN"
+
+/** The name's weight: the band's font has one, its regular (a bold of it would only be faked by the browser). */
+private const val NAME_WEIGHT = 400
 
 /** The credit's size, of the name's; never under [CREDIT_LEAST], so a small window can still read it. */
 private const val CREDIT_SIZE = 0.085
@@ -44,14 +106,16 @@ private const val CREDIT_GAP = 0.14
 
 /**
  * What the placing needs of the page's fonts, each of the font's size: the line's ascent and descent, the height of a
- * capital (and of the credit's tall letters), how far the M's ink stays short of its advance on the right, and how far
+ * capital (and of the credit's tall letters), how far the name's ink reaches under its baseline (the band's font
+ * swings its N's tail low), how far the name's last letter's ink stays short of its advance on the right, and how far
  * the r's ink runs past its own. Measured on a canvas, once; where the browser does not tell, values of a common sans.
  */
 private class MarkFont(
     val ascent: Double,
     val descent: Double,
     val cap: Double,
-    val mBearing: Double,
+    val inkBelow: Double,
+    val nBearing: Double,
     val creditAscent: Double,
     val creditDescent: Double,
     val creditTall: Double,
@@ -73,8 +137,9 @@ private class MarkFont(
             val ctx = (document.createElement("canvas") as HTMLCanvasElement).getContext("2d") as? CanvasRenderingContext2D
                 ?: return fallback
 
-            fun of(weight: Int, text: String, read: (dynamic) -> Double?): Double? {
-                ctx.font = "$weight 1000px $PAGE_FONTS"
+            // the name's values in the name's fonts, the credit's in the page's
+            fun of(fonts: String, weight: Int, text: String, read: (dynamic) -> Double?): Double? {
+                ctx.font = "$weight 1000px $fonts"
 
                 // NaN-guard: what the browser does not tell is no number
                 return read(ctx.measureText(text).asDynamic())?.takeIf { it == it }?.div(1000)
@@ -84,14 +149,16 @@ private class MarkFont(
             fun right(m: dynamic): Double? = (m.actualBoundingBoxRight as? Number)?.toDouble()
 
             return MarkFont(
-                ascent = of(700, "N") { (it.fontBoundingBoxAscent as? Number)?.toDouble() } ?: fallback.ascent,
-                descent = of(700, "N") { (it.fontBoundingBoxDescent as? Number)?.toDouble() } ?: fallback.descent,
-                cap = of(700, "N") { (it.actualBoundingBoxAscent as? Number)?.toDouble() } ?: fallback.cap,
-                mBearing = of(700, "M") { m -> advance(m)?.let { a -> right(m)?.let { a - it } } } ?: fallback.mBearing,
-                creditAscent = of(400, "k") { (it.fontBoundingBoxAscent as? Number)?.toDouble() } ?: fallback.creditAscent,
-                creditDescent = of(400, "k") { (it.fontBoundingBoxDescent as? Number)?.toDouble() } ?: fallback.creditDescent,
-                creditTall = of(400, "k") { (it.actualBoundingBoxAscent as? Number)?.toDouble() } ?: fallback.creditTall,
-                rOverhang = of(400, "r") { m -> advance(m)?.let { a -> right(m)?.let { it - a } } } ?: fallback.rOverhang,
+                ascent = of(nameFonts, NAME_WEIGHT, "N") { (it.fontBoundingBoxAscent as? Number)?.toDouble() } ?: fallback.ascent,
+                descent = of(nameFonts, NAME_WEIGHT, "N") { (it.fontBoundingBoxDescent as? Number)?.toDouble() } ?: fallback.descent,
+                cap = of(nameFonts, NAME_WEIGHT, "N") { (it.actualBoundingBoxAscent as? Number)?.toDouble() } ?: fallback.cap,
+                inkBelow = of(nameFonts, NAME_WEIGHT, NAME) { (it.actualBoundingBoxDescent as? Number)?.toDouble()?.coerceAtLeast(0.0) }
+                    ?: fallback.inkBelow,
+                nBearing = of(nameFonts, NAME_WEIGHT, NAME) { m -> advance(m)?.let { a -> right(m)?.let { a - it } } } ?: fallback.nBearing,
+                creditAscent = of(PAGE_FONTS, 400, "k") { (it.fontBoundingBoxAscent as? Number)?.toDouble() } ?: fallback.creditAscent,
+                creditDescent = of(PAGE_FONTS, 400, "k") { (it.fontBoundingBoxDescent as? Number)?.toDouble() } ?: fallback.creditDescent,
+                creditTall = of(PAGE_FONTS, 400, "k") { (it.actualBoundingBoxAscent as? Number)?.toDouble() } ?: fallback.creditTall,
+                rOverhang = of(PAGE_FONTS, 400, "r") { m -> advance(m)?.let { a -> right(m)?.let { it - a } } } ?: fallback.rOverhang,
             )
         }
 
@@ -100,7 +167,8 @@ private class MarkFont(
             ascent = 0.93,
             descent = 0.24,
             cap = 0.73,
-            mBearing = 0.08,
+            inkBelow = 0.0,
+            nBearing = 0.08,
             creditAscent = 0.93,
             creditDescent = 0.24,
             creditTall = 0.76,
@@ -114,29 +182,30 @@ fun markBottom(): String {
     val font = MarkFont.measured
     val credit = "max($CREDIT_LEAST, $CREDIT_SIZE * $NAME_SIZE)"
 
-    return "calc(${NAME_TOP_VH}vh + ${font.cap * (1 + CREDIT_GAP)} * $NAME_SIZE + " +
+    return "calc(${NAME_TOP_VH}vh + ${font.cap * (1 + CREDIT_GAP) + font.inkBelow} * $NAME_SIZE + " +
         "${font.creditTall + font.creditDescent * 0.8} * $credit)"
 }
 
 /**
  * The mark: the name with its capitals' top at [NAME_TOP_VH] of the height, centred; the credit under it, its tall
- * letters [CREDIT_GAP] of the cap height below the name's baseline, its right edge on the M's ink. Each line's last
- * letter-spacing is taken back by a negative margin, and the M's side bearing and the r's overhang (as the font has
+ * letters [CREDIT_GAP] of the cap height below the name's lowest ink, its right edge on the N's ink. Each line's last
+ * letter-spacing is taken back by a negative margin, and the N's side bearing and the r's overhang (as the font has
  * them) are given to the credit, so the two right edges meet.
  */
 fun FlowContent.mark() {
     val font = MarkFont.measured
     // the credit's margins, in the name's size and the credit's own (em): its top from the name's line end to where its
-    // tall letters are to begin; its right with its letter-spacing taken back, the M's bearing and the r's overhang
-    val creditTop = "calc(${font.baseline + CREDIT_GAP * font.cap - 1} * $NAME_SIZE - ${font.creditTallTop}em)"
-    val creditRight = "calc(${font.mBearing} * $NAME_SIZE + ${font.rOverhang - CREDIT_SPACING}em)"
+    // tall letters are to begin; its right with its letter-spacing taken back, the N's bearing and the r's overhang
+    val creditTop = "calc(${font.baseline + font.inkBelow + CREDIT_GAP * font.cap - 1} * $NAME_SIZE - ${font.creditTallTop}em)"
+    val creditRight = "calc(${font.nBearing} * $NAME_SIZE + ${font.rOverhang - CREDIT_SPACING}em)"
 
     div {
         css {
             put("position", "absolute")
             put("top", "calc(${NAME_TOP_VH}vh - ${font.capTop} * $NAME_SIZE)")
             put("left", "50%")
-            put("transform", "translateX(-50%)")
+            // centred by the name's ink, not its box: the band's N swings its tail far past its advance
+            put("transform", "translateX(calc(-50% + ${font.nBearing / 2} * $NAME_SIZE))")
             put("display", "flex")
             put("flex-direction", "column")
             put("align-items", "flex-end")
@@ -148,7 +217,8 @@ fun FlowContent.mark() {
 
         div {
             css {
-                put("font-weight", "700")
+                put("font-family", nameFonts)
+                put("font-weight", "$NAME_WEIGHT")
                 put("letter-spacing", "${NAME_SPACING}em")
                 put("margin-right", "-${NAME_SPACING}em")
                 put("color", "#e8ecf4")

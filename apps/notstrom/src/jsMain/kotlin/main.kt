@@ -30,10 +30,13 @@ private val kraft = kraftApp {
 }
 
 fun main() {
-    kraft.mount(selector = "#app", engine = PreactVDomEngine()) {
-        RouterComponent()
-    }
+    // the mark measures the band's font at its first drawing: the app comes once the font is there
+    whenNameFontReady {
+        kraft.mount(selector = "#app", engine = PreactVDomEngine()) {
+            RouterComponent()
+        }
 
-    // the page's own "Loading" line, shown while this script came: the app is there now
-    document.getElementById("loading")?.remove()
+        // the page's own "Loading" line, shown while this script came: the app is there now
+        document.getElementById("loading")?.remove()
+    }
 }

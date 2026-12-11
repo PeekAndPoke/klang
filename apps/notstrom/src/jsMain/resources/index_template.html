@@ -4,9 +4,15 @@
     <meta charset="UTF-8">
     <!-- The app routes by path (/dev/hands): its files load from the root on every page, not from /dev/ -->
     <base href="/">
+    <link rel="preload" href="fonts/NewRocker-Regular.ttf" as="font" type="font/ttf" crossorigin>
     <title>MØRTSTØN</title>
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <style>
+        /* the band's name: New Rocker (Impallari Type, SIL Open Font License 1.1, fonts/OFL.txt), served with the page */
+        /* the screens' unit before the show: 1px where the window is 940px tall or more, less below (0.54px at 600px), so
+           what a screen holds fits its height without scrolling */
+        :root { --u: clamp(0.5px, calc((100vh - 200px) / 740), 1px); }
+        @font-face { font-family: "New Rocker"; src: url(fonts/NewRocker-Regular.ttf) format("truetype"); font-display: block; }
         html, body { margin: 0; height: 100%; overflow: hidden; background: #020308; color: #c8cfdc; }
         body { font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
         #app { position: fixed; inset: 0; }
