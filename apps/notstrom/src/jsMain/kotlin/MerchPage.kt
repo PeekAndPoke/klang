@@ -152,6 +152,65 @@ class MerchPage(ctx: NoProps) : PureComponent(ctx) {
             for (shirt in SHIRTS) {
                 product(shirt)
             }
+
+            marimba()
+        }
+    }
+
+    /** The Flying Marimba ([FlyingMarimba]): a picture, its name, its price, and that there is none. */
+    private fun FlowContent.marimba() {
+        div {
+            css {
+                put("display", "flex")
+                put("flex-direction", "column")
+                put("align-items", "center")
+            }
+
+            img(src = FlyingMarimba.PICTURE, alt = FlyingMarimba.PICTURE_SAYS) {
+                css {
+                    put("display", "block")
+                    put("width", "100%")
+                    put("aspect-ratio", "1200 / 1400")
+                    put("object-fit", "cover")
+                    put("border-radius", "6px")
+                    put("background", "#1b2030")
+                    put("opacity", "0.85")
+                }
+                attributes["loading"] = "lazy"
+            }
+
+            div {
+                css {
+                    put("margin-top", "10px")
+                    put("font-size", "16px")
+                    put("color", "#e8ecf4")
+                }
+                +FlyingMarimba.NAME
+            }
+
+            div {
+                css {
+                    put("margin-top", "2px")
+                    put("font-size", "14px")
+                    put("color", "#8a93a8")
+                    put("font-variant-numeric", "tabular-nums")
+                }
+                +FlyingMarimba.PRICE
+            }
+
+            div {
+                css {
+                    put("margin-top", "6px")
+                    put("padding", "2px 10px")
+                    put("border", "1px solid $AMBER")
+                    put("border-radius", "999px")
+                    put("font-size", "12px")
+                    put("letter-spacing", "0.12em")
+                    put("text-transform", "uppercase")
+                    put("color", AMBER)
+                }
+                +FlyingMarimba.STOCK
+            }
         }
     }
 

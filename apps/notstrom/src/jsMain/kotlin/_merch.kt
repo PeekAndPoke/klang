@@ -21,6 +21,21 @@ const val SHIRT_PRICE = "29 EUR"
 /** Where the shirts' pictures lie, beside the page (`src/jsMain/resources/shirts`); the thumbnails in `thumbs/`. */
 const val SHIRTS_DIR = "shirts/"
 
+/**
+ * The shop's one instrument, for fun (the maintainer, 2026-12-11): Rune's marimba with wings, out of stock at a
+ * price no one pays. Its picture is drawn, not taken from the show; it lies in `src/jsMain/resources/shop-pictures`
+ * (not `merch/`: a folder at the page's own path would be served instead of the page).
+ */
+object FlyingMarimba {
+    const val NAME = "The Flying Marimba"
+    const val PRICE = "9999.99 EUR"
+    const val STOCK = "Out of stock"
+    const val PICTURE = "shop-pictures/flying-marimba.svg"
+
+    /** What the picture shows, for those who cannot see it (the name stands under it already). */
+    const val PICTURE_SAYS = "A marimba with wings, flying"
+}
+
 /** What of a member's shadow a shirt carries: its key in the file names, and its words in the shirt's name. */
 enum class ShirtPart(val key: String, val words: String) {
     /** The whole shadow, as it falls on the wall behind the band. */

@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 1400" width="1200" height="1400">
+  <title>The Flying Marimba</title>
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="40%" r="75%">
+      <stop offset="0" stop-color="#262c40"/><stop offset="1" stop-color="#0a0c14"/>
+    </radialGradient>
+    <linearGradient id="wood" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#b5553a"/><stop offset="0.5" stop-color="#7a2e1e"/><stop offset="1" stop-color="#4a170e"/>
+    </linearGradient>
+    <linearGradient id="tube" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#2a1210"/><stop offset="0.45" stop-color="#5e2416"/><stop offset="1" stop-color="#1a0a08"/>
+    </linearGradient>
+    <linearGradient id="wing" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f4e2cf"/><stop offset="1" stop-color="#c9a27e"/>
+    </linearGradient>
+    <radialGradient id="shadow" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#000" stop-opacity="0.7"/><stop offset="1" stop-color="#000" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glow" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#e3a067" stop-opacity="0.35"/><stop offset="1" stop-color="#e3a067" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="1200" height="1400" fill="url(#bg)"/>
+  <ellipse cx="600" cy="560" rx="520" ry="380" fill="url(#glow)"/>
+  <ellipse cx="600" cy="1230" rx="360" ry="46" fill="url(#shadow)"/>
+
+  <line x1="20" y1="470" x2="190" y2="470" stroke="#e3a067" stroke-opacity="0.55" stroke-width="6" stroke-linecap="round"/>
+  <line x1="70" y1="540" x2="190" y2="540" stroke="#e3a067" stroke-opacity="0.47000000000000003" stroke-width="6" stroke-linecap="round"/>
+  <line x1="-10" y1="610" x2="190" y2="610" stroke="#e3a067" stroke-opacity="0.39" stroke-width="6" stroke-linecap="round"/>
+  <line x1="50" y1="700" x2="190" y2="700" stroke="#e3a067" stroke-opacity="0.31000000000000005" stroke-width="6" stroke-linecap="round"/>
+  <ellipse cx="133.5" cy="460" rx="138.0" ry="34" transform="rotate(28 260 500)" fill="url(#wing)" stroke="#8a6a50" stroke-width="3"/>
+  <ellipse cx="154.39999999999998" cy="490" rx="115.19999999999999" ry="31" transform="rotate(12 260 500)" fill="url(#wing)" stroke="#8a6a50" stroke-width="3"/>
+  <ellipse cx="175.3" cy="520" rx="92.39999999999999" ry="28" transform="rotate(-4 260 500)" fill="url(#wing)" stroke="#8a6a50" stroke-width="3"/>
+  <ellipse cx="196.2" cy="550" rx="69.6" ry="25" transform="rotate(-20 260 500)" fill="url(#wing)" stroke="#8a6a50" stroke-width="3"/>
+  <ellipse cx="1066.5" cy="460" rx="138.0" ry="34" transform="rotate(-28 940 500)" fill="url(#wing)" stroke="#8a6a50" stroke-width="3"/>
+  <ellipse cx="1045.6" cy="490" rx="115.19999999999999" ry="31" transform="rotate(-12 940 500)" fill="url(#wing)" stroke="#8a6a50" stroke-width="3"/>
+  <ellipse cx="1024.7" cy="520" rx="92.39999999999999" ry="28" transform="rotate(4 940 500)" fill="url(#wing)" stroke="#8a6a50" stroke-width="3"/>
+  <ellipse cx="1003.8" cy="550" rx="69.6" ry="25" transform="rotate(20 940 500)" fill="url(#wing)" stroke="#8a6a50" stroke-width="3"/>
+  <rect x="269" y="545" width="22" height="380" rx="9" fill="url(#tube)" stroke="#e3a067" stroke-opacity="0.45" stroke-width="2"/>
+  <rect x="312" y="545" width="22" height="363" rx="9" fill="url(#tube)" stroke="#e3a067" stroke-opacity="0.45" stroke-width="2"/>
+  <rect x="354" y="545" width="22" height="345" rx="9" fill="url(#tube)" stroke="#e3a067" stroke-opacity="0.45" stroke-width="2"/>
+  <rect x="397" y="545" width="22" height="328" rx="9" fill="url(#tube)" stroke="#e3a067" stroke-opacity="0.45" stroke-width="2"/>
+  <rect x="440" y="545" width="22" height="311" rx="9" fill="url(#tube)" stroke="#e3a067" stroke-opacity="0.45" stroke-width="2"/>
+  <rect x="482" y="545" width="22" height="293" rx="9" fill="url(#tube)" stroke="#e3a067" stroke-opacity="0.45" stroke-width="2"/>
+  <rect x="525" y="545" width="22" height="276" rx="9" fill="url(#tube)" stroke="#e3a067" stroke-opacity="0.45" stroke-width="2"/>
+  <rect x="568" y="545" width="22" height="259" rx="9" fill="url(#tube)" stroke="#e3a067" stroke-opacity="0.45" stroke-width="2"/>
+  <rect x="610" y="545" width="22" height="241" rx="9" fill="url(#tube)" stroke="#e3a067" stroke-opacity="0.45" stroke-width="2"/>
+  <rect x="653" y="545" width="22" height="224" rx="9" fill="url(#tube)" stroke="#e3a067" stroke-opacity="0.45" stroke-width="2"/>
+  <rect x="696" y="545" width="22" height="207" rx="9" fill="url(#tube)" stroke="#e3a067" stroke-opacity="0.45" stroke-width="2"/>
+  <rect x="738" y="545" width="22" height="189" rx="9" fill="url(#tube)" stroke="#e3a067" stroke-opacity="0.45" stroke-width="2"/>
+  <rect x="781" y="545" width="22" height="172" rx="9" fill="url(#tube)" stroke="#e3a067" stroke-opacity="0.45" stroke-width="2"/>
+  <rect x="824" y="545" width="22" height="155" rx="9" fill="url(#tube)" stroke="#e3a067" stroke-opacity="0.45" stroke-width="2"/>
+  <rect x="866" y="545" width="22" height="137" rx="9" fill="url(#tube)" stroke="#e3a067" stroke-opacity="0.45" stroke-width="2"/>
+  <rect x="909" y="545" width="22" height="120" rx="9" fill="url(#tube)" stroke="#e3a067" stroke-opacity="0.45" stroke-width="2"/>
+  <rect x="230" y="520" width="740" height="26" rx="8" fill="#3a140c" stroke="#e3a067" stroke-width="3"/>
+  <rect x="261" y="468" width="38" height="63" rx="6" fill="url(#wood)" stroke="#f3c9a0" stroke-opacity="0.6" stroke-width="2"/>
+  <rect x="304" y="469" width="38" height="61" rx="6" fill="url(#wood)" stroke="#f3c9a0" stroke-opacity="0.6" stroke-width="2"/>
+  <rect x="346" y="471" width="38" height="59" rx="6" fill="url(#wood)" stroke="#f3c9a0" stroke-opacity="0.6" stroke-width="2"/>
+  <rect x="389" y="472" width="38" height="57" rx="6" fill="url(#wood)" stroke="#f3c9a0" stroke-opacity="0.6" stroke-width="2"/>
+  <rect x="432" y="474" width="38" height="55" rx="6" fill="url(#wood)" stroke="#f3c9a0" stroke-opacity="0.6" stroke-width="2"/>
+  <rect x="474" y="476" width="38" height="53" rx="6" fill="url(#wood)" stroke="#f3c9a0" stroke-opacity="0.6" stroke-width="2"/>
+  <rect x="517" y="477" width="38" height="51" rx="6" fill="url(#wood)" stroke="#f3c9a0" stroke-opacity="0.6" stroke-width="2"/>
+  <rect x="560" y="479" width="38" height="49" rx="6" fill="url(#wood)" stroke="#f3c9a0" stroke-opacity="0.6" stroke-width="2"/>
+  <rect x="602" y="481" width="38" height="47" rx="6" fill="url(#wood)" stroke="#f3c9a0" stroke-opacity="0.6" stroke-width="2"/>
+  <rect x="645" y="482" width="38" height="45" rx="6" fill="url(#wood)" stroke="#f3c9a0" stroke-opacity="0.6" stroke-width="2"/>
+  <rect x="688" y="484" width="38" height="43" rx="6" fill="url(#wood)" stroke="#f3c9a0" stroke-opacity="0.6" stroke-width="2"/>
+  <rect x="730" y="485" width="38" height="41" rx="6" fill="url(#wood)" stroke="#f3c9a0" stroke-opacity="0.6" stroke-width="2"/>
+  <rect x="773" y="487" width="38" height="39" rx="6" fill="url(#wood)" stroke="#f3c9a0" stroke-opacity="0.6" stroke-width="2"/>
+  <rect x="816" y="489" width="38" height="38" rx="6" fill="url(#wood)" stroke="#f3c9a0" stroke-opacity="0.6" stroke-width="2"/>
+  <rect x="858" y="490" width="38" height="36" rx="6" fill="url(#wood)" stroke="#f3c9a0" stroke-opacity="0.6" stroke-width="2"/>
+  <rect x="901" y="492" width="38" height="34" rx="6" fill="url(#wood)" stroke="#f3c9a0" stroke-opacity="0.6" stroke-width="2"/>
+  <rect x="230" y="512" width="740" height="8" rx="4" fill="#e3a067" opacity="0.9"/>
+</svg>
