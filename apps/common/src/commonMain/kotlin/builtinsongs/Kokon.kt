@@ -53,7 +53,7 @@ let pickupSingle = Ign.fn(x => x
 
 // Humbucker at the bridge: a lower, broader resonance, fat and dark, hot output that pushes the amp harder.
 let pickupHumbucker = Ign.fn(x => x
-  .lowpass(3260, 1.45)                              // the peak, low and wide
+  .lowpass(3260, 1.55)                              // the peak, low and wide
   .mul(1.2))                                       // hot output
 
 // Humbucker at the neck: darker still, and the neck position cancels the 4th harmonic (the hollow, woody tell).
@@ -144,13 +144,14 @@ let cabStock = Kat.fn(x => x.lowpass(5000).lowpass(5000))
 // 4x12 closed back: the air in the sealed box thumps, the speaker barks in the upper mids, and above 5 kHz there is a wall.
 let cab4x12 = Kat.fn(x => x
   .eq(e => e
-    .band(freq =  120, q = 0.7, db =  4.20)        // thump: closed-back box resonance
+    .band(freq =  120, q = 0.7, db =  3.80)        // thump: closed-back box resonance
     .band(freq =  320, q = 0.7, db =  3.20)        // roar:  low mids
-    .band(freq =  760, q = 0.7, db =  3.80)        // roar:  low mids
-    .band(freq = 2700, q = 0.7, db =  4.20)        // bark:  the upper-mid speaker peak
+    .band(freq =  760, q = 0.7, db =  3.60)        // roar:  low mids
+    .band(freq = 2700, q = 0.7, db =  4.40)        // bark:  the upper-mid speaker peak
   )
   .lowpass(5000, 0.707, x => x.passes(2))          // the wall: 36 dB/oct, the fizz is gone
-  .highpass(90, 0.707, x => x.passes(2)))
+  .highpass(75, 0.707, x => x.passes(1))
+)
 
 // 1x12 open back: the open back cancels the bass, the top chimes and rolls off late and soft.
 let cab1x12 = Kat.fn(x => x
@@ -508,7 +509,7 @@ export spin = notes => n(notes)
 
 // Sing: the melody on the bright rig, an octave up.
 export sing = notes => n(notes.add(7))
-  .sound(bright).adsrOff().unison(voices = 15, spread = 0.04) // a narrow chorus: a held note stays one note
+  .sound(bright).adsrOff().unison(voices = 19, spread = 0.04) // a narrow chorus: a held note stays one note
   .ignp("decay", 10.0).clip(0.99)
   .tremolo(rate = beatRate(0.33), depth = perlin(0.200, 0.250))  // The guitar finger
   .vibrato(rate = beatRate(0.33), semitones = perlin(0.025, 0.040))
@@ -519,7 +520,7 @@ export sing = notes => n(notes.add(7))
 // Soar: the melody two octaves up, wider, over the wings.
 export soar = notes => n(notes.add(14))
   .sound(bright).adsrOff().unison(voices = 7, spread = 0.06)
-  .ignp("decay", 3.0).clip(1.2)
+  .ignp("decay", 3.0).clip(1.0)
   .pregain(0.8).gain(0.5).pan(0.5)
   .apply(soarBus).tag("soar")
 
@@ -552,7 +553,7 @@ export chug = roots => n(roots.add(-7)).struct("[x x] x@2  [x x] x@2  [x x] x")
 
 // Wings: tremolo-picked power chords on the heavy rig, hard left and right.
 export wings = chords => n(chords).ply(16)
-  .sound(heavy).adsrOff().unison(voices = 21, spread = 0.07)
+  .sound(heavy).adsrOff().unison(voices = 23, spread = 0.07)
   .ignp("attack", perlin(0.004, 0.005).seed(1))
   .ignp("decay", "[8.0 7.8]*8").clip(1)
   .velocity("1.0 0.85 0.90 0.85  0.92 0.85 0.90 0.94".sub(perlin(0.0, 0.2).seed(3)))
@@ -676,8 +677,8 @@ let holdingBreath = stack(
 // The high gain rig splits it open: the melody against the wall. The arpeggio waits for its own part.
 let breakingOpen = stack(
   soar(melodyOne)
-    .tremolo(rate = beatRate(0.25), depth = saw.slow(4).pow(3).mul(0.28).add(0.03))
-    .vibrato(rate = beatRate(0.25), semitones = saw.slow(4).pow(3).mul(0.20).add(0.03)),
+    .tremolo(rate = beatRate(0.25), depth = saw.slow(4).pow(3).mul(0.30).add(0.03))
+    .vibrato(rate = beatRate(0.25), semitones = saw.slow(4).pow(3).mul(0.25).add(0.03)),
   wings(cocoonPower),
   chug(cocoonRoots),
   beat(cocoonRoots).pan(0.5).katp("gain.gain", 0.10 * beatTrim).katp("amp.lp", 1600),
@@ -700,7 +701,7 @@ let lifting = stack(
   //spin(liftArp.add(14).ply(4)).katp("gain.gain", 0.05 * spinTrim).ignp("sustain", 0.0).clip(0.25).pan(0.25).superimpose(pan(0.75)),
   soar(melodyTwo)
     .tremolo(rate = beatRate(0.25), depth = saw.slow(4).pow(3).mul(0.35).add(0.05))
-    .vibrato(rate = beatRate(0.25), semitones = saw.slow(4).pow(3).mul(0.25).add(0.05)),
+    .vibrato(rate = beatRate(0.25), semitones = saw.slow(4).pow(3).mul(0.30).add(0.05)),
   wings(liftPower),
   chug(liftRoots),    
   beat(cocoonRoots).pan(0.5).katp("gain.gain", 0.10 * beatTrim).katp("amp.lp", 1600),

@@ -130,8 +130,8 @@ let cabStock = Kat.fn(x => x.lowpass(5000).lowpass(5000))
 // 4x12 closed back: the air in the sealed box thumps, the speaker barks in the upper mids, and above 5 kHz there is a wall.
 let cab4x12 = Kat.fn(x => x
   .eq(e => e
-    .band(freq =  120, q = 0.7, db =  3.80)        // thump: closed-back box resonance
-    .band(freq =  320, q = 0.7, db =  3.20)        // roar:  low mids
+    .band(freq =  120, q = 0.7, db =  3.90)        // thump: closed-back box resonance
+    .band(freq =  320, q = 0.7, db =  3.40)        // roar:  low mids
     .band(freq =  760, q = 0.7, db =  3.60)        // roar:  low mids
     .band(freq = 2700, q = 0.7, db =  4.40)        // bark:  the upper-mid speaker peak
   )
@@ -465,11 +465,11 @@ export lead_pat =
 export lead_shape = x => x.sound(marimba).ply("1|1|1|1|1|1|2".fast(5.sqrt())).adsrOff()
   .velocity(guitarDyna(0)).body(material = "steel", wet = 0.2)
   .hpf(450, 0.7).lpf(7500, 0.7)
-  .pan(0.30).superimpose(pan(0.70)) // . solo()
+  .pan(0.25).superimpose(pan(0.75)) // . solo()
   .clip(0.80)
 
 export lead_arrange = x => x.cylinder(0) //  .mute()
-  .scale("<e5:minor!140 e6:minor!32>").gain("<0.50!140 0.25!32>").gain(mul(0.26))
+  .scale("<e5:minor!140 e6:minor!32>").gain("<0.50!140 0.25!32>").gain(mul(0.27))
   .velocity("<1.1 0.95 1.00 0.95>*4")
   .shuffle("<1!64  1!17 4!14 1!1 1!64  1!7 4!8 1!1  1!64>")
   .mute(   "<1!64  0!32          1!64  0!32         1!64>")
@@ -486,7 +486,7 @@ export guitar1_pat =
     [<[7,4] [[7 4 6 0  7 4 2 0]!2]> [2 0 -1 0] 0 [[3 2] 1]]>/4`
 
 export guitar1_shape = x => x.pregain(guitarDyna(1).fast(2).mul(0.8))
-  .sound(guitarMelody).adsrOff().unison(voices = 25, spread = 0.07) // . solo()
+  .sound(guitarMelody).adsrOff().unison(voices = 23, spread = 0.07) // . solo()
   .ignp("attack", perlin(0.003, 0.004).seed(1))
   .ignp("decay", guitarDecay(1)) //. mute()
   .clip(guitarClip(1).fast(2)).pan(0.5)
@@ -526,7 +526,7 @@ export guitar23 = stack(
 
 // One take of the rhythm guitar: `s` gives the take its own feel (2 and 3, the two guitars' before), `side` its place
 export guitar23_take = (s, side) => guitar23.pregain(guitarDyna(s).fast(2))
-  .sound(guitar).adsrOff().unison(voices = 27, spread = 0.07)
+  .sound(guitar).adsrOff().unison(voices = 21, spread = 0.07)
   .ignp("attack", perlin(0.003, 0.004).seed(s))
   .ignp("decay", guitarDecay(s))
   .clip(guitarClip(s).fast(2)).pan(side)
