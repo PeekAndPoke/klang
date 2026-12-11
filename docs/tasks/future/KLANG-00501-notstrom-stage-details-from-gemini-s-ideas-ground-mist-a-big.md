@@ -17,14 +17,14 @@ The pictures lie in `tmp/gemini-2026-11-29/` (not in git; `tmp/` is ignored): `s
 1. **Ground mist** (`idea1-1.png`, Gemini's "Breathing Haze"): a low mist that ebbs and flows over the reflecting
    floor and swirls about the figures' feet, densest at the back, thinnest at the front, catching the blue and white
    light; it moves slowly, as if the stage breathed. In the picture the floor's glowing lines still show through it.
-   The show has haze and fog switches already (`?haze`, `?fog`, `?fullfog`, `?nofog`): to see first what they do
+   The show has haze and fog switches already (`?haze`, `?fog`): to see first what they do
    and whether a mist that lies low and moves is a new layer or a setting of one of them.
 2. **A big moon on the fence** (`idea3-1.png`, without the hand prints of Gemini's "Silent Crowd"): the light behind
    the drummer made into one large, bright, round disc on the wire mesh, much larger and stronger than today's soft
    spot, the mesh's lines dark against it, its glow reflected far over the floor. Only the moon: no hand prints.
 3. **A worn stage** (`idea5-1.png`, Gemini's "Worn Stage"): fine scratches, scuffs and dull patches in the floor's
    gloss, most where the figures stand, breaking the perfect mirror a little: a stage that has been played on.
-   The floor has looks of its own already (`?floor`, `?stone`, `?ripple`, `?blur`): a wear layer would sit in the
+   The floor has looks of its own already (`?floor`; the mirror floor is dark polished marble): a wear layer would sit in the
    floor's material (a roughness and a scratch map), denser at the band's places.
 
 ## Not chosen (for the record)

@@ -17,8 +17,7 @@ import kotlin.math.sqrt
  * the sides and [CrowdPlaces.FRONT] ahead) drawn [MARGIN] m inward, so an oval [HALF_X] m to the sides and [HALF_Z] m
  * ahead of the stage's middle; it closes at the sides where it meets the back.
  *
- * The mirror floor mirrors within it only, fading out over the last [FADE] m; the outline
- * ([OutlineLook]) draws it.
+ * The mirror floor mirrors within it only, fading out over the last [FADE] m.
  */
 object StageEdge {
     /** The back, along z: the fence's mesh and the wall stand there (both at -8 m). */

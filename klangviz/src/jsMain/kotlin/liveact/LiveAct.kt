@@ -115,12 +115,10 @@ fun Tag.LiveAct(
  * oversampling, g through the fog; m turns over what stands behind the band (wall or fence), p the floor (plain or
  * mirror), h the haze behind the fence (whole, or giving way to the band's shadows), i Sirene's eyes under the
  * front lamp (in her face, or in her shadow), l the band's skin (the suit, or black lacquer with gold), n the two
- * worlds' time of day (off, day, twilight, night, ember, or a drift from day to night and back), v the underworld in the
- * mirror floor (off, or on: the other world, cold, for a moment of a show), b how uneven the mirror floor's stone is
- * (none, faint, gentle or strong), c how blurred its reflection is (crisp, soft or stone), k its stone (plain or
- * marble) and j the stage's outline, a working aid (off or on) ([LookVariants]); x flips the whole look between today
- * and the new look, each side as it was last tuned by the keys before ([LookFlip]). The shadows and the mirror
- * floor's reflections have no key (every letter is taken): `?shadows=low`, `?reflections=off`, or an app's controls
+ * worlds' time of day (off, day, twilight, night, ember, or a drift from day to night and back), and v the underworld in
+ * the mirror floor (off, or on: the other world, cold, for a moment of a show) ([LookVariants]); x flips the whole
+ * look between today and the new look, each side as it was last tuned by the keys before ([LookFlip]). The shadows
+ * and the mirror floor's reflections have no key: `?shadows=low`, `?reflections=off`, or an app's controls
  * ([Props.picture]). A key that turns a variant over
  * says the new one for two seconds below the line at the top. The first turn of x to the new look builds what it
  * needs (a hitch of the frames while the materials compile); from then on it flips at once both ways.
@@ -291,7 +289,7 @@ class LiveAct(ctx: Ctx<Props>) : Component<LiveAct.Props>(ctx) {
     private var byHand = false
 
     /**
-     * How the fog on the floor is drawn ([FogQuality]): `?fog=low` (or `?nofog`) starts with another than high; the
+     * How the fog on the floor is drawn ([FogQuality]): `?fog=low` starts with another than high; the
      * key g steps through them. It does not step down by itself: where the frames are slow, [sharpness] and the
      * oversampling's step down are the safety net.
      */
@@ -346,10 +344,8 @@ class LiveAct(ctx: Ctx<Props>) : Component<LiveAct.Props>(ctx) {
     /**
      * The look's variants shown now ([LookVariants]): what stands behind the band (`?stage=mesh`, the key m), the floor
      * (`?floor=mirror`, the key p), the haze (`?haze=parts`, the key h), Sirene's eyes (`?eyes=shadow`, the key
-     * i), the band's skin (`?skin=lacquer`, the key l), the time of day (`?world=night`, the key n), the underworld
-     * in the mirror (`?underworld=on`, the key v), the stone's unevenness (`?ripple=faint`, the key b) and the
-     * reflection's blur (`?blur=crisp`, the key c), the stone (`?stone=plain`, the key k) and the stage's outline
-     * (`?edge=on`, the key j).
+     * i), the band's skin (`?skin=lacquer`, the key l), the time of day (`?world=night`, the key n) and the
+     * underworld in the mirror (`?underworld=on`, the key v).
      */
     private val variants: LookVariants
         get() = look.shown
@@ -413,22 +409,6 @@ class LiveAct(ctx: Ctx<Props>) : Component<LiveAct.Props>(ctx) {
 
         if (plain && key == "v") {
             chooseLook(variants.nextUnderworld())
-        }
-
-        if (plain && key == "b") {
-            chooseLook(variants.nextRipple())
-        }
-
-        if (plain && key == "c") {
-            chooseLook(variants.nextBlur())
-        }
-
-        if (plain && key == "k") {
-            chooseLook(variants.nextStone())
-        }
-
-        if (plain && key == "j") {
-            chooseLook(variants.nextOutline())
         }
 
         if (plain && key == "x") {
@@ -785,12 +765,6 @@ class LiveAct(ctx: Ctx<Props>) : Component<LiveAct.Props>(ctx) {
                     variants.ghostsLine(),
                     "${variants.underworldLine(reflections)} (key v)",
                 ),
-                listOf(
-                    "${variants.rippleLine(reflections)} (key b)",
-                    "${variants.blurLine(reflections)} (key c)",
-                    "${variants.stoneLine(reflections)} (key k)",
-                    "${variants.outlineLine()} (key j)",
-                ),
             ).joinToString("\n") { items -> items.joinToString("  |  ") }
         }
 
@@ -844,10 +818,6 @@ class LiveAct(ctx: Ctx<Props>) : Component<LiveAct.Props>(ctx) {
             to.worldLine().takeIf { to.world != was.world },
             to.ghostsLine().takeIf { to.ghosts != was.ghosts },
             to.underworldLine(reflections).takeIf { to.underworld != was.underworld },
-            to.rippleLine(reflections).takeIf { to.ripple != was.ripple },
-            to.blurLine(reflections).takeIf { to.blur != was.blur },
-            to.stoneLine(reflections).takeIf { to.stone != was.stone },
-            to.outlineLine().takeIf { to.outline != was.outline },
         )
 
         // the stage turns to all of them at once, as for the key x: a variant that stays the same stays as it is

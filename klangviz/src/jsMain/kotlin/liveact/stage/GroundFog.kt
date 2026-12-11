@@ -93,14 +93,13 @@ import kotlin.random.Random
  * drawn: [update] (behind the mesh, after [sun]). When the stage goes, or the fog is made anew at another quality:
  * [dispose].
  *
- * [mapped]: the fog is worked out as maps of the stage (see the top of the file), where the graphics card can hold
- * such a picture; else, and with `?fullfog` (to compare), every pixel of every sheet works it out for itself.
+ * The fog is worked out as maps of the stage (see the top of the file), where the graphics card can hold such a
+ * picture; else every pixel of every sheet works it out for itself.
  */
 class GroundFog(
     private val scene: Scene,
     private val renderer: WebGLRenderer,
     private val quality: FogQuality,
-    mapped: Boolean,
     private val bed: FogBed = FogBed.Floor,
 ) {
     /** One sheet of the stack, with its material and its own see-through share. */
@@ -151,7 +150,7 @@ class GroundFog(
     private val noise: Data3DTexture = noiseBlock()
 
     /** The maps of the stage, where the fog is worked out as maps; null where every pixel works it out. */
-    private val maps: Maps? = if (mapped && canHoldMaps()) Maps() else null
+    private val maps: Maps? = if (canHoldMaps()) Maps() else null
 
     /** The sheets' shape, one for all of them. */
     private val sheet: BufferGeometry = Three.addon.createPlaneGeometry(bed.wide, bed.tall)

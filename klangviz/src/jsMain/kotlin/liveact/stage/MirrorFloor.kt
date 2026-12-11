@@ -49,10 +49,9 @@ import kotlin.math.sqrt
  * and a little rougher than the plain floor's (the lamps' pools on it softer), that shows the stage mirrored in it,
  * dimmer than the stage itself, blurred and fading the farther what is mirrored stands from the floor, and bent a
  * little by a slow ripple of the surface, so it reads as polished stone and not as a mirror. The ripple tilts the
- * floor's own surface for its light as well, so the eye sees the unevenness that bends the reflection; how much of it
- * there is: [ripple] ([RippleLook], the key b). How blurred the reflection is: [blur] ([BlurLook], the key c); a small
- * blur stays at every level, and near the floor the reflection is crisp. The stone, plain or marble with a few soft
- * veins: [stone] ([StoneLook], the key k).
+ * floor's own surface for its light as well, so the eye sees the unevenness that bends the reflection ([RIPPLE]). The
+ * reflection is crisp, nearly a mirror ([CONE]); a small blur stays at every level, and near the floor the reflection
+ * is crisp. The stone is dark polished marble with soft veins.
  *
  * Only the stage mirrors ([StageEdge]: from the fence to an arc a few metres before the audience, fading out over the
  * last half metre); the floor among the audience is plain (the maintainer, 2026-11-20: "The reflection are drawn far
@@ -97,7 +96,6 @@ class MirrorFloor(
     private val floor: Mesh,
     private val scene: Scene,
     private val renderer: WebGLRenderer,
-    private val outline: Uniform<Double>,
     private val hide: (Boolean) -> Unit,
     quality: ReflectionQuality,
 ) {
@@ -167,16 +165,6 @@ class MirrorFloor(
     /** How far the mirror shows the underworld, 0 (the stage) to 1 ([underworld]). */
     private val under: Uniform<Double> = uniform(0.0)
 
-    /** How much the stone's broad and its finer ripple bend the image and tilt the floor ([ripple]). */
-    private val broadRipple: Uniform<Double> = uniform(RippleLook.Gentle.broad)
-    private val fineRipple: Uniform<Double> = uniform(RippleLook.Gentle.fine)
-
-    /** How wide the blur grows with the gap behind the floor ([blur], [BlurLook.cone]). */
-    private val cone: Uniform<Double> = uniform(BlurLook.Crisp.cone)
-
-    /** How much the floor is marble, 0 (plain) or 1 ([stone]). */
-    private val marble: Uniform<Double> = uniform(0.0)
-
     /** Whether the mirror is on the floor now ([use]). */
     private var worn = false
 
@@ -216,10 +204,6 @@ class MirrorFloor(
             shader.uniforms["uMirrorLens"] = lens
             shader.uniforms["uMirrorScale"] = drawnShare
             shader.uniforms["uMirrorUnder"] = under
-            shader.uniforms["uRippleBroad"] = broadRipple
-            shader.uniforms["uRippleFine"] = fineRipple
-            shader.uniforms["uMirrorCone"] = cone
-            shader.uniforms["uMarble"] = marble
             shader.vertexShader = shader.vertexShader
                 .replaceFirst("#include <common>", "#include <common>\nvarying vec3 vFloorWorld;")
                 .replaceFirst(
@@ -227,7 +211,8 @@ class MirrorFloor(
                     "#include <begin_vertex>\nvFloorWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;",
                 )
             shader.fragmentShader = shader.fragmentShader
-                .replaceFirst("#include <common>", "#include <common>\n$MIRRORED")
+                // the stage's edge (the mirror's reach), then the mirror image
+                .replaceFirst("#include <common>", "#include <common>\n$STAGE_EDGE_GLSL\n$MIRRORED")
                 // the marble, worked out once here, in the stone's colour and in its sheen
                 .replaceFirst(
                     "#include <color_fragment>",
@@ -244,8 +229,6 @@ class MirrorFloor(
                     // the lamps' pools softer and kept to the stage, the mirror image over them
                     "outgoingLight = underFloor(outgoingLight * 0.3 * stageLit(vFloorWorld)) + mirrored(vFloorWorld);\n#include <opaque_fragment>",
                 )
-            // the stage's edge (the mirror's reach) and its outline, over the mirror's image
-            outlineOn(shader = shader, outline = outline, placed = true)
         }
 
         use(true)
@@ -275,22 +258,6 @@ class MirrorFloor(
 
         js("delete mesh.onBeforeRender")
         free()
-    }
-
-    /** The stone made as uneven as [to]: the mirror image bent and the floor's own surface tilted by its ripple. */
-    fun ripple(to: RippleLook) {
-        broadRipple.value = to.broad
-        fineRipple.value = to.fine
-    }
-
-    /** The reflection blurred as [to]: how wide the blur grows with the gap behind the floor. */
-    fun blur(to: BlurLook) {
-        cone.value = to.cone
-    }
-
-    /** The floor's stone turned to [to]: plain, or marble with a few soft veins. */
-    fun stone(to: StoneLook) {
-        marble.value = if (to == StoneLook.Marble) 1.0 else 0.0
     }
 
     /** How far the mirror shows the underworld this frame: [share] from 0 (the stage as it is) to 1. */
@@ -380,7 +347,7 @@ class MirrorFloor(
     private fun drawOnly(target: WebGLRenderTarget, blurTarget: WebGLRenderTarget) {
         // round the box: as far as the blur reaches at its widest (its cone at a gap as deep as the distance, its five
         // reads and the picture's smaller copy they read), and the ripple (from -1..1, twice the picture's share)
-        val reach = 2.0 * min(cone.value, 0.1) + 2.0 * BEND_REACH
+        val reach = 2.0 * min(CONE, 0.1) + 2.0 * BEND_REACH
         val left = (box[0] - reach * lens.value.x).coerceIn(-1.0, 1.0)
         val bottom = (box[1] - reach * lens.value.y).coerceIn(-1.0, 1.0)
         val right = (box[2] + reach * lens.value.x).coerceIn(-1.0, 1.0)
@@ -602,6 +569,21 @@ class MirrorFloor(
         /** How fast the share of the picture drawn ([scale]) follows the quality's budget ([ReflectionQuality.budget]). */
         const val FOLLOW = 0.1
 
+        /**
+         * How much the stone's broad ripple, some 2 m from crest to crest, bends the image, as a share of the picture,
+         * and tilts the floor (the maintainer, 2026-11-20, after trying fainter and stronger ones: "i think i like the
+         * 'gentle' ripple in combination with the crisp reflections"): a fence post's reflection stays a straight line
+         * that sways gently.
+         */
+        const val RIPPLE = 0.0015
+
+        /**
+         * How wide the blur grows with the gap behind the floor: the blur's width over the distance is this share of
+         * the gap over the distance. A narrow cone, crisp: polished stone, nearly a mirror (the maintainer,
+         * 2026-11-20, as for [RIPPLE]).
+         */
+        const val CONE = 0.004
+
         /** How far the ripple and the marble bend the image at most, as a share of the picture. */
         const val BEND_REACH = 0.006
 
@@ -621,7 +603,7 @@ void main() {
         /**
          * The widths' picture: for each of its pixels, of the 2 by 2 of the mirror's picture under it, the mean of the
          * gap over the distance (0 to 1, so it fits bytes too; the floor's shader makes the blur's width of it with the
-         * cone of [BlurLook]) and of the fade (`exp(-gap / 3)`, 1 at the floor). The gap is the distance along the view
+         * cone [CONE]) and of the fade (`exp(-gap / 3)`, 1 at the floor). The gap is the distance along the view
          * from the floor to what the depth there shows; where the view meets the floor, from the mirrored camera's
          * place and turn in the world, so no place of the floor is needed.
          */
@@ -656,18 +638,18 @@ void main() {
 
         /**
          * The mirror image at a place of the floor (`world`), as the floor adds it to its own light. The picture is
-         * read where the place lands on it, bent a little by the stone's ripple ([RippleLook], `mirrorBend`; by default
-         * a broad one, some 2 m from crest to crest, a quarter of the strength the floor was first made with: a fence
-         * post's reflection stays a straight line that sways gently; the maintainer, 2026-11-20: the finer ripple bent
-         * it into zigzags that shimmered as the camera moved, "the unevenness of the floor is too much"). The same
-         * ripple tilts the floor's own surface for its light (`floorTilted`: 80 times the broad ripple's bend, some
-         * 3.6 degrees at most by default, 60 times the finer one's), so the bent reflection reads as caused by the
-         * stone; how far behind the floor the image lies there (the gap, in metres along the view) sets the blur and
-         * the fade, both read from the widths' picture ([WIDTHS]) at a coarse copy, so they change gradually; near the
-         * floor (a gap of a few centimetres per metre of distance) the gap is read at the widths' picture's own pixels
-         * instead, so what stands on the floor meets its reflection crisply. The farther, the wider the image is
-         * blurred (a cone of [BlurLook.cone] of the gap, seen from the camera, read from the picture's smaller copies
-         * so a thin string does not break into dots), never less than 3 of the picture's pixels (`MIRROR_LEAST`:
+         * read where the place lands on it, bent a little by the stone's ripple ([RIPPLE], `mirrorBend`: a broad
+         * one, some 2 m from crest to crest, a quarter of the strength the floor was first made with: a fence post's
+         * reflection stays a straight line that sways gently; the maintainer, 2026-11-20: the finer ripple the floor
+         * was first made with bent it into zigzags that shimmered as the camera moved, "the unevenness of the floor is
+         * too much"). The same ripple tilts the floor's own surface for its light (`floorTilted`: 80 times its bend,
+         * some 3.6 degrees at most), so the bent reflection reads as caused by the stone; how far behind the floor
+         * the image lies there (the gap, in metres along the view) sets the blur and the fade, both read from the
+         * widths' picture ([WIDTHS]) at a coarse copy, so they change gradually; near the floor (a gap of a few
+         * centimetres per metre of distance) the gap is read at the widths' picture's own pixels instead, so what
+         * stands on the floor meets its reflection crisply. The farther, the wider the image is blurred (a cone of
+         * [CONE] of the gap, seen from the camera, read from the picture's smaller copies so a thin string does not
+         * break into dots), never less than 3 of the picture's pixels (`MIRROR_LEAST`:
          * at the screen's own pixels the least at which thin things, the trumpet, the strings, the stands, crawl no
          * more for their detail than they did in the half-size picture before, and show some 30 % more of it),
          * and the more it fades (to 0.7, over some 3 m). The blur's five reads each
@@ -677,7 +659,7 @@ void main() {
          * maintainer, 2026-11-20: "a little less strong / bright"); none far out
          * among the audience. The floor's own light (the lamps' pools) is turned down to 0.3 under it.
          *
-         * The marble ([StoneLook.Marble], `marbleAt`): the level lines of a warped noise, some metres long, thinned out
+         * The marble (`marbleAt`): the level lines of a warped noise, some metres long, thinned out
          * by a slow noise, are the veins; lighter than the stone (`marbled`), rougher, and standing a hair proud of
          * it, so their flanks tilt the surface and kink a reflection that crosses them, as the ripple does; over a
          * cloudy variation. Made stronger 2026-11-21 (the maintainer: "enable marble by default and make it
@@ -698,11 +680,11 @@ void main() {
 uniform sampler2D uMirror, uMirrorWidths;
 uniform mat4 uMirrorPicture;
 uniform vec2 uMirrorLens, uMirrorScale;
-uniform float uMirrorUnder, uRippleBroad, uRippleFine, uMirrorCone, uMarble;
+uniform float uMirrorUnder;
 varying vec3 vFloorWorld;
 const float WIDE_LOD = ${glsl(WIDE_LOD)}, HERE_LOD = ${glsl(HERE_LOD)}, STAGE_FADE = ${glsl(StageEdge.FADE)};
 const float STAGE_SPILL = ${glsl(StageEdge.SPILL)}, STAGE_BEYOND = ${glsl(StageEdge.BEYOND)};
-const float BROAD_TILT = 80.0, FINE_TILT = 60.0;
+const float RIPPLE = ${glsl(RIPPLE)}, MIRROR_CONE = ${glsl(CONE)}, BROAD_TILT = 80.0;
 // the least blur, in the picture's pixels, at every level and also at the floor: the picture's pixels do not show on
 // thin things (the trumpet, the strings, the stands, the fence's wires), nor crawl as they move (measured 2026-11-20:
 // 1 to 2 pixels crawled more for their detail than the half-size picture did before; 3 no more)
@@ -738,9 +720,6 @@ float marbleField(vec2 p) {
   return 0.55 * mirrorNoise(q * 0.32) + 0.3 * mirrorNoise(q * 0.71 + 5.3) + 0.15 * mirrorNoise(q * 1.6 + 11.0);
 }
 void marbleAt(vec3 world) {
-  if (uMarble <= 0.0) {
-    return;
-  }
   vec2 p = world.xz;
   float f = marbleField(p);
   // a vein where the field passes 0.5, some centimetres wide; never thinner than the field changes over a pixel, and
@@ -749,16 +728,16 @@ void marbleAt(vec3 world) {
   float x = abs(f - 0.5);
   float line = 1.0 - smoothstep(0.0, wide, x);
   // only some stretches of the level line are veins: a slow noise thins them out
-  float share = smoothstep(0.25, 0.55, mirrorNoise(p * 0.18 + 31.0)) * (MARBLE_VEIN / wide) * uMarble;
+  float share = smoothstep(0.25, 0.55, mirrorNoise(p * 0.18 + 31.0)) * (MARBLE_VEIN / wide);
   // a second family, finer and fainter, from the same field read elsewhere and closer, more along x than along z,
   // so they run across the stage, and thinned out more, so they are strokes and no closed rings
   float g = marbleField(p * vec2(1.1, 2.6) + 71.0);
   float thin = max(0.5 * MARBLE_VEIN, 1.5 * fwidth(g));
   float fine = (1.0 - smoothstep(0.0, thin, abs(g - 0.5))) * (0.5 * MARBLE_VEIN / thin);
-  fine *= smoothstep(0.42, 0.7, mirrorNoise(p * 0.27 + 83.0)) * uMarble;
+  fine *= smoothstep(0.42, 0.7, mirrorNoise(p * 0.27 + 83.0));
   marbleVein = max(line * share, 0.5 * fine);
   marbleHalo = (1.0 - smoothstep(0.0, MARBLE_HALO * wide, x)) * share;
-  marbleCloud = (2.0 * mirrorNoise(p * 0.6 + 47.0) - 1.0) * uMarble;
+  marbleCloud = 2.0 * mirrorNoise(p * 0.6 + 47.0) - 1.0;
   // the field's slope on the floor, from how it and the place change from pixel to pixel (no second noise needed)
   vec2 dx = dFdx(p), dy = dFdy(p);
   float det = dx.x * dy.y - dx.y * dy.x;
@@ -782,28 +761,22 @@ vec3 underFloor(vec3 c) {
   float lum = dot(c, vec3(0.2126, 0.7152, 0.0722));
   return mix(c, lum * vec3(0.6, 0.8, 1.3), 0.7 * uMirrorUnder) * (1.0 - 0.35 * uMirrorUnder);
 }
-// the stone is not quite flat: its ripple at a place of the floor, weighed by [broad] and [fine] (each about -0.5 to
-// 0.5 times them), a broad ripple, some 2 m from crest to crest, and where asked the finer one the floor was first made
-// with; the underworld stills both
-vec2 mirrorRipple(vec3 world, float broad, float fine) {
+// the stone is not quite flat: its ripple at a place of the floor, weighed by [broad] (about -0.5 to 0.5 times it), a
+// broad ripple, some 2 m from crest to crest; the underworld stills it
+vec2 mirrorRipple(vec3 world, float broad) {
   vec2 r = (vec2(mirrorNoise(world.xz * 0.45), mirrorNoise(world.xz * 0.45 + 17.0)) - 0.5) * broad;
-  if (fine > 0.0) {
-    vec2 f = vec2(mirrorNoise(world.xz * 1.3), mirrorNoise(world.xz * 1.3 + 17.0)) - 0.5;
-    f += 0.5 * (vec2(mirrorNoise(world.xz * 4.1 + 5.0), mirrorNoise(world.xz * 4.1 + 23.0)) - 0.5);
-    r += f * fine;
-  }
   return r * (1.0 - 0.75 * uMirrorUnder);
 }
 // how far the ripple bends the image (as a share of the picture)
 vec2 mirrorBend(vec3 world) {
-  return mirrorRipple(world, uRippleBroad, uRippleFine) + marbleSlope * MARBLE_BEND * (1.0 - 0.75 * uMirrorUnder);
+  return mirrorRipple(world, RIPPLE) + marbleSlope * MARBLE_BEND * (1.0 - 0.75 * uMirrorUnder);
 }
 // the floor's own surface (its normal, as the view sees it) tilted by the same ripple, so the lamps' pools and the
-// sheen show the unevenness that bends the reflection; the broad ripple tilts it more for its bend than the finer one,
-// or its slow swell would not show at all (but gently: at 200 times its bend the lamps' pools broke into patches,
+// sheen show the unevenness that bends the reflection; tilted by 80 times its bend, or its slow swell would not show
+// at all (but gently: at 200 times its bend the lamps' pools broke into patches,
 // the maintainer, 2026-12-11: "these 'wobbles' ... make the lights on the floor look patchy")
 vec3 floorTilted(vec3 world) {
-  vec2 tilt = mirrorRipple(world, uRippleBroad * BROAD_TILT, uRippleFine * FINE_TILT);
+  vec2 tilt = mirrorRipple(world, RIPPLE * BROAD_TILT);
   tilt += marbleSlope * (1.0 - 0.75 * uMirrorUnder);
   return normalize((viewMatrix * vec4(normalize(vec3(tilt.x, 1.0, tilt.y)), 0.0)).xyz);
 }
@@ -839,11 +812,11 @@ vec3 mirrored(vec3 world) {
   // the two a soft passage (read finer, the passage showed as a small sharp block under a foot)
   float here = textureLod(uMirrorWidths, pic, HERE_LOD).x;
   float gap = mix(here, blurs.x, smoothstep(0.02, 0.1, here));
-  // the blur: as wide as the cone ([BlurLook]) from the floor reaches at the gap, seen from the camera, and never less
+  // the blur: as wide as the cone (CONE) from the floor reaches at the gap, seen from the camera, and never less
   // than the least; read from the picture's smaller copy of about that size, and four times round the middle, each
   // read counting less the brighter
   vec2 size = vec2(textureSize(uMirror, 0)) * uMirrorScale;
-  vec2 spread = max(0.5 * uMirrorLens * min(uMirrorCone * gap, 0.1), vec2(MIRROR_LEAST) / size);
+  vec2 spread = max(0.5 * uMirrorLens * min(MIRROR_CONE * gap, 0.1), vec2(MIRROR_LEAST) / size);
   float lod = log2(max(max(spread.x * size.x, spread.y * size.y), 1.0));
   vec3 c = textureLod(uMirror, pic, lod).rgb;
   float w = mirrorWeight(c, 0.4);

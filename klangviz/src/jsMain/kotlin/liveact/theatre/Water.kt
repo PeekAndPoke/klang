@@ -68,7 +68,6 @@ class Water(group: Group, time: Uniform<Double>, level: Uniform<Double>) {
                     "uLevel" to level,
                     "uHorizon" to horizon,
                     "uZenith" to zenith,
-                    "uStageOutline" to uniform(0.0),
                 )
                 vertexShader = VERTEX
                 fragmentShader = FRAGMENT

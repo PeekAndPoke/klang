@@ -46,7 +46,7 @@ class ReflectionQualitySpec : StringSpec({
 
     "the fog has no say in them" {
         ReflectionQuality.of(Switches.parse("?fog=low")) shouldBe ReflectionQuality.Mid
-        ReflectionQuality.of(Switches.parse("?nofog")) shouldBe ReflectionQuality.Mid
+        ReflectionQuality.of(Switches.parse("?fog=off")) shouldBe ReflectionQuality.Mid
         ReflectionQuality.of(Switches.parse("?fog=off&reflections=off")) shouldBe ReflectionQuality.Off
     }
 })

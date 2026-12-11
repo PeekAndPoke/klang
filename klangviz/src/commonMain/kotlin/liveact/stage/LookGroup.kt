@@ -25,8 +25,7 @@ data class LookGroup(val label: String, val key: String?, val options: List<Opti
         /**
          * Every variant of [look] as the controls show it with the fog at [fog] (the haze needs it) and the
          * reflections at [reflections] (the mirror needs them), the whole look (x) first, then each variant as its key
-         * turns it over. A new variant is one line more here. The reflection's blur (the key c) is labelled `Blur`, so
-         * it is not taken for the reflections themselves, which are a quality of the picture beside the fog.
+         * turns it over. A new variant is one line more here.
          */
         fun all(look: LookFlip, fog: FogQuality, reflections: ReflectionQuality): List<LookGroup> {
             val v = look.shown
@@ -55,18 +54,6 @@ data class LookGroup(val label: String, val key: String?, val options: List<Opti
                     label = "Underworld", key = "v", entries = UnderworldLook.entries, chosen = v.underworld, word = { it.word },
                     held = mirror,
                 ) { v.copy(underworld = it) },
-                of(label = "Ripple", key = "b", entries = RippleLook.entries, chosen = v.ripple, word = { it.word }, held = mirror) {
-                    v.copy(ripple = it)
-                },
-                of(label = "Blur", key = "c", entries = BlurLook.entries, chosen = v.blur, word = { it.word }, held = mirror) {
-                    v.copy(blur = it)
-                },
-                of(label = "Stone", key = "k", entries = StoneLook.entries, chosen = v.stone, word = { it.word }, held = mirror) {
-                    v.copy(stone = it)
-                },
-                of(label = "Outline", key = "j", entries = OutlineLook.entries, chosen = v.outline, word = { it.word }) {
-                    v.copy(outline = it)
-                },
                 of(label = "Around", key = null, entries = AroundLook.entries, chosen = v.around, word = { it.word }) {
                     v.copy(around = it)
                 },

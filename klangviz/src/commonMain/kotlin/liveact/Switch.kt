@@ -9,7 +9,6 @@ import io.peekandpoke.klang.viz.liveact.lights.ShadowQuality
 import io.peekandpoke.klang.viz.liveact.lights.WorldCourse
 import io.peekandpoke.klang.viz.liveact.stage.AroundCourse
 import io.peekandpoke.klang.viz.liveact.stage.AroundLook
-import io.peekandpoke.klang.viz.liveact.stage.BlurLook
 import io.peekandpoke.klang.viz.liveact.stage.EyesLook
 import io.peekandpoke.klang.viz.liveact.stage.FloorLook
 import io.peekandpoke.klang.viz.liveact.stage.FogQuality
@@ -17,12 +16,9 @@ import io.peekandpoke.klang.viz.liveact.stage.GhostLight
 import io.peekandpoke.klang.viz.liveact.stage.HazeLook
 import io.peekandpoke.klang.viz.liveact.stage.LookFlip
 import io.peekandpoke.klang.viz.liveact.stage.LookVariants
-import io.peekandpoke.klang.viz.liveact.stage.OutlineLook
 import io.peekandpoke.klang.viz.liveact.stage.ReflectionQuality
-import io.peekandpoke.klang.viz.liveact.stage.RippleLook
 import io.peekandpoke.klang.viz.liveact.stage.SkinLook
 import io.peekandpoke.klang.viz.liveact.stage.StageLook
-import io.peekandpoke.klang.viz.liveact.stage.StoneLook
 import io.peekandpoke.klang.viz.liveact.stage.UnderworldLook
 import io.peekandpoke.klang.viz.liveact.stage.WorldLook
 
@@ -201,17 +197,11 @@ enum class Switch(val key: String) {
     /** `?nosky`: no night sky over the theatre. */
     NoSky("nosky"),
 
-    /** `?nofog`: no fog on the floor, as `?fog=off`. */
-    NoFog("nofog"),
-
     /**
      * `?fog=low`: how finely the fog on the floor is drawn: off, low or high (0, 2 or 4 level sheets, [FogQuality]);
-     * any other value is as [Quality] says, else high (also the former `medium` and `xhigh`). It wins over [NoFog].
+     * any other value is as [Quality] says, else high (also the former `medium` and `xhigh`).
      */
     Fog("fog"),
-
-    /** `?fullfog`: the floor's fog worked out by every pixel for itself instead of from its maps, to compare. */
-    FullFog("fullfog"),
 
     /**
      * `?stage=mesh`: what stands behind the band ([StageLook]): mesh, a wire-mesh fence with a dark surface behind
@@ -269,35 +259,6 @@ enum class Switch(val key: String) {
      * over while the show plays, fading in over 2 s and out over 3 s ([LookVariants]).
      */
     Underworld("underworld"),
-
-    /**
-     * `?ripple=faint`: how uneven the mirror floor's stone is ([RippleLook]): none, faint, gentle or strong (the ripple
-     * as it was first made); it bends the reflection and tilts the floor's own shading alike. Any other value, or none,
-     * gentle. Only where the mirror floor is drawn ([Floor]). The key b steps through them while the show plays
-     * ([LookVariants]).
-     */
-    Ripple("ripple"),
-
-    /**
-     * `?blur=crisp`: how blurred the mirror floor's reflection is ([BlurLook]): crisp, soft or stone (the blur as it
-     * was first made); near the floor it is crisp at every level. Any other value, or none, crisp. Only where the
-     * mirror floor is drawn ([Floor]). The key c steps through them while the show plays ([LookVariants]).
-     */
-    Blur("blur"),
-
-    /**
-     * `?stone=plain`: the mirror floor's stone ([StoneLook]): plain, the stone as it was made, all one; any other
-     * value, or none, marble, dark polished marble with soft veins. Only where the mirror floor is drawn ([Floor]).
-     * The key k turns it over while the show plays ([LookVariants]).
-     */
-    Stone("stone"),
-
-    /**
-     * `?edge=on`: a working aid, a thin bright line on the floor along the stage's edge, where the mirror ends
-     * ([OutlineLook]); any other value, or none, off. (Not `?outline`: that is the head's bare shape, [Outline].) The
-     * key j turns it over while the show plays ([LookVariants]).
-     */
-    Edge("edge"),
 
     /**
      * `?around=ruins`: what surrounds the stage and the audience ([AroundLook]): large dark shapes lit from below,

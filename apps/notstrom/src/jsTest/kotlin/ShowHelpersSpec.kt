@@ -122,7 +122,7 @@ class ShowHelpersSpec : StringSpec({
         // the oversampling is no detail: it does not stop the medium part
         measuresMedium(fpsHigh = 30.0, query = "?oversample=2") shouldBe true
 
-        for (query in listOf("?quality=low", "?fog=low", "?nofog", "?shadows=low", "?reflections=off")) {
+        for (query in listOf("?quality=low", "?fog=low", "?fog=off", "?shadows=low", "?reflections=off")) {
             measuresMedium(fpsHigh = 30.0, query = query) shouldBe false
         }
     }
@@ -158,18 +158,19 @@ class ShowHelpersSpec : StringSpec({
         showSeed(switches = Switches(), random = Random(5)) shouldBe Random(5).nextInt(100_000)
     }
 
-    "the address's fog is handed on beside the test's quality (fog= or nofog), and wins over it in the live act" {
+    "the address's fog is handed on beside the test's quality, and wins over it in the live act" {
         showSwitches(query = "?fog=off", strobe = true, quality = PicturePreset.Low)[Switch.Fog] shouldBe "off"
-        showSwitches(query = "?nofog", strobe = true) shouldBe Switches.parse("nofog&nohud&look=new&opening=night")
+        showSwitches(query = "?fog=off", strobe = true) shouldBe Switches.parse("fog=off&nohud&look=new&opening=night")
         setsFog("?seed=1&fog=low") shouldBe true
-        setsFog("?nofog") shouldBe true
+        setsFog("?fog=off") shouldBe true
+        setsFog("?nofog") shouldBe false
         setsFog("?foggy&seed=1") shouldBe false
     }
 
     "a test's result is kept only under an address with no switch but the app's own" {
         keepsTest("") shouldBe true
         keepsTest("?nostrobe&dev&notest") shouldBe true
-        keepsTest("?nofog") shouldBe false
+        keepsTest("?fog=off") shouldBe false
         keepsTest("?shadows=low") shouldBe false
         keepsTest("?reflections=off") shouldBe false
         keepsTest("?reflections=on&dev") shouldBe false
@@ -214,7 +215,7 @@ class ShowHelpersSpec : StringSpec({
         qualityLine(query = "?oversample=4", preset = PicturePreset.Medium, oversample = 2) shouldBe
             "Picture quality: medium, oversampling as the address sets it."
 
-        for (query in listOf("?quality=max", "?nofog", "?fog=low", "?shadows=low", "?reflections=high")) {
+        for (query in listOf("?quality=max", "?fog=off", "?fog=low", "?shadows=low", "?reflections=high")) {
             qualityLine(query = query, preset = PicturePreset.Medium, oversample = 2) shouldBe
                 "Picture quality: as the address sets it, 2x oversampling."
         }

@@ -212,95 +212,6 @@ class LookVariantsSpec : StringSpec({
         under.copy(floor = FloorLook.Plain).underworldLine(ReflectionQuality.Mid) shouldBe "underworld: on (with the mirror floor only)"
     }
 
-    "?ripple= is how uneven the stone is: none, faint, gentle or strong; no switch, an empty one or another word gentle" {
-        RippleLook.of(Switches.parse("?ripple=none")) shouldBe RippleLook.None
-        RippleLook.of(Switches.parse("?ripple=faint")) shouldBe RippleLook.Faint
-        RippleLook.of(Switches.parse("?ripple=gentle")) shouldBe RippleLook.Gentle
-        RippleLook.of(Switches.parse("?ripple=strong")) shouldBe RippleLook.Strong
-        RippleLook.of(Switches.parse("?ripple")) shouldBe RippleLook.Gentle
-        RippleLook.of(Switches.parse("?ripple=wild")) shouldBe RippleLook.Gentle
-        LookVariants().ripple shouldBe RippleLook.Gentle
-        LookVariants.NEW.ripple shouldBe RippleLook.Gentle
-        LookVariants.of(Switches.parse("?look=new&ripple=none")) shouldBe LookVariants.NEW.copy(ripple = RippleLook.None)
-    }
-
-    "the levels: none flat, faint half the gentle broad ripple, strong the ripple as first made (both layers, 0.006)" {
-        (RippleLook.None.broad to RippleLook.None.fine) shouldBe (0.0 to 0.0)
-        RippleLook.Faint.fine shouldBe 0.0
-        RippleLook.Gentle.fine shouldBe 0.0
-        RippleLook.Faint.broad shouldBe (RippleLook.Gentle.broad / 2 plusOrMinus 1e-4)
-        (RippleLook.Strong.broad to RippleLook.Strong.fine) shouldBe (0.0 to 0.006)
-    }
-
-    "the key b steps through none, faint, gentle and strong, and back to none; it leaves the rest; its line says it" {
-        val start = LookVariants.NEW
-        val seen = generateSequence(start) { it.nextRipple() }.take(5).map { it.ripple }.toList()
-
-        seen shouldBe listOf(RippleLook.Gentle, RippleLook.Strong, RippleLook.None, RippleLook.Faint, RippleLook.Gentle)
-        start.nextRipple() shouldBe start.copy(ripple = RippleLook.Strong)
-        start.copy(ripple = RippleLook.Faint).rippleLine(ReflectionQuality.Mid) shouldBe "floor: faint ripple"
-        start.rippleLine(ReflectionQuality.Off) shouldBe "floor: gentle ripple (reflections off)"
-        LookVariants().rippleLine(ReflectionQuality.Mid) shouldBe "floor: gentle ripple (with the mirror floor only)"
-        LookVariants().rippleLine(ReflectionQuality.Off) shouldBe "floor: gentle ripple (with the mirror floor only)"
-    }
-
-    "?blur= is how blurred the reflection is: crisp, soft or stone; no switch, an empty one or another word crisp" {
-        BlurLook.of(Switches.parse("?blur=crisp")) shouldBe BlurLook.Crisp
-        BlurLook.of(Switches.parse("?blur=soft")) shouldBe BlurLook.Soft
-        BlurLook.of(Switches.parse("?blur=stone")) shouldBe BlurLook.Stone
-        BlurLook.of(Switches.parse("?blur")) shouldBe BlurLook.Crisp
-        BlurLook.of(Switches.parse("?blur=sharp")) shouldBe BlurLook.Crisp
-        LookVariants().blur shouldBe BlurLook.Crisp
-        LookVariants.NEW.blur shouldBe BlurLook.Crisp
-        LookVariants.of(Switches.parse("?look=new&blur=crisp")) shouldBe LookVariants.NEW.copy(blur = BlurLook.Crisp)
-    }
-
-    "?stone=plain is the plain stone; no switch, an empty one or another word the marble" {
-        StoneLook.of(Switches.parse("?stone=marble")) shouldBe StoneLook.Marble
-        StoneLook.of(Switches.parse("?stone")) shouldBe StoneLook.Marble
-        StoneLook.of(Switches.parse("?stone=plain")) shouldBe StoneLook.Plain
-        StoneLook.of(Switches.parse("?stone=granite")) shouldBe StoneLook.Marble
-        LookVariants().stone shouldBe StoneLook.Marble
-        LookVariants.NEW.stone shouldBe StoneLook.Marble
-        LookVariants.of(Switches.parse("?look=new&blur=soft&stone=plain")) shouldBe
-            LookVariants.NEW.copy(blur = BlurLook.Soft, stone = StoneLook.Plain)
-    }
-
-    "the key k turns the stone over and leaves the rest; twice is back where it was; its line says it" {
-        val start = LookVariants.NEW
-
-        start.nextStone() shouldBe start.copy(stone = StoneLook.Plain)
-        start.nextStone().nextStone() shouldBe start
-        start.stoneLine(ReflectionQuality.Mid) shouldBe "floor: marble"
-        start.nextStone().stoneLine(ReflectionQuality.Mid) shouldBe "floor: plain"
-        start.stoneLine(ReflectionQuality.Off) shouldBe "floor: marble (reflections off)"
-        LookVariants(stone = StoneLook.Marble).stoneLine(ReflectionQuality.Mid) shouldBe "floor: marble (with the mirror floor only)"
-    }
-
-    "?edge=on is the stage's outline; no switch, an empty one or another word off; the key j turns it over" {
-        OutlineLook.of(Switches.parse("?edge=on")) shouldBe OutlineLook.On
-        OutlineLook.of(Switches.parse("?edge")) shouldBe OutlineLook.Off
-        OutlineLook.of(Switches.parse("?edge=yes")) shouldBe OutlineLook.Off
-        LookVariants().outline shouldBe OutlineLook.Off
-        LookVariants.NEW.outline shouldBe OutlineLook.Off
-        LookVariants.of(Switches.parse("?look=new&edge=on")) shouldBe LookVariants.NEW.copy(outline = OutlineLook.On)
-        LookVariants.NEW.nextOutline() shouldBe LookVariants.NEW.copy(outline = OutlineLook.On)
-        LookVariants.NEW.nextOutline().nextOutline() shouldBe LookVariants.NEW
-        LookVariants.NEW.nextOutline().outlineLine() shouldBe "stage outline: on"
-        LookVariants().outlineLine() shouldBe "stage outline: off"
-    }
-
-    "the key c steps through crisp, soft and stone, and back to crisp; it leaves the rest; its line says it" {
-        val start = LookVariants.NEW
-        val seen = generateSequence(start) { it.nextBlur() }.take(4).map { it.blur }.toList()
-
-        seen shouldBe listOf(BlurLook.Crisp, BlurLook.Soft, BlurLook.Stone, BlurLook.Crisp)
-        start.nextBlur() shouldBe start.copy(blur = BlurLook.Soft)
-        start.copy(blur = BlurLook.Soft).blurLine(ReflectionQuality.Mid) shouldBe "floor: soft reflection"
-        start.blurLine(ReflectionQuality.Off) shouldBe "floor: crisp reflection (reflections off)"
-        LookVariants().blurLine(ReflectionQuality.Mid) shouldBe "floor: crisp reflection (with the mirror floor only)"
-    }
-
     "the new look: the fence, the mirror, the parting haze, the eyes in the shadow, the lacquer, the drift, the surroundings, the theatre of stone, the lands in turn" {
         LookVariants.NEW shouldBe LookVariants(
             stage = StageLook.Mesh,
@@ -310,10 +221,6 @@ class LookVariantsSpec : StringSpec({
             skin = SkinLook.Lacquer,
             world = WorldLook.Drift,
             underworld = UnderworldLook.Off,
-            ripple = RippleLook.Gentle,
-            blur = BlurLook.Crisp,
-            stone = StoneLook.Marble,
-            outline = OutlineLook.Off,
             around = AroundLook.Turns,
             theatre = TheatreLook.Tiers,
             vista = VistaLook.Tour,

@@ -27,7 +27,6 @@ import io.peekandpoke.klang.viz.liveact.theatre.CrowdPlaces
 import io.peekandpoke.klang.viz.liveact.theatre.NightSky
 import io.peekandpoke.klang.viz.liveact.theatre.TheatreLook
 import io.peekandpoke.klang.viz.liveact.vec
-import io.peekandpoke.klang.workshop.threejs.CompiledShader
 import io.peekandpoke.klang.workshop.threejs.ToneMapping
 import io.peekandpoke.klang.workshop.threejs.createColor
 import io.peekandpoke.klang.workshop.threejs.createFog
@@ -36,12 +35,9 @@ import io.peekandpoke.klang.workshop.threejs.fog
 import io.peekandpoke.klang.workshop.threejs.getPixelRatio
 import io.peekandpoke.klang.workshop.threejs.getWorldPosition
 import io.peekandpoke.klang.workshop.threejs.map
-import io.peekandpoke.klang.workshop.threejs.onBeforeCompile
 import io.peekandpoke.klang.workshop.threejs.scale
 import io.peekandpoke.klang.workshop.threejs.toneMapping
-import io.peekandpoke.klang.workshop.threejs.uniform
 import io.peekandpoke.kraft.addons.threejs.js.CanvasTexture
-import io.peekandpoke.kraft.addons.threejs.js.Material
 import io.peekandpoke.kraft.addons.threejs.js.Mesh
 import io.peekandpoke.kraft.addons.threejs.js.Object3D
 import io.peekandpoke.kraft.addons.threejs.js.PerspectiveCamera
@@ -106,15 +102,9 @@ class Stage(
     private val floor: Mesh
 
     /**
-     * How bright the stage's outline is drawn on the floor, 0 to 1 ([outline], [light]): read by the plain floor and the
-     * mirror.
-     */
-    private val outlined = uniform(if (variants.outline == OutlineLook.On) 1.0 else 0.0)
-
-    /**
      * Whether the show opens (`?opening=ember`, [WorldLook.opens]): its light comes up from pitch black, and what gives
      * light of its own here (the background, the distance's dark, the fog's own light, the faint light everywhere, the
-     * wall's glow, the cold world and the ghosts behind the fence, the crowd's lights, the sky, the outline) comes up
+     * wall's glow, the cold world and the ghosts behind the fence, the crowd's lights, the sky) comes up
      * with the house level ([light]). The band's eyes are not under it: they stay lit, the first thing seen as the
      * band walks in out of the dark (the band's, not the stage's: to make them dark too, their glow would take the
      * same level).
@@ -256,7 +246,7 @@ class Stage(
 
     /**
      * The fog made so far for each bed: on the floor before the wall, behind the fence; none at [FogQuality.Off]
-     * (`?fog=off`, `?nofog`). The one of the bed not chosen now is hidden and not worked out.
+     * (`?fog=off`). The one of the bed not chosen now is hidden and not worked out.
      */
     private val fogs = mutableMapOf<FogBed, GroundFog>()
 
@@ -297,10 +287,6 @@ class Stage(
         )
         floor.rotation.x = -PI / 2
         floor.receiveShadow = true
-        // the stage's outline (a working aid) on the plain floor as well
-        floor.material.unsafeCast<Material>().onBeforeCompile("floor-plain") { shader: CompiledShader ->
-            outlineOn(shader = shader, outline = outlined, placed = false)
-        }
         scene.add(floor)
 
         buildBack()
@@ -388,7 +374,7 @@ class Stage(
 
     /**
      * The whole look turned to [to] at once (the key x): what stands behind the band, the floor, the haze, the time of
-     * day, the underworld, the stone's unevenness, the reflection's blur, the stone and the stage's outline. Sirene's
+     * day, the ghosts' colour, the underworld, the surroundings, the theatre and what lies behind the fence. Sirene's
      * eyes and the band's skin are the band's: the live act sets them.
      */
     fun turn(to: LookVariants) {
@@ -398,10 +384,6 @@ class Stage(
         world(to.world)
         ghosts(to.ghosts)
         underworld(to.underworld)
-        ripple(to.ripple)
-        blur(to.blur)
-        stone(to.stone)
-        outline(to.outline)
         around(to.around)
         theatre(to.theatre)
         vista(to.vista)
@@ -474,39 +456,6 @@ class Stage(
         variants = variants.copy(underworld = to)
     }
 
-    /**
-     * The mirror floor's stone made as uneven as [to] ([RippleLook]), at once: the mirror's reflection and the floor's
-     * shading, now and in a mirror made later. Nothing to make or free.
-     */
-    fun ripple(to: RippleLook) {
-        variants = variants.copy(ripple = to)
-        mirror?.ripple(to)
-    }
-
-    /**
-     * The mirror floor's reflection blurred as [to] ([BlurLook]), at once, now and in a mirror made later. Nothing to
-     * make or free.
-     */
-    fun blur(to: BlurLook) {
-        variants = variants.copy(blur = to)
-        mirror?.blur(to)
-    }
-
-    /**
-     * The mirror floor's stone turned to [to] ([StoneLook]), at once, now and in a mirror made later. Nothing to make or
-     * free.
-     */
-    fun stone(to: StoneLook) {
-        variants = variants.copy(stone = to)
-        mirror?.stone(to)
-    }
-
-    /** The stage's outline (a working aid, [OutlineLook]) drawn on the floor or not, at once. Nothing to make or free. */
-    fun outline(to: OutlineLook) {
-        variants = variants.copy(outline = to)
-        outlined.value = if (to == OutlineLook.On) glow else 0.0
-    }
-
     /** Where the front lamp stands, in the world. */
     val frontLamp: Vector3
         get() = lights.front.light.position
@@ -538,7 +487,6 @@ class Stage(
                 floor = floor,
                 scene = scene,
                 renderer = renderer,
-                outline = outlined,
                 hide = { hidden ->
                     sky?.hide(hidden)
                     // nor is the horizon round the audience, which it never sees
@@ -551,11 +499,7 @@ class Stage(
                     mirrorDrawing?.invoke(hidden)
                 },
                 quality = reflectionQuality,
-            ).also {
-                it.ripple(variants.ripple)
-                it.blur(variants.blur)
-                it.stone(variants.stone)
-            }
+            )
         }
 
         now?.use(wanted)
@@ -602,10 +546,7 @@ class Stage(
         lights.shadows(quality)
     }
 
-    /**
-     * A fog at [quality], on the floor or behind the mesh as [bed] says: none at [FogQuality.Off]; with `?fullfog`
-     * every pixel works it out for itself.
-     */
+    /** A fog at [quality], on the floor or behind the mesh as [bed] says: none at [FogQuality.Off]. */
     private fun makeFog(quality: FogQuality, bed: FogBed): GroundFog? = when (quality) {
         FogQuality.Off -> null
 
@@ -613,7 +554,6 @@ class Stage(
             scene = scene,
             renderer = renderer,
             quality = quality,
-            mapped = !show.switches.has(Switch.FullFog),
             bed = bed,
         )
     }
@@ -635,7 +575,6 @@ class Stage(
 
         // in a show that opens, what gives light of its own comes up with the house, from pitch black (see opens)
         glow = if (opens) house.coerceIn(0.0, 1.0) else 1.0
-        outlined.value = if (variants.outline == OutlineLook.On) glow else 0.0
 
         if (opens) {
             dark.setHex(DARK).scale(glow)

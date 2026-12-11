@@ -27,8 +27,8 @@ class SwitchSpec : StringSpec({
             "still", "move", "view", "cam", "at", "head", "from", "down", "far", "outline",
             "warm", "snakes", "nosnakes", "straight", "eyes", "skin",
             "rig", "fcolor", "front", "nostrobe",
-            "nosky", "nofog", "fog", "fullfog", "stage", "floor", "haze", "world", "ghosts", "drift", "opening",
-            "underworld", "ripple", "blur", "stone", "edge", "around", "theatre", "vista",
+            "nosky", "fog", "stage", "floor", "haze", "world", "ghosts", "drift", "opening",
+            "underworld", "around", "theatre", "vista",
             "look",
         )
     }
@@ -37,7 +37,7 @@ class SwitchSpec : StringSpec({
         val switches = Switches.parse("?nosky&straight=0.4&view=stadium")
 
         switches.has(Switch.NoSky) shouldBe true
-        switches.has(Switch.NoFog) shouldBe false
+        switches.has(Switch.Snakes) shouldBe false
         switches.double(Switch.Straight) shouldBe 0.4
         switches[Switch.View] shouldBe "stadium"
         switches[Switch.Time] shouldBe null

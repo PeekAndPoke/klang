@@ -96,7 +96,7 @@ fun Tag.ShowDrawer(
  *
  * With `?dev` ([Props.dev], [DEV]), for whoever works on the show: below the two rows a third part, the look, with
  * each of its variants as a group of buttons ([LookGroup]: `Stage (m)  [Wall] [Fence]`), the one in use marked, a
- * variant that does nothing now (the haze before the wall, the ripple without the mirror or with the reflections off)
+ * variant that does nothing now (the haze before the wall, the underworld without the mirror or with the reflections off)
  * dimmed with the reason, and
  * a quiet line with the show's other keys; the oversampling and the fog name their keys too. A choice there is taken
  * as the key would take it, with its line at the top ([Picture.chooseLook], [Picture.flipLook]). The drawer then

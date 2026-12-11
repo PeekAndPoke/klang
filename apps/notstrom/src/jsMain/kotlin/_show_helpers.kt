@@ -122,7 +122,7 @@ val APP_SWITCHES: Set<String> = setOf(Switch.NoStrobe.key, Switch.NoHud.key, Swi
 
 /**
  * Whether the machine test's result under the address of [query] may be kept for the next visit ([StoredTest]): only
- * where the address carries no live-act switch ([Switch]) but the app's own ([APP_SWITCHES]). Any other (`?nofog`,
+ * where the address carries no live-act switch ([Switch]) but the app's own ([APP_SWITCHES]). Any other (`?fog=off`,
  * `?fog=low`, `?shadows=low`, `?reflections=off`, `?nosky`, `?seed=3`, ...) may make the picture lighter or heavier
  * than the show's own, and a result measured so would later be taken as the full picture's: it is shown, not kept
  * ([NOT_KEPT] says so on the result screen). Keys that name no switch (`?fbclid=...`, `?utm_source=...`, from a shared link) cannot change
@@ -180,8 +180,8 @@ const val OPENING = "night"
 /** Whether the address sets the opening itself (`?opening=off`, `?opening=night`): it wins over notstrom's own. */
 fun setsOpening(query: String): Boolean = query.keys().any { it == Switch.Opening.key }
 
-/** Whether the address sets the fog by hand (`?fog=low`, or `?nofog`). */
-fun setsFog(query: String): Boolean = query.keys().any { it == Switch.Fog.key || it == Switch.NoFog.key }
+/** Whether the address sets the fog by hand (`?fog=low`). */
+fun setsFog(query: String): Boolean = query.keys().any { it == Switch.Fog.key }
 
 /** Whether the address sets the picture's quality as a whole by hand (`?quality=low`): it wins over the test's choice. */
 fun setsQuality(query: String): Boolean = query.keys().any { it == Switch.Quality.key }

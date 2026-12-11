@@ -51,11 +51,10 @@ enum class FogQuality(val layers: Int, val word: String, val cols: Int, val rows
         fun named(word: String?): FogQuality? = entries.firstOrNull { it.word == word }
 
         /**
-         * The quality the address asks for: `?fog=off`, `low` or `high` (a word of [FogQuality]), else `?nofog`
-         * [Off], else the quality's (`?quality=`, [PicturePreset]), else [High] (also for a word that names none, the
-         * former `medium` and `xhigh` among them).
+         * The quality the address asks for: `?fog=off`, `low` or `high` (a word of [FogQuality]), else the quality's
+         * (`?quality=`, [PicturePreset]), else [High] (also for a word that names none, the former `medium` and
+         * `xhigh` among them).
          */
-        fun of(switches: Switches): FogQuality = named(switches[Switch.Fog])
-            ?: if (switches.has(Switch.NoFog)) Off else PicturePreset.of(switches)?.fog ?: High
+        fun of(switches: Switches): FogQuality = named(switches[Switch.Fog]) ?: PicturePreset.of(switches)?.fog ?: High
     }
 }

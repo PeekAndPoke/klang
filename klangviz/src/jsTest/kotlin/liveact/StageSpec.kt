@@ -189,7 +189,7 @@ class StageSpec : StringSpec({
         }
     }
 
-    "the fog is worked out as maps once with every light step, where the card can hold them; not with ?fullfog" {
+    "the fog is worked out as maps once with every light step, where the card can hold them" {
         withThree { three ->
             Three.addon = three
 
@@ -236,16 +236,6 @@ class StageSpec : StringSpec({
 
             drawnInto.clear()
 
-            val show = Show(seed = 1, switches = Switches.parse("?fullfog"))
-            val other = Stage(show = show, scene = three.createScene(), camera = camera, renderer = renderer, kick = KICK)
-
-            try {
-                other.light(t = 62.0, house = 1.0, waiting = false)
-                drawnInto.size shouldBe 0
-            } finally {
-                other.dispose()
-            }
-
             // a card that cannot hold the maps: every sheet works the fog out for itself, and all eight are there
             r.extensions = js("({ has: function () { return false } })")
 
@@ -262,13 +252,13 @@ class StageSpec : StringSpec({
         }
     }
 
-    "the fog starts at the address's quality: as many sheets, and none with ?nofog or ?fog=off" {
+    "the fog starts at the address's quality: as many sheets, and none with ?fog=off" {
         withThree { three ->
             Three.addon = three
 
             val camera = three.createPerspectiveCamera(fov = 75.0, aspect = 1.5, near = 1.0, far = 1000.0)
 
-            for ((query, sheets) in listOf("?fog=low" to LOW, "?fog=high" to HIGH, "?fog=xhigh" to HIGH, "?nofog" to 0, "?fog=off" to 0, "" to HIGH)) {
+            for ((query, sheets) in listOf("?fog=low" to LOW, "?fog=high" to HIGH, "?fog=xhigh" to HIGH, "?fog=off" to 0, "" to HIGH)) {
                 val scene = three.createScene()
                 val show = Show(seed = 1, switches = Switches.parse(query))
                 val stage = Stage(show = show, scene = scene, camera = camera, renderer = standInRenderer(), kick = KICK)

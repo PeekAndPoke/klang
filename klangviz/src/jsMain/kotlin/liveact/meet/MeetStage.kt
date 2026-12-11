@@ -7,11 +7,8 @@ package io.peekandpoke.klang.viz.liveact.meet
 
 import io.peekandpoke.klang.viz.liveact.Three
 import io.peekandpoke.klang.viz.liveact.band.Player
-import io.peekandpoke.klang.viz.liveact.stage.BlurLook
 import io.peekandpoke.klang.viz.liveact.stage.MirrorFloor
 import io.peekandpoke.klang.viz.liveact.stage.ReflectionQuality
-import io.peekandpoke.klang.viz.liveact.stage.RippleLook
-import io.peekandpoke.klang.viz.liveact.stage.StoneLook
 import io.peekandpoke.klang.viz.liveact.vec
 import io.peekandpoke.klang.workshop.threejs.ShadowMapType
 import io.peekandpoke.klang.workshop.threejs.ToneMapping
@@ -21,7 +18,6 @@ import io.peekandpoke.klang.workshop.threejs.emissiveIntensity
 import io.peekandpoke.klang.workshop.threejs.toneMapping
 import io.peekandpoke.klang.workshop.threejs.translate
 import io.peekandpoke.klang.workshop.threejs.tuneShadow
-import io.peekandpoke.klang.workshop.threejs.uniform
 import io.peekandpoke.kraft.addons.threejs.js.Group
 import io.peekandpoke.kraft.addons.threejs.js.MaterialParameters
 import io.peekandpoke.kraft.addons.threejs.js.MeshStandardMaterial
@@ -43,7 +39,7 @@ import kotlin.math.sin
  * shadow lands large on the surface behind the fence. Sets on [renderer] what the room needs: the shadows and the
  * film's curve, as the show's stage sets them.
  *
- * The floor lies where the show's stage lies: the mirror reflects only within the stage's outline (`StageEdge`), and
+ * The floor lies where the show's stage lies: the mirror reflects only within the stage's edge (`StageEdge`), and
  * the front place is at the world's origin, the stage's middle, so all of the floor the camera sees mirrors.
  *
  * Each frame: [turn]. When the room goes: [dispose] (the mirror's pictures and materials); the rest is in the scene
@@ -94,13 +90,9 @@ class MeetStage(scene: Scene, renderer: WebGLRenderer) {
             floor = floor,
             scene = scene,
             renderer = renderer,
-            outline = uniform(0.0),
             hide = { },
             quality = ReflectionQuality.Mid,
         )
-        mirror.ripple(RippleLook.Gentle)
-        mirror.blur(BlurLook.Crisp)
-        mirror.stone(StoneLook.Marble)
 
         carousel.position.set(0.0, 0.0, MeetLayout.MIDDLE_Z)
         scene.add(carousel)

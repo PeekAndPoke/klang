@@ -37,24 +37,20 @@ class FogQualitySpec : StringSpec({
         }
     }
 
-    "the address's fog: fog= by its word, else nofog is off, else high" {
+    "the address's fog: fog= by its word, else high" {
         FogQuality.of(Switches.parse("")) shouldBe FogQuality.High
         FogQuality.of(Switches.parse("?fog=low")) shouldBe FogQuality.Low
         FogQuality.of(Switches.parse("?fog=off")) shouldBe FogQuality.Off
         FogQuality.of(Switches.parse("?fog=high&seed=3")) shouldBe FogQuality.High
-        FogQuality.of(Switches.parse("?nofog")) shouldBe FogQuality.Off
-        // fog= wins over nofog: an app puts its own fog= after the address's switches
-        FogQuality.of(Switches.parse("?nofog&fog=high")) shouldBe FogQuality.High
     }
 
-    "a word that names no quality is high (or off with nofog), the former medium and xhigh among them" {
+    "a word that names no quality is high, the former medium and xhigh among them" {
         FogQuality.of(Switches.parse("?fog=thick")) shouldBe FogQuality.High
         FogQuality.of(Switches.parse("?fog=medium")) shouldBe FogQuality.High
         FogQuality.of(Switches.parse("?fog=xhigh")) shouldBe FogQuality.High
         FogQuality.named("medium") shouldBe null
         FogQuality.of(Switches.parse("?fog=LOW")) shouldBe FogQuality.High
         FogQuality.of(Switches.parse("?fog")) shouldBe FogQuality.High
-        FogQuality.of(Switches.parse("?fog=thick&nofog")) shouldBe FogQuality.Off
         FogQuality.named(null) shouldBe null
     }
 })

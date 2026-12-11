@@ -65,7 +65,7 @@ class PicturePresetSpec : StringSpec({
         ShadowQuality.of(mixed) shouldBe ShadowQuality.High
         ReflectionQuality.of(mixed) shouldBe ReflectionQuality.Mid
 
-        FogQuality.of(Switches.parse("?quality=max&nofog")) shouldBe FogQuality.Off
+        FogQuality.of(Switches.parse("?quality=max&fog=off")) shouldBe FogQuality.Off
         // a word of its own that names none leaves the quality's
         FogQuality.of(Switches.parse("?quality=low&fog=thick")) shouldBe FogQuality.Low
         ReflectionQuality.of(Switches.parse("?quality=max")) shouldBe ReflectionQuality.High

@@ -157,3 +157,4 @@ maintainer's machine.
 - 2026-11-16: the maintainer: the fog keeps its twelve sheets.
 - 2026-11-17: round 3: the half-size fog stepped along the legs (the maintainer); the fog is now worked out as maps of the stage and drawn in the scene at full size.
 - 2026-11-20: the maintainer: "we only need three fog options now: off, low, medium -> with todays settings just renaming to: off, low, high". The fog's qualities are off, low (4 sheets) and high (8, the former medium); the show starts with 8 sheets now, veiling as much as the twelve did. The former high (12) and xhigh (16) are gone; notstrom's machine test chooses low or high (its version 3).
+- 2026-12-11: `?nofog` and `?fullfog` retired (the maintainer). `?fog=off` stays; the per-pixel fog stays as the fallback where the card cannot hold the maps.

@@ -27,7 +27,7 @@ class LookGroupSpec : StringSpec({
     "every variant with its key, the whole look first, then as the keys turn them over" {
         startsWith(TODAY).map { "${it.label} (${it.key})" } shouldBe listOf(
             "Look (x)", "Stage (m)", "Floor (p)", "Haze (h)", "Eyes (i)", "Skin (l)", "World (n)", "Ghosts (null)",
-            "Underworld (v)", "Ripple (b)", "Blur (c)", "Stone (k)", "Outline (j)", "Around (null)",
+            "Underworld (v)", "Around (null)",
         )
     }
 
@@ -42,10 +42,6 @@ class LookGroupSpec : StringSpec({
             listOf("Off", "Day", "Twilight", "Night", "Ember", "Ghosts", "Glow", "Drift"),
             listOf("Cold", "Red", "Green"),
             listOf("Off", "On"),
-            listOf("None", "Faint", "Gentle", "Strong"),
-            listOf("Crisp", "Soft", "Stone"),
-            listOf("Plain", "Marble"),
-            listOf("Off", "On"),
             listOf("Turns", "Forest", "Ruins", "Stones", "Off"),
         )
     }
@@ -57,17 +53,16 @@ class LookGroupSpec : StringSpec({
 
         marked(TODAY) shouldBe listOf(
             listOf("Today"), listOf("Wall"), listOf("Plain"), listOf("Whole"), listOf("Face"), listOf("Suit"), listOf("Off"),
-            listOf("Cold"), listOf("Off"), listOf("Gentle"), listOf("Crisp"), listOf("Marble"), listOf("Off"), listOf("Off"),
+            listOf("Cold"), listOf("Off"), listOf("Off"),
         )
         marked(NEW) shouldBe listOf(
             listOf("New"), listOf("Fence"), listOf("Mirror"), listOf("Parts"), listOf("Shadow"), listOf("Lacquer"),
-            listOf("Drift"), listOf("Cold"), listOf("Off"), listOf("Gentle"), listOf("Crisp"), listOf("Marble"), listOf("Off"),
-            listOf("Turns"),
+            listOf("Drift"), listOf("Cold"), listOf("Off"), listOf("Turns"),
         )
-        marked(NEW.tune(NEW.shown.copy(world = WorldLook.Night, ghosts = GhostLight.Red, stone = StoneLook.Plain))).let {
+        marked(NEW.tune(NEW.shown.copy(world = WorldLook.Night, ghosts = GhostLight.Red, underworld = UnderworldLook.On))).let {
             it[6] shouldBe listOf("Night")
             it[7] shouldBe listOf("Red")
-            it[11] shouldBe listOf("Plain")
+            it[8] shouldBe listOf("On")
         }
     }
 
@@ -78,7 +73,8 @@ class LookGroupSpec : StringSpec({
         night.to shouldBe LookVariants.NEW.copy(world = WorldLook.Night)
         night.flips shouldBe false
         groups.named("Stage").options.single { it.label == "Wall" }.to shouldBe LookVariants.NEW.copy(stage = StageLook.Wall)
-        groups.named("Blur").options.single { it.label == "Stone" }.to shouldBe LookVariants.NEW.copy(blur = BlurLook.Stone)
+        groups.named("Underworld").options.single { it.label == "On" }.to shouldBe
+            LookVariants.NEW.copy(underworld = UnderworldLook.On)
         groups.named("Eyes").options.single { it.label == "Face" }.to shouldBe LookVariants.NEW.copy(eyes = EyesLook.Face)
         groups.named("Around").options.single { it.label == "Ruins" }.to shouldBe LookVariants.NEW.copy(around = AroundLook.Ruins)
         // the marked one chooses what is shown already
@@ -112,10 +108,6 @@ class LookGroupSpec : StringSpec({
             "World" to null,
             "Ghosts" to "in the ghosts world only",
             "Underworld" to "with the mirror floor only",
-            "Ripple" to "with the mirror floor only",
-            "Blur" to "with the mirror floor only",
-            "Stone" to "with the mirror floor only",
-            "Outline" to null,
             "Around" to null,
         )
     }
@@ -144,9 +136,6 @@ class LookGroupSpec : StringSpec({
             "Ghosts" to "in the ghosts world only",
             "Floor" to "reflections off",
             "Underworld" to "reflections off",
-            "Ripple" to "reflections off",
-            "Blur" to "reflections off",
-            "Stone" to "reflections off",
         )
     }
 
@@ -155,7 +144,7 @@ class LookGroupSpec : StringSpec({
 
         held["Haze"] shouldBe "no haze at fog off"
         held["Floor"] shouldBe null
-        held["Stone"] shouldBe null
+        held["Underworld"] shouldBe null
     }
 
     "the floor with the reflections off says why even where the plain floor is in use: the mirror would not be drawn" {
