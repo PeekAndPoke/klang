@@ -5,6 +5,8 @@
 
 package io.peekandpoke.klang.viz.liveact
 
+import io.peekandpoke.klang.viz.liveact.band.BandGlow
+import io.peekandpoke.klang.viz.liveact.band.Player
 import io.peekandpoke.klang.viz.liveact.band.dress.EyeWarmth
 import io.peekandpoke.klang.viz.liveact.band.dress.Lacquer
 import io.peekandpoke.klang.viz.liveact.band.dress.ShadowEyes
@@ -233,6 +235,8 @@ class LiveAct(ctx: Ctx<Props>) : Component<LiveAct.Props>(ctx) {
         val band: Notstrom,
         val clock: ShowClock,
         val view: View,
+        /** The band's own light, dimmed with the stage's as it comes up ([BandGlow]). */
+        val glow: BandGlow,
     )
 
     @Suppress("unused")
@@ -548,6 +552,8 @@ class LiveAct(ctx: Ctx<Props>) : Component<LiveAct.Props>(ctx) {
         sample()
 
         scope.launch {
+            // what the scene holds before the band comes: what the band adds is the band's ([BandGlow])
+            val stageOnly = ctx.scene.children.toSet()
             val band = try {
                 Notstrom.load(
                     show = show,
@@ -573,6 +579,12 @@ class LiveAct(ctx: Ctx<Props>) : Component<LiveAct.Props>(ctx) {
             }
 
             stage.shade(band.drummer.kit.group)
+
+            // the band's own light comes up with the stage's, but Wucht's eyes, which glow from the first moment
+            val glow = BandGlow(
+                objects = ctx.scene.children.filter { it !in stageOnly },
+                kept = setOfNotNull(band.rigs[Player.Wucht]?.eyes),
+            )
 
             val view = View(
                 show = show,
@@ -601,7 +613,7 @@ class LiveAct(ctx: Ctx<Props>) : Component<LiveAct.Props>(ctx) {
             // the frames are counted from here, not from the loading
             since = window.performance.now()
             before = since
-            running = Running(stage = stage, band = band, clock = clock, view = view)
+            running = Running(stage = stage, band = band, clock = clock, view = view, glow = glow)
             props.changes?.let {
                 it.clock = { lastT }
                 it.take = ::change
@@ -654,6 +666,10 @@ class LiveAct(ctx: Ctx<Props>) : Component<LiveAct.Props>(ctx) {
         val house = now.clock.houseAt()
 
         now.stage.light(t = t, house = house, waiting = now.clock.waiting())
+        // the band's own light at the stage's own level, once every glow of the band is set for this frame (the
+        // players, the eyes' warmth above) and before the eyes in the shadows read it
+        now.glow.dim(now.stage.glow)
+
         if (variants.eyes == EyesLook.Shadow) {
             for (eyes in shadowEyes) {
                 eyes.update(

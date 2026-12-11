@@ -85,6 +85,10 @@ class Fence(scene: Scene) {
     private val vistaShade = uniform(0.0)
     private val vistaVeil = uniform(0.0)
 
+    // how bright the land is: the stage's light coming up in a show that opens, as the sky and the surroundings do
+    // (the maintainer, 2026-12-11: the land did not fade in with the rest, it was there from the first frame)
+    private val vistaLevel = uniform(1.0)
+
     /**
      * The ghosts ([world], [WorldLight.ghostShare]): how far the band's shadows show the ghosts' pale light ([GHOST])
      * in place of the cold world's windows, that light, and the deep the surface behind sends of its own.
@@ -185,10 +189,11 @@ class Fence(scene: Scene) {
             shader.uniforms["uShadowReady"] = shadowReady
             shader.uniforms["uVistaShade"] = vistaShade
             shader.uniforms["uVeil"] = vistaVeil
+            shader.uniforms["uVistaLevel"] = vistaLevel
             shader.vertexShader = shader.vertexShader.withWorld()
             backLean.into(shader)
             shader.fragmentShader = shader.fragmentShader
-                .replaceFirst("#include <common>", "#include <common>\nvarying vec3 vWorld;\n$SUN_GLOW\n$STAINS\n$BEYOND\n$GHOST\n$VISTA_GLSL\nuniform float uShadowReady, uVistaShade, uVeil;")
+                .replaceFirst("#include <common>", "#include <common>\nvarying vec3 vWorld;\n$SUN_GLOW\n$STAINS\n$BEYOND\n$GHOST\n$VISTA_GLSL\nuniform float uShadowReady, uVistaShade, uVeil, uVistaLevel;")
                 .replaceFirst(
                     "#include <color_fragment>",
                     // where the wall has opened only the mist is left of it, lying low: it takes the lamps' light
@@ -217,7 +222,7 @@ class Fence(scene: Scene) {
                         // edges are worked out from how it changes between neighbouring pixels)
                         "if (uOpen > 0.0 && uVista > 0.5) {\n" +
                         "  float held = uShadowReady > 0.5 && uVistaShade > 0.0 ? windowAt(vWorld) * uVistaShade : 0.0;\n" +
-                        "  totalEmissiveRadiance += opened * vista(vWorld) * (1.0 - 0.75 * held) * (1.0 - ${FOG_HIDES.toFixed(2)} * uVeil - ${(1.0 - FOG_HIDES).toFixed(2)} * smoothstep(0.9, 1.0, uVeil));\n" +
+                        "  totalEmissiveRadiance += uVistaLevel * opened * vista(vWorld) * (1.0 - 0.75 * held) * (1.0 - ${FOG_HIDES.toFixed(2)} * uVeil - ${(1.0 - FOG_HIDES).toFixed(2)} * smoothstep(0.9, 1.0, uVeil));\n" +
                         "}\n" +
                         "totalEmissiveRadiance += uGhostDepth * (0.7 + 0.6 * stain);\n" +
                         "if (uBeyond > 0.0) {\n" +
@@ -307,14 +312,16 @@ class Fence(scene: Scene) {
      * closed, the surface as made, to 1), the band's shadows darkening it as far as [shade] says (0 to 1: how far the
      * front lamp is on), at the time [t] (s; its water and mist move by it), in the light of the sky [sky] at this time
      * of day (none: the night sky as made, which has no light of its own), the fog before it [veil] thick (0: the land
-     * shows, to 1: a screen the shadows fall on; [VistaVeil]).
+     * shows, to 1: a screen the shadows fall on; [VistaVeil]), as bright as [level] says (0 to 1: the stage's light
+     * coming up in a show that opens; 1 otherwise).
      */
-    fun vista(look: VistaLook, open: Double, shade: Double, t: Double, sky: SkyColors?, veil: Double) {
+    fun vista(look: VistaLook, open: Double, shade: Double, t: Double, sky: SkyColors?, veil: Double, level: Double = 1.0) {
         val made = sky ?: AS_MADE
         val (mr, mg, mb) = Vista.mist(made)
 
         vistaShade.value = shade
         vistaVeil.value = veil
+        vistaLevel.value = level
         vistaKind.value = look.kind.toDouble()
         vistaOpen.value = open
         vistaTime.value = t

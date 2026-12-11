@@ -105,9 +105,9 @@ class Stage(
      * Whether the show opens (`?opening=ember`, [WorldLook.opens]): its light comes up from pitch black, and what gives
      * light of its own here (the background, the distance's dark, the fog's own light, the faint light everywhere, the
      * wall's glow, the cold world and the ghosts behind the fence, the crowd's lights, the sky) comes up
-     * with the house level ([light]). The band's eyes are not under it: they stay lit, the first thing seen as the
-     * band walks in out of the dark (the band's, not the stage's: to make them dark too, their glow would take the
-     * same level).
+     * with the house level ([light]), and so does the land behind the fence. The band's own light takes the same level
+     * ([glow], the live act's BandGlow), but for Wucht's eyes: they stay lit, the first thing seen as the band walks in
+     * out of the dark (the maintainer, 2026-12-11).
      */
     private val opens: Boolean = WorldLook.opens(show.switches)
 
@@ -210,7 +210,8 @@ class Stage(
      * How bright what gives light of its own is this frame, 0 to 1: the house level in a show that opens, else 1
      * ([opens], [light]).
      */
-    private var glow = 1.0
+    var glow = 1.0
+        private set
 
     /** When the last [light] ran, in milliseconds of the page; none before the first. */
     private var lightAt = Double.NaN
@@ -658,7 +659,15 @@ class Stage(
             val open = vista.follow(chosen = variants.vista, dt = dt, veil = veil)
 
             if (open > 0.0) {
-                fence.vista(look = vista.shown, open = open, shade = FrontFade.level(front), t = t, sky = skyLight, veil = veil)
+                fence.vista(
+                    look = vista.shown,
+                    open = open,
+                    shade = FrontFade.level(front),
+                    t = t,
+                    sky = skyLight,
+                    veil = veil,
+                    level = glow,
+                )
             } else {
                 fence.vista(look = VistaLook.Wall, open = 0.0, shade = 0.0, t = t, sky = null, veil = 0.0)
             }
