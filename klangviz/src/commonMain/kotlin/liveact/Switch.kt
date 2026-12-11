@@ -109,8 +109,8 @@ enum class Switch(val key: String) {
     Move("move"),
 
     /**
-     * `?view=side`: a fixed camera: side, stadium, or a player's name (`?view=sirene`); front, empty or another
-     * name: no fixed camera.
+     * `?view=side`: a fixed camera: side, stadium, reverse (the reverse total, from behind the drummer), or a player's
+     * name (`?view=sirene`); front, empty or another name: no fixed camera.
      */
     View("view"),
 

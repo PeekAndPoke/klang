@@ -16,9 +16,10 @@ import kotlin.math.sin
  * ("Cut to, no flight").
  *
  * Where (the maintainer, the same day): "a bit lower and closer than the FOH angle and a bit more of the wall behind
- * the stage visible (in height)". The mixing desk ([STADIUM]) stands 46 m back and 11 m up and looks down on the
- * ground before the stage; the arc runs [FAR] m from the stage's middle at about [HIGH] m and looks at the stage's
- * middle a little above its floor ([AT]), so the picture tilts up and shows more of the wall behind.
+ * the stage visible (in height)". The arc runs [FAR] m from the stage's middle at about [HIGH] m, lower and closer
+ * than the mixing desk ([STADIUM]), and looks at the stage's middle a little above its floor ([AT]). (The mixing
+ * desk looked down on the ground before the stage from 46 m back and 11 m up until 2026-12-11; it now stands further
+ * back and lower and looks higher, over the shallower theatre.)
  */
 object CrowdArc {
     /**

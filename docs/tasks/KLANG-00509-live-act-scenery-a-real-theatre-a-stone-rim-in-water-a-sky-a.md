@@ -130,3 +130,7 @@ Each step behind a switch of its own, off until the maintainer has seen stills o
   (`?vista=tour`), the next each time the fog stands thick all the way after the land was seen, the land then hidden
   whole, so it changes unseen (the maintainer: "Please enable the vistas by default. Can we fade between them or swap
   them when the stage backdrop turn opaque?"; "we do no longer need the theater=tiers param").
+- 2026-12-11: a shallower theatre (the slope 0.25 to 0.16, its top row some 8 m up instead of 11; Gemini, round two:
+  "lower and widen the dish ... a shallow, classical Greek 8 to 9 degrees"), so from the stage the land and the sky
+  fill the upper half; the reverse total wider (52 degrees) and looking a little up, and `?view=reverse` to hold it;
+  the mixing desk's view further back (56 m), lower (9.4 m) and looking at the stage, the land above it.

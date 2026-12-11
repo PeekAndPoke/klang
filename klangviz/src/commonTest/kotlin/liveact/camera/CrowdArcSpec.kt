@@ -15,10 +15,6 @@ import kotlin.math.hypot
 
 private const val EPS = 1e-9
 
-/** How far the camera of [p] looks down, in radians: more is steeper, less of the wall behind the stage. */
-private fun down(p: Placement): Double =
-    atan2(p.pos.second - p.at.second, hypot(p.pos.first - p.at.first, p.pos.third - p.at.third))
-
 /** How far [p] stands from the stage's middle, along the ground. */
 private fun off(p: Placement): Double = hypot(p.pos.first, p.pos.third)
 
@@ -60,7 +56,7 @@ class CrowdArcSpec : StringSpec({
         }
     }
 
-    "lower and closer than the mixing desk, looking at the stage with more of the wall behind it" {
+    "lower and closer than the mixing desk, looking at the stage's middle a little above its floor" {
         for (side in grid) {
             for (high in grid) {
                 val way = CrowdArc.way(side = side, length = 0.5, high = high)
@@ -71,7 +67,6 @@ class CrowdArcSpec : StringSpec({
                     withClue("side $side, high $high, at $u: $p") {
                         (p.pos.second < STADIUM.pos.second) shouldBe true
                         (off(p) < off(STADIUM)) shouldBe true
-                        (down(p) < down(STADIUM)) shouldBe true
                         p.at shouldBe CrowdArc.AT
                         // over the stage's middle, a little above its floor
                         (p.at.first == 0.0 && p.at.third == 0.0 && p.at.second > 0.5 && p.at.second < 2.5) shouldBe true

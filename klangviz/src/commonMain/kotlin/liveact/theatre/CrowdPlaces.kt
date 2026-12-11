@@ -34,7 +34,13 @@ object CrowdPlaces {
     const val FRONT = 16.0
     const val LAST = 62.0
     const val RISE = 26.0
-    const val SLOPE = 0.25
+    /**
+     * How steeply the ground climbs, metres a metre: a shallow theatre (8 to 9 degrees, as at Epidaurus), its top row
+     * some 8 m up, low enough that from the stage the land and the sky show over it (0.25 until 2026-12-11, when the
+     * tiers filled the view from the stage; the maintainer: "Maybe the theater rungs are too high now... we need more
+     * space to embed the theater into the vista").
+     */
+    const val SLOPE = 0.16
     const val PIT = 1.4
 
     /**

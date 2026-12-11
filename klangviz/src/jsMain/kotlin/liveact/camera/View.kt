@@ -421,6 +421,16 @@ class View(
                 }
             }
 
+            view == "reverse" -> {
+                camera.position.set(REVERSE.pos.first, REVERSE.pos.second, REVERSE.pos.third)
+                camera.lookAt(REVERSE.at.first, REVERSE.at.second, REVERSE.at.third)
+
+                if (camera.fov != REVERSE.fov) {
+                    camera.fov = REVERSE.fov
+                    camera.updateProjectionMatrix()
+                }
+            }
+
             view == "side" -> {
                 camera.position.set(8.5, 2.2, 5.5)
                 camera.lookAt(0.0, 1.0, -0.4)

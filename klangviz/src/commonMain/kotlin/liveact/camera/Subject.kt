@@ -91,13 +91,23 @@ val LOOKS: Map<Player, List<Placement>> = mapOf(
 fun looksOf(player: Player): List<Placement> = LOOKS[player] ?: STANDING_LOOKS
 
 /** The stadium shot: from far back and high in the audience, the whole stage small above a field of held-up lights. */
-val STADIUM: Placement = Placement(pos = Triple(5.0, 11.0, 46.0), at = Triple(0.0, 0.0, 14.0), fov = 27.0)
+/**
+ * Further back, lower and looking higher (from 11 m up 46 m off, looking down at the ground before the stage, until
+ * 2026-12-11), now the theatre is shallow: the stage in the picture's middle and the land behind it above (the
+ * maintainer: "the FOH camera angle could be further back and lower, but aiming higher so that the stage gets more
+ * centered vertically and more of the vista would be visible").
+ */
+val STADIUM: Placement = Placement(pos = Triple(4.0, 9.4, 56.0), at = Triple(0.0, 3.0, 0.0), fov = 30.0)
 
 /**
  * The reverse total: from behind the drummer, over his left shoulder, the band from the back and the audience's
  * lights before it (the maintainer, 2026-11-17: "so the crowd can be seen for longer").
+ *
+ * Wider and looking a little up (it looked down, 40 degrees high, until 2026-12-11), so the land and the sky over the
+ * theatre fill the upper half of the picture (the maintainer: "we need a different camera angle ... so we can also
+ * show some 'stuff' of the vista when looking from the stage").
  */
-val REVERSE: Placement = Placement(pos = Triple(1.1, 2.4, -4.6), at = Triple(-0.8, 0.6, 12.0), fov = 40.0)
+val REVERSE: Placement = Placement(pos = Triple(1.1, 2.4, -4.6), at = Triple(-0.8, 3.3, 12.0), fov = 52.0)
 
 /**
  * The stage from elsewhere. The looks from a side stand far enough back and near enough to the middle that nobody
