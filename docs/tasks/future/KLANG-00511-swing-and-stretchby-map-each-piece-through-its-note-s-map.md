@@ -39,6 +39,20 @@ hit inside a swung note gets no piece from its begin (now / main / 54f4e7d90 / r
 The fix belongs in swing: ask the source over the query's preimage, map each piece by its note's map, and cut to
 the query.
 
+Update after KLANG-00508 round 9: positive swing now asks its source from `from - reach` (half a subdivision times
+swing, plus a tick) and keeps a piece the exact ask would not have seen only if its swung begin lands in the
+query. That closed (now / main):
+
+- `seq("0 1").slow(3.0).late(1 tick).swing(4).pressBy(0.75)`: 23 / 23.
+- `seq("0 1 2 3 4 5 6").late(1 tick).swing(4).pressBy(0.75)`: 238 (main 204, ref 238).
+- `seq("[0,8] 1 2 3").late(1 tick).swing(4).pressBy(0.75)`: 170 (main 136, ref 170).
+- `seq("0 1 2 3").early(1/16).swing(4).euclid(3, 8)` 48 and the `early(1/17)` row 51, as main;
+  `struct("1(3,8)")` over the same source 48 (main 0).
+
+Still open: `s("hh*8").swing(4).euclid(3, 8)` 32 and `euclid(5, 8)` 48 (main 48 and 80); the squeeze split row
+`seq("<0 1> [2 3] 4").swing(4).pressBy(0.75)` in halves 51 (main 68); negative swing still asks exactly. stretchBy
+still maps each piece around its own begin.
+
 ## Decide before implementing
 
 - A partial fix was tried: map the part through the whole's map in both swing branches. It fixed the late(1/16)
