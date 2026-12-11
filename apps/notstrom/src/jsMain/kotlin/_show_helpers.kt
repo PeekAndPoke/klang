@@ -194,18 +194,19 @@ fun setsPicture(query: String): Boolean = setsQuality(query) || setsFog(query) |
     query.keys().any { it == Switch.Shadows.key || it == Switch.Reflections.key }
 
 /**
- * The picture the show starts with, in one short line for the tests' result: the detail ([preset]) and the
- * [oversample] the test chose, or, where the address of [query] sets either, that it does.
+ * The picture the show starts with, short, for under the result's picture score (`quality high, 2x oversampling`;
+ * trimmed by the maintainer, 2026-12-11): the detail ([preset]) and the [oversample] the test chose, or, where the
+ * address of [query] sets either, that it does.
  */
 fun qualityLine(query: String, preset: PicturePreset, oversample: Int): String {
-    val detail = if (setsPicture(query)) "as the address sets it" else preset.word
+    val detail = if (setsPicture(query)) "quality by the address" else "quality ${preset.word}"
     val sharp = when {
-        setsOversample(query) -> "oversampling as the address sets it"
+        setsOversample(query) -> "oversampling by the address"
         oversample > 1 -> "${oversample}x oversampling"
         else -> "no oversampling"
     }
 
-    return "Picture quality: $detail, $sharp."
+    return "$detail, $sharp"
 }
 
 /**

@@ -11,7 +11,7 @@
         /* the band's name: New Rocker (Impallari Type, SIL Open Font License 1.1, fonts/OFL.txt), served with the page */
         /* the screens' unit before the show: 1px where the window is 940px tall or more, less below (0.54px at 600px), so
            what a screen holds fits its height without scrolling */
-        :root { --u: clamp(0.5px, calc((100vh - 200px) / 740), 1px); }
+        :root { --u0: clamp(0.5px, calc((100vh - 200px) / 740), 1px); --u: var(--u0); }
         @font-face { font-family: "New Rocker"; src: url(fonts/NewRocker-Regular.ttf) format("truetype"); font-display: block; }
         html, body { margin: 0; height: 100%; overflow: hidden; background: #020308; color: #c8cfdc; }
         body { font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
@@ -42,16 +42,62 @@
                 repeating-linear-gradient(-45deg, transparent 0 2px, rgba(255,190,120,0.22) 2px 3px, transparent 3px 34px);
             -webkit-mask-image: radial-gradient(ellipse 38% 52% at 50% 80%, #000 0%, transparent 100%);
             mask-image: radial-gradient(ellipse 38% 52% at 50% 80%, #000 0%, transparent 100%); }
-        .ns-floor { position: absolute; left: 0; right: 0; bottom: 0; height: 16vh; background: #030409; }
-        .ns-edge { position: absolute; left: -10%; right: -10%; bottom: calc(16vh - 100vh); height: 100vh; border-radius: 50%;
-            border-top: 1.5px solid rgba(240,170,100,0.75); box-shadow: 0 -2px 24px rgba(232,140,60,0.35); }
+        /* the stage's front edge, almost straight, sagging a little in the middle (the maintainer, 2026-12-11: "an
+           almost straight line"; bent up it looked strange): the bottom of an ellipse 600vw by 100vh, 16vh over the
+           page's foot in the middle; the floor is all outside it, lit warm from the lamp in the middle and round each
+           torch's foot ("can the lower area be lit") */
+        .ns-floor { position: absolute; inset: 0;
+            background: radial-gradient(ellipse 42vw 15vh at 50% 84vh, rgba(150,78,34,0.42) 0%, rgba(90,44,20,0.2) 45%, rgba(0,0,0,0) 100%),
+                radial-gradient(ellipse 9vw 4vh at calc(50% - 24vw) 89.5vh, rgba(200,110,50,0.28) 0%, rgba(0,0,0,0) 100%),
+                radial-gradient(ellipse 9vw 4vh at calc(50% + 24vw) 89.5vh, rgba(200,110,50,0.28) 0%, rgba(0,0,0,0) 100%),
+                #030409;
+            -webkit-mask-image: radial-gradient(300vw 50vh at 50% 34vh, transparent calc(100% - 1px), #000 100%);
+            mask-image: radial-gradient(300vw 50vh at 50% 34vh, transparent calc(100% - 1px), #000 100%); }
+        .ns-edge { position: absolute; left: -250vw; right: -250vw; top: -16vh; height: 100vh; border-radius: 50%;
+            border-bottom: 1.5px solid rgba(240,170,100,0.75); box-shadow: 0 2px 24px rgba(232,140,60,0.35); }
         .ns-vignette { position: absolute; inset: 0; background: radial-gradient(ellipse 75% 70% at 50% 50%, transparent 55%, rgba(0,0,0,0.75) 100%); }
         .ns-eye { color: #f4e2cf; text-shadow: 0 0 0.1em rgba(240,120,50,0.55), 0 0 0.35em rgba(240,120,50,0.18); }
         .ns-start { box-shadow: 0 0 0 1px rgba(255,214,170,0.5), 0 0 48px rgba(232,140,60,0.45); transition: box-shadow .2s; }
         .ns-start:hover { box-shadow: 0 0 0 1px rgba(255,214,170,0.8), 0 0 64px rgba(232,140,60,0.65); }
         .ns-quiet { color: #c9cfdb; text-decoration: underline; text-underline-offset: 7px; text-decoration-color: rgba(227,160,103,0.5); }
         .ns-quiet:hover { color: #ffffff; }
-        @media (prefers-reduced-motion: reduce) { .ns-flicker, .ns-breathe { animation: none; } }
+        /* two torches on the floor before the fence, like the show's (the maintainer, 2026-12-11): a thin pole, a
+           black cup widening to its rim, a flame, its glow; standing a quarter of the width out from the middle */
+        .ns-torch { position: absolute; bottom: 10.5vh; height: 34vh; width: 4.4vh; transform: translateX(-50%);
+            display: flex; flex-direction: column; align-items: center; pointer-events: none; z-index: -1; }
+        .ns-torch-l { left: calc(50% - 24vw); }
+        .ns-torch-r { left: calc(50% + 24vw); }
+        .ns-torch-glow { position: absolute; top: 2vh; left: 50%; width: 30vh; height: 30vh; transform: translate(-50%, -40%);
+            background: radial-gradient(circle, rgba(255,170,80,0.32) 0%, rgba(232,120,50,0.12) 35%, rgba(0,0,0,0) 70%);
+            mix-blend-mode: screen; }
+        .ns-torch-flame { width: 2.4vh; height: 5.6vh; margin-bottom: -0.9vh; transform-origin: 50% 100%;
+            border-radius: 50% 50% 45% 45% / 70% 70% 30% 30%;
+            background: radial-gradient(ellipse 60% 55% at 50% 78%, #fffbea 0%, #ffd98c 28%, #f29a3a 55%, rgba(210,80,20,0.6) 72%, rgba(200,60,10,0) 82%); }
+        .ns-torch-cup { width: 100%; height: 3vh; background: linear-gradient(180deg, #2a1a10 0%, #06070a 30%, #040508 100%);
+            clip-path: polygon(0 0, 100% 0, 64% 100%, 36% 100%); }
+        .ns-torch-rim { width: 100%; height: 0.5vh; margin-bottom: -0.5vh; border-radius: 50%; position: relative; z-index: 1;
+            background: radial-gradient(ellipse 50% 50% at 50% 50%, rgba(255,200,120,0.9) 0%, rgba(232,140,60,0.5) 60%, rgba(0,0,0,0) 100%); }
+        /* the pole stands in front of its plate's lit rim, down to the plate's middle */
+        .ns-torch-pole { flex: 1; width: max(2px, 0.5vh); position: relative; z-index: 2;
+            background: linear-gradient(180deg, #3a2414 0%, #0b0a0b 25%, #050608 100%); }
+        /* the torch's foot ("the torches need a foot", "like a flat circle plate"): a round plate on the floor, seen
+           from the front a low ellipse, the pole standing in its middle, its far rim warm in the lamp's light */
+        .ns-torch-foot { width: 3.6vh; height: 0.9vh; margin-top: -0.45vh; border-radius: 50%; position: relative; z-index: 1;
+            background: radial-gradient(ellipse 50% 50% at 50% 60%, #08090b 0%, #050608 70%, #0b0908 100%);
+            box-shadow: inset 0 1px 0 rgba(200,120,60,0.45); }
+        /* each torch's shadow from the lamp in the middle: on the floor from its foot, away from the lamp, toward us */
+        /* from the plate's middle, where the pole stands: thin there, as thin as the pole, widening as it runs out */
+        .ns-torch-shadow { position: absolute; left: 50%; top: calc(100% - 0.45vh); z-index: -1; width: 2.2vh; height: 11vh; margin-left: -1.1vh;
+            transform-origin: 50% 0; clip-path: polygon(44% 0, 56% 0, 100% 100%, 0 100%); filter: blur(1px);
+            background: linear-gradient(180deg, rgba(0,0,0,0.75) 0%, rgba(0,0,0,0.35) 60%, rgba(0,0,0,0) 100%); }
+        .ns-torch-l .ns-torch-shadow { transform: rotate(58deg); }
+        .ns-torch-r .ns-torch-shadow { transform: rotate(-58deg); }
+        .ns-flame-moving { animation: ns-flame 0.9s ease-in-out infinite alternate; }
+        .ns-torch-r .ns-flame-moving { animation-duration: 1.13s; animation-delay: -0.4s; }
+        @keyframes ns-flame { 0% { transform: scale(1, 1) skewX(0deg) } 30% { transform: scale(0.94, 1.07) skewX(2deg) }
+            65% { transform: scale(1.04, 0.95) skewX(-1.5deg) } 100% { transform: scale(0.97, 1.04) skewX(1deg) } }
+        @media (max-width: 700px) { .ns-torch { display: none; } }
+        @media (prefers-reduced-motion: reduce) { .ns-flicker, .ns-breathe, .ns-flame-moving { animation: none; } }
     </style>
     <script>window.__APP_VERSION__ = <%= JSON.stringify(appVersion) %>;</script>
 

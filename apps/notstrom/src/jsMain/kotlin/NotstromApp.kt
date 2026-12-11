@@ -1250,22 +1250,22 @@ class NotstromApp(ctx: Ctx<Props>) : Component<NotstromApp.Props>(ctx) {
                     score = it.score,
                     quality = qualityLine(query = props.query, preset = it.preset, oversample = it.oversample),
                     measured = it.keptAt?.let { at -> measuredLine(at) } ?: NOT_KEPT.takeIf { _ -> it.notKept },
-                    options = { options() },
-                    onStart = { go(test = false) },
                     // a kept result can be measured anew: both tests, as after Start
-                    onTestAgain = if (it.keptAt != null) ({ go(test = true) }) else null,
+                    options = { options(onTestAgain = if (it.keptAt != null) ({ go(test = true) }) else null) },
+                    onStart = { go(test = false) },
                 )
             }
         }
     }
 
     /** The choices for the show, right above the button that starts it. */
-    private fun FlowContent.options() {
+    private fun FlowContent.options(onTestAgain: (() -> Unit)? = null) {
         showOptions(
             strobe = strobe,
             fullscreen = fullscreen,
             onStrobe = { strobe = it },
             onFullscreen = { fullscreen = it },
+            onTestAgain = onTestAgain,
         )
     }
 
@@ -1301,7 +1301,6 @@ class NotstromApp(ctx: Ctx<Props>) : Component<NotstromApp.Props>(ctx) {
 
             kicker(DEMO)
             songList(titles = PROGRAMME.map { it.song.title })
-            footNote("The show has sound, and fast flashing lights (a stroboscope).")
 
             // without the tests, the choices for the show come right before its start
             val choosing = skipsTests(props.query)
@@ -1319,6 +1318,8 @@ class NotstromApp(ctx: Ctx<Props>) : Component<NotstromApp.Props>(ctx) {
                 quietLink(text = MEET_THE_BAND) { meet() }
                 quietLink(text = BUY_MERCH) { merch() }
             }
+
+            footNote("The show has sound and flashing lights.")
 
             problem?.let { text ->
                 bodyText(color = "#f0a8a0") { +text }

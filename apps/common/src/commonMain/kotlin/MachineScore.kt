@@ -24,6 +24,21 @@ data class MachineScore(val sound: Double, val picture: Double, val combined: In
             else -> "This machine will struggle with the show. You can start it anyway."
         }
 
+    /**
+     * The [combined] score's tier, in the band's world: a band's way from the garage up (the maintainer, 2026-12-11,
+     * who named the top two). It changes at [READY] and [RUNS] as well, so the tier and the [verdict] agree.
+     */
+    val tier: String
+        get() = when {
+            combined >= 95 -> "God Mode"
+            combined >= 85 -> "Work Horse"
+            combined >= READY -> "Stage Ready"
+            combined >= 65 -> "Club Gig"
+            combined >= RUNS -> "Garage Band"
+            combined >= 30 -> "Rusty Amp"
+            else -> "Unplugged"
+        }
+
     companion object {
         /** The safe voices that give the full sound score: the studio's "Excellent" tier. */
         const val FULL_VOICES = 250

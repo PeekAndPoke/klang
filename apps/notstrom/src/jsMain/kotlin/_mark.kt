@@ -99,7 +99,14 @@ private const val CREDIT_LEAST = "13px"
 private const val CREDIT_SPACING = 0.1
 
 /** Where the name's capitals begin, from the top: a share of the window's height. */
-private const val NAME_TOP_VH = 14.0
+private const val NAME_TOP_VH = 17.0
+
+/**
+ * Where the screens' layout takes the name's capitals to begin, from the top: the name's place before it moved down
+ * (the maintainer, 2026-12-11: "move the header down a bit but keep all other elements in place"), so the screens'
+ * words stay where they were ([markBottom]).
+ */
+private const val LAYOUT_TOP_VH = 14.0
 
 /** The gap from the name's baseline to the top of the credit's tall letters, of the name's cap height. */
 private const val CREDIT_GAP = 0.14
@@ -177,17 +184,18 @@ private class MarkFont(
     }
 }
 
-/** Where the mark ends (the credit's lowest ink), from the page's top, as CSS. */
+/** Where the screens' layout takes the mark to end (the credit's lowest ink, the mark at [LAYOUT_TOP_VH]), as CSS. */
 fun markBottom(): String {
     val font = MarkFont.measured
     val credit = "max($CREDIT_LEAST, $CREDIT_SIZE * $NAME_SIZE)"
 
-    return "calc(${NAME_TOP_VH}vh + ${font.cap * (1 + CREDIT_GAP) + font.inkBelow} * $NAME_SIZE + " +
+    return "calc(${LAYOUT_TOP_VH}vh + ${font.cap * (1 + CREDIT_GAP) + font.inkBelow} * $NAME_SIZE + " +
         "${font.creditTall + font.creditDescent * 0.8} * $credit)"
 }
 
 /**
- * The mark: the name with its capitals' top at [NAME_TOP_VH] of the height, centred; the credit under it, its tall
+ * The mark: the name with its capitals' top at [NAME_TOP_VH] of the height, its letters centred (the N's tail left
+ * out); the credit under it, its tall
  * letters [CREDIT_GAP] of the cap height below the name's lowest ink, its right edge on the N's ink. Each line's last
  * letter-spacing is taken back by a negative margin, and the N's side bearing and the r's overhang (as the font has
  * them) are given to the credit, so the two right edges meet.
@@ -204,8 +212,9 @@ fun FlowContent.mark() {
             put("position", "absolute")
             put("top", "calc(${NAME_TOP_VH}vh - ${font.capTop} * $NAME_SIZE)")
             put("left", "50%")
-            // centred by the name's ink, not its box: the band's N swings its tail far past its advance
-            put("transform", "translateX(calc(-50% + ${font.nBearing / 2} * $NAME_SIZE))")
+            // centred by the letters' box, which leaves the N's tail out (it swings far past the N's advance): the
+            // letters read centred, the tail hangs over (the maintainer, 2026-12-11; centred by the ink they sat left)
+            put("transform", "translateX(-50%)")
             put("display", "flex")
             put("flex-direction", "column")
             put("align-items", "flex-end")

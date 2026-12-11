@@ -210,14 +210,14 @@ class ShowHelpersSpec : StringSpec({
     }
 
     "the result's line says the detail and the oversampling the test chose, or which of them the address sets" {
-        qualityLine(query = "", preset = PicturePreset.Low, oversample = 1) shouldBe "Picture quality: low, no oversampling."
-        qualityLine(query = "?seed=2", preset = PicturePreset.High, oversample = 2) shouldBe "Picture quality: high, 2x oversampling."
+        qualityLine(query = "", preset = PicturePreset.Low, oversample = 1) shouldBe "quality low, no oversampling"
+        qualityLine(query = "?seed=2", preset = PicturePreset.High, oversample = 2) shouldBe "quality high, 2x oversampling"
         qualityLine(query = "?oversample=4", preset = PicturePreset.Medium, oversample = 2) shouldBe
-            "Picture quality: medium, oversampling as the address sets it."
+            "quality medium, oversampling by the address"
 
         for (query in listOf("?quality=max", "?fog=off", "?fog=low", "?shadows=low", "?reflections=high")) {
             qualityLine(query = query, preset = PicturePreset.Medium, oversample = 2) shouldBe
-                "Picture quality: as the address sets it, 2x oversampling."
+                "quality by the address, 2x oversampling"
         }
     }
 

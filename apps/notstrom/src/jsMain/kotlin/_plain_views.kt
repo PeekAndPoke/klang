@@ -38,15 +38,17 @@ private const val LEAD_SIZE = "clamp(calc(20 * var(--u)), 2.6vw, calc(44 * var(-
 const val AMBER = "#e3a067"
 
 /**
- * How the wall behind the fence is lit on a screen: its lamp's [glow] (1 as made), and whether anything on it moves
- * ([moving]: the lamp's breathing and flicker). The machine test's walls are still: the picture test's lies over the
+ * How the wall behind the fence is lit on a screen: its lamp's [glow] (1 as made; the start's 0.88 since the
+ * torches), and whether anything on it moves ([moving]: the lamp's breathing and flicker, the torches' flames). The
+ * machine test's walls are still: the picture test's lies over the
  * stage while its frames are counted, and a moving layer over it is drawn anew with every frame (with the band's
  * blurred shadows on it as well, it took a machine of 60 frames a second down to 6 in the test, 2026-12-11; the
  * shadows are gone from every screen since, the maintainer's wish); the sound test times the engine on the page's
  * own thread, which nothing moving should share (its level meter stands still too).
  */
 enum class ScreenLight(val glow: Double, val moving: Boolean) {
-    Start(glow = 1.0, moving = true),
+    // a little darker since the torches stand before it (the maintainer, 2026-12-11)
+    Start(glow = 0.88, moving = true),
     Sound(glow = 0.68, moving = false),
     Picture(glow = 0.9, moving = false),
     Result(glow = 0.82, moving = true),
@@ -126,7 +128,27 @@ private fun FlowContent.backdrop(light: ScreenLight) {
     div(classes = "ns-floor") {}
     div(classes = "ns-edge") {}
 
+    torch(side = "ns-torch-l", moving = light.moving)
+    torch(side = "ns-torch-r", moving = light.moving)
+
     div(classes = "ns-vignette") {}
+}
+
+/**
+ * One of the two torches on the floor before the fence, like the show's (the maintainer, 2026-12-11): its glow, the
+ * flame, the cup's lit rim, the cup, the pole, its foot and its shadow from the lamp in the middle, drawn by the page's
+ * CSS (`ns-torch`). The flame flickers only where the wall moves ([moving]): the machine test's screens stay still.
+ */
+private fun FlowContent.torch(side: String, moving: Boolean) {
+    div(classes = "ns-torch $side") {
+        div(classes = "ns-torch-glow") {}
+        div(classes = if (moving) "ns-torch-flame ns-flame-moving" else "ns-torch-flame") {}
+        div(classes = "ns-torch-rim") {}
+        div(classes = "ns-torch-cup") {}
+        div(classes = "ns-torch-pole") {}
+        div(classes = "ns-torch-foot") {}
+        div(classes = "ns-torch-shadow") {}
+    }
 }
 
 /** A screen's kicker: a short line in amber capitals above what leads it (the programme's name, the test's step). */
@@ -176,14 +198,14 @@ fun FlowContent.quietLink(text: String, onClick: () -> Unit) {
     }
 }
 
-/** A note at the foot of the screen, over the stage's edge: the warning of the stroboscope. */
+/**
+ * A small quiet note under a screen's actions, above the stage's edge (the warning of the sound and the flashing; it
+ * stood at the screen's foot, under the edge, until the maintainer wanted nothing there, 2026-12-11).
+ */
 fun FlowContent.footNote(text: String) {
     div {
         css {
-            put("position", "absolute")
-            put("left", "calc(16 * var(--u))")
-            put("right", "calc(16 * var(--u))")
-            put("bottom", "4.5vh")
+            put("margin-top", "calc(22 * var(--u))")
             put("text-align", "center")
             put("font-size", "max(10px, calc(13 * var(--u)))")
             put("color", "#a3abbd")
@@ -535,18 +557,29 @@ fun FlowContent.progressBar(share: Double) {
  * that starts it: without the stroboscope, and fullscreen. [strobe] true: the stroboscope flashes; [fullscreen] true:
  * the show starts in fullscreen.
  */
-fun FlowContent.showOptions(strobe: Boolean, fullscreen: Boolean, onStrobe: (Boolean) -> Unit, onFullscreen: (Boolean) -> Unit) {
+fun FlowContent.showOptions(
+    strobe: Boolean,
+    fullscreen: Boolean,
+    onStrobe: (Boolean) -> Unit,
+    onFullscreen: (Boolean) -> Unit,
+    onTestAgain: (() -> Unit)? = null,
+) {
     div {
         css {
             put("margin-top", "calc(20 * var(--u))")
             put("display", "flex")
             put("flex-wrap", "wrap")
             put("justify-content", "center")
+            put("align-items", "center")
             put("gap", "calc(14 * var(--u))")
         }
 
-        toggle(text = "Without the stroboscope (its fast flashing lights)", checked = !strobe) { onStrobe(!it) }
+        // short (the maintainer, 2026-12-11); the start screen's note says the show flashes
+        toggle(text = "No flashing lights", checked = !strobe) { onStrobe(!it) }
         toggle(text = "Use fullscreen", checked = fullscreen, onChange = onFullscreen)
+        // a kept result's quiet way to measure anew, in this row: the start's button stays alone in the middle (the
+        // maintainer, 2026-12-11)
+        onTestAgain?.let { again -> quietLink(text = TEST_AGAIN, onClick = again) }
     }
 }
 
@@ -603,9 +636,11 @@ fun FlowContent.plainCheckbox(text: String, checked: Boolean, onChange: (Boolean
 }
 
 /**
- * The tests' result: the three numbers, the sentence, the picture's quality chosen ([quality]), when it was measured
- * where it is a kept result ([measured]; null: none), the choices made before the show ([options]), and the button
- * that starts it; beside it, where [onTestAgain] is given, a quiet one that runs the tests again.
+ * The tests' result: the sentence, the three numbers (under the picture's its frames and the quality chosen,
+ * [quality]; when it was measured, [measured], is their tooltip: no line of its own, so nothing stands below the
+ * stage's edge, the maintainer, 2026-12-11), the choices made before the show ([options], with a kept result's way to
+ * test again), and the button that starts it. All of it a little smaller than the other screens' words ([RESULT_U]),
+ * so it keeps its distance from the name above.
  */
 fun FlowContent.testResult(
     voices: Int,
@@ -615,69 +650,80 @@ fun FlowContent.testResult(
     measured: String? = null,
     options: FlowContent.() -> Unit,
     onStart: () -> Unit,
-    onTestAgain: (() -> Unit)? = null,
 ) {
+    div {
+        css {
+            put("--u", RESULT_U)
+            put("display", "flex")
+            put("flex-direction", "column")
+            put("align-items", "center")
+        }
+
+        resultBody(voices = voices, frames = frames, score = score, quality = quality, measured = measured)
+        options()
+
+        actions(gap = "calc(20 * var(--u))") {
+            actionButton(text = "Start the show", onClick = onStart)
+        }
+    }
+}
+
+/**
+ * The result's unit of size: the page's base unit (`--u0`, `index_template.html`'s `:root`, where `--u` is set to it)
+ * times 0.88 (the maintainer, 2026-12-11: "make the content a little smaller, so that the distance between the header
+ * and 'this machine' gets a bit bigger").
+ */
+private const val RESULT_U = "calc(0.88 * var(--u0))"
+
+/** The result's kicker, its sentence and its three numbers. */
+private fun FlowContent.resultBody(voices: Int, frames: FrameStats, score: MachineScore, quality: String, measured: String?) {
     kicker("This machine")
     leadLine(score.verdict)
 
-    // the three numbers side by side, the score in the middle and warm
+    // the three numbers side by side, the score in the middle and warm; no lines round them (the maintainer, 2026-12-11)
     div {
         css {
             put("margin-top", "calc(20 * var(--u))")
             put("display", "grid")
             put("grid-template-columns", "repeat(3, minmax(0, 1fr))")
             put("width", "min(900px, 92vw)")
-            put("border-top", "1px solid rgba(230,234,242,0.16)")
-            put("border-bottom", "1px solid rgba(230,234,242,0.16)")
+            // four rows the columns share (subgrid): the labels, the numbers (centred in theirs), the diamonds and the
+            // details each on one line across the three (the maintainer, 2026-12-11), though the score's number is the
+            // bigger
+            put("grid-template-rows", "repeat(4, auto)")
+            put("row-gap", "calc(8 * var(--u))")
+        }
+
+        measured?.let {
+            attributes["title"] = it
+            attributes["aria-label"] = it
         }
 
         resultColumn(label = "Sound", value = score.sound.roundToInt(), detail = "$voices PS, the engine's power")
-        resultColumn(label = "Score", value = score.combined, detail = "of 100", main = true)
-        resultColumn(
-            label = "Picture",
-            value = score.picture.roundToInt(),
-            detail = "${frames.fps.roundToInt()} frames a second, slowest ${frames.slowestMs.roundToInt()} ms",
-        )
-    }
-
-    bodyText(color = "#a3abbd") { +quality }
-
-    measured?.let { line ->
-        bodyText(color = "#6b7385") { +line }
-    }
-
-    options()
-
-    actions(gap = "calc(20 * var(--u))") {
-        actionButton(text = "Start the show", onClick = onStart)
-    }
-
-    onTestAgain?.let { again ->
-        div {
-            css { put("margin-top", "calc(10 * var(--u))") }
-            quietLink(text = TEST_AGAIN, onClick = again)
-        }
+        // the score's tier in place of "of 100" (the maintainer, 2026-12-11)
+        resultColumn(label = "Score", value = score.combined, detail = score.tier, main = true)
+        // the picture's detail with the picture the show starts with (trimmed by the maintainer, 2026-12-11)
+        resultColumn(label = "Picture", value = score.picture.roundToInt(), detail = "${frames.fps.roundToInt()} fps, $quality")
     }
 }
 
-/** The quiet button beside a kept result's start: both tests run again, and their result is kept instead. */
+/** The quiet button in a kept result's row of choices: both tests run again, and their result is kept instead. */
 const val TEST_AGAIN = "Run the machine test again"
 
-/** One of the result's numbers: its [label], its [value] (of 100) big with ten diamonds under it, its [detail]. */
+/**
+ * One of the result's numbers: its [label], its [value] (of 100) big with ten diamonds under it, its [detail]; [main]:
+ * the score, warm, its detail its tier in amber capitals.
+ */
 private fun FlowContent.resultColumn(label: String, value: Int, detail: String, main: Boolean = false) {
     div {
         css {
-            put("display", "flex")
-            put("flex-direction", "column")
-            put("align-items", "center")
-            put("gap", "calc(8 * var(--u))")
+            put("display", "grid")
+            put("grid-row", "span 4")
+            put("grid-template-rows", "subgrid")
+            put("justify-items", "center")
+            put("align-items", "start")
             put("padding", "calc(14 * var(--u)) calc(12 * var(--u))")
             put("font-variant-numeric", "tabular-nums")
-
-            if (main) {
-                put("border-left", "1px solid rgba(230,234,242,0.16)")
-                put("border-right", "1px solid rgba(230,234,242,0.16)")
-            }
         }
 
         div {
@@ -694,7 +740,9 @@ private fun FlowContent.resultColumn(label: String, value: Int, detail: String, 
             css {
                 put("font-size", if (main) "clamp(calc(52 * var(--u)), 5vw, calc(76 * var(--u)))" else "clamp(calc(40 * var(--u)), 3.8vw, calc(56 * var(--u)))")
                 put("font-weight", "700")
+                // centred in the row the three share (the maintainer, 2026-12-11: on one baseline it looked odd)
                 put("line-height", "1")
+                put("align-self", "center")
                 put("color", if (main) "#f3c9a0" else "#e6eaf2")
             }
             +"$value"
@@ -704,8 +752,16 @@ private fun FlowContent.resultColumn(label: String, value: Int, detail: String, 
 
         div {
             css {
-                put("font-size", "max(10px, calc(14 * var(--u)))")
-                put("color", "#a3abbd")
+                if (main) {
+                    // the tier: in the kicker's amber capitals
+                    put("font-size", "max(10px, calc(13 * var(--u)))")
+                    put("letter-spacing", "0.2em")
+                    put("text-transform", "uppercase")
+                    put("color", AMBER)
+                } else {
+                    put("font-size", "max(10px, calc(14 * var(--u)))")
+                    put("color", "#a3abbd")
+                }
             }
             +detail
         }

@@ -49,4 +49,23 @@ class MachineScoreSpec : StringSpec({
         MachineScore(sound = 0.0, picture = 0.0, combined = 49).verdict shouldBe
             "This machine will struggle with the show. You can start it anyway."
     }
+
+    "the tier changes at 95, 85, 80, 65, 50 and 30: at the sentence's 80 and 50 too" {
+        fun tier(combined: Int) = MachineScore(sound = 0.0, picture = 0.0, combined = combined).tier
+
+        tier(100) shouldBe "God Mode"
+        tier(95) shouldBe "God Mode"
+        tier(94) shouldBe "Work Horse"
+        tier(85) shouldBe "Work Horse"
+        tier(84) shouldBe "Stage Ready"
+        tier(80) shouldBe "Stage Ready"
+        tier(79) shouldBe "Club Gig"
+        tier(65) shouldBe "Club Gig"
+        tier(64) shouldBe "Garage Band"
+        tier(50) shouldBe "Garage Band"
+        tier(49) shouldBe "Rusty Amp"
+        tier(30) shouldBe "Rusty Amp"
+        tier(29) shouldBe "Unplugged"
+        tier(0) shouldBe "Unplugged"
+    }
 })
