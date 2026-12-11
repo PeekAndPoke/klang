@@ -23,6 +23,10 @@ import * from "sprudel"
 // Seltsamere Dinge, for the band. The same song, every part now one player's: the glass guitar split in two halves on
 // one amp (the roots and the leaps), the arpeggio, the morse, a bass guitar under it all, and the kick and the snare of
 // Der Schmetterling in place of the samples. The original stays as it was, as "Seltsamere Dinge".
+//
+// The song grows (2026-12-11; the maintainer: "a constantly growing thing"): the drums speed up in the last four
+// cycles of every sixteen, the rush. Round by round the bass and the glass guitars join the drums there, with more notes
+// each time, until the drums get out.
 
 let wait = 16
 let keep = 32 * 6
@@ -248,6 +252,27 @@ let glassBus = x => x.cylinder(3).katalyst(glassAmp)
 
 // THE SONG: the parts, then the arrangement  -----------------------------------------------------------------------------
 
+// The rush  --------------------------------------------------------------------------------------------------------------
+
+// The drums keep one bar of sixteen steps and play it slower and faster through every 16 cycles: four times slower for
+// twelve cycles, then the rush: twice as slow, as written, twice as slow again.
+let drumTime = x => x.slow("[8 8 8 8 8 8 4 [2 4]]/32").fast(2)
+
+// The drums' clock: k even steps a bar, on the drums' time. drumClock(16) plays with the drums' steps: 4 a cycle
+// before the rush, 8, 16, 8 in it.
+let drumClock = k => pure(1).segment(k).apply(drumTime)
+
+let phrase   = 16
+let drumsIn  = wait * 1.75                         // cycle 28: the drums come in on a rush
+let drumsOut = wait * 1 + keep                     // cycle 208: the drums get out
+
+// The rounds count the rushes the drums play: 0 is the first (cycles 28 to 32), 11 the last (204 to 208).
+let rushRound = x => Math.floor((x - drumsIn) / phrase)
+
+// Whether cycle x is in a rush of the rounds first to last, with the drums playing.
+let inRush = (x, first, last) => x >= drumsIn && x < drumsOut && x % phrase >= 12
+  && rushRound(x) >= first && rushRound(x) <= last
+
 // Glass guitar, the playing  ---------------------------------------------------------------------------------------------
 
 // How the glass guitar is played: the clean string in the middle, its crushed twin coming in over 64 cycles and
@@ -276,15 +301,35 @@ export roots_pat =
 
 let rootsTime = note(roots_pat).struct("x!4").slow(16)
 
-export roots = rootsTime.clip(0.7).apply(glass).tag("roots")
+// In the rush the glass guitar strikes its note again on the drums' clock: on the beat from round 3, twice as many from
+// round 6, with the drums' steps from round 9. Each strike rings until the next (clip 1, sustain high), so the guitar
+// never stops sounding (the maintainer, 2026-12-11: staccato took the power out); the short release keeps the strikes
+// from piling up. Five voices of unison, not nine: lighter on the engine at sixteen strikes a cycle.
+let glassStrum = x => x.clip(1.0).ignp("decay", 0.30).ignp("sustain", 0.85).ignp("release", 0.25)
+  .apply(glass).unison(voices = 5, spread = 0.3).gain(mul(0.7))
+
+let rootsRush = stack(
+  rootsTime.struct(drumClock(4)).filterWhen(x => inRush(x, 3, 5)),
+  rootsTime.struct(drumClock(8)).filterWhen(x => inRush(x, 6, 8)),
+  rootsTime.struct(drumClock(16)).filterWhen(x => inRush(x, 9, 11))
+).apply(glassStrum)
+
+export roots = stack(rootsTime.clip(0.7).apply(glass), rootsRush).tag("roots")
 
 // Glass guitar, the leaps  -----------------------------------------------------------------------------------------------
 
 // The same chords, leaping an octave up and down from them, and a fifth.
 export leaps_pat = `<[12 12 7 12 12 [12 12] 0 -12] [12 12 0 12 12 [0 12] 0 -12]>/32`
 
-export leaps = rootsTime.clip(0.825).scaleTranspose(leaps_pat)
-  .pan(sine.range(0.3, 0.7).slow(20)).apply(glass).tag("leaps")
+// In the rush the leaps run up and down the chord on the drums' clock: an octave and a fifth from round 4, and from
+// round 8 with the drums' steps, down to the root.
+let leapsRush = stack(
+  rootsTime.struct(drumClock(8)).transpose("[12 12 7 12]*2").filterWhen(x => inRush(x, 4, 7)),
+  rootsTime.struct(drumClock(16)).transpose("[12 7 12 0]*4").filterWhen(x => inRush(x, 8, 11))
+).apply(glassStrum)
+
+export leaps = stack(rootsTime.clip(0.825).scaleTranspose(leaps_pat).apply(glass), leapsRush)
+  .pan(sine.range(0.3, 0.7).slow(20)).tag("leaps")
 
 // Arpeggio  --------------------------------------------------------------------------------------------------------------
 
@@ -314,14 +359,67 @@ export morse = n("0").morse("Schön ist es auf der Welt zu sein!")
 
 // Bass line  -------------------------------------------------------------------------------------------------------------
 
-// The guitar's roots without their chords, on the same four cycle grid, played in eighths: the root, and an octave or
-// a fifth up towards the end of each cycle.
-export bass_pat = `<a1 [f1 c2 e1 [f1 c2]] [a1 [c2 f1] a1 [f1@3 e1]] [a1@2 c2 d1 c1 d1]>/4`
+// The guitar's roots without their chords, on the same four cycle grid: the rush bass plays them. The grid comes from
+// struct("x!4"), as the roots have it. The last part is
+// c2@3, as the roots' [c2@3] plays (2026-12-11): with a plain c2 the bass ran ahead of the guitars from cycle 208.
+export bass_pat = `<a1 [f1 c2 e1 [f1 c2]] [a1 [c2 f1] a1 [f1@3 e1]] [a1@2 c2@3 d1 c1 d1]>/4`
 
-export bass = note(bass_pat).slow(16)
-  .ply("<2 4 8 16>")
-  .transpose("<[0 0 0 0 0 0 12 0] [0 0 0 0 0 7 12 0]>")
-  .sound(bassCrack).velocity("1.0 0.80 0.90 0.80 0.95 0.80 0.90 0.85")
+let bassNotes = note(bass_pat).struct("x!4").slow(16)
+
+// The story (2026-12-11; the maintainer: the bass "is the only instrument that can tell a story here", "like a
+// Wechselbass ... and licks or melody fragments in between. The inbetween parts should form a long arc across the
+// entire song"). The others keep what they do.
+//
+// One bar is four cycles, sixteen steps: the drums' bar. Every bar is a Wechselbass on the guitars' chord: the root on
+// steps 0 and 8, the fourth below on steps 4 and 12. Only the fourth below stays above the hpf(35), so each chord has
+// its own octave: A a1/e1, C c2/g1, F f2/c2, E e2/b1, D d2/a1. The fills sit between those four, and their last note
+// leads into the next bar's root by a step, a third or a fifth. The bars marked ~ after the third of each chord's
+// bars belong to the rush bass below (rounds 2 to 11).
+//
+// The arc of the fills, their highest note bar by bar: from g1 when the drums come in, through c2 (the heartbeat) and
+// d2 to e2 (the walk), climbing to a2 (the chase) and c3 (the gallop), then down step by step to the last low D.
+//
+//   1. the heartbeat (cycles 28 to 64, on A): a pickup as the drums come in, then the plain Wechselbass, the first fills
+//   2. the walk (64 to 128, F C E F C): a fill at the end of every bar, now and then one in the middle
+//   3. the chase (128 to 192, the claps): the root struck twice, a fill in every half bar
+//   4. the gallop (192 to 208, the last bars with the drums): every note twice, the fills at the top of the arc
+//   5. alone (208 to 256, the drums are gone): the fills fall, a step a bar, down to the held d1
+let heartbeat = `~ ~ ~ ~
+  ~ ~ ~ [~@8 e1@4 g1@4]
+  [a1@4 e1@4 a1@4 e1@4] [a1@4 e1@4 a1@4 e1@4] [a1@4 e1@4 a1@4 e1@2 g1@2] [a1@4 e1@4 a1@4 e1@2 g1 b1]
+  [a1@4 e1@4 a1@4 e1@2 b1 c2] [a1@4 e1@4 a1@4 e1@2 c2 b1] [a1@4 e1@4 a1@2 c2@2 e1@2 g1@2] ~`
+
+let walk = `[f2@4 c2@4 f2@4 c2@2 d2@2] [f2@4 c2@4 f2@4 c2@2 d2 e2] [f2@4 c2@2 d2@2 f2@4 c2@2 a1@2] ~
+  [c2@4 g1@4 c2@4 g1@2 d2@2] [c2@4 g1@4 c2@4 g1@2 d2 e2] [c2@4 g1@2 a1@2 c2@4 g1@2 b1@2] ~
+  [e2@4 b1@4 e2@4 b1@2 d2@2] [e2@4 b1@4 e2@4 b1@2 e2 d2] [e2@4 b1@2 d2@2 e2@4 b1@2 g1 f1] ~
+  [f2@4 c2@4 f2@4 c2@2 e2@2] [f2@4 c2@4 f2@4 c2@2 d2@2] [c2@4 g1@4 c2@4 g1@2 a1 b1] ~`
+
+let chase = `[a1@2 a1@2 e1@2 g1@2 a1@2 a1@2 e1@2 c2@2] [a1@2 a1@2 e1@2 g1@2 a1@2 a1@2 e1@2 d2 c2] [a1@2 a1@2 e1@2 a1@2 a1@2 a1@2 e1@2 e2 d2] ~
+  [c2@2 c2@2 g1@2 c2@2 c2@2 c2@2 g1@2 e2@2] [c2@2 c2@2 g1@2 c2@2 c2@2 c2@2 g1@2 f2 e2] [f2@2 f2@2 c2@2 e2@2 f2@2 f2@2 c2@2 g2 f2] ~
+  [a1@2 a1@2 e1@2 a1@2 a1@2 a1@2 e1@2 e2@2] [a1@2 a1@2 e1@2 c2@2 a1@2 a1@2 e1@2 g2 e2] [a1@2 a1@2 e1@2 e2@2 a1@2 a1@2 e1@2 a2 g2] ~
+  [f2@2 f2@2 c2@2 e2@2 f2@2 f2@2 c2@2 g2@2] [f2@2 f2@2 c2@2 g2@2 f2@2 f2@2 c2@2 a2 g2] [f2@2 f2@2 c2@2 a2@2 f2@2 f2@2 c2@2 f2 d2] ~`
+
+let gallop = `[a1@2 a1@2 e1@2 e1@2 a1@2 a1@2 e1@2 a2 g2] [a1@2 a1@2 e1@2 e1@2 a1@2 a1@2 e1@2 c3 a2] [a1@2 a1@2 e1@2 e1@2 a1@2 a1@2 e1@2 c3 b2] ~`
+
+let alone = `[c2@4 g1@4 c2@4 g1@2 a2 g2] [c2@4 g1@4 c2@4 g1@2 f2 e2] [c2@4 g1@4 c2@4 g1@2 e2 d2] [c2@4 g1@4 c2@4 g1@2 d2 b1]
+  [c2@4 g1@4 c2@4 g1@2 b1 a1] [c2@4 g1@4 c2@4 g1@2 b1 c2] [d2@4 a1@4 d2@4 a1@2 c2@2] [d2@4 a1@4 d2@4 a1@2 b1@2]
+  [c2@4 g1@4 c2@4 g1@2 a1@2] [c2@4 g1@4 c2@4 g1@2 e1@2] [d2@4 a1@4 d2@4 a1@2 e1@2] [d1@16]`
+
+export bass_story = "<" + heartbeat + " " + walk + " " + chase + " " + gallop + " " + alone + ">"
+
+let bassStory = note(bass_story).velocity("[1.0 0.75 0.85 0.75]*4").slow(4)
+
+// In the rush the bass joins the drums: on every other step from round 2 (4, 8, 4 a cycle), on every step from round 5,
+// and from round 8 with octave and fifth leaps.
+let bassRush = stack(
+  bassNotes.struct(drumClock(8)).velocity("[1.0 0.80 0.90 0.80]*2").filterWhen(x => inRush(x, 2, 4)),
+  bassNotes.struct(drumClock(16)).velocity("[1.0 0.75 0.85 0.75]*4").filterWhen(x => inRush(x, 5, 7)),
+  bassNotes.struct(drumClock(16)).transpose("[0 0 12 0 0 7 12 0]*2").velocity("[1.0 0.80 0.90 0.80]*4")
+    .filterWhen(x => inRush(x, 8, 11))
+)
+
+export bass = stack(bassStory, bassRush)
+  .sound(bassCrack)
   .adsr(0.003, 5.00, 0.00, 0.015).clip(0.80).hpf(35)
   .gain(0.18).pan(0.5)
   .cylinder(4).tag("bass")
@@ -330,8 +428,7 @@ export bass = note(bass_pat).slow(16)
 
 // The kick and the snare keep the old drum line: one bar of sixteen steps, played slower and faster through every 32
 // cycles. One line, split in two: where the old one chose "bd|sd:5", the kick's "bd|~" and the snare's "~|sd" roll the
-// same dice, so one of them plays.
-let drumTime = x => x.slow("[8 8 8 8 8 8 4 [2 4]]/32").fast(2)
+// same dice, so one of them plays. drumTime is in "The rush" above.
 
 export kick_pat  = `[bd bd bd ~  bd ~ bd ~] [bd bd ~  ~  bd ~ bd|~  ~]`
 export snare_pat = `[~  ~  ~  ~  ~  ~ ~  ~] [~  ~  sd ~  ~  ~ ~|sd ~]`
@@ -383,8 +480,8 @@ export song = stack(
   bass.filterWhen(x => x >= wait * 1.75 && x < (wait * 4 + keep))      // . solo() . mute()
   , // Drums
   stack(
-    kick.filterWhen(x => x >= wait * 1.75 && x < (wait * 1 + keep)),   // . solo() . mute()
-    snare.filterWhen(x => x >= wait * 1.75 && x < (wait * 1 + keep)),  // . solo() . mute()
+    kick.filterWhen(x => x >= drumsIn && x < drumsOut),               // . solo() . mute()
+    snare.filterWhen(x => x >= drumsIn && x < drumsOut),              // . solo() . mute()
     hats.filterWhen(x => x >= wait * 1 && x < (wait * 2 + keep))       // . solo() . mute()
   ).reverb(wet = 0.30, size = 4.0, lowpass = 10000)
   , // Claps

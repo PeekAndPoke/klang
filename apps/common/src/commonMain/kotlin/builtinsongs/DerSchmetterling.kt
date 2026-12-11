@@ -39,7 +39,7 @@ let pickupSingle = Ign.fn(x => x
 
 // Humbucker at the bridge: a lower, broader resonance, fat and dark, hot output that pushes the amp harder.
 let pickupHumbucker = Ign.fn(x => x
-  .lowpass(3260, 1.45)                              // the peak, low and wide
+  .lowpass(3260, 1.55)                              // the peak, low and wide
   .mul(1.2))                                       // hot output
 
 // Humbucker at the neck: darker still, and the neck position cancels the 4th harmonic (the hollow, woody tell).
@@ -130,13 +130,14 @@ let cabStock = Kat.fn(x => x.lowpass(5000).lowpass(5000))
 // 4x12 closed back: the air in the sealed box thumps, the speaker barks in the upper mids, and above 5 kHz there is a wall.
 let cab4x12 = Kat.fn(x => x
   .eq(e => e
-    .band(freq =  120, q = 0.7, db =  4.20)        // thump: closed-back box resonance
+    .band(freq =  120, q = 0.7, db =  3.80)        // thump: closed-back box resonance
     .band(freq =  320, q = 0.7, db =  3.20)        // roar:  low mids
     .band(freq =  760, q = 0.7, db =  3.60)        // roar:  low mids
-    .band(freq = 2700, q = 0.7, db =  4.50)        // bark:  the upper-mid speaker peak
+    .band(freq = 2700, q = 0.7, db =  4.40)        // bark:  the upper-mid speaker peak
   )
   .lowpass(5000, 0.707, x => x.passes(2))          // the wall: 36 dB/oct, the fizz is gone
-  .highpass(85, 0.707, x => x.passes(2)))
+  .highpass(75, 0.707, x => x.passes(1))
+)
 
 // 1x12 open back: the open back cancels the bass, the top chimes and rolls off late and soft.
 let cab1x12 = Kat.fn(x => x
@@ -232,7 +233,7 @@ let bassCrack = (() => {
   let pluck = Ign.saw(x => x.analog(pAnalog)).highpass(400).lowpass(5000, 0.7).adsr(0.001, 0.150, 0.0, 0.02).mul(0.5)
 
   // the clank: the string slapping the frets, a 10 ms click around 2.4 kHz
-  let clank = Ign.whitenoise().bandpass(2400, 1.2).adsr(0.0005, 0.100, 0.0, 0.005).mul(0.3)
+  let clank = Ign.whitenoise().bandpass(2400, 1.2).adsr(0.0005, 0.100, 0.0, 0.005).mul(0.5)
 
   return sub.plus(harmonics).plus(pluck.plus(clank).mul(pCrack))
     .mul(0.30)
@@ -573,7 +574,7 @@ export trumpet2_shape = x => x.sound(trumpet2).adsrOff()  // .solo()
   )
 
 export trumpet_arrange = x => x.cylinder(5) // .solo(0.99)
-  .scale("e5:minor").gain(0.075)
+  .scale("e5:minor").gain(0.080)
   .mute("<1!96 0!32 1!96  0!32 1!96 0!32 1!96>")                          
 
 export trumpet = n(trumpet_pat).apply(trumpet2_shape).tag("trommel") // trumpet_shape is the first trumpet
@@ -655,12 +656,12 @@ export song = stack(
   , // Master
   master(Katalyst(k => k
     .reverb(0.10, 7.5, 4500)
-    .mul(0.80) // the "saturation" knob
+    .mul(0.75) // the "saturation" knob
     .oversampleAtLeast(8, r => r
       .bands(b => b
-        .band(low => low.mul(1.00)).cut(120)
-        .band(mid => mid.distort(0.10, "exp").mul(0.90)).cut(4000)
-        .band(low => low.mul(1.00))
+        .band(low => low.mul(1.00)).cut(150)
+        .band(mid => mid.distort(0.10, "soft").mul(0.95)).cut(4000)
+        .band(low => low.mul(1.30))
       ) // the glue on the mids only: the kick and the hats stay clean
     )
     .mul(4.70)
