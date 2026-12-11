@@ -73,8 +73,8 @@ import kotlinx.serialization.builtins.nullable
 import org.w3c.dom.events.Event
 
 @Suppress("FunctionName")
-fun Tag.NotstromApp(query: String) = comp(
-    NotstromApp.Props(query = query)
+fun Tag.NotstromApp(query: String, meet: Boolean = false) = comp(
+    NotstromApp.Props(query = query, meet = meet)
 ) {
     NotstromApp(it)
 }
@@ -111,8 +111,9 @@ fun Tag.NotstromApp(query: String) = comp(
  * drawer at the bottom ([ShowDrawer]: the oversampling, the fog, the shadows, the reflections, the way back to the
  * start screen, fullscreen, the volume). What fails on the way is said on the start screen, in plain words.
  *
- * Beside "Start the show", a quiet button "Meet the band" leads to a page of its own ([MeetTheBandPage]), which has its
- * own "Start the show" (the maintainer, 2026-12-04): the six members round a
+ * Beside "Start the show", a quiet button "Meet the band" leads to a page of its own ([MeetTheBandPage]) at its own
+ * path ([Nav.band], 2026-12-11: it can be linked and reloaded), which has its own "Start the show" (the maintainer,
+ * 2026-12-04): the six members round a
  * hexagon of fence panels, one at a time at the front in the light of a lamp on the floor, their true self in the
  * shadow behind, their name, what they play and how wild they are laid over it. It has no sound, runs no test and is
  * not fullscreen; it draws with the oversampling of the test this machine has (just measured, or kept and fitting),
@@ -128,8 +129,11 @@ fun Tag.NotstromApp(query: String) = comp(
  */
 class NotstromApp(ctx: Ctx<Props>) : Component<NotstromApp.Props>(ctx) {
 
-    /** [query]: the page's address from the question mark on (the live act's switches). */
-    data class Props(val query: String)
+    /**
+     * [query]: the page's address from the question mark on (the live act's switches); [meet]: whether the page opens
+     * on "Meet the band" ([Nav.band]) instead of the start screen.
+     */
+    data class Props(val query: String, val meet: Boolean = false)
 
     /** Where the page is. */
     private enum class Phase {
@@ -195,7 +199,7 @@ class NotstromApp(ctx: Ctx<Props>) : Component<NotstromApp.Props>(ctx) {
     /** This release's name, from the fields baked into the page ([pageRelease]): the figures are asked for with it. */
     private val release: String = pageRelease()
 
-    private var phase: Phase by value(Phase.Start)
+    private var phase: Phase by value(if (props.meet) Phase.Meet else Phase.Start)
 
     /** What went wrong at the last start, in plain words; null where nothing did. */
     private var problem: String? by value(null)
@@ -571,6 +575,12 @@ class NotstromApp(ctx: Ctx<Props>) : Component<NotstromApp.Props>(ctx) {
         stop(problem = null)
         volume = 1.0
         player?.setOutputVolume(1.0)
+
+        // a show started from "Meet the band" ran at its path: the start screen has its own (the page is mounted
+        // anew there, and the player made with it; a start from /band costs that once)
+        if (props.meet) {
+            router.navToUri(Nav.show().withQueryParams(switchesKept()))
+        }
     }
 
     /**
@@ -582,10 +592,22 @@ class NotstromApp(ctx: Ctx<Props>) : Component<NotstromApp.Props>(ctx) {
             return
         }
 
-        problem = null
-        warning = null
-        phase = Phase.Meet
+        // already at its path (a start from it came back here): open it in place, a navigation to the same path
+        // would change nothing
+        if (props.meet) {
+            problem = null
+            warning = null
+            phase = Phase.Meet
+
+            return
+        }
+
+        // a page of its own, by its path: it can be linked and reloaded
+        router.navToUri(Nav.band().withQueryParams(switchesKept()))
     }
+
+    /** The address's switches (as `?look=new`), to take along to another of the app's pages. */
+    private fun switchesKept(): Map<String, String?> = router.current().matchedRoute.queryParams
 
     /** The quiet button beside "Meet the band": the merch page ([MerchPage]), a page of its own ([Nav.merch]). */
     private fun merch() {
@@ -593,8 +615,7 @@ class NotstromApp(ctx: Ctx<Props>) : Component<NotstromApp.Props>(ctx) {
             return
         }
 
-        // the start screen's switches (as ?look=new) go along
-        router.navToUri(Nav.merch().withQueryParams(router.current().matchedRoute.queryParams))
+        router.navToUri(Nav.merch().withQueryParams(switchesKept()))
     }
 
     /**
@@ -606,13 +627,23 @@ class NotstromApp(ctx: Ctx<Props>) : Component<NotstromApp.Props>(ctx) {
             return
         }
 
-        leaveMeet(problem = null)
+        // here, not by the path: the show must start in the click (the sound may only start in one)
+        phase = Phase.Start
         start()
     }
 
-    /** From the page "Meet the band" back to the start screen, saying [problem] where there is one. */
+    /**
+     * From the page "Meet the band" back to the start screen: by its path ([Nav.show]) where all went well; where
+     * there is a [problem], the start screen right here says it (a new page would not know it).
+     */
     private fun leaveMeet(problem: String?) {
         if (phase != Phase.Meet) {
+            return
+        }
+
+        if (problem == null) {
+            router.navToUri(Nav.show().withQueryParams(switchesKept()))
+
             return
         }
 
@@ -622,7 +653,9 @@ class NotstromApp(ctx: Ctx<Props>) : Component<NotstromApp.Props>(ctx) {
 
     /**
      * The samples the page "Meet the band" draws with: the oversampling of the test this machine has, just measured
-     * ([tested]) or kept ([StoredTest]) where it fits the machine as it is now (as [goOn] takes it); else 1.
+     * ([tested]) or kept ([StoredTest]) where it fits the machine as it is now (as [goOn] takes it); else 1. Since the
+     * page has its own path ([Nav.band], 2026-12-11) it opens on a fresh mount, so [tested] is there only when the
+     * test ran on this page itself (a start from it that came back); mostly it is the kept one.
      */
     private fun meetSamples(): Double {
         val screen = window.screen

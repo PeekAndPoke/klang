@@ -27,8 +27,8 @@ fun Tag.DevIndexPage() = comp {
  * The index of the pages for working on the band (`/dev`, [Nav.devIndex]): every page under [Nav.DEV_BASE], the show
  * opened with the switches we use most (the drawer's controls, no speed test, each world of light from the first
  * frame), and every switch of the address this app passes on to the live act ([Switch], the app's own beside it). A
- * link that is a page of its own is named here, so a new dev page gets its line in [pages]. "Meet the Band" is no
- * link: the app opens it from the start screen only (the demo page's `?meet` is not read here).
+ * link that is a page of its own is named here, so a new dev page gets its line in [pages]. "Meet the Band" has a path
+ * of its own ([Nav.band], `/band`), not a dev page, so it is not listed here (the demo page's `?meet` is not read here).
  */
 class DevIndexPage(ctx: NoProps) : PureComponent(ctx) {
 
