@@ -11,7 +11,7 @@ import io.peekandpoke.kraft.routing.Static
 import kotlinx.browser.window
 
 /**
- * Notstrom's pages, by path (Kraft's router with the path strategy, as the studio's `Nav`). The show is the root; the
+ * Notstrom's pages, by path (Kraft's router with the path strategy, as the studio's `Nav`). The start screen is the root; the
  * pages for working on the band live under [DEV_BASE] (the maintainer, 2026-11-27: "a dedicated route for dev things
  * like the hands, maybe /dev/hands"). The address's switches (`?seed=7`, `?dev`) stay switches: they change how a page
  * looks, not which page it is.
@@ -20,8 +20,14 @@ import kotlinx.browser.window
  * server's history fallback.
  */
 object Nav {
-    /** The show: the start screen, the tests, the show itself, and "Meet the band" ([NotstromApp]). */
-    val show = Static("/")
+    /** The start screen and the tests ([NotstromApp]); the show itself has a path of its own ([show]). */
+    val start = Static("/")
+
+    /**
+     * The show itself ([NotstromApp] opened on it, the maintainer, 2026-12-11): the start screen hands over to it.
+     * Linked straight to or reloaded, it shows the start screen, as the sound may only start in a click.
+     */
+    val show = Static("/show")
 
     /**
      * The page "Meet the band" ([NotstromApp] opened on it): the band one by one, no sound; from the start screen's
@@ -54,9 +60,10 @@ object Nav {
     val devWalk = Static("$DEV_BASE/walk")
 }
 
-/** Mounts [Nav]'s pages; any other path shows the show. */
+/** Mounts [Nav]'s pages; any other path shows the start screen. */
 fun RootRouterBuilder.mountNav() {
-    mount(Nav.show) { NotstromApp(query = window.location.search) }
+    mount(Nav.start) { NotstromApp(query = window.location.search) }
+    mount(Nav.show) { NotstromApp(query = window.location.search, show = true) }
     mount(Nav.band) { NotstromApp(query = window.location.search, meet = true) }
     mount(Nav.merch) { MerchPage() }
 

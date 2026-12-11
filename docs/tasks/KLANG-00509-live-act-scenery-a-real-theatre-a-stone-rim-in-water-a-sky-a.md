@@ -95,6 +95,8 @@ Asked by the maintainer, 2026-12-11, still to do (after the welcome page's desig
   foot), and more than a single building cut-out (layers, a fuller ruin).
 - The lands are too near: space their layers much further into the distance, so that they still read as a landscape
   when the camera flies up (seen from above, the peaks' layers stand like flat screens close behind the fence).
+- Not scenery, noted here so it is not lost: when Sirene walks over to Klaue or Skalpell she stands half out of the
+  picture at the edge of the view; she leaves the picture fully or stands where she is seen whole.
 - Gemini's plan, still open: the saddle in the middle of the rim; one soft glow behind the drummer; second-look details
   per land.
 

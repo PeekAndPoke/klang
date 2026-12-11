@@ -20,14 +20,37 @@ import kotlinx.html.div
 import kotlinx.html.input
 import kotlinx.html.label
 import org.w3c.dom.HTMLInputElement
+import kotlin.math.abs
+import kotlin.math.cos
 import kotlin.math.min
 import kotlin.math.roundToInt
+import kotlin.math.sin
 
-// Notstrom's few views, in its plain look: light text on the dark page, flat buttons, three ranks on a screen (its
-// leading line, the body, the action). No library of looks, no boxes and no rules.
+// Notstrom's few views. The screens before the show look through the fence (the maintainer chose it, 2026-12-11):
+// the wall behind it lit by a lamp on the floor, breathing, warm amber for what leads
+// (a screen's kicker, the meters), a pale pill for the one action, quiet links for the others. The backdrop's
+// layers are drawn by the page's own CSS (`index_template.html`, the `ns-` classes); these views place them.
 
-/** A screen's leading line: the song's line on the start screen, a test's name, the result's. */
-private const val LEAD_SIZE = "clamp(22px, 1.6vw, 34px)"
+/** A screen's leading line: a test's name, the result's verdict. */
+private const val LEAD_SIZE = "clamp(26px, 2.6vw, 44px)"
+
+/** The amber of what leads: a kicker, a meter's lit marks, the progress. */
+const val AMBER = "#e3a067"
+
+/**
+ * How the wall behind the fence is lit on a screen: its lamp's [glow] (1 as made), and whether anything on it moves
+ * ([moving]: the lamp's breathing and flicker). The machine test's walls are still: the picture test's lies over the
+ * stage while its frames are counted, and a moving layer over it is drawn anew with every frame (with the band's
+ * blurred shadows on it as well, it took a machine of 60 frames a second down to 6 in the test, 2026-12-11; the
+ * shadows are gone from every screen since, the maintainer's wish); the sound test times the engine on the page's
+ * own thread, which nothing moving should share (its level meter stands still too).
+ */
+enum class ScreenLight(val glow: Double, val moving: Boolean) {
+    Start(glow = 1.0, moving = true),
+    Sound(glow = 0.68, moving = false),
+    Picture(glow = 0.9, moving = false),
+    Result(glow = 0.82, moving = true),
+}
 
 /** The gap from the leading line to the body, and between the body's parts. */
 private const val BODY_GAP = "18px"
@@ -43,7 +66,7 @@ private const val ACTION_GAP = "44px"
  * [marked] false leaves the mark out, and the content where it stands with it (the quiet line on the black while the
  * show gets ready).
  */
-fun FlowContent.notstromScreen(marked: Boolean = true, content: FlowContent.() -> Unit) {
+fun FlowContent.notstromScreen(marked: Boolean = true, light: ScreenLight = ScreenLight.Start, content: FlowContent.() -> Unit) {
     val top = "calc(${markBottom()} + 4vh)"
 
     div {
@@ -56,9 +79,13 @@ fun FlowContent.notstromScreen(marked: Boolean = true, content: FlowContent.() -
             // the middle row's centre at 60vh: (top + 100vh - bottom) / 2 = 60vh
             put("grid-template-rows", "$top 1fr max(0px, calc($top - 20vh))")
             put("overflow", "hidden")
+            // the backdrop's blends stay inside the screen, never with the stage drawn under it
+            put("isolation", "isolate")
         }
 
+        // the quiet line on the black while the show gets ready has no wall: the black stays black
         if (marked) {
+            backdrop(light)
             mark()
         }
 
@@ -76,6 +103,91 @@ fun FlowContent.notstromScreen(marked: Boolean = true, content: FlowContent.() -
 
             content()
         }
+    }
+}
+
+/** The wall behind the fence, lit as [light] says: the layers of the page's CSS, one over the other, under the words. */
+private fun FlowContent.backdrop(light: ScreenLight) {
+    div(classes = if (light.moving) "ns-wall ns-flicker" else "ns-wall") {
+        css {
+            put("opacity", "${light.glow}")
+            put("--glow", "${light.glow}")
+        }
+    }
+
+    if (light.moving) {
+        // the lamp's light slowly up and down: the wall once more, its own opacity breathing
+        div(classes = "ns-wall ns-breathe") {}
+    }
+
+    div(classes = "ns-wire") {}
+    div(classes = "ns-lit") {}
+    div(classes = "ns-floor") {}
+    div(classes = "ns-edge") {}
+
+    div(classes = "ns-vignette") {}
+}
+
+/** A screen's kicker: a short line in amber capitals above what leads it (the programme's name, the test's step). */
+fun FlowContent.kicker(text: String) {
+    div {
+        css {
+            put("font-size", "12px")
+            put("letter-spacing", "0.32em")
+            put("text-transform", "uppercase")
+            put("color", AMBER)
+            put("margin-bottom", "12px")
+        }
+        +text
+    }
+}
+
+/** A small diamond, the chain link's: [lit] filled in amber, else its outline only. */
+fun FlowContent.diamond(lit: Boolean, size: Int = 9) {
+    div {
+        css {
+            put("width", "${size}px")
+            put("height", "${size}px")
+            put("box-sizing", "border-box")
+            put("transform", "rotate(45deg) scaleY(1.15)")
+            put("border", "1.2px solid $AMBER")
+            put("background", if (lit) AMBER else "transparent")
+            put("flex", "none")
+        }
+    }
+}
+
+/** A quiet action: underlined words, for what stands beside the screen's one button. */
+fun FlowContent.quietLink(text: String, onClick: () -> Unit) {
+    button(classes = "ns-quiet") {
+        css {
+            put("padding", "12px 4px")
+            put("font", "inherit")
+            put("font-size", "16px")
+            put("letter-spacing", "0.02em")
+            put("background", "transparent")
+            put("border", "0")
+            put("cursor", "pointer")
+        }
+        onClick { onClick() }
+
+        +text
+    }
+}
+
+/** A note at the foot of the screen, over the stage's edge: the warning of the stroboscope. */
+fun FlowContent.footNote(text: String) {
+    div {
+        css {
+            put("position", "absolute")
+            put("left", "16px")
+            put("right", "16px")
+            put("bottom", "4.5vh")
+            put("text-align", "center")
+            put("font-size", "13px")
+            put("color", "#a3abbd")
+        }
+        +text
     }
 }
 
@@ -126,25 +238,36 @@ fun FlowContent.leadLine(text: String) {
     div {
         css {
             put("font-size", LEAD_SIZE)
-            put("letter-spacing", "0.04em")
-            put("color", "#c8d0de")
+            put("font-weight", "600")
+            put("letter-spacing", "0.02em")
+            put("color", "#e6eaf2")
+            put("text-shadow", "0 2px 24px rgba(0,0,0,0.8)")
         }
         +text
     }
 }
 
-/** The songs of a programme by their [titles], one to a line, numbered in the order they are played. */
+/** The songs of a programme by their [titles], in the order they are played, on one line between diamonds. */
 fun FlowContent.songList(titles: List<String>) {
     div {
         css {
-            put("margin-top", BODY_GAP)
-            put("font-size", "18px")
-            put("line-height", "1.7")
-            put("color", "#aab3c6")
+            put("display", "flex")
+            put("flex-wrap", "wrap")
+            put("justify-content", "center")
+            put("align-items", "center")
+            put("column-gap", "18px")
+            put("row-gap", "6px")
+            put("font-size", "clamp(17px, 1.5vw, 22px)")
+            put("letter-spacing", "0.03em")
+            put("color", "#e6eaf2")
         }
 
         titles.forEachIndexed { index, title ->
-            div { +"${index + 1}. $title" }
+            if (index > 0) {
+                diamond(lit = false)
+            }
+
+            div { +title }
         }
     }
 }
@@ -163,29 +286,51 @@ fun FlowContent.bodyText(color: String = "#8a93a8", content: FlowContent.() -> U
     }
 }
 
-/** A screen's action: a clear button to press ([primary] light on dark, else outlined). */
+/**
+ * A screen's action: a pill to press, [primary] pale with the lamp's halo and a play mark, else outlined. The one
+ * that starts the show is the primary one.
+ */
 fun FlowContent.actionButton(text: String, primary: Boolean = true, disabled: Boolean = false, onClick: () -> Unit) {
-    button {
+    button(classes = if (primary && !disabled) "ns-start" else null) {
         this.disabled = disabled
         css {
+            put("display", "inline-flex")
+            put("align-items", "center")
+            put("justify-content", "center")
+            put("gap", "14px")
             put("min-width", "180px")
-            put("padding", "16px 44px")
+            put("padding", if (primary) "20px 52px 20px 44px" else "18px 36px")
             put("font", "inherit")
-            put("font-size", "18px")
-            put("border-radius", "6px")
+            put("font-size", "19px")
+            put("font-weight", "600")
+            put("letter-spacing", "0.02em")
+            put("border-radius", "999px")
             put("cursor", if (disabled) "default" else "pointer")
 
             if (primary) {
-                put("color", "#020308")
-                put("background", if (disabled) "#6b7385" else "#e8ecf4")
+                put("color", "#120a05")
+                put("background", if (disabled) "#6b7385" else "#f1ece4")
                 put("border", "0")
             } else {
                 put("color", "#e8ecf4")
-                put("background", "transparent")
-                put("border", "1px solid #6b7385")
+                put("background", "rgba(4,5,10,0.55)")
+                put("border", "1px solid rgba(230,234,242,0.35)")
             }
         }
         onClick { onClick() }
+
+        if (primary) {
+            // the play mark: a triangle of borders
+            div {
+                css {
+                    put("width", "0")
+                    put("height", "0")
+                    put("border-top", "8px solid transparent")
+                    put("border-bottom", "8px solid transparent")
+                    put("border-left", "13px solid #120a05")
+                }
+            }
+        }
 
         +text
     }
@@ -198,6 +343,7 @@ fun FlowContent.actions(gap: String = ACTION_GAP, content: FlowContent.() -> Uni
             put("margin-top", gap)
             put("display", "flex")
             put("justify-content", "center")
+            put("align-items", "center")
             // three buttons on the start screen: on a narrow window they go onto a second line
             put("flex-wrap", "wrap")
             put("gap", "16px")
@@ -251,10 +397,87 @@ fun FlowContent.soundTest(progress: KlangBenchmark.Progress?) {
     val round = progress?.let { min(it.currentIteration + 1, it.totalIterations) } ?: 1
     val rounds = progress?.totalIterations ?: 1
 
+    kicker("The machine test · 1 of 2")
     leadLine("Checking the sound")
-    bodyText { +"Round $round of $rounds: $voices PS (the engine's power)" }
-    progressBar(share = voices.toDouble() / MachineScore.FULL_VOICES)
-    bodyText { +"How many voices this machine's engine renders in time." }
+    levelMeter(share = voices.toDouble() / MachineScore.FULL_VOICES)
+
+    div {
+        css {
+            put("margin-top", BODY_GAP)
+            put("display", "flex")
+            put("align-items", "baseline")
+            put("gap", "12px")
+            put("font-variant-numeric", "tabular-nums")
+        }
+
+        div {
+            css {
+                put("font-size", "clamp(48px, 5vw, 72px)")
+                put("font-weight", "700")
+                put("line-height", "1")
+                put("color", "#e6eaf2")
+            }
+            +"$voices"
+        }
+
+        div {
+            css {
+                put("font-size", "19px")
+                put("color", "#c9cfdb")
+            }
+            +"PS, the engine's power"
+        }
+    }
+
+    marks(lit = round, of = rounds, gap = "10px", size = 12)
+    bodyText(color = "#a3abbd") { +"Round $round of $rounds" }
+    bodyText(color = "#c9cfdb") { +"How many voices this machine's engine renders in time." }
+}
+
+/** A row of [of] diamonds, the first [lit] of them filled: the rounds, a score's tenths. */
+fun FlowContent.marks(lit: Int, of: Int, gap: String = "5px", size: Int = 9) {
+    div {
+        css {
+            put("margin-top", "14px")
+            put("display", "flex")
+            put("justify-content", "center")
+            put("gap", gap)
+        }
+
+        repeat(of) { index ->
+            diamond(lit = index < lit, size = size)
+        }
+    }
+}
+
+/** The sound test's level: a row of bars that pulse, lit in amber up to [share] (0 to 1) of the row. */
+private fun FlowContent.levelMeter(share: Double) {
+    val bars = 24
+    val lit = (bars * share.coerceIn(0.0, 1.0)).roundToInt()
+
+    div {
+        css {
+            put("margin-top", "26px")
+            put("display", "flex")
+            put("align-items", "flex-end")
+            put("gap", "7px")
+            put("height", "90px")
+        }
+
+        repeat(bars) { index ->
+            // a still pattern of heights, so the row looks like a level, not a ramp
+            val high = 22 + 66 * abs(sin(index * 0.9) * cos(index * 0.37))
+
+            div {
+                css {
+                    put("width", "6px")
+                    put("height", "${high.roundToInt()}px")
+                    put("border-radius", "3px")
+                    put("background", if (index < lit) AMBER else "rgba(227,160,103,0.25)")
+                }
+            }
+        }
+    }
 }
 
 /**
@@ -262,19 +485,21 @@ fun FlowContent.soundTest(progress: KlangBenchmark.Progress?) {
  * it is [paused] (the window lost the focus, or the page is hidden: nothing is drawn then), it says so and how to go on.
  */
 fun FlowContent.pictureTest(tenths: Int, paused: Boolean) {
+    kicker("The machine test · 2 of 2")
     leadLine("Checking the picture")
-    bodyText {
+    progressBar(share = tenths / 10.0)
+    bodyText(color = "#c9cfdb") {
         +if (paused) {
             "Paused while this window is in the background. Click here to go on."
         } else {
             "How fast this machine draws the stage, for a few seconds."
         }
     }
-    progressBar(share = tenths / 10.0)
 }
 
 /** The band's figures as they load: how many of how many, with a bar. */
 fun FlowContent.figuresLoading(figures: Picture.Figures) {
+    kicker("The machine test · 2 of 2")
     leadLine("Getting the band ready")
     bodyText { +"The band's figures: ${figures.arrived} of ${figures.of}" }
     progressBar(share = if (figures.of > 0) figures.arrived.toDouble() / figures.of else 0.0)
@@ -285,18 +510,20 @@ fun FlowContent.progressBar(share: Double) {
     div {
         css {
             put("margin-top", BODY_GAP)
-            put("width", "16em")
-            put("height", "6px")
-            put("border-radius", "3px")
-            put("background", "#1b2030")
-            put("overflow", "hidden")
+            put("width", "18em")
+            put("max-width", "100%")
+            put("height", "3px")
+            put("border-radius", "2px")
+            put("background", "rgba(227,160,103,0.2)")
         }
 
         div {
             css {
                 put("height", "100%")
+                put("border-radius", "2px")
                 put("width", "${(100.0 * share.coerceIn(0.0, 1.0)).roundToInt()}%")
-                put("background", "#9aa6bc")
+                put("background", AMBER)
+                put("box-shadow", "0 0 10px rgba(232,140,60,0.8)")
             }
         }
     }
@@ -310,15 +537,46 @@ fun FlowContent.progressBar(share: Double) {
 fun FlowContent.showOptions(strobe: Boolean, fullscreen: Boolean, onStrobe: (Boolean) -> Unit, onFullscreen: (Boolean) -> Unit) {
     div {
         css {
-            put("margin-top", "28px")
+            put("margin-top", "20px")
             put("display", "flex")
-            put("flex-direction", "column")
-            put("align-items", "flex-start")
-            put("gap", "8px")
+            put("flex-wrap", "wrap")
+            put("justify-content", "center")
+            put("gap", "14px")
         }
 
-        plainCheckbox(text = "Without the stroboscope (its fast flashing lights)", checked = !strobe) { onStrobe(!it) }
-        plainCheckbox(text = "Use fullscreen", checked = fullscreen, onChange = onFullscreen)
+        toggle(text = "Without the stroboscope (its fast flashing lights)", checked = !strobe) { onStrobe(!it) }
+        toggle(text = "Use fullscreen", checked = fullscreen, onChange = onFullscreen)
+    }
+}
+
+/** A choice before the show: a checkbox with its [text] in a pill, told of each change. */
+private fun FlowContent.toggle(text: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+    label {
+        css {
+            put("display", "flex")
+            put("align-items", "center")
+            put("gap", "12px")
+            put("padding", "12px 20px")
+            put("border-radius", "999px")
+            put("border", "1px solid rgba(230,234,242,0.25)")
+            put("background", "rgba(4,5,10,0.6)")
+            put("color", "#c9cfdb")
+            put("font-size", "15px")
+            put("cursor", "pointer")
+        }
+
+        input(type = InputType.checkBox) {
+            this.checked = checked
+            css {
+                put("accent-color", AMBER)
+                put("width", "18px")
+                put("height", "18px")
+                put("margin", "0")
+            }
+            onChange { event -> onChange((event.target as? HTMLInputElement)?.checked == true) }
+        }
+
+        +text
     }
 }
 
@@ -358,21 +616,30 @@ fun FlowContent.testResult(
     onStart: () -> Unit,
     onTestAgain: (() -> Unit)? = null,
 ) {
-    leadLine("This machine")
+    kicker("This machine")
+    leadLine(score.verdict)
 
-    bodyText {
-        resultLine(label = "Sound", value = score.sound.roundToInt(), detail = "$voices PS (the engine's power)")
-        resultLine(
+    // the three numbers side by side, the score in the middle and warm
+    div {
+        css {
+            put("margin-top", "20px")
+            put("display", "grid")
+            put("grid-template-columns", "repeat(3, minmax(0, 1fr))")
+            put("width", "min(900px, 92vw)")
+            put("border-top", "1px solid rgba(230,234,242,0.16)")
+            put("border-bottom", "1px solid rgba(230,234,242,0.16)")
+        }
+
+        resultColumn(label = "Sound", value = score.sound.roundToInt(), detail = "$voices PS, the engine's power")
+        resultColumn(label = "Score", value = score.combined, detail = "of 100", main = true)
+        resultColumn(
             label = "Picture",
             value = score.picture.roundToInt(),
             detail = "${frames.fps.roundToInt()} frames a second, slowest ${frames.slowestMs.roundToInt()} ms",
         )
-        resultLine(label = "Score", value = score.combined, detail = "of 100")
     }
 
-    bodyText(color = "#c8d0de") { +score.verdict }
-
-    bodyText { +quality }
+    bodyText(color = "#a3abbd") { +quality }
 
     measured?.let { line ->
         bodyText(color = "#6b7385") { +line }
@@ -380,11 +647,14 @@ fun FlowContent.testResult(
 
     options()
 
-    actions(gap = "28px") {
+    actions(gap = "20px") {
         actionButton(text = "Start the show", onClick = onStart)
+    }
 
-        onTestAgain?.let { again ->
-            actionButton(text = TEST_AGAIN, primary = false, onClick = again)
+    onTestAgain?.let { again ->
+        div {
+            css { put("margin-top", "10px") }
+            quietLink(text = TEST_AGAIN, onClick = again)
         }
     }
 }
@@ -392,37 +662,49 @@ fun FlowContent.testResult(
 /** The quiet button beside a kept result's start: both tests run again, and their result is kept instead. */
 const val TEST_AGAIN = "Run the machine test again"
 
-private fun FlowContent.resultLine(label: String, value: Int, detail: String) {
+/** One of the result's numbers: its [label], its [value] (of 100) big with ten diamonds under it, its [detail]. */
+private fun FlowContent.resultColumn(label: String, value: Int, detail: String, main: Boolean = false) {
     div {
         css {
             put("display", "flex")
-            put("gap", "12px")
-            put("justify-content", "center")
-            put("align-items", "baseline")
+            put("flex-direction", "column")
+            put("align-items", "center")
+            put("gap", "8px")
+            put("padding", "14px 12px")
             put("font-variant-numeric", "tabular-nums")
+
+            if (main) {
+                put("border-left", "1px solid rgba(230,234,242,0.16)")
+                put("border-right", "1px solid rgba(230,234,242,0.16)")
+            }
         }
 
         div {
             css {
-                put("width", "5em")
-                put("text-align", "right")
+                put("font-size", "12px")
+                put("letter-spacing", "0.24em")
+                put("text-transform", "uppercase")
+                put("color", "#a3abbd")
             }
             +label
         }
 
         div {
             css {
-                put("width", "2.5em")
-                put("font-size", "20px")
-                put("color", "#e8ecf4")
+                put("font-size", if (main) "clamp(52px, 5vw, 76px)" else "clamp(40px, 3.8vw, 56px)")
+                put("font-weight", "700")
+                put("line-height", "1")
+                put("color", if (main) "#f3c9a0" else "#e6eaf2")
             }
             +"$value"
         }
 
+        marks(lit = (value / 10.0).roundToInt(), of = 10)
+
         div {
             css {
-                put("width", "22em")
-                put("text-align", "left")
+                put("font-size", "14px")
+                put("color", "#a3abbd")
             }
             +detail
         }

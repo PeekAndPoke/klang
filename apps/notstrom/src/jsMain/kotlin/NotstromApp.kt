@@ -42,6 +42,7 @@ import io.peekandpoke.kraft.components.Component
 import io.peekandpoke.kraft.components.Ctx
 import io.peekandpoke.kraft.components.comp
 import io.peekandpoke.kraft.routing.Router.Companion.router
+import io.peekandpoke.kraft.utils.WakeLockComponent
 import io.peekandpoke.kraft.vdom.VDom
 import io.peekandpoke.ultra.html.css
 import io.peekandpoke.ultra.html.key
@@ -73,8 +74,8 @@ import kotlinx.serialization.builtins.nullable
 import org.w3c.dom.events.Event
 
 @Suppress("FunctionName")
-fun Tag.NotstromApp(query: String, meet: Boolean = false) = comp(
-    NotstromApp.Props(query = query, meet = meet)
+fun Tag.NotstromApp(query: String, meet: Boolean = false, show: Boolean = false) = comp(
+    NotstromApp.Props(query = query, meet = meet, show = show)
 ) {
     NotstromApp(it)
 }
@@ -131,9 +132,10 @@ class NotstromApp(ctx: Ctx<Props>) : Component<NotstromApp.Props>(ctx) {
 
     /**
      * [query]: the page's address from the question mark on (the live act's switches); [meet]: whether the page opens
-     * on "Meet the band" ([Nav.band]) instead of the start screen.
+     * on "Meet the band" ([Nav.band]) instead of the start screen; [show]: opened at the show's path ([Nav.show]): the
+     * show runs only there (the maintainer, 2026-12-11), and the screen stays on there.
      */
-    data class Props(val query: String, val meet: Boolean = false)
+    data class Props(val query: String, val meet: Boolean = false, val show: Boolean = false)
 
     /** Where the page is. */
     private enum class Phase {
@@ -199,20 +201,35 @@ class NotstromApp(ctx: Ctx<Props>) : Component<NotstromApp.Props>(ctx) {
     /** This release's name, from the fields baked into the page ([pageRelease]): the figures are asked for with it. */
     private val release: String = pageRelease()
 
-    private var phase: Phase by value(if (props.meet) Phase.Meet else Phase.Start)
+    /** What the page before handed over on its way here ([Handover]); taken at the mount, once. */
+    private val handedOver: Handover? = if (props.show) takeHandover() else null
+
+    /**
+     * Whether the next start is the one handed over, whose click on the page before asked for fullscreen already;
+     * cleared by that start, so a start after it (a real click here) asks again.
+     */
+    private var fullscreenAsked: Boolean = handedOver != null
+
+    private var phase: Phase by value(
+        when {
+            handedOver != null -> handedOver.from
+            props.meet -> Phase.Meet
+            else -> Phase.Start
+        }
+    )
 
     /** What went wrong at the last start, in plain words; null where nothing did. */
     private var problem: String? by value(null)
 
     /** Whether the stroboscope flashes: a choice right before the show; `?nostrobe` presets it off. */
-    private var strobe: Boolean by value(!Switches.parse(props.query).has(Switch.NoStrobe))
+    private var strobe: Boolean by value(handedOver?.strobe ?: !Switches.parse(props.query).has(Switch.NoStrobe))
 
     /**
      * Whether the show starts in fullscreen: a choice right before the show, made at first (the maintainer,
      * 2026-11-18). Unlike the studio's start page on purpose: this is a show. Where the browser refuses fullscreen or
      * has none, the show starts all the same.
      */
-    private var fullscreen: Boolean by value(true)
+    private var fullscreen: Boolean by value(handedOver?.fullscreen ?: true)
 
     private var running: Running? by value(null)
 
@@ -229,7 +246,7 @@ class NotstromApp(ctx: Ctx<Props>) : Component<NotstromApp.Props>(ctx) {
     private var picturePaused: Boolean by value(false)
 
     /** The tests' result, once there is one. */
-    private var tested: Tested? by value(null)
+    private var tested: Tested? by value(handedOver?.tested)
 
     /**
      * The last result this browser keeps ([StoredTest]); null where none is kept. Where the browser keeps nothing
@@ -301,6 +318,14 @@ class NotstromApp(ctx: Ctx<Props>) : Component<NotstromApp.Props>(ctx) {
 
     init {
         lifecycle {
+            onMount {
+                // handed over by the start screen, still in its click's wake: the show goes on here at once, the
+                // screen of the click fading out as it did there
+                if (handedOver != null) {
+                    go(test = false)
+                }
+            }
+
             onUnmount {
                 // The router unmounts the show when the page goes to another path (`/dev/hands`, by the browser's
                 // back): what it made goes with it, or every round trip would leave a running engine behind. The
@@ -426,8 +451,23 @@ class NotstromApp(ctx: Ctx<Props>) : Component<NotstromApp.Props>(ctx) {
             return
         }
 
-        if (!test && fullscreen) {
+        // (a start handed over here was asked for fullscreen in its click already; a second ask, out of the click,
+        // would only be refused)
+        if (!test && fullscreen && !fullscreenAsked) {
             enterFullscreen()
+        }
+
+        if (!test) {
+            fullscreenAsked = false
+        }
+
+        // the show runs at its own path: the choices go along, and the show goes on there (the page is mounted anew
+        // there, and the player made with it: that costs once per show)
+        if (!test && !props.show) {
+            handOver(Handover(from = phase, tested = tested, strobe = strobe, fullscreen = fullscreen))
+            router.navToUri(Nav.show().withQueryParams(switchesKept()))
+
+            return
         }
 
         // the screen of the click fades out to black on the way to the show; the tests have no fade
@@ -573,14 +613,10 @@ class NotstromApp(ctx: Ctx<Props>) : Component<NotstromApp.Props>(ctx) {
 
         leaveFullscreen()
         stop(problem = null)
-        volume = 1.0
-        player?.setOutputVolume(1.0)
 
-        // a show started from "Meet the band" ran at its path: the start screen has its own (the page is mounted
-        // anew there, and the player made with it; a start from /band costs that once)
-        if (props.meet) {
-            router.navToUri(Nav.show().withQueryParams(switchesKept()))
-        }
+        // the show ran at its own path: the start screen has its own (the page there is mounted anew, so the stage
+        // and the player made here go with this one's unmount)
+        router.navToUri(Nav.start().withQueryParams(switchesKept()))
     }
 
     /**
@@ -633,7 +669,7 @@ class NotstromApp(ctx: Ctx<Props>) : Component<NotstromApp.Props>(ctx) {
     }
 
     /**
-     * From the page "Meet the band" back to the start screen: by its path ([Nav.show]) where all went well; where
+     * From the page "Meet the band" back to the start screen: by its path ([Nav.start]) where all went well; where
      * there is a [problem], the start screen right here says it (a new page would not know it).
      */
     private fun leaveMeet(problem: String?) {
@@ -642,7 +678,7 @@ class NotstromApp(ctx: Ctx<Props>) : Component<NotstromApp.Props>(ctx) {
         }
 
         if (problem == null) {
-            router.navToUri(Nav.show().withQueryParams(switchesKept()))
+            router.navToUri(Nav.start().withQueryParams(switchesKept()))
 
             return
         }
@@ -1131,6 +1167,11 @@ class NotstromApp(ctx: Ctx<Props>) : Component<NotstromApp.Props>(ctx) {
                 }
             }
 
+            // the show's page keeps the screen on (the maintainer, 2026-12-11): a show runs long without a touch
+            if (props.show) {
+                WakeLockComponent()
+            }
+
             // while the show's opening fades: the black over the stage (which keeps its size and is really drawn)
             layers?.let { blackLayer(it.black) }
 
@@ -1152,8 +1193,8 @@ class NotstromApp(ctx: Ctx<Props>) : Component<NotstromApp.Props>(ctx) {
                 } else {
                     overScreen { readying() }
                 }
-                Phase.TestingSound -> overScreen { soundTest(soundProgress) }
-                Phase.TestingPicture -> overScreen {
+                Phase.TestingSound -> overScreen(light = ScreenLight.Sound) { soundTest(soundProgress) }
+                Phase.TestingPicture -> overScreen(light = ScreenLight.Picture) {
                     // the figures load first (their download is not measured), then the picture is measured
                     val loading = figures
 
@@ -1201,7 +1242,7 @@ class NotstromApp(ctx: Ctx<Props>) : Component<NotstromApp.Props>(ctx) {
 
     /** The tests' result, the choices for the show, and the button that starts it. */
     private fun FlowContent.resultScreen() {
-        overScreen {
+        overScreen(light = ScreenLight.Result) {
             tested?.let {
                 testResult(
                     voices = it.voices,
@@ -1228,9 +1269,12 @@ class NotstromApp(ctx: Ctx<Props>) : Component<NotstromApp.Props>(ctx) {
         )
     }
 
-    /** A screen before the show (start, checks, result): the band's name at the top, [content] centred below. */
-    private fun FlowContent.overScreen(content: FlowContent.() -> Unit) {
-        notstromScreen(content = content)
+    /**
+     * A screen before the show (start, checks, result): the band's name at the top, [content] centred below, the wall
+     * behind the fence lit as [light] says.
+     */
+    private fun FlowContent.overScreen(light: ScreenLight = ScreenLight.Start, content: FlowContent.() -> Unit) {
+        notstromScreen(light = light, content = content)
     }
 
     /** After a click, before the tests or the show: the sound's preparation, then the band's figures as they load. */
@@ -1255,9 +1299,9 @@ class NotstromApp(ctx: Ctx<Props>) : Component<NotstromApp.Props>(ctx) {
                 return@notstromScreen
             }
 
-            leadLine(DEMO)
+            kicker(DEMO)
             songList(titles = PROGRAMME.map { it.song.title })
-            bodyText { +"The show has sound, and fast flashing lights (a stroboscope)." }
+            footNote("The show has sound, and fast flashing lights (a stroboscope).")
 
             // without the tests, the choices for the show come right before its start
             val choosing = skipsTests(props.query)
@@ -1266,10 +1310,14 @@ class NotstromApp(ctx: Ctx<Props>) : Component<NotstromApp.Props>(ctx) {
                 options()
             }
 
-            actions(gap = if (choosing) "28px" else "44px") {
+            actions(gap = if (choosing) "28px" else "40px") {
                 actionButton(text = START_THE_SHOW) { start() }
-                actionButton(text = MEET_THE_BAND, primary = false) { meet() }
-                actionButton(text = BUY_MERCH, primary = false) { merch() }
+            }
+
+            // the other ways in: quiet, under the one button
+            actions(gap = "18px") {
+                quietLink(text = MEET_THE_BAND) { meet() }
+                quietLink(text = BUY_MERCH) { merch() }
             }
 
             problem?.let { text ->
@@ -1283,10 +1331,28 @@ class NotstromApp(ctx: Ctx<Props>) : Component<NotstromApp.Props>(ctx) {
         "The sound needs a secure address, and this page was opened at $address. " +
             "Please open it with https, or as localhost on this machine."
 
+    /**
+     * What the start screen hands to the show's page on the way there ([Nav.show]): the screen the click was on
+     * ([from], which fades out there as it began to here), the tests' result, and the choices for the show.
+     */
+    private class Handover(val from: Phase, val tested: Tested?, val strobe: Boolean, val fullscreen: Boolean)
+
     /** A start that failed, with what to say on the start screen. */
     private class NotStarted(message: String, cause: Throwable? = null) : Exception(message, cause)
 
     private companion object {
+        /**
+         * The one [Handover] on its way from the start screen to the show's page, between the click and the new
+         * page's mount; null otherwise. One at most, taken once: nothing stays behind.
+         */
+        private var handover: Handover? = null
+
+        fun handOver(next: Handover) {
+            handover = next
+        }
+
+        fun takeHandover(): Handover? = handover.also { handover = null }
+
         /** Where the figures lie, beside the page (klangviz's resources). */
         const val MODELS = "liveact/notstrom/"
 

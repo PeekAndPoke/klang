@@ -75,7 +75,7 @@ class MerchPage(ctx: NoProps) : PureComponent(ctx) {
     }
 
     private fun back() {
-        router.navToUri(Nav.show().withQueryParams(router.current().matchedRoute.queryParams))
+        router.navToUri(Nav.start().withQueryParams(router.current().matchedRoute.queryParams))
     }
 
     private fun show(shirt: Shirt) {

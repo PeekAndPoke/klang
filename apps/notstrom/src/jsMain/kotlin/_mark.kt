@@ -9,6 +9,7 @@ import io.peekandpoke.ultra.html.css
 import kotlinx.browser.document
 import kotlinx.html.FlowContent
 import kotlinx.html.div
+import kotlinx.html.span
 import org.w3c.dom.CanvasRenderingContext2D
 import org.w3c.dom.HTMLCanvasElement
 
@@ -152,7 +153,12 @@ fun FlowContent.mark() {
                 put("margin-right", "-${NAME_SPACING}em")
                 put("color", "#e8ecf4")
             }
-            +"MØRTSTØN"
+            // the two Ø as eyes behind the fence, warm (the welcome screen's look, 2026-12-11)
+            +"M"
+            span(classes = "ns-eye") { +"Ø" }
+            +"RTST"
+            span(classes = "ns-eye") { +"Ø" }
+            +"N"
         }
 
         div {

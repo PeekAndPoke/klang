@@ -12,6 +12,40 @@
         #app { position: fixed; inset: 0; }
         #loading { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
             color: #8a93a8; font-size: 16px; letter-spacing: 0.04em; }
+
+        /* The screens before the show (_plain_views.kt, notstromScreen): the wall behind the fence, lit by a lamp
+           on the floor, breathing; the chain link, lit near the lamp; the stage's edge. Drawn by CSS alone, under the screen's words. */
+        /* the backdrop's layers lie under the screen's words (below its stacking context's flow, above its
+           background) and take no clicks */
+        .ns-wall, .ns-wire, .ns-lit, .ns-floor, .ns-edge, .ns-vignette { pointer-events: none; z-index: -1; }
+        .ns-wall { position: absolute; inset: 0;
+            background: radial-gradient(ellipse 60% 75% at 50% 92%, rgba(232,150,70,0.62) 0%, rgba(170,80,30,0.34) 30%,
+                rgba(60,24,14,0.18) 55%, rgba(4,5,10,0) 78%),
+                radial-gradient(ellipse 90% 50% at 50% 0%, rgba(22,30,64,0.55) 0%, rgba(4,5,10,0) 70%); }
+        /* the lamp flickers a little, and breathes: a second wall over it, its light slowly up and down */
+        .ns-flicker { animation: ns-flick 3.7s infinite; }
+        .ns-breathe { opacity: 0.22; animation: ns-breathe 9s ease-in-out infinite alternate; }
+        @keyframes ns-breathe { from { opacity: 0 } to { opacity: 0.45 } }
+        /* the flicker scales the wall's own glow (--glow, set on it), as an animation outranks the inline opacity */
+        @keyframes ns-flick { 0%, 100% { opacity: var(--glow, 1) } 22% { opacity: calc(var(--glow, 1) * .93) } 24% { opacity: calc(var(--glow, 1) * .99) } 61% { opacity: calc(var(--glow, 1) * .95) } 63% { opacity: var(--glow, 1) } }
+        .ns-wire { position: absolute; inset: 0;
+            background-image: repeating-linear-gradient(45deg, rgba(3,4,8,0.92) 0 2px, transparent 2px 34px),
+                repeating-linear-gradient(-45deg, rgba(3,4,8,0.92) 0 2px, transparent 2px 34px); }
+        .ns-lit { position: absolute; inset: 0;
+            background-image: repeating-linear-gradient(45deg, transparent 0 2px, rgba(255,190,120,0.28) 2px 3px, transparent 3px 34px),
+                repeating-linear-gradient(-45deg, transparent 0 2px, rgba(255,190,120,0.22) 2px 3px, transparent 3px 34px);
+            -webkit-mask-image: radial-gradient(ellipse 38% 52% at 50% 80%, #000 0%, transparent 100%);
+            mask-image: radial-gradient(ellipse 38% 52% at 50% 80%, #000 0%, transparent 100%); }
+        .ns-floor { position: absolute; left: 0; right: 0; bottom: 0; height: 16vh; background: #030409; }
+        .ns-edge { position: absolute; left: -10%; right: -10%; bottom: calc(16vh - 100vh); height: 100vh; border-radius: 50%;
+            border-top: 1.5px solid rgba(240,170,100,0.75); box-shadow: 0 -2px 24px rgba(232,140,60,0.35); }
+        .ns-vignette { position: absolute; inset: 0; background: radial-gradient(ellipse 75% 70% at 50% 50%, transparent 55%, rgba(0,0,0,0.75) 100%); }
+        .ns-eye { color: #f4e2cf; text-shadow: 0 0 0.1em rgba(240,120,50,0.55), 0 0 0.35em rgba(240,120,50,0.18); }
+        .ns-start { box-shadow: 0 0 0 1px rgba(255,214,170,0.5), 0 0 48px rgba(232,140,60,0.45); transition: box-shadow .2s; }
+        .ns-start:hover { box-shadow: 0 0 0 1px rgba(255,214,170,0.8), 0 0 64px rgba(232,140,60,0.65); }
+        .ns-quiet { color: #c9cfdb; text-decoration: underline; text-underline-offset: 7px; text-decoration-color: rgba(227,160,103,0.5); }
+        .ns-quiet:hover { color: #ffffff; }
+        @media (prefers-reduced-motion: reduce) { .ns-flicker, .ns-breathe { animation: none; } }
     </style>
     <script>window.__APP_VERSION__ = <%= JSON.stringify(appVersion) %>;</script>
 

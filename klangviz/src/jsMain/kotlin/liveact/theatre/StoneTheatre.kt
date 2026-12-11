@@ -440,8 +440,12 @@ $NUMBERS
   attribute float seed;
   uniform float uSize;
   varying float vSeed;
+  varying float vUpsideDown;
   void main() {
     vSeed = seed;
+    // a point's picture always stands upright on the screen, so the mirror floor's camera (upside down: up is down
+    // in the world) would mirror the flame upright; where the world's up points down on the screen, it is turned
+    vUpsideDown = step(viewMatrix[1][1], 0.0);
     vec4 mv = modelViewMatrix * vec4(position, 1.0);
     gl_Position = projectionMatrix * mv;
     // the crowd's hand is about a tenth of a metre at uSize: a flame ${FLAME.toFixed(1)} m tall
@@ -453,8 +457,9 @@ $NUMBERS
         val FLAME_FRAGMENT = """
   uniform float uTime, uLevel;
   varying float vSeed;
+  varying float vUpsideDown;
   void main() {
-    vec2 q = vec2(gl_PointCoord.x - 0.5, 1.0 - gl_PointCoord.y);
+    vec2 q = vec2(gl_PointCoord.x - 0.5, mix(1.0 - gl_PointCoord.y, gl_PointCoord.y, vUpsideDown));
     float t = uTime + vSeed * 50.0;
     float tall = 0.62 + 0.12 * sin(t * 6.1) + 0.07 * sin(t * 13.7 + 1.3);
     float y = q.y / tall;
