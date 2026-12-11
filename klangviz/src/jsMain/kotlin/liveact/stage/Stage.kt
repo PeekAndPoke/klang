@@ -176,6 +176,7 @@ class Stage(
 
     /** How far the wall behind the fence is open onto the land behind, and which land ([VistaOpening]). */
     private val vista = VistaOpening()
+    private val vistaVeil = VistaVeil()
 
     /**
      * The time of day as the stage shows it: it follows the one chosen at its own pace, and where the address asks
@@ -711,9 +712,12 @@ class Stage(
             val open = vista.follow(chosen = variants.vista, dt = dt)
 
             if (open > 0.0) {
-                fence.vista(look = vista.shown, open = open, shade = FrontFade.level(front), t = t, sky = skyLight)
+                // the fog thick while the shadows or the ghosts are shown, thinning to show the land when they go
+                val veil = vistaVeil.follow(shown = held, dt = dt)
+
+                fence.vista(look = vista.shown, open = open, shade = FrontFade.level(front), t = t, sky = skyLight, veil = veil)
             } else {
-                fence.vista(look = VistaLook.Wall, open = 0.0, shade = 0.0, t = t, sky = null)
+                fence.vista(look = VistaLook.Wall, open = 0.0, shade = 0.0, t = t, sky = null, veil = 0.0)
             }
             groundFog?.sun(color = sunColor, level = sun, size = size, height = height)
             groundFog?.world(world)

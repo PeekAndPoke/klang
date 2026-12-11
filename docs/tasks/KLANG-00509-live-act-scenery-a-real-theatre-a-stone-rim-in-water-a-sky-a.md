@@ -121,3 +121,8 @@ Each step behind a switch of its own, off until the maintainer has seen stills o
 - 2026-12-11: the stage's rim level with the floor (0.03 m, the water at 0.015) with one line of light in its top,
   drawn never thinner than a pixel, so it no longer breaks into dashes at 1x (the maintainer asked to raise the stage
   instead; the stage, its band, lamps and mirror stand at 0, so the ring came down).
+- 2026-12-11: the fog before the land (`VistaVeil`): thick while the band's shadows or the ghosts are shown, a pale
+  drifting screen that takes the lamps' light and holds what the wall held (the sun, the cold world in the shadows),
+  the land only glimmering through; thinning slowly when they go, so the land shows (the maintainer: "The fog can be
+  dense when the shadow / ghosts are shown, otherwise it might thin out"). It comes in over 2 s, all the way at a third
+  of the lamp's rise, so it stands before the shadows are seen; it thins over 8 s.

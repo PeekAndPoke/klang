@@ -69,7 +69,29 @@ class VistaOpening {
 }
 
 /**
- * How the wall opens and closes, and the mist's colour the land behind it lies in.
+ * The fog before the land: thick while the band's shadows or the ghosts are shown, so they have something to fall on
+ * (in the open air they would be lost), and thinning when they have gone, so the land shows (the maintainer,
+ * 2026-12-11: "The fog can be dense when the shadow / ghosts are shown, otherwise it might thin out to give way to
+ * the look into the landscape").
+ */
+class VistaVeil {
+    /** How thick the fog is, 0 (thin, the land shows) to 1 (a screen); below 0 before the first frame. */
+    var thick: Double = -1.0
+        private set
+
+    /** The fog [dt] seconds on, with the shadows or the ghosts shown [shown] that far (0 to 1); gives how thick. */
+    fun follow(shown: Double, dt: Double): Double {
+        val wanted = Vista.veilFor(shown)
+
+        thick = if (thick < 0.0) wanted else Vista.veil(from = thick, toward = wanted, dt = dt)
+
+        return thick
+    }
+}
+
+/**
+ * How the wall opens and closes, the mist's colour the land behind it lies in, and how thick the fog before the land
+ * is.
  */
 object Vista {
     /** How long the wall takes to open all the way (or to close), in seconds. */
@@ -102,6 +124,43 @@ object Vista {
         }
 
         return Triple(r * GAIN, g * GAIN, b * GAIN)
+    }
+
+    /** How long the fog takes to come in all the way, in seconds: quicker than the front lamp rises. */
+    const val VEIL_IN = 2.0
+
+    /** How long the fog takes to thin all the way, in seconds: slowly, the land coming out of it. */
+    const val VEIL_OUT = 8.0
+
+    /**
+     * How far the shadows' showing thickens the fog: the fog is all the way in when they are shown this share of the
+     * way, so it stands thick before they are seen.
+     */
+    const val VEIL_AHEAD = 1.0 / 3.0
+
+    /**
+     * How thick the fog wants to be with the shadows or the ghosts shown [shown] that far (0 to 1): all the way at
+     * [VEIL_AHEAD] and over; none where they are not shown (a share of no number counts as none).
+     */
+    fun veilFor(shown: Double): Double {
+        // NaN-guard: a share of no number shows nothing
+        if (!(shown > 0.0)) {
+            return 0.0
+        }
+
+        return minOf(1.0, shown / VEIL_AHEAD)
+    }
+
+    /**
+     * How thick the fog is after [dt] seconds more, from [from], going toward [toward] (0 to 1): coming in evenly,
+     * all the way in [VEIL_IN] seconds; thinning evenly, all the way in [VEIL_OUT].
+     */
+    fun veil(from: Double, toward: Double, dt: Double): Double {
+        return if (toward > from) {
+            minOf(toward, from + dt / VEIL_IN)
+        } else {
+            maxOf(toward, from - dt / VEIL_OUT)
+        }
     }
 
     /** How much brighter the mist is than the sky's band. */

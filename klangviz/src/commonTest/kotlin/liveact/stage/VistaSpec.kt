@@ -64,4 +64,32 @@ class VistaSpec : StringSpec({
         wall.shown shouldBe VistaLook.Peaks
         wall.open shouldBe (0.75 plusOrMinus 1e-12)
     }
+
+    "the fog stands thick before the shadows are seen, none where they are not" {
+        Vista.veilFor(0.0) shouldBe 0.0
+        Vista.veilFor(Double.NaN) shouldBe 0.0
+        Vista.veilFor(1.0 / 6) shouldBe (0.5 plusOrMinus 1e-9)
+        Vista.veilFor(1.0 / 3) shouldBe 1.0
+        Vista.veilFor(1.0) shouldBe 1.0
+    }
+
+    "the fog comes in quickly and thins slowly, never past where it goes" {
+        Vista.veil(from = 0.0, toward = 1.0, dt = 0.5) shouldBe (0.25 plusOrMinus 1e-9)
+        Vista.veil(from = 1.0, toward = 0.0, dt = 2.0) shouldBe (0.75 plusOrMinus 1e-9)
+        Vista.veil(from = 0.9, toward = 1.0, dt = 2.0) shouldBe 1.0
+        Vista.veil(from = 0.1, toward = 0.0, dt = 8.0) shouldBe 0.0
+        Vista.veil(from = 0.2, toward = 0.6, dt = 2.0) shouldBe 0.6
+    }
+
+    "the fog starts where it wants to be, then follows the shadows" {
+        val veil = VistaVeil()
+
+        veil.follow(shown = 1.0, dt = 0.016) shouldBe 1.0
+        veil.follow(shown = 0.0, dt = 1.0) shouldBe (0.875 plusOrMinus 1e-9)
+
+        val thin = VistaVeil()
+
+        thin.follow(shown = 0.0, dt = 0.016) shouldBe 0.0
+        thin.follow(shown = 1.0, dt = 0.5) shouldBe (0.25 plusOrMinus 1e-9)
+    }
 })

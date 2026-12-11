@@ -83,6 +83,7 @@ class Fence(scene: Scene) {
     private val skyHigh = vec()
     private val shadowReady = uniform(0.0)
     private val vistaShade = uniform(0.0)
+    private val vistaVeil = uniform(0.0)
 
     /**
      * The ghosts ([world], [WorldLight.ghostShare]): how far the band's shadows show the ghosts' pale light ([GHOST])
@@ -183,33 +184,43 @@ class Fence(scene: Scene) {
             shader.uniforms["uSkyHigh"] = uniform(skyHigh)
             shader.uniforms["uShadowReady"] = shadowReady
             shader.uniforms["uVistaShade"] = vistaShade
+            shader.uniforms["uVeil"] = vistaVeil
             shader.vertexShader = shader.vertexShader.withWorld()
             backLean.into(shader)
             shader.fragmentShader = shader.fragmentShader
-                .replaceFirst("#include <common>", "#include <common>\nvarying vec3 vWorld;\n$SUN_GLOW\n$STAINS\n$BEYOND\n$GHOST\n$VISTA_GLSL\nuniform float uShadowReady, uVistaShade;")
+                .replaceFirst("#include <common>", "#include <common>\nvarying vec3 vWorld;\n$SUN_GLOW\n$STAINS\n$BEYOND\n$GHOST\n$VISTA_GLSL\nuniform float uShadowReady, uVistaShade, uVeil;")
                 .replaceFirst(
                     "#include <color_fragment>",
                     // where the wall has opened only the mist is left of it, lying low: it takes the lamps' light
-                    // faintly near the floor, hardly at all higher up
+                    // faintly near the floor, hardly at all higher up; as the fog comes in ([VistaVeil]) it stands
+                    // all the way up, pale and drifting, and takes the lamps' light as the wall did, the band's
+                    // shadows falling on it
                     "#include <color_fragment>\nfloat stain = stains(vWorld.xy);\nfloat opened = vistaOpen(vWorld);\n" +
-                        "diffuseColor.rgb *= mix(0.55 + 0.6 * stain, mix(0.22, 0.0, smoothstep(2.0, 9.0, vWorld.y)), opened);",
+                        "float drift = 0.0;\n" +
+                        "if (uVeil > 0.0) {\n" +
+                        "  drift = vFbm(vWorld.xy * vec2(0.16, 0.3) + vec2(uVistaTime * 0.05, uVistaTime * 0.012));\n" +
+                        "}\n" +
+                        "float fog = mix(mix(0.22, 0.0, smoothstep(2.0, 9.0, vWorld.y)), ${FOG_PALE.toFixed(2)} * (0.65 + 0.7 * drift), uVeil);\n" +
+                        "diffuseColor.rgb *= mix(0.55 + 0.6 * stain, fog, opened);",
                 )
                 .replaceFirst(
                     "#include <emissivemap_fragment>",
-                    // the land through the opened wall, darker where the band's shadows fall into the mist; the sun
-                    // there is the land's own
+                    // the land through the opened wall, darker where the band's shadows fall into the mist, hidden
+                    // as the fog comes in; the fog then holds what the wall held (the sun, the cold world through
+                    // the shadows: `screen`); the sun of the land is the land's own
                     "#include <emissivemap_fragment>\n" +
-                        "totalEmissiveRadiance += uSunGlow * sunGlow(vWorld.xy) * (0.8 + 0.4 * stain) * (1.0 - opened);\n" +
+                        "float screen = 1.0 - opened * (1.0 - uVeil);\n" +
+                        "totalEmissiveRadiance += uSunGlow * sunGlow(vWorld.xy) * (0.8 + 0.4 * stain) * screen;\n" +
                         // (branched on the uniforms, not on `opened`, which differs from pixel to pixel: the land's
                         // edges are worked out from how it changes between neighbouring pixels)
                         "if (uOpen > 0.0 && uVista > 0.5) {\n" +
                         "  float held = uShadowReady > 0.5 && uVistaShade > 0.0 ? windowAt(vWorld) * uVistaShade : 0.0;\n" +
-                        "  totalEmissiveRadiance += opened * vista(vWorld) * (1.0 - 0.75 * held);\n" +
+                        "  totalEmissiveRadiance += opened * vista(vWorld) * (1.0 - 0.75 * held) * (1.0 - ${FOG_HIDES.toFixed(2)} * uVeil);\n" +
                         "}\n" +
                         "totalEmissiveRadiance += uGhostDepth * (0.7 + 0.6 * stain);\n" +
                         "if (uBeyond > 0.0) {\n" +
                         "  if (uGhost < 1.0) {\n" +
-                        "    totalEmissiveRadiance += uBeyond * windowAt(vWorld) * beyond(vWorld) * (1.0 - uGhost) * (1.0 - opened);\n" +
+                        "    totalEmissiveRadiance += uBeyond * windowAt(vWorld) * beyond(vWorld) * (1.0 - uGhost) * screen;\n" +
                         "  }\n" +
                         "  if (uGhost > 0.0) {\n" +
                         "    totalEmissiveRadiance += uBeyond * uGhost * ghostAt(vWorld, stain);\n" +
@@ -293,13 +304,15 @@ class Fence(scene: Scene) {
      * What lies behind where the wall opens this frame: the land [look] ([VistaLook]), the wall [open] that far (0
      * closed, the surface as made, to 1), the band's shadows darkening it as far as [shade] says (0 to 1: how far the
      * front lamp is on), at the time [t] (s; its water and mist move by it), in the light of the sky [sky] at this time
-     * of day (none: the night sky as made, which has no light of its own).
+     * of day (none: the night sky as made, which has no light of its own), the fog before it [veil] thick (0: the land
+     * shows, to 1: a screen the shadows fall on; [VistaVeil]).
      */
-    fun vista(look: VistaLook, open: Double, shade: Double, t: Double, sky: SkyColors?) {
+    fun vista(look: VistaLook, open: Double, shade: Double, t: Double, sky: SkyColors?, veil: Double) {
         val made = sky ?: AS_MADE
         val (mr, mg, mb) = Vista.mist(made)
 
         vistaShade.value = shade
+        vistaVeil.value = veil
         vistaKind.value = look.kind.toDouble()
         vistaOpen.value = open
         vistaTime.value = t
@@ -325,6 +338,12 @@ class Fence(scene: Scene) {
 
         /** How much of the night's lean the wires take ([world]). */
         private const val WIRE_LEAN = 0.5
+
+        /** How pale the fog is where it stands thick, as the wall's stone is at 1 (it takes the lamps' light). */
+        private const val FOG_PALE = 0.75
+
+        /** How much of the land the thick fog hides. */
+        private const val FOG_HIDES = 0.85
 
         /** How bright the sun glows on the surface at its middle, at its full brightness. */
         private const val GLOW = 0.5
