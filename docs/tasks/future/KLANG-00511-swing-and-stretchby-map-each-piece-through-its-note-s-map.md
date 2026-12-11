@@ -19,6 +19,16 @@ piece that holds the point is a cut (not an onset), so nothing strikes. Measured
 
 The maintainer accepted it as a known limit of KLANG-00508 (2026-12-11).
 
+Update after KLANG-00508 round 6: the squeeze's per-note onset decision closes the four rows above in whole
+cycles (48, 56, 32; the focus row 272). Note that the main and base numbers above were first recorded wrong; main
+and base give 48, 56 and 32. The class is not closed. Rows still wrong after round 7 (34 whole cycles, now / main /
+54f4e7d90 / ref):
+
+- `seq("0 1").slow(3.0).late(1 tick).swing(4).pressBy(0.75)`: 11 / 23 / 11 / 23. A note's last piece is a
+  one-tick tail and the pressed start lies past it.
+- `seq("0 1 2 3 4 5 6").late(1 tick).swing(4).pressBy(0.75)`: 204 / 204 / 204 / 238.
+- `seq("[0,8] 1 2 3").late(1 tick).swing(4).pressBy(0.75)`: 136 / 136 / 136 / 170.
+
 ## Decide before implementing
 
 - A partial fix was tried: map the part through the whole's map in both swing branches. It fixed the late(1/16)
@@ -30,7 +40,7 @@ The maintainer accepted it as a known limit of KLANG-00508 (2026-12-11).
 
 ## Acceptance
 
-- The rows above give the law's counts; nothing right at main or after KLANG-00508 gets wrong.
+- The rows above, including the three rows after round 7, give the law's counts (23, 238, 170); nothing right at main or after KLANG-00508 gets wrong.
 
 ## History
 
