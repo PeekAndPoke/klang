@@ -116,6 +116,15 @@ Candidates for round 1, besides the four lands:
   could also be a 'tongue' and behind the scene we would show a giant head of a lizard or snake"), with two torches
   bigger than the rest at the front as its fangs ("mimicking the K9 teeth").
 
+The shared base of every place (round 1's condensing): three depths (a far band moving with the camera, the sky
+and one horizon height; a ground or water disc from the theatre's rim outward; a ring of simple shapes all round),
+one mist, and the flat wall behind the fence gone but for the veil the shadows fall on. The empty wedges beside the
+stage, between the audience's ends and the fence, belong to the place (the maintainer, 2026-12-11: the concepts
+"answer in part what to do with the empty space between audience and back wall / fence"): the ground or water runs
+through them unbroken, and one large near shape stands in each (a sea stack, a rock, a giant trunk, a broken wall,
+the jaw's corner), framing the stage from the front and hiding the fence's ends from the side. The pilot place: the
+peaks (proposed; the maintainer to confirm).
+
 Shot plans and pictures of each round: `tmp/scenery-r<n>/` (not in the repo). On the show's page `?t=` is not taken
 (only the picture test freezes the show) and `opening=night` keeps it dark until the song: shots use `opening=off`, a
 fixed `world=`, and a wait after the click.

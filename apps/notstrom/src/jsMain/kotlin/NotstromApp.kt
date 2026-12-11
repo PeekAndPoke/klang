@@ -1138,9 +1138,14 @@ class NotstromApp(ctx: Ctx<Props>) : Component<NotstromApp.Props>(ctx) {
                 div {
                     // another stage is another component: the band is made anew
                     key = now.key
+                    // the full width, never higher than 16:9 (the maintainer, 2026-12-11): a taller window shows
+                    // black above and below, centred by its auto margins (no transform: the live act's fixed
+                    // layers, its HUD, stay on the window); the picture test draws in the same box as the show
                     css {
                         put("position", "absolute")
                         put("inset", "0")
+                        put("margin", "auto 0")
+                        put("height", "min(100%, calc(100vw * 9 / 16))")
                     }
 
                     if (now.test) {
