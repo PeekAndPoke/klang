@@ -34,6 +34,9 @@ On the second set (the screen in four styles): "Wow they are all georgous". No s
    rows (`concept/f-side-moat-mist.jpg`, `concept/c-stadium-sea-behind-stage.jpg`).
 3. **A sky.** A band of afterglow at the horizon that fades into the night and follows the time of day; today the sky
    is a night sky in every world, day included. Not named by the maintainer, but in every picture they liked.
+4. **The sun drawing.** Seen from above, the lit stage with its warm edge is a sun and the pale stairs are its
+   rays (the maintainer, 2026-12-11: "the whole stage plus theater now starts to look like a 'sun' drawing... let us
+   keep this"). A change to the stairs, the edge or the ground before the stage keeps it.
 
 ## What is open: the screen behind the fence
 
@@ -101,3 +104,12 @@ Each step behind a switch of its own, off until the maintainer has seen stills o
   (none before the moon), 21 fires in iron baskets with their light on the stone, a stone rim round the stage with
   a ring of black water mirroring sky and fires, a sky band per world, and the back rows dancing less (randomly).
   Rune's fence post is still open. Stills in `tmp/scenery-2026-12-10/stone/`.
+- 2026-12-11: the stage's edge made visible: a warm line of light along the stone rim, its glow on the water (the
+  maintainer: the stage "does not 'bind' with the audience" without one).
+- 2026-12-11: a first try at the land behind the fence, `?vista=sea|peaks|forest|abbey` (`VistaLook`,
+  `_vista_painting.kt`, `Fence`): the surface behind opens from the top down in ragged patches (six seconds) onto a
+  land worked out in depth for each pixel, layer by layer, in mist; the band's shadows fall dark into it, the ghosts
+  stay. Not yet per song. Still too bright and even at night, waiting for the maintainer's look. Stills in
+  `tmp/scenery-2026-12-10/vista/`.
+- 2026-12-11: the band lamps' cones wider and softer (0.65 rad, penumbra 0.85) and the mirror floor's tilt for the
+  light calmer (80 times the broad ripple's bend, was 200), after the maintainer found the pools "patchy".

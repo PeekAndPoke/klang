@@ -116,7 +116,8 @@ val ANGLES: List<Placement> = listOf(
     // the ones above, which the keys and the looks' pinned choices know by their place in the list.
     Placement(pos = Triple(-3.8, 0.30, 9.0), at = Triple(0.3, 1.3, 0.4), fov = 42.0),       // from the floor, from the left
     Placement(pos = Triple(4.2, 0.30, 9.0), at = Triple(-0.3, 1.3, 0.4), fov = 42.0),       // from the floor, from the right
-    Placement(pos = Triple(0.6, 0.25, 10.5), at = Triple(0.0, 1.1, 0.0), fov = 34.0),       // from the floor, far and wide
+    // (at 12.5, behind the front lamp, so the band's shadows show; it stood at 10.5, where the lamp now stands)
+    Placement(pos = Triple(0.6, 0.25, 12.5), at = Triple(0.0, 1.1, 0.0), fov = 29.0),       // from the floor, far and wide
     Placement(pos = Triple(-1.4, 0.20, 6.0), at = Triple(0.3, 1.7, 0.0), fov = 50.0),       // from the floor, looking up steeply
     // from further away, so the surroundings left and right of the stage are in the picture (the maintainer,
     // 2026-11-22: "a wide total ... one angle from left ... and one from the right mirrored")

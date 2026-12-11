@@ -7,6 +7,7 @@ package io.peekandpoke.klang.viz.liveact.stage
 
 import io.peekandpoke.klang.viz.liveact.Three
 import io.peekandpoke.klang.viz.liveact.lights.Lamp
+import io.peekandpoke.klang.viz.liveact.lights.SkyColors
 import io.peekandpoke.klang.viz.liveact.lights.WorldLight
 import io.peekandpoke.klang.viz.liveact.lights.WorldTime
 import io.peekandpoke.klang.viz.liveact.mat4
@@ -70,6 +71,18 @@ class Fence(scene: Scene) {
     private val frontShadowMatrix: Uniform<dynamic> = uniform(mat4())
     private val frontLamp = vec()
     private val beyondShare = uniform(0.0)
+
+    // What lies behind where the wall opens ([vista]): which land, how far the wall is open, the time its water and
+    // mist move by, the mist's colour, the sky's own colours low and high, and whether the front lamp's map is there
+    // to read the band's shadows from
+    private val vistaKind = uniform(0.0)
+    private val vistaOpen = uniform(0.0)
+    private val vistaTime = uniform(0.0)
+    private val vistaMist = vec()
+    private val skyLow = vec()
+    private val skyHigh = vec()
+    private val shadowReady = uniform(0.0)
+    private val vistaShade = uniform(0.0)
 
     /**
      * The ghosts ([world], [WorldLight.ghostShare]): how far the band's shadows show the ghosts' pale light ([GHOST])
@@ -161,21 +174,41 @@ class Fence(scene: Scene) {
             shader.uniforms["uGhost"] = ghostShare
             shader.uniforms["uGhostPale"] = uniform(ghostPale)
             shader.uniforms["uGhostDepth"] = uniform(ghostDepth)
+            shader.uniforms["uVista"] = vistaKind
+            shader.uniforms["uOpen"] = vistaOpen
+            shader.uniforms["uVistaTime"] = vistaTime
+            shader.uniforms["uVistaMist"] = uniform(vistaMist)
+            shader.uniforms["uSkyLow"] = uniform(skyLow)
+            shader.uniforms["uSkyHigh"] = uniform(skyHigh)
+            shader.uniforms["uShadowReady"] = shadowReady
+            shader.uniforms["uVistaShade"] = vistaShade
             shader.vertexShader = shader.vertexShader.withWorld()
             backLean.into(shader)
             shader.fragmentShader = shader.fragmentShader
-                .replaceFirst("#include <common>", "#include <common>\nvarying vec3 vWorld;\n$SUN_GLOW\n$STAINS\n$BEYOND\n$GHOST")
+                .replaceFirst("#include <common>", "#include <common>\nvarying vec3 vWorld;\n$SUN_GLOW\n$STAINS\n$BEYOND\n$GHOST\n$VISTA_GLSL\nuniform float uShadowReady, uVistaShade;")
                 .replaceFirst(
                     "#include <color_fragment>",
-                    "#include <color_fragment>\nfloat stain = stains(vWorld.xy);\ndiffuseColor.rgb *= 0.55 + 0.6 * stain;",
+                    // where the wall has opened only the mist is left of it, lying low: it takes the lamps' light
+                    // faintly near the floor, hardly at all higher up
+                    "#include <color_fragment>\nfloat stain = stains(vWorld.xy);\nfloat opened = vistaOpen(vWorld);\n" +
+                        "diffuseColor.rgb *= mix(0.55 + 0.6 * stain, mix(0.22, 0.0, smoothstep(2.0, 9.0, vWorld.y)), opened);",
                 )
                 .replaceFirst(
                     "#include <emissivemap_fragment>",
-                    "#include <emissivemap_fragment>\ntotalEmissiveRadiance += uSunGlow * sunGlow(vWorld.xy) * (0.8 + 0.4 * stain);\n" +
+                    // the land through the opened wall, darker where the band's shadows fall into the mist; the sun
+                    // there is the land's own
+                    "#include <emissivemap_fragment>\n" +
+                        "totalEmissiveRadiance += uSunGlow * sunGlow(vWorld.xy) * (0.8 + 0.4 * stain) * (1.0 - opened);\n" +
+                        // (branched on the uniforms, not on `opened`, which differs from pixel to pixel: the land's
+                        // edges are worked out from how it changes between neighbouring pixels)
+                        "if (uOpen > 0.0 && uVista > 0.5) {\n" +
+                        "  float held = uShadowReady > 0.5 && uVistaShade > 0.0 ? windowAt(vWorld) * uVistaShade : 0.0;\n" +
+                        "  totalEmissiveRadiance += opened * vista(vWorld) * (1.0 - 0.75 * held);\n" +
+                        "}\n" +
                         "totalEmissiveRadiance += uGhostDepth * (0.7 + 0.6 * stain);\n" +
                         "if (uBeyond > 0.0) {\n" +
                         "  if (uGhost < 1.0) {\n" +
-                        "    totalEmissiveRadiance += uBeyond * windowAt(vWorld) * beyond(vWorld) * (1.0 - uGhost);\n" +
+                        "    totalEmissiveRadiance += uBeyond * windowAt(vWorld) * beyond(vWorld) * (1.0 - uGhost) * (1.0 - opened);\n" +
                         "  }\n" +
                         "  if (uGhost > 0.0) {\n" +
                         "    totalEmissiveRadiance += uBeyond * uGhost * ghostAt(vWorld, stain);\n" +
@@ -241,6 +274,7 @@ class Fence(scene: Scene) {
             // as the haze does (GroundFog.clearings): no freed map is kept, and the cold world waits for the new one
             frontShadow.value = null
             beyondShare.value = 0.0
+            shadowReady.value = 0.0
 
             return
         }
@@ -248,12 +282,35 @@ class Fence(scene: Scene) {
         // the lamp's map is handed on whether the cold world shows or not: an empty shadow sampler disturbed the
         // lamp's own map in the haze (GroundFog.clearings), so it is empty for a frame at most here too
         frontShadow.value = depth
+        shadowReady.value = 1.0
         frontShadowMatrix.value = shadow.matrix
         frontLamp.copy(front.light.position)
         beyondShare.value = if (share > 0.0) share else 0.0
     }
 
+    /**
+     * What lies behind where the wall opens this frame: the land [look] ([VistaLook]), the wall [open] that far (0
+     * closed, the surface as made, to 1), the band's shadows darkening it as far as [shade] says (0 to 1: how far the
+     * front lamp is on), at the time [t] (s; its water and mist move by it), in the light of the sky [sky] at this time
+     * of day (none: the night sky as made, which has no light of its own).
+     */
+    fun vista(look: VistaLook, open: Double, shade: Double, t: Double, sky: SkyColors?) {
+        val made = sky ?: AS_MADE
+        val (mr, mg, mb) = Vista.mist(made)
+
+        vistaShade.value = shade
+        vistaKind.value = look.kind.toDouble()
+        vistaOpen.value = open
+        vistaTime.value = t
+        vistaMist.set(mr, mg, mb)
+        skyLow.set(made.horizon.first, made.horizon.second, made.horizon.third)
+        skyHigh.set(made.zenith.first, made.zenith.second, made.zenith.third)
+    }
+
     companion object {
+        /** The night sky as made: no light of its own. */
+        private val AS_MADE = SkyColors(horizon = Triple(0.0, 0.0, 0.0), zenith = Triple(0.0, 0.0, 0.0), stars = 1.0, toward = 0.0)
+
         /** Where the mesh hangs (the wall's place) and where the surface behind it stands, in metres along z. */
         const val MESH_Z = -8.0
         const val BACK_Z = -10.5

@@ -120,8 +120,10 @@ class Lights(show: Show, scene: Scene, kick: String, shadows: ShadowQuality = Sh
             shadow: Boolean,
             place: BackPlace?,
         ) {
+            // the cones wide and soft, so their pools light the stage round the band as well (the maintainer,
+            // 2026-12-11: "the lights could be a bit 'broader' so they light more stage around the band")
             val light = Three.addon.createSpotLight(
-                color = color, intensity = intensity, distance = 30.0, angle = 0.5, penumbra = 0.7, decay = 1.2,
+                color = color, intensity = intensity, distance = 30.0, angle = 0.65, penumbra = 0.85, decay = 1.2,
             )
             light.position.set(x, y, z)
             light.target.position.set(targetX, 1.0, targetZ)
@@ -144,16 +146,19 @@ class Lights(show: Show, scene: Scene, kick: String, shadows: ShadowQuality = Sh
             }
         }
 
+        // the three behind aim past the band toward the stage's middle, so their pools light the stage before it; where
+        // they stand, and so how long the band's shadows fall, is as it was (the maintainer, 2026-12-11: "get the lit
+        // stage area more into the center of the stage, without shortening the shadows")
         spot(
-            x = -4.5, y = 5.0, z = -4.0, color = 0x3070ff, intensity = 260.0, targetX = -2.0, targetZ = 0.0, shadow = true,
+            x = -4.5, y = 5.0, z = -4.0, color = 0x3070ff, intensity = 260.0, targetX = -2.0, targetZ = 3.0, shadow = true,
             place = BackPlace.OUTER,
         )
         spot(
-            x = 4.5, y = 5.0, z = -4.0, color = 0xff3070, intensity = 260.0, targetX = 2.0, targetZ = 0.0, shadow = true,
+            x = 4.5, y = 5.0, z = -4.0, color = 0xff3070, intensity = 260.0, targetX = 2.0, targetZ = 3.0, shadow = true,
             place = BackPlace.OUTER,
         )
         spot(
-            x = 0.0, y = 5.5, z = -4.5, color = 0x70a0ff, intensity = 180.0, targetX = 0.0, targetZ = -1.0, shadow = true,
+            x = 0.0, y = 5.5, z = -4.5, color = 0x70a0ff, intensity = 180.0, targetX = 0.0, targetZ = 1.5, shadow = true,
             place = BackPlace.INNER,
         )
         spot(
@@ -166,7 +171,7 @@ class Lights(show: Show, scene: Scene, kick: String, shadows: ShadowQuality = Sh
         // lamp, the band's shadows all stood nearly 2 m left of the band, the outermost on the left half out of the
         // picture (the maintainer, 2026-11-21: "the shadows and ghosts are all shifted a bit to the left")
         val low = Three.addon.createSpotLight(
-            color = 0xff8420, intensity = 95.0, distance = 40.0, angle = FRONT_ANGLE, penumbra = 0.5, decay = 1.0,
+            color = 0xff8420, intensity = FRONT_BRIGHT, distance = 40.0, angle = FRONT_ANGLE, penumbra = 0.5, decay = 1.0,
         )
         low.position.set(0.0, 0.25, FRONT_Z)
         low.target.position.set(0.0, 2.6, -8.0)
@@ -175,7 +180,7 @@ class Lights(show: Show, scene: Scene, kick: String, shadows: ShadowQuality = Sh
         low.tuneShadow(mapSize = shadows.mapSize, bias = -0.0006, near = 1.0, far = 30.0)
         scene.add(low)
         scene.add(low.target)
-        all.add(Lamp(light = low, base = 95.0, seed = 31.7, group = LampGroup.FRONT))
+        all.add(Lamp(light = low, base = FRONT_BRIGHT, seed = 31.7, group = LampGroup.FRONT))
         castsAtHigh.add(all.last())
 
         lamps = all
@@ -359,8 +364,19 @@ class Lights(show: Show, scene: Scene, kick: String, shadows: ShadowQuality = Sh
     }
 
     private companion object {
-        /** Where the front lamp stands along z, in metres: on the floor before the stage. */
-        const val FRONT_Z = 8.6
+        /**
+         * Where the front lamp stands along z, in metres: on the floor before the stage. 8.6 until 2026-12-11, when
+         * Sirene's walks up close ended so near it that only her legs were in its cone (the maintainer: "the light
+         * needs to be placed a bit further from the band"); from here the band's shadows on the wall are some 10%
+         * smaller.
+         */
+        const val FRONT_Z = 10.5
+
+        /**
+         * How bright the front lamp is: 95 where it stood at 8.6 m; farther off it lights the band less (its light
+         * falls off with the distance), so a little brighter, the band as lit as before and the wall a little more.
+         */
+        const val FRONT_BRIGHT = 110.0
 
         /** The front lamp's cone as made: half its opening, in radians. */
         const val FRONT_ANGLE = 0.62

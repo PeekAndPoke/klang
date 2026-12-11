@@ -315,6 +315,12 @@ enum class Switch(val key: String) {
      */
     Theatre("theatre"),
 
+    /**
+     * `?vista=sea`: the surface behind the fence opens into a land seen in depth, in mist ([VistaLook], KLANG-00509):
+     * sea, peaks, forest or abbey. Any other value, or none, the wall: the dark surface as made. No key.
+     */
+    Vista("vista"),
+
     // The look as a whole
 
     /**

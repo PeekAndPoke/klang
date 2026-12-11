@@ -660,8 +660,8 @@ void main() {
          * a broad one, some 2 m from crest to crest, a quarter of the strength the floor was first made with: a fence
          * post's reflection stays a straight line that sways gently; the maintainer, 2026-11-20: the finer ripple bent
          * it into zigzags that shimmered as the camera moved, "the unevenness of the floor is too much"). The same
-         * ripple tilts the floor's own surface for its light (`floorTilted`: 200 times the broad ripple's bend, some
-         * 9 degrees at most by default, 60 times the finer one's), so the bent reflection reads as caused by the
+         * ripple tilts the floor's own surface for its light (`floorTilted`: 80 times the broad ripple's bend, some
+         * 3.6 degrees at most by default, 60 times the finer one's), so the bent reflection reads as caused by the
          * stone; how far behind the floor the image lies there (the gap, in metres along the view) sets the blur and
          * the fade, both read from the widths' picture ([WIDTHS]) at a coarse copy, so they change gradually; near the
          * floor (a gap of a few centimetres per metre of distance) the gap is read at the widths' picture's own pixels
@@ -702,7 +702,7 @@ uniform float uMirrorUnder, uRippleBroad, uRippleFine, uMirrorCone, uMarble;
 varying vec3 vFloorWorld;
 const float WIDE_LOD = ${glsl(WIDE_LOD)}, HERE_LOD = ${glsl(HERE_LOD)}, STAGE_FADE = ${glsl(StageEdge.FADE)};
 const float STAGE_SPILL = ${glsl(StageEdge.SPILL)}, STAGE_BEYOND = ${glsl(StageEdge.BEYOND)};
-const float BROAD_TILT = 200.0, FINE_TILT = 60.0;
+const float BROAD_TILT = 80.0, FINE_TILT = 60.0;
 // the least blur, in the picture's pixels, at every level and also at the floor: the picture's pixels do not show on
 // thin things (the trumpet, the strings, the stands, the fence's wires), nor crawl as they move (measured 2026-11-20:
 // 1 to 2 pixels crawled more for their detail than the half-size picture did before; 3 no more)
@@ -800,7 +800,8 @@ vec2 mirrorBend(vec3 world) {
 }
 // the floor's own surface (its normal, as the view sees it) tilted by the same ripple, so the lamps' pools and the
 // sheen show the unevenness that bends the reflection; the broad ripple tilts it more for its bend than the finer one,
-// or its slow swell would not show at all
+// or its slow swell would not show at all (but gently: at 200 times its bend the lamps' pools broke into patches,
+// the maintainer, 2026-12-11: "these 'wobbles' ... make the lights on the floor look patchy")
 vec3 floorTilted(vec3 world) {
   vec2 tilt = mirrorRipple(world, uRippleBroad * BROAD_TILT, uRippleFine * FINE_TILT);
   tilt += marbleSlope * (1.0 - 0.75 * uMirrorUnder);

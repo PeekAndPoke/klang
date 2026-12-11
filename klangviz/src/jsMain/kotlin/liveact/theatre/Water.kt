@@ -20,6 +20,7 @@ import io.peekandpoke.klang.workshop.threejs.frustumCulled
 import io.peekandpoke.klang.workshop.threejs.uniform
 import io.peekandpoke.klang.workshop.threejs.uniformsOf
 import io.peekandpoke.kraft.addons.threejs.js.Group
+import io.peekandpoke.kraft.addons.threejs.js.Material
 import io.peekandpoke.kraft.addons.threejs.js.MaterialSide
 import io.peekandpoke.kraft.utils.jsObject
 import kotlin.math.PI
@@ -89,7 +90,7 @@ class Water(group: Group, time: Uniform<Double>, level: Uniform<Double>) {
 
         // a ring part from [bottom] (its radius at its foot) to [top] (at its top), [high] tall; the oval's scale makes
         // it the stage's shape
-        fun part(top: Double, bottom: Double, high: Double, y: Double) {
+        fun part(top: Double, bottom: Double, high: Double, y: Double, material: Material = stone) {
             val mesh = Three.addon.createMesh(
                 Three.addon.createCylinderGeometry(
                     radiusTop = top,
@@ -101,7 +102,7 @@ class Water(group: Group, time: Uniform<Double>, level: Uniform<Double>) {
                     thetaStart = -end,
                     thetaLength = 2 * end,
                 ),
-                stone,
+                material,
             )
 
             // the oval: a circle of 1 m, drawn wide to the stage's edge each way
@@ -117,6 +118,21 @@ class Water(group: Group, time: Uniform<Double>, level: Uniform<Double>) {
         // the top: wider at its foot than at its top, so its faces look up, and a hair tall, so three.js finds its
         // normals (at no height they come out as NaN), which point almost straight up
         part(top = 1.0 - WIDE, bottom = 1.0, high = 0.001, y = RIM)
+        // the line of light along the rim's top, near its outer edge, so the eye sees where the stage ends (the
+        // maintainer, 2026-12-11: "the stage needs some visible 'edge' ... Otherwise it somehow does not 'bind' with
+        // the audience"): warm, as the fires and the crowd's lights are, and as bright as the stage's light is
+        part(
+            top = 1.0 - LINE_IN,
+            bottom = 1.0 - LINE_OUT,
+            high = 0.001,
+            y = RIM + 0.004,
+            material = Three.addon.createShaderMaterial(jsObject<ShaderMaterialParameters> {
+                uniforms = uniformsOf("uLevel" to level)
+                vertexShader = LINE_VERTEX
+                fragmentShader = LINE_FRAGMENT
+                side = MaterialSide.DoubleSide
+            }),
+        )
     }
 
     /** The sky the water mirrors at this time of day ([SkyColors]; none: no sky's light, as the night sky as made). */
@@ -134,6 +150,31 @@ class Water(group: Group, time: Uniform<Double>, level: Uniform<Double>) {
 
         /** The rim's width, as a share of the oval's size (some 0.5 m to the sides, 0.8 m ahead). */
         const val WIDE = 0.06
+
+        /** Where the line of light on the rim's top lies across it, as shares of the oval's size in from its edge. */
+        const val LINE_OUT = 0.008
+        const val LINE_IN = 0.02
+
+        /** The line's warm colour. */
+        val WARM = "vec3(1.0, 0.58, 0.26)"
+
+        val LINE_VERTEX = """
+  varying float vAcross;
+  void main() {
+    vAcross = uv.y;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  }"""
+
+        // brightest along its middle, falling off to a faint glow at its sides (the water's mirror image of it, see
+        // FRAGMENT, is what trembles)
+        val LINE_FRAGMENT = """
+  uniform float uLevel;
+  varying float vAcross;
+  void main() {
+    float d = (vAcross - 0.5) * 2.0;
+    float core = exp(-d * d * 4.0);
+    gl_FragColor = vec4(vec3(0.02, 0.021, 0.025) + $WARM * (0.25 + 1.1 * core) * uLevel, 1.0);
+  }"""
 
         val VERTEX = """
   varying vec3 vWorld;
@@ -190,7 +231,9 @@ class Water(group: Group, time: Uniform<Double>, level: Uniform<Double>) {
       float flick = 0.85 + 0.15 * sin(t * 11.0 + float(i) * 3.1);
       fire += vec3(1.0, 0.45, 0.12) * (pow(d, 1400.0) * 5.0 + pow(d, 90.0) * 0.18) * flick;
     }
-    vec3 colour = vec3(0.003, 0.005, 0.008) + fresnel * (sky + crowd) + fire;
+    // the rim's line of light: its glow on the water just before it, and its mirror image right at the stone
+    vec3 rimLight = $WARM * (0.06 * exp(inside * 1.4) + 0.35 * exp(inside * 9.0) * (0.8 + 0.2 * sin(p.x * 3.0 + t * 1.5)));
+    vec3 colour = vec3(0.003, 0.005, 0.008) + fresnel * (sky + crowd) + fire + rimLight;
     gl_FragColor = vec4(DARK * 0.5 + colour * uLevel, 1.0);
   }"""
     }

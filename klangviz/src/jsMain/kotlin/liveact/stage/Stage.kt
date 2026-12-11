@@ -174,6 +174,9 @@ class Stage(
      */
     private val opening = FrontFade(rise = 1.0, fall = 1.6)
 
+    /** How far the wall behind the fence is open onto the land behind, and which land ([VistaOpening]). */
+    private val vista = VistaOpening()
+
     /**
      * The time of day as the stage shows it: it follows the one chosen at its own pace, and where the address asks
      * for an opening (`?opening=ember`) the show opens in that world ([WorldCourse]); the drift's round as the address
@@ -400,6 +403,12 @@ class Stage(
         outline(to.outline)
         around(to.around)
         theatre(to.theatre)
+        vista(to.vista)
+    }
+
+    /** What lies behind the fence turned to [to] ([VistaLook]): the wall opens onto it, or closes, over some seconds. */
+    fun vista(to: VistaLook) {
+        variants = variants.copy(vista = to)
     }
 
     /** The audience's theatre turned to [to] ([TheatreLook]), at once. */
@@ -686,6 +695,8 @@ class Stage(
         // the cold world through the shadows opens with the front lamp, as far as the time of day lets it; in the ghosts
         // the shadows stay open whatever the lamp does (its shadow is drawn while they are read, its light gives nothing)
         val held = max(FrontFade.level(front), WorldLight.ghostShare(world))
+        // the sky has a light of its own over the theatre of stone; over the open ground it is the night sky as made
+        val skyLight = if (variants.theatre == TheatreLook.Tiers) SkyLight.at(world) else null
         val beyond = opening.follow(target = held, dt = dt) * WorldLight.beyond(world) * glow
 
         if (fence != null) {
@@ -695,6 +706,15 @@ class Stage(
 
             fence.light(front = front.level, sun = sunColor, level = sun, size = size, height = height)
             fence.beyond(front = lights.front, share = beyond)
+            // the wall opens onto the land behind where one is chosen, and closes again where none is; the band's
+            // shadows fall into it as far as the front lamp is on; its sky is the sky's own (none: as made)
+            val open = vista.follow(chosen = variants.vista, dt = dt)
+
+            if (open > 0.0) {
+                fence.vista(look = vista.shown, open = open, shade = FrontFade.level(front), t = t, sky = skyLight)
+            } else {
+                fence.vista(look = VistaLook.Wall, open = 0.0, shade = 0.0, t = t, sky = null)
+            }
             groundFog?.sun(color = sunColor, level = sun, size = size, height = height)
             groundFog?.world(world)
         }
@@ -712,8 +732,10 @@ class Stage(
             groundFog?.clearings(front = lights.front, share = parting)
         }
 
-        // the clearings and the windows read the front lamp's shadow until they have closed, also after it went dark
-        lights.keepFrontShadow(read = fence != null && (parting > 0.0 || beyond > 0.0))
+        // the clearings and the windows read the front lamp's shadow until they have closed, also after it went dark;
+        // the opened wall reads it while the lamp is on
+        val shading = vista.open > 0.0 && FrontFade.level(front) > 0.0
+        lights.keepFrontShadow(read = fence != null && (parting > 0.0 || beyond > 0.0 || shading))
 
         groundFog?.update(t, lights.lamps, camera)
 
@@ -731,9 +753,6 @@ class Stage(
                 level = glow,
             )
         }
-
-        // the sky has a light of its own over the theatre of stone; over the open ground it is the night sky as made
-        val skyLight = if (variants.theatre == TheatreLook.Tiers) SkyLight.at(world) else null
 
         sky?.update(t = t, ratio = renderer.getPixelRatio(), level = glow, light = skyLight)
 

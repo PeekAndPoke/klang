@@ -176,9 +176,8 @@ class StageSpec : StringSpec({
                 stage.light(t = 62.0, house = 1.0, waiting = false)
 
                 // the sky goes with the camera, once the stage is told where the camera stands this frame: its
-                // stars, its moon and its shooting star are the one group in the scene that holds stars (the riser is
-                // a group of three too, of stone)
-                val sky = scene.children.single { it.children.size == 3 && it.children.any { child -> child.asDynamic().isPoints == true } }
+                // stars, its moon, its shooting star and its dome are the one group in the scene that holds stars
+                val sky = scene.children.single { it.children.size == 4 && it.children.any { child -> child.asDynamic().isPoints == true } }
 
                 camera.position.set(4.0, 11.0, 46.0)
                 (sky.position.x == 4.0) shouldBe false
@@ -410,7 +409,7 @@ class StageSpec : StringSpec({
                 casting() shouldBe listOf(1024, 1024, 1024)
                 // the inner lamp behind casts none, the low front lamp still does
                 spots.single { it.position.x == 0.0 && it.position.z == -4.5 }.castShadow.unsafeCast<Boolean>() shouldBe false
-                spots.single { it.position.z == 8.6 }.castShadow.unsafeCast<Boolean>() shouldBe true
+                spots.single { it.position.z == 10.5 }.castShadow.unsafeCast<Boolean>() shouldBe true
                 stage.light(t = 62.0, house = 1.0, waiting = false)
 
                 mapsMade()
@@ -1028,7 +1027,7 @@ class StageSpec : StringSpec({
             val scene = three.createScene()
             val show = Show(seed = 1, switches = Switches.parse("?stage=mesh&haze=parts&front=1"))
             val stage = Stage(show = show, scene = scene, camera = camera, renderer = standInRenderer(), kick = KICK)
-            val front: dynamic = scene.children.single { it.asDynamic().isSpotLight == true && it.position.z == 8.6 }
+            val front: dynamic = scene.children.single { it.asDynamic().isSpotLight == true && it.position.z == 10.5 }
 
             /** How far each sheet of the haze has drawn back. */
             fun parts(): List<Double> = sheetsOf(scene).map { it.asDynamic().material.uniforms.uParts.value.unsafeCast<Double>() }
@@ -1078,7 +1077,7 @@ class StageSpec : StringSpec({
             val scene = three.createScene()
             val show = Show(seed = 1, switches = Switches.parse("?stage=mesh&haze=parts&front=1"))
             val stage = Stage(show = show, scene = scene, camera = camera, renderer = standInRenderer(), kick = KICK)
-            val front: dynamic = scene.children.single { it.asDynamic().isSpotLight == true && it.position.z == 8.6 }
+            val front: dynamic = scene.children.single { it.asDynamic().isSpotLight == true && it.position.z == 10.5 }
 
             /** Whether three.js would draw the front lamp's shadow this frame. */
             fun drawn(): Boolean = front.shadow.autoUpdate == true
@@ -1208,7 +1207,7 @@ class StageSpec : StringSpec({
                 val scene = three.createScene()
                 val show = Show(seed = 1, switches = Switches.parse(query))
                 val stage = Stage(show = show, scene = scene, camera = camera, renderer = standInRenderer(), kick = KICK)
-                val front: dynamic = scene.children.single { it.asDynamic().isSpotLight == true && it.position.z == 8.6 }
+                val front: dynamic = scene.children.single { it.asDynamic().isSpotLight == true && it.position.z == 10.5 }
 
                 try {
                     front.shadow.map = js("({ depthTexture: {} })")
@@ -1233,7 +1232,7 @@ class StageSpec : StringSpec({
             val scene = three.createScene()
             val show = Show(seed = 1, switches = Switches.parse("?stage=mesh&front=1"))
             val stage = Stage(show = show, scene = scene, camera = camera, renderer = standInRenderer(), kick = KICK)
-            val front: dynamic = scene.children.single { it.asDynamic().isSpotLight == true && it.position.z == 8.6 }
+            val front: dynamic = scene.children.single { it.asDynamic().isSpotLight == true && it.position.z == 10.5 }
 
             /** What each sheet of the haze reads as the lamp's map. */
             fun held(): List<dynamic> = sheetsOf(scene).map { it.asDynamic().material.uniforms.uFrontShadow.value }
@@ -1274,7 +1273,7 @@ class StageSpec : StringSpec({
                 stage.front shouldBe FrontLight.off
                 stage.light(t = 62.0, house = 1.0, waiting = false)
                 stage.front shouldBe FrontLight(level = 1.0, strobing = false)
-                listOf(stage.frontLamp.x, stage.frontLamp.y, stage.frontLamp.z) shouldBe listOf(0.0, 0.25, 8.6)
+                listOf(stage.frontLamp.x, stage.frontLamp.y, stage.frontLamp.z) shouldBe listOf(0.0, 0.25, 10.5)
                 stage.look(StageLook.Mesh)
                 stage.shadowsAt shouldBe -10.5
             } finally {
