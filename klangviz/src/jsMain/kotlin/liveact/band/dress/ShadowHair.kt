@@ -269,10 +269,13 @@ class ShadowHair(private val rig: Rig, shown: Boolean) {
             0.0 to 0.0, 0.02 to 0.28, 0.18 to 0.44, 0.38 to 0.5, 0.6 to 0.43, 0.8 to 0.3, 0.93 to 0.17, 1.0 to 0.0,
         )
 
-        /** How long a head is, how wide and how high, in head radii (the figure's): flat, wider than the neck. */
-        const val HEAD_LONG = 1.25
-        const val HEAD_WIDE = 1.05
-        const val HEAD_HIGH = 0.5
+        /**
+         * How long a head is, how wide and how high, in head radii (the figure's): flat, a little wider than the neck
+         * (the maintainer, 2026-12-11: "a bit too thick, should be thinner"; until then 1.25 long and 1.05 wide).
+         */
+        const val HEAD_LONG = 1.35
+        const val HEAD_WIDE = 0.72
+        const val HEAD_HIGH = 0.4
 
         /** How much of the head sits back over the neck's end, as a share of its length. */
         const val HEAD_SINK = 0.15
