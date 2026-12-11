@@ -201,7 +201,9 @@ class Fence(scene: Scene) {
                         "  drift = vFbm(vWorld.xy * vec2(0.16, 0.3) + vec2(uVistaTime * 0.05, uVistaTime * 0.012));\n" +
                         "}\n" +
                         "float fog = mix(mix(0.22, 0.0, smoothstep(2.0, 9.0, vWorld.y)), ${FOG_PALE.toFixed(2)} * (0.65 + 0.7 * drift), uVeil);\n" +
-                        "diffuseColor.rgb *= mix(0.55 + 0.6 * stain, fog, opened);",
+                        "diffuseColor.rgb *= mix(0.55 + 0.6 * stain, fog, opened);\n" +
+                        // above where the surface stood before it rose for the land, it is there only where open
+                        "if (vWorld.y > ${CLOSED_HIGH.toFixed(1)} && opened <= 0.0) discard;",
                 )
                 .replaceFirst(
                     "#include <emissivemap_fragment>",
@@ -228,8 +230,8 @@ class Fence(scene: Scene) {
                         "}",
                 )
         }
-        val back = Three.addon.createMesh(Three.addon.createPlaneGeometry(WIDE, HIGH + 2.0), backMaterial)
-        back.position.set(0.0, (HIGH + 2.0) / 2, BACK_Z)
+        val back = Three.addon.createMesh(Three.addon.createPlaneGeometry(WIDE, BACK_HIGH), backMaterial)
+        back.position.set(0.0, BACK_HIGH / 2, BACK_Z)
         back.receiveShadow = true
         scene.add(back)
 
@@ -328,6 +330,16 @@ class Fence(scene: Scene) {
         /** Where the mesh hangs (the wall's place) and where the surface behind it stands, in metres along z. */
         const val MESH_Z = -8.0
         const val BACK_Z = -10.5
+
+        /**
+         * How high the surface behind stands, in metres: far over the fence, so the land opened in it ([VistaLook])
+         * goes on up into its own sky and does not end at an edge in the picture (18 m, a little over the fence,
+         * until 2026-12-11, when from the mixing desk the land stood as a lit rectangle in the night).
+         */
+        const val BACK_HIGH = 48.0
+
+        /** How high the surface stands where no land is open in it, in metres: as it was made. */
+        const val CLOSED_HIGH = 18.0
 
         /** The sun's middle on the surface behind: behind the drummer, low (his head is at some 1.9 m). */
         const val SUN_X = 0.0

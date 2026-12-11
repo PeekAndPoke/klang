@@ -14,29 +14,31 @@ import io.peekandpoke.klang.viz.liveact.lights.SkyColors
  * ([Wall]), or the surface opened into a land seen in depth, in mist ([Sea], [Peaks], [Forest], [Abbey]; the
  * maintainer, 2026-12-11: "The 'wall' behind the fence could turn transparent to show the scenery"), or each land in
  * turn ([Tour], the new look's). [word] is its name in the address, [kind] its number in the shader (0 the wall; the
- * tour has none, it shows one land at a time).
+ * tour has none, it shows one land at a time). [around]: the surrounding round the audience that belongs to the land
+ * (the maintainer, 2026-12-11: "the surroundings left and right needing to become one with the vista"): its trees for
+ * the forest, its ruins for the abbey, standing stones on the cliffs and the heights; none for the wall and the tour.
  */
-enum class VistaLook(val word: String, val kind: Int) {
+enum class VistaLook(val word: String, val kind: Int, val around: Surrounding?) {
     /** The dark surface as made. */
-    Wall("wall", 0),
+    Wall("wall", 0, null),
 
     /** A sea far below, a path of light on it under the sun, dark headlands to either side. */
-    Sea("sea", 1),
+    Sea("sea", 1, Surrounding.Stones),
 
     /** Ridge behind ridge of mountains, paler the farther, a sea of cloud in the valleys. */
-    Peaks("peaks", 2),
+    Peaks("peaks", 2, Surrounding.Stones),
 
     /** Tall bare trunks in a misty wood, rank behind rank, light falling in shafts. */
-    Forest("forest", 3),
+    Forest("forest", 3, Surrounding.Forest),
 
     /** The ruin of an abbey in the mist, its great window lit from behind. */
-    Abbey("abbey", 4),
+    Abbey("abbey", 4, Surrounding.Ruins),
 
     /**
      * Each land in turn ([LANDS]), the next whenever the fog stands thick before it, so it changes unseen (the
      * maintainer, 2026-12-11: "Can we fade between them or swap them when the stage backdrop turn opaque?").
      */
-    Tour("tour", -1);
+    Tour("tour", -1, null);
 
     companion object {
         /** The lands, in the order the [Tour] shows them. */
@@ -208,9 +210,61 @@ object Vista {
     /** How thick the fog stands when the tour changes the land behind it: all the way, the land hidden whole. */
     const val SWAP_AT = 1.0
 
+    /**
+     * How long the surrounding round the audience takes to fade out, and the next to fade in, in seconds
+     * ([AroundSwap]).
+     */
+    const val SWAP_FADE = 2.0
+
     /** How much brighter the mist is than the sky's band. */
     const val GAIN = 1.1
 
     /** The mist where the sky has no band. */
     val MOONLIT = Triple(0.055, 0.072, 0.11)
+}
+
+/**
+ * Which surrounding stands round the audience, frame by frame, where the land behind the fence asks for its own
+ * ([VistaLook.around]): a new one never comes in one frame. The one standing fades out over [Vista.SWAP_FADE] seconds,
+ * then the wanted one fades in as long. [shown]: the one standing; [share]: how far it is there (0 to 1), to be
+ * multiplied into its presence.
+ */
+class AroundSwap {
+    var shown: Surrounding? = null
+        private set
+
+    var share: Double = 1.0
+        private set
+
+    private var started = false
+
+    /** Holds [surrounding] in full at once: where no land asks for its own, the surroundings turn as they always did. */
+    fun hold(surrounding: Surrounding?) {
+        started = true
+        shown = surrounding
+        share = 1.0
+    }
+
+    /** The surrounding [dt] seconds on, with [wanted] wanted now. */
+    fun follow(wanted: Surrounding?, dt: Double) {
+        if (!started) {
+            started = true
+            shown = wanted
+            share = 1.0
+
+            return
+        }
+
+        val step = dt / Vista.SWAP_FADE
+
+        if (wanted == shown) {
+            share = minOf(1.0, share + step)
+        } else {
+            share = maxOf(0.0, share - step)
+
+            if (share <= 0.0) {
+                shown = wanted
+            }
+        }
+    }
 }

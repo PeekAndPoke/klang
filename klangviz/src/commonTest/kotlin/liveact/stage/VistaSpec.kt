@@ -132,4 +132,46 @@ class VistaSpec : StringSpec({
         pinned.follow(chosen = VistaLook.Forest, dt = 0.016, veil = 1.0)
         pinned.shown shouldBe VistaLook.Forest
     }
+
+    "each land has the surrounding that belongs to it; the wall and the tour none" {
+        VistaLook.Forest.around shouldBe Surrounding.Forest
+        VistaLook.Abbey.around shouldBe Surrounding.Ruins
+        VistaLook.Sea.around shouldBe Surrounding.Stones
+        VistaLook.Peaks.around shouldBe Surrounding.Stones
+        VistaLook.Wall.around shouldBe null
+        VistaLook.Tour.around shouldBe null
+    }
+
+    "the surrounding never changes in one frame: the one standing fades out, then the next fades in" {
+        val swap = AroundSwap()
+
+        swap.follow(wanted = Surrounding.Forest, dt = 0.016)
+        swap.shown shouldBe Surrounding.Forest
+        swap.share shouldBe 1.0
+
+        swap.follow(wanted = Surrounding.Ruins, dt = 1.0)
+        swap.shown shouldBe Surrounding.Forest
+        swap.share shouldBe (0.5 plusOrMinus 1e-9)
+
+        swap.follow(wanted = Surrounding.Ruins, dt = 1.0)
+        swap.shown shouldBe Surrounding.Ruins
+        swap.share shouldBe (0.0 plusOrMinus 1e-9)
+
+        swap.follow(wanted = Surrounding.Ruins, dt = 1.0)
+        swap.shown shouldBe Surrounding.Ruins
+        swap.share shouldBe (0.5 plusOrMinus 1e-9)
+
+        swap.follow(wanted = Surrounding.Ruins, dt = 5.0)
+        swap.share shouldBe 1.0
+    }
+
+    "held, the surrounding is there at once and in full" {
+        val swap = AroundSwap()
+
+        swap.follow(wanted = Surrounding.Forest, dt = 0.016)
+        swap.follow(wanted = Surrounding.Ruins, dt = 1.0)
+        swap.hold(Surrounding.Stones)
+        swap.shown shouldBe Surrounding.Stones
+        swap.share shouldBe 1.0
+    }
 })

@@ -167,6 +167,10 @@ class Stage(
     /** How far the wall behind the fence is open onto the land behind, and which land ([VistaOpening]). */
     private val vista = VistaOpening()
     private val vistaVeil = VistaVeil()
+    private val aroundSwap = AroundSwap()
+
+    /** Whether the surrounding standing is one a land brought ([aroundSwap]): only that one fades back when it goes. */
+    private var landsAround = false
 
     /**
      * The time of day as the stage shows it: it follows the one chosen at its own pace, and where the address asks
@@ -688,13 +692,32 @@ class Stage(
         mirror?.underworld(under)
 
         // the surroundings, by turns: the next one at each ghosts' visit, also where the world is held and none comes
+        // where a land shows behind the fence, the surrounding is the land's own, changing only by fading out and in
+        // ([AroundSwap]; elsewhere as the course or the key says, at once), and the shapes beside the stage give way to
+        // the land; where the fence is hidden no land shows
+        val landOpen = if (fence != null) max(0.0, vista.open) else 0.0
+        val course = AroundCourse.at(t = t, seed = show.seed, look = variants.around)
+        val land = vista.shown.around
+
+        if (landOpen > 0.0 && land != null && course.surrounding != null) {
+            aroundSwap.follow(wanted = land, dt = dt)
+            landsAround = true
+        } else if (landsAround && course.surrounding != null && (aroundSwap.shown != course.surrounding || aroundSwap.share < 1.0)) {
+            // the land has gone: back to the course's own by fading out and in too
+            aroundSwap.follow(wanted = course.surrounding, dt = dt)
+        } else {
+            aroundSwap.hold(course.surrounding)
+            landsAround = false
+        }
+
         around?.let {
             it.sides(variants.stage == StageLook.Mesh)
             it.light(
-                moment = AroundCourse.at(t = t, seed = show.seed, look = variants.around),
+                moment = course.copy(surrounding = aroundSwap.shown, presence = course.presence * aroundSwap.share),
                 world = world,
                 level = glow,
             )
+            it.yieldTo(landOpen)
         }
 
         sky?.update(t = t, ratio = renderer.getPixelRatio(), level = glow, light = skyLight)

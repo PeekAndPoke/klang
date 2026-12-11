@@ -38,7 +38,8 @@ float vistaOpen(vec3 world) {
   }
   float n = 0.55 * vFbm(world.xy * 0.18) + 0.45 * (1.0 - clamp(world.y / 18.0, 0.0, 1.0));
   float u = uOpen * 1.25 - 0.1;
-  float ends = 1.0 - smoothstep(23.0, 29.0, abs(world.x));
+  // open across the fence's whole width (to 23 m until 2026-12-11, the shapes beside the stage then stood there)
+  float ends = 1.0 - smoothstep(27.0, 30.0, abs(world.x));
   return smoothstep(n - 0.12, n + 0.12, u) * ends;
 }
 
@@ -205,12 +206,17 @@ vec3 vista(vec3 world) {
   dir = normalize(dir);
   // the sun, where it glows on the surface behind the drummer, as far off as the sky
   vec3 sun = normalize(vec3(0.0, (uSunAt.y - 1.0) / 20.0 + 0.03, -1.0));
+  vec3 c;
   if (uVista < 1.5) {
-    return vSea(world, dir, sun);
+    c = vSea(world, dir, sun);
   } else if (uVista < 2.5) {
-    return vPeaks(world, dir, sun);
+    c = vPeaks(world, dir, sun);
   } else if (uVista < 3.5) {
-    return vForest(world, dir, sun);
+    c = vForest(world, dir, sun);
+  } else {
+    c = vAbbey(world, dir, sun);
   }
-  return vAbbey(world, dir, sun);
+  // darker toward the fence's ends, away from the light behind the band, so the land goes over into the night round
+  // the theatre instead of ending at an edge
+  return c * (1.0 - 0.85 * smoothstep(10.0, 29.5, abs(world.x)));
 }"""

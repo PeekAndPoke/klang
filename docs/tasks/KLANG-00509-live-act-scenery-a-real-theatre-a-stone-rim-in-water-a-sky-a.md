@@ -134,3 +134,8 @@ Each step behind a switch of its own, off until the maintainer has seen stills o
   "lower and widen the dish ... a shallow, classical Greek 8 to 9 degrees"), so from the stage the land and the sky
   fill the upper half; the reverse total wider (52 degrees) and looking a little up, and `?view=reverse` to hold it;
   the mixing desk's view further back (56 m), lower (9.4 m) and looking at the stage, the land above it.
+- 2026-12-11: the land and its surroundings one picture (the maintainer: "the left and right surrounding do not fit
+  with the vista"): where a land is open the shapes beside the stage give way and the land fills the fence's whole
+  width, darker toward its ends; the surface behind stands 48 m high, so the land goes on up into its own sky; the
+  surrounding round the audience is the land's own (trees for the forest, ruins for the abbey, standing stones for
+  the sea and the peaks).

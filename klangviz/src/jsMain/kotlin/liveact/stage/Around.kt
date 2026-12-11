@@ -77,6 +77,12 @@ class Around(private val scene: Scene) {
     /** How much of the shapes is there, 0 to 1. */
     private val shown = uniform(1.0)
 
+    /** How far the shapes beside the stage are there: as [shown], less as far as they give way to the land. */
+    private val sideShown = uniform(1.0)
+
+    /** How far they give way to the land behind the fence ([yieldTo]), 0 to 1. */
+    private var yielded = 0.0
+
     /** The light at their feet on the audience's left, and on its right, linear, at its strength. */
     private val cold = vec()
     private val warm = vec()
@@ -120,6 +126,7 @@ class Around(private val scene: Scene) {
 
         // NaN-guard: what is no number is not there
         shown.value = if (there != there) 0.0 else there.coerceIn(0.0, 1.0)
+        sideShown.value = shown.value * (1.0 - yielded)
 
         val strength = AroundLight.level(world)
 
@@ -127,6 +134,17 @@ class Around(private val scene: Scene) {
         cold.set(color.r * strength, color.g * strength, color.b * strength)
         color.setHex(AroundLight.warmSide(world))
         warm.set(color.r * strength, color.g * strength, color.b * strength)
+    }
+
+    /**
+     * The shapes beside the stage give way to the land behind the fence as far as it is open ([open], 0 to 1): the
+     * land then fills the fence's whole width, one picture with what is round it (the maintainer, 2026-12-11: "the left
+     * and right surrounding do not fit with the vista").
+     */
+    fun yieldTo(open: Double) {
+        // NaN-guard: an opening of no number gives nothing way
+        yielded = if (open != open) 0.0 else open.coerceIn(0.0, 1.0)
+        sideShown.value = shown.value * (1.0 - yielded)
     }
 
     /** Shows the shapes beside the stage ([visible]: the fence stands) or hides them (the wall stands before them). */
@@ -168,7 +186,7 @@ class Around(private val scene: Scene) {
             "uHigh" to uniform(SIDE_HIGH),
             "uEdge" to uniform(EDGE),
             "uPick" to uniform(pick),
-            "uShow" to shown,
+            "uShow" to sideShown,
             "uCold" to uniform(cold),
             "uWarm" to uniform(warm),
             "uFall" to uniform(SIDE_FALL),
