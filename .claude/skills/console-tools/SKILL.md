@@ -499,6 +499,10 @@ dash scan, stack-merge's exit code by exception type, test-digest's foreign-suit
 - 2026-11-01: mutate reads a JS mutant as NOT-RUN when `test_command` runs `:jsTest -q`: the quiet log names only
   the failed aggregate `:jsTest`, so test-digest drops the `jsBrowserTest` results. Until the port (missioncontrol
   74dba44), drop `-q` or run `:jsBrowserTest` (KLANG-00406 step 1)
+- 2026-12-11: docs-lint, a personal-profile rule (links to a person's social profile in a public repo's docs),
+  in klang's `docs_lint_local.py` with tests, f1434c13a; a research brief had cited a private LinkedIn profile
+- 2026-12-11: app-shot takes a relative `profile` from the repo's root, and three Chrome profiles landed there
+  untracked; refuse a relative path or resolve it against the plan's folder (`docs/tasks/_incidents.md`, 32a36fbe2)
 
 ## Changes
 
