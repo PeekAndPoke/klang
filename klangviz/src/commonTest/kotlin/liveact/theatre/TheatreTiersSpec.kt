@@ -15,6 +15,7 @@ import io.kotest.matchers.shouldBe
 import io.peekandpoke.klang.viz.liveact.Switches
 import io.peekandpoke.klang.viz.liveact.stage.LookVariants
 import kotlin.math.PI
+import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.sin
@@ -106,13 +107,22 @@ class TheatreTiersSpec : StringSpec({
             TheatreTiers.LIFT
     }
 
-    "a fire where each aisle meets the first row, on the walkway and on the rim, each on the stone" {
+    "a fire where each aisle meets the first row, every other on the walkway, none on the rim, all on the stone" {
         // seven lower stairs, the outermost three eighths of a half turn to either side (the shaders count on it)
         TheatreTiers.lowerStairs.size shouldBe 7
         TheatreTiers.lowerStairs.last() shouldBe (3 * PI / 8 plusOrMinus 1e-12)
-        // three on each aisle, but none at the first row on the middle one (it stood in the wide total's picture)
-        TheatreTiers.fires.size shouldBe 20
+        // at the first row on each aisle but the middle one (it stood in the wide total's picture)
+        // on the walkway the middle aisle's and the second to either side; none on the rim
+        TheatreTiers.fires.size shouldBe 9
         TheatreTiers.fires.none { it.x == 0.0 && it.z < TheatreTiers.WALK } shouldBe true
+        TheatreTiers.fires.none { hypot(it.x, it.z) > TheatreTiers.WALK_END } shouldBe true
+
+        val onWalk = TheatreTiers.fires.filter { hypot(it.x, it.z) > TheatreTiers.WALK }.map { atan2(it.x, it.z) }
+
+        onWalk.size shouldBe 3
+        onWalk[0] shouldBe (-PI / 4 plusOrMinus 1e-9)
+        onWalk[1] shouldBe (0.0 plusOrMinus 1e-9)
+        onWalk[2] shouldBe (PI / 4 plusOrMinus 1e-9)
 
         for (fire in TheatreTiers.fires) {
             val off = hypot(fire.x, fire.z)

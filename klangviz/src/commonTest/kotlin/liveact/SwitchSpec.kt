@@ -24,7 +24,7 @@ class SwitchSpec : StringSpec({
         Switch.entries.map { it.key } shouldBe listOf(
             "seed", "t", "test", "meet",
             "nohud", "quality", "oversample", "sharp", "soft", "shadows", "reflections",
-            "still", "move", "view", "cam", "at", "head", "from", "down", "far", "outline",
+            "still", "move", "view", "cam", "at", "head", "from", "down", "far", "outline", "shadowsonly",
             "warm", "snakes", "nosnakes", "straight", "eyes", "skin",
             "rig", "fcolor", "front", "nostrobe",
             "nosky", "fog", "stage", "floor", "haze", "world", "ghosts", "drift", "opening",

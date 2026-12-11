@@ -137,6 +137,12 @@ enum class Switch(val key: String) {
     /** `?outline`: with [Head], the bare shape, black on white: no light, no stage, no instrument, nobody else. */
     Outline("outline"),
 
+    /**
+     * `?shadowsonly`: the band and everything it plays are not drawn, but still throw their shadows: a still of the
+     * shadows alone on the surface behind the fence, nobody before them (the band's shirts, 2026-12-11).
+     */
+    ShadowsOnly("shadowsonly"),
+
     // The band
 
     /**

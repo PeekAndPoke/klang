@@ -14,6 +14,7 @@ import io.peekandpoke.klang.viz.liveact.band.figure.Rig
 import io.peekandpoke.klang.viz.liveact.fromTyping
 import io.peekandpoke.klang.viz.liveact.quat
 import io.peekandpoke.klang.viz.liveact.smoother
+import io.peekandpoke.klang.viz.liveact.stage.Fence
 import io.peekandpoke.klang.viz.liveact.vec
 import io.peekandpoke.klang.workshop.threejs.addScaledVector
 import io.peekandpoke.klang.workshop.threejs.applyQuaternion
@@ -30,12 +31,12 @@ import io.peekandpoke.klang.workshop.threejs.setY
 import io.peekandpoke.kraft.addons.threejs.js.DirectionalLight
 import io.peekandpoke.kraft.addons.threejs.js.PerspectiveCamera
 import io.peekandpoke.kraft.addons.threejs.js.Scene
-import kotlinx.browser.window
-import org.w3c.dom.events.Event
-import org.w3c.dom.events.KeyboardEvent
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
+import kotlinx.browser.window
+import org.w3c.dom.events.Event
+import org.w3c.dom.events.KeyboardEvent
 
 // Where the camera is: a fixed look where the page asks for one, else the choreography, else the total.
 
@@ -395,6 +396,10 @@ class View(
     private fun place(t: Double) {
         clock = t
 
+        if (switches.has(Switch.ShadowsOnly)) {
+            shadowsOnly()
+        }
+
         val headRig = if (switches.has(Switch.Head)) Player.of(switches[Switch.Head])?.let { rigs[it] } else null
         val viewRig = Player.of(view)?.let { rigs[it] }
         val viewHands = handsView()
@@ -505,6 +510,30 @@ class View(
 
         return viewedHands?.takeIf { it.player == player && it.look === look }
             ?: Subject.OnHands(player = player, look = look).also { viewedHands = it }
+    }
+
+    /**
+     * `?shadowsonly`: whatever throws a shadow (the band, its instruments, the snakes, the kit) is not drawn, and
+     * still throws it, as Rune's snakes are made (ShadowHair); the fence's wires are hidden. Each frame, so what is
+     * made later is caught too.
+     */
+    private fun shadowsOnly() {
+        scene.traverse { o ->
+            // the fence's wires too, which stand before the shadows
+            if (o.isMesh && o.renderOrder == Fence.ORDER) {
+                o.visible = false
+            }
+
+            if (o.isMesh && o.asDynamic().castShadow == true) {
+                val material: dynamic = o.asDynamic().material
+                val all: Array<dynamic> = if (js("Array").isArray(material) as Boolean) material.unsafeCast<Array<dynamic>>() else arrayOf(material)
+
+                for (m in all) {
+                    m.colorWrite = false
+                    m.depthWrite = false
+                }
+            }
+        }
     }
 
     /** The close look at [rig]'s head (`?head=`). */

@@ -99,16 +99,25 @@ object TheatreTiers {
     val lowerStairs: List<Double> = (-(LOWER / 2 - 1)..(LOWER / 2 - 1)).map { it * PI / LOWER }
 
     /**
+     * Whether the lower stair [index] (in [lowerStairs], from the left) has a fire on the walkway: every other one,
+     * the middle's among them.
+     */
+    fun onWalk(index: Int): Boolean = (index - (LOWER / 2 - 1)) % 2 == 0
+
+    /**
      * Where the fires burn, in iron baskets on legs: one where each lower stair's aisle meets the first row (but the
-     * middle one), one where it comes up onto the walkway (against the wall, where the upper tier begins), and one on
-     * the rim behind the last row. Each is the place of the fire's foot (x, y, z in metres).
+     * middle one), and one where every other aisle comes up onto the walkway, against the wall where the upper tier
+     * begins: the middle one's and the second to either side ([onWalk]). None on the rim behind the last row, so the
+     * rim goes over darkly into the land beyond (Gemini, 2026-12-11; until then the rim had a fire on every aisle,
+     * the walkway too). Each is the place of the fire's foot (x, y, z in metres).
      */
     val fires: List<Fire> by lazy {
-        lowerStairs.flatMap { angle ->
+        lowerStairs.mapIndexed { index, angle -> index to angle }.flatMap { (index, angle) ->
             // none at the first row on the middle aisle: it stood right in the wide total's picture
             val first = if (angle == 0.0) emptyList() else listOf(firstRow(angle) + 0.9)
+            val walk = if (onWalk(index)) listOf(WALK_END - 0.5) else emptyList()
 
-            (first + listOf(WALK_END - 0.5, TOP - 0.7)).map { off ->
+            (first + walk).map { off ->
                 Fire(x = off * sin(angle), y = surface(off), z = off * cos(angle))
             }
         }
