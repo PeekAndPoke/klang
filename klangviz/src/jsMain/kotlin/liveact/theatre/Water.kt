@@ -11,12 +11,15 @@ import io.peekandpoke.klang.viz.liveact.stage.STAGE_EDGE_GLSL
 import io.peekandpoke.klang.viz.liveact.stage.StageEdge
 import io.peekandpoke.klang.viz.liveact.toFixed
 import io.peekandpoke.klang.viz.liveact.vec
+import io.peekandpoke.klang.workshop.threejs.CompiledShader
 import io.peekandpoke.klang.workshop.threejs.ShaderMaterialParameters
 import io.peekandpoke.klang.workshop.threejs.Uniform
 import io.peekandpoke.klang.workshop.threejs.createCylinderGeometry
 import io.peekandpoke.klang.workshop.threejs.createShaderMaterial
 import io.peekandpoke.klang.workshop.threejs.fog
 import io.peekandpoke.klang.workshop.threejs.frustumCulled
+import io.peekandpoke.klang.workshop.threejs.onBeforeCompile
+import io.peekandpoke.klang.workshop.threejs.set
 import io.peekandpoke.klang.workshop.threejs.uniform
 import io.peekandpoke.klang.workshop.threejs.uniformsOf
 import io.peekandpoke.kraft.addons.threejs.js.Group
@@ -27,7 +30,7 @@ import kotlin.math.PI
 import kotlin.math.acos
 
 // The stage's stone rim and the ring of still black water round it (KLANG-00509; the maintainer, 2026-12-10, on the
-// concept art: "The stone rim is nice especially with the water circle surrounding it"). The rim is a low kerb of
+// concept art: "The stone rim is nice especially with the water circle surrounding it"). The rim is a band of
 // stone along the stage's front edge ([StageEdge]), lit by the stage's own lamps; the water fills the open ground
 // between it and the audience's first row, from the fence round the front to the fence again.
 //
@@ -77,20 +80,35 @@ class Water(group: Group, time: Uniform<Double>, level: Uniform<Double>) {
         water.frustumCulled = false
         group.add(water)
 
-        // the rim: an outer face, an inner face and a top, round the stage's front edge (an oval, its ends at the back)
-        val stone = Three.addon.createMeshStandardMaterial(jsObject {
-            color = 0x34363c
-            roughness = 0.85
-            metalness = 0.0
-            // seen from the audience and from the stage, the inner face as well as the outer
-            side = MaterialSide.DoubleSide
-        }).also { it.fog = false }
+        // the rim: an outer face, an inner face and a top, round the stage's front edge (an oval, its ends at the back),
+        // each with the line of light along it (see LINE)
+        fun stone(line: String): Material {
+            val material = Three.addon.createMeshStandardMaterial(jsObject {
+                color = 0x34363c
+                roughness = 0.85
+                metalness = 0.0
+                // seen from the audience and from the stage, the inner face as well as the outer
+                side = MaterialSide.DoubleSide
+            }).also { it.fog = false }
+
+            material.onBeforeCompile("rim-line-$line") { shader: CompiledShader ->
+                shader.uniforms["uLevel"] = level
+                shader.vertexShader = shader.vertexShader
+                    .replaceFirst("#include <common>", "#include <common>\nvarying vec3 vWorld;")
+                    .replaceFirst("#include <begin_vertex>", "#include <begin_vertex>\nvWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;")
+                shader.fragmentShader = shader.fragmentShader
+                    .replaceFirst("#include <common>", "#include <common>\n$LINE")
+                    .replaceFirst("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\ntotalEmissiveRadiance += $line;")
+            }
+
+            return material
+        }
         // where the oval meets the back, as an angle round it from straight ahead
         val end = acos(StageEdge.BACK / StageEdge.HALF_Z)
 
         // a ring part from [bottom] (its radius at its foot) to [top] (at its top), [high] tall; the oval's scale makes
         // it the stage's shape
-        fun part(top: Double, bottom: Double, high: Double, y: Double, material: Material = stone) {
+        fun part(top: Double, bottom: Double, high: Double, y: Double, material: Material) {
             val mesh = Three.addon.createMesh(
                 Three.addon.createCylinderGeometry(
                     radiusTop = top,
@@ -113,26 +131,19 @@ class Water(group: Group, time: Uniform<Double>, level: Uniform<Double>) {
             group.add(mesh)
         }
 
-        part(top = 1.0, bottom = 1.0, high = RIM, y = RIM / 2)
-        part(top = 1.0 - WIDE, bottom = 1.0 - WIDE, high = RIM, y = RIM / 2)
+        // the line of light along the rim, near its outer edge, so the eye sees where the stage ends (the maintainer,
+        // 2026-12-11: "the stage needs some visible 'edge' ... Otherwise it somehow does not 'bind' with the
+        // audience"): warm, as the fires and the crowd's lights are, and as bright as the stage's light is. Drawn in
+        // the rim's top, never thinner than a pixel (a strip of its own was thinner than a pixel from the floor and
+        // broke into dashes: "aliases heavily ... on 1x"); one line only (the faces' light along their top edges
+        // made it read double: "too much")
+        val faces = stone(line = "vec3(0.0)")
+
+        part(top = 1.0, bottom = 1.0, high = RIM, y = RIM / 2, material = faces)
+        part(top = 1.0 - WIDE, bottom = 1.0 - WIDE, high = RIM, y = RIM / 2, material = faces)
         // the top: wider at its foot than at its top, so its faces look up, and a hair tall, so three.js finds its
         // normals (at no height they come out as NaN), which point almost straight up
-        part(top = 1.0 - WIDE, bottom = 1.0, high = 0.001, y = RIM)
-        // the line of light along the rim's top, near its outer edge, so the eye sees where the stage ends (the
-        // maintainer, 2026-12-11: "the stage needs some visible 'edge' ... Otherwise it somehow does not 'bind' with
-        // the audience"): warm, as the fires and the crowd's lights are, and as bright as the stage's light is
-        part(
-            top = 1.0 - LINE_IN,
-            bottom = 1.0 - LINE_OUT,
-            high = 0.001,
-            y = RIM + 0.004,
-            material = Three.addon.createShaderMaterial(jsObject<ShaderMaterialParameters> {
-                uniforms = uniformsOf("uLevel" to level)
-                vertexShader = LINE_VERTEX
-                fragmentShader = LINE_FRAGMENT
-                side = MaterialSide.DoubleSide
-            }),
-        )
+        part(top = 1.0 - WIDE, bottom = 1.0, high = 0.001, y = RIM, material = stone(line = "rimTop()"))
     }
 
     /** The sky the water mirrors at this time of day ([SkyColors]; none: no sky's light, as the night sky as made). */
@@ -143,13 +154,15 @@ class Water(group: Group, time: Uniform<Double>, level: Uniform<Double>) {
 
     private companion object {
         /** The water's surface, in metres: a little above the floor, below the rim's top. */
-        const val SURFACE = 0.03
+        const val SURFACE = 0.015
 
         /**
-         * The rim's height above the floor, in metres: a low lip (0.32 until 2026-12-11, when from the floor it stood
-         * up as a step round the stage; the maintainer: "it appears to be higher/raised").
+         * The rim's height above the floor, in metres: level with the stage's floor to the eye, a stone band laid in
+         * it (0.32, then 0.12, until 2026-12-11, when from the floor it stood up as a step round the stage; the
+         * maintainer: "Can we raise the entire stage so that the ring is the same height as the stage floor?": the
+         * ring came down instead, as the stage, its band, lamps and mirror stand on the floor at 0).
          */
-        const val RIM = 0.12
+        const val RIM = 0.03
 
         /**
          * The rim's width, as a share of the oval's size (some 0.2 m to the sides, 0.3 m ahead): narrow, as it hides
@@ -158,30 +171,32 @@ class Water(group: Group, time: Uniform<Double>, level: Uniform<Double>) {
          */
         const val WIDE = 0.022
 
-        /** Where the line of light on the rim's top lies across it, as shares of the oval's size in from its edge. */
+        /**
+         * Where the light on the rim's top lies across it, as shares of the oval's size in from its edge: a line near
+         * its outer edge.
+         */
         const val LINE_OUT = 0.005
         const val LINE_IN = 0.014
 
         /** The line's warm colour. */
         val WARM = "vec3(1.0, 0.58, 0.26)"
 
-        val LINE_VERTEX = """
-  varying float vAcross;
-  void main() {
-    vAcross = uv.y;
-    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-  }"""
-
-        // brightest along its middle, falling off to a faint glow at its sides (the water's mirror image of it, see
-        // FRAGMENT, is what trembles)
-        val LINE_FRAGMENT = """
-  uniform float uLevel;
-  varying float vAcross;
-  void main() {
-    float d = (vAcross - 0.5) * 2.0;
-    float core = exp(-d * d * 4.0);
-    gl_FragColor = vec4(vec3(0.02, 0.021, 0.025) + $WARM * (0.25 + 1.1 * core) * uLevel, 1.0);
-  }"""
+        // The line of light, for the rim's stone (its light added to the stone's own): `rimLine` lies [hw] to either
+        // side of [at] along [v], with soft edges a pixel wide, and never thinner than a pixel: where it would be, it
+        // is drawn a pixel wide and as much dimmer, so it neither breaks into dashes nor flickers as it moves. Across the
+        // rim's top (`rimTop`).
+        val LINE = """
+uniform float uLevel;
+varying vec3 vWorld;
+float rimLine(float v, float at, float hw) {
+  float px = fwidth(v) + 1e-6;
+  float w = max(hw, px);
+  return (hw / w) * (1.0 - smoothstep(w - px * 0.5, w + px * 0.5, abs(v - at)));
+}
+vec3 rimTop() {
+  float q = length(vWorld.xz / vec2(${StageEdge.HALF_X.toFixed(3)}, ${StageEdge.HALF_Z.toFixed(3)}));
+  return $WARM * 0.8 * uLevel * rimLine(q, ${(1.0 - (LINE_OUT + LINE_IN) / 2).toFixed(4)}, ${((LINE_IN - LINE_OUT) / 2).toFixed(4)});
+}"""
 
         val VERTEX = """
   varying vec3 vWorld;

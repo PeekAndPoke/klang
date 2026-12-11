@@ -118,3 +118,6 @@ Each step behind a switch of its own, off until the maintainer has seen stills o
   The stage's rim a low narrow lip (0.12 m, 0.022 of the oval); no fire at the middle aisle's first row (it stood in
   the wide total's picture); the three back lamps 7 m back and 7.4 m up, aimed at the band, brighter, so their pool
   lies round the band and the floor shadows stay as long.
+- 2026-12-11: the stage's rim level with the floor (0.03 m, the water at 0.015) with one line of light in its top,
+  drawn never thinner than a pixel, so it no longer breaks into dashes at 1x (the maintainer asked to raise the stage
+  instead; the stage, its band, lamps and mirror stand at 0, so the ring came down).
