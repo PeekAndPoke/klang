@@ -113,3 +113,8 @@ Each step behind a switch of its own, off until the maintainer has seen stills o
   `tmp/scenery-2026-12-10/vista/`.
 - 2026-12-11: the band lamps' cones wider and softer (0.65 rad, penumbra 0.85) and the mirror floor's tilt for the
   light calmer (80 times the broad ripple's bend, was 200), after the maintainer found the pools "patchy".
+- 2026-12-11: no fence posts behind the band any more (the nearest two 13 m out to either side): between the players
+  no place stayed clear of Rune's head and the growing ghosts in both songs (the maintainer: "or no bars at all?").
+  The stage's rim a low narrow lip (0.12 m, 0.022 of the oval); no fire at the middle aisle's first row (it stood in
+  the wide total's picture); the three back lamps 7 m back and 7.4 m up, aimed at the band, brighter, so their pool
+  lies round the band and the floor shadows stay as long.

@@ -99,13 +99,16 @@ object TheatreTiers {
     val lowerStairs: List<Double> = (-(LOWER / 2 - 1)..(LOWER / 2 - 1)).map { it * PI / LOWER }
 
     /**
-     * Where the fires burn, in iron baskets on legs: one where each lower stair's aisle meets the first row, one where
-     * it comes up onto the walkway (against the wall, where the upper tier begins), and one on the rim behind the last
-     * row. Each is the place of the fire's foot (x, y, z in metres).
+     * Where the fires burn, in iron baskets on legs: one where each lower stair's aisle meets the first row (but the
+     * middle one), one where it comes up onto the walkway (against the wall, where the upper tier begins), and one on
+     * the rim behind the last row. Each is the place of the fire's foot (x, y, z in metres).
      */
     val fires: List<Fire> by lazy {
         lowerStairs.flatMap { angle ->
-            listOf(firstRow(angle) + 0.9, WALK_END - 0.5, TOP - 0.7).map { off ->
+            // none at the first row on the middle aisle: it stood right in the wide total's picture
+            val first = if (angle == 0.0) emptyList() else listOf(firstRow(angle) + 0.9)
+
+            (first + listOf(WALK_END - 0.5, TOP - 0.7)).map { off ->
                 Fire(x = off * sin(angle), y = surface(off), z = off * cos(angle))
             }
         }

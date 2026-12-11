@@ -151,8 +151,9 @@ class Fence(scene: Scene) {
         val asBuilt = vec(1.0, 1.0, 1.0)
 
         for (i in 0 until POSTS) {
-            // none right behind the drummer: the two nearest stand either side of the sun
-            val x = (i - (POSTS - 1) / 2.0) * POST_EVERY
+            // none behind the band: they stand in pairs, the nearest well out to either side
+            val out = POST_FIRST + (i / 2) * POST_EVERY
+            val x = if (i % 2 == 0) -out else out
 
             posts.setMatrixAt(i, mat4().compose(position = vec(x, HIGH / 2, MESH_Z + POST_RADIUS + 0.01), quaternion = upright, scale = asBuilt))
         }
@@ -359,13 +360,16 @@ class Fence(scene: Scene) {
         private const val WIDE = 60.0
         private const val HIGH = 16.0
 
-        /** The posts: how many, how far apart, how thick. */
-        // (twice as wide as they were, 3.2 m: Sirene's eyes in her ghost stood right behind a post, at her place in
-        // Der Schmetterling and where she sits in Kokon. Now the two posts nearest the middle stand 3.2 m to either
-        // side of it, and her ghost's head stays between them all through a visit, as the total sees it; the
-        // maintainer, 2026-11-23: "we need to make the fence segments wider")
-        private const val POSTS = 10
-        internal const val POST_EVERY = 6.4
+        /** The posts: how many, how far apart, how thick, and how far out to either side the nearest two stand. */
+        // (6.4 m apart until 2026-12-11, the two nearest the middle at 3.2 m to either side, after Sirene's eyes in her
+        // ghost stood right behind a post; the right one then cut through Rune's head in Der Schmetterling, and its
+        // shadow through his shadow's hair. Between the players no place stays clear: the songs place them apart, and
+        // the ghosts grow as the front lamp creeps. So none stands behind the band any more (the maintainer,
+        // 2026-12-11: "move it even further... or no bars at all?"): the nearest two at 13 m to either side, out of
+        // the total's picture, the chain link spanning the band unbroken)
+        private const val POSTS = 4
+        private const val POST_EVERY = 9.6
+        private const val POST_FIRST = 13.0
 
         /** How much wider the front lamp's cone covers the surface behind when it has crept for the ghosts, in metres. */
         internal const val GHOST_WIDER = 3.2

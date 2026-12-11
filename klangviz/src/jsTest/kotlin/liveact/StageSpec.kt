@@ -408,7 +408,7 @@ class StageSpec : StringSpec({
                 spots.count { it.shadow.map != null } shouldBe 0
                 casting() shouldBe listOf(1024, 1024, 1024)
                 // the inner lamp behind casts none, the low front lamp still does
-                spots.single { it.position.x == 0.0 && it.position.z == -4.5 }.castShadow.unsafeCast<Boolean>() shouldBe false
+                spots.single { it.position.x == 0.0 && it.position.z == -7.0 }.castShadow.unsafeCast<Boolean>() shouldBe false
                 spots.single { it.position.z == 10.5 }.castShadow.unsafeCast<Boolean>() shouldBe true
                 stage.light(t = 62.0, house = 1.0, waiting = false)
 

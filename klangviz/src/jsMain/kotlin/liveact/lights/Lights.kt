@@ -146,19 +146,23 @@ class Lights(show: Show, scene: Scene, kick: String, shadows: ShadowQuality = Sh
             }
         }
 
-        // the three behind aim past the band toward the stage's middle, so their pools light the stage before it; where
-        // they stand, and so how long the band's shadows fall, is as it was (the maintainer, 2026-12-11: "get the lit
-        // stage area more into the center of the stage, without shortening the shadows")
+        // the three behind stand far back and high, close before the fence, and aim at the band, so their pools lie
+        // round the band, behind it as well as before it (the maintainer, 2026-12-11: "the blue lit area centered on
+        // the stage in all directions ... without shortening the shadows on the ground ... the lamps need to be moved
+        // further back"). A shadow on the floor is as long as the lamp stands behind the figure for each metre it
+        // hangs above the figure's head: farther back, so higher, the band's shadows as long as they were (from
+        // 4 m back and 5 m up, 7 m back and 7.4 m up); farther from the band, brighter by as much as their light falls
+        // off on the way (260 and 180 before)
         spot(
-            x = -4.5, y = 5.0, z = -4.0, color = 0x3070ff, intensity = 260.0, targetX = -2.0, targetZ = 3.0, shadow = true,
+            x = -4.5, y = 7.4, z = -7.0, color = 0x3070ff, intensity = 500.0, targetX = -2.0, targetZ = 1.5, shadow = true,
             place = BackPlace.OUTER,
         )
         spot(
-            x = 4.5, y = 5.0, z = -4.0, color = 0xff3070, intensity = 260.0, targetX = 2.0, targetZ = 3.0, shadow = true,
+            x = 4.5, y = 7.4, z = -7.0, color = 0xff3070, intensity = 500.0, targetX = 2.0, targetZ = 1.5, shadow = true,
             place = BackPlace.OUTER,
         )
         spot(
-            x = 0.0, y = 5.5, z = -4.5, color = 0x70a0ff, intensity = 180.0, targetX = 0.0, targetZ = 1.5, shadow = true,
+            x = 0.0, y = 7.5, z = -7.0, color = 0x70a0ff, intensity = 305.0, targetX = 0.0, targetZ = 0.5, shadow = true,
             place = BackPlace.INNER,
         )
         spot(

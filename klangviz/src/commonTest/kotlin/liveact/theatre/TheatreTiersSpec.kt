@@ -110,7 +110,9 @@ class TheatreTiersSpec : StringSpec({
         // seven lower stairs, the outermost three eighths of a half turn to either side (the shaders count on it)
         TheatreTiers.lowerStairs.size shouldBe 7
         TheatreTiers.lowerStairs.last() shouldBe (3 * PI / 8 plusOrMinus 1e-12)
-        TheatreTiers.fires.size shouldBe 21
+        // three on each aisle, but none at the first row on the middle one (it stood in the wide total's picture)
+        TheatreTiers.fires.size shouldBe 20
+        TheatreTiers.fires.none { it.x == 0.0 && it.z < TheatreTiers.WALK } shouldBe true
 
         for (fire in TheatreTiers.fires) {
             val off = hypot(fire.x, fire.z)

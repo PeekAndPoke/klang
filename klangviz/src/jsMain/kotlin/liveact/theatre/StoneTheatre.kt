@@ -318,7 +318,8 @@ class StoneTheatre(scene: Scene, time: Uniform<Double>, level: Uniform<Double>, 
     float a = off - (firstRow(axis) + 0.9);
     float b = off - (WALK_END - 0.5);
     float c = off - (TOP - 0.7);
-    float light = exp(-(a * a + across * across) / 5.0) * flicker(axis, 0.0)
+    // (no fire at the first row on the middle aisle, see TheatreTiers.fires)
+    float light = exp(-(a * a + across * across) / 5.0) * flicker(axis, 0.0) * step(0.01, abs(axis))
       + exp(-(b * b + across * across) / 5.0) * flicker(axis, 1.0) * (1.0 - step(WALK_END, off) * (1.0 - wall))
       + exp(-(c * c + across * across) / 5.0) * flicker(axis, 2.0);
     return vec3(0.26, 0.105, 0.028) * light;

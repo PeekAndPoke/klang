@@ -145,15 +145,22 @@ class Water(group: Group, time: Uniform<Double>, level: Uniform<Double>) {
         /** The water's surface, in metres: a little above the floor, below the rim's top. */
         const val SURFACE = 0.03
 
-        /** The rim's height above the floor, in metres. */
-        const val RIM = 0.32
+        /**
+         * The rim's height above the floor, in metres: a low lip (0.32 until 2026-12-11, when from the floor it stood
+         * up as a step round the stage; the maintainer: "it appears to be higher/raised").
+         */
+        const val RIM = 0.12
 
-        /** The rim's width, as a share of the oval's size (some 0.5 m to the sides, 0.8 m ahead). */
-        const val WIDE = 0.06
+        /**
+         * The rim's width, as a share of the oval's size (some 0.2 m to the sides, 0.3 m ahead): narrow, as it hides
+         * the mirror floor where it lies (0.06 until 2026-12-11; the maintainer: "maybe the non-reflective ring is to
+         * wide").
+         */
+        const val WIDE = 0.022
 
         /** Where the line of light on the rim's top lies across it, as shares of the oval's size in from its edge. */
-        const val LINE_OUT = 0.008
-        const val LINE_IN = 0.02
+        const val LINE_OUT = 0.005
+        const val LINE_IN = 0.014
 
         /** The line's warm colour. */
         val WARM = "vec3(1.0, 0.58, 0.26)"
@@ -223,6 +230,10 @@ class Water(group: Group, time: Uniform<Double>, level: Uniform<Double>) {
     vec3 fire = vec3(0.0);
     for (int i = 0; i < int(LOWER) - 1; i++) {
       float a = (float(i) - (LOWER / 2.0 - 1.0)) * PI / LOWER;
+      // (none on the middle aisle, see TheatreTiers.fires)
+      if (abs(a) < 0.01) {
+        continue;
+      }
       vec2 o = vec2(sin(a) / OPEN_SIDE, cos(a) / FRONT);
       float off = 1.0 / length(o) + 0.9;
       vec3 at = vec3(off * sin(a), FLAME_HIGH + ${SURFACE.toFixed(3)}, off * cos(a));
