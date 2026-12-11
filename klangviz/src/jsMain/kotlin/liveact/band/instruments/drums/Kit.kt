@@ -295,8 +295,11 @@ class Kit(rig: Rig, name: String) {
         drum(Drum.Tom, at = KitSpot(-0.04, 0.84, 0.80), radius = 0.14, height = 0.16, tilt = 0.45)
         drum(Drum.Floor, at = KitSpot(-0.50, 0.60, 0.42), radius = 0.20, height = 0.40, tilt = 0.05)
         cymbal(Drum.Hat, at = KitSpot(0.52, 0.88, 0.56), radius = 0.17, tilt = 0.05)
-        // a second hat, standing open, for the open hat's sound: beside the first, a little further out and higher
-        cymbal(Drum.Hat2, at = KitSpot(0.80, 0.96, 0.40), radius = 0.16, tilt = 0.10)
+        // a second hat, standing open, for the open hat's sound: beside the first, a little further out and higher,
+        // and as far forward, so a right hand crossing over to it (when the left is busy) passes before the chest; it
+        // stood 0.40 forward, and the crossing arm went into Wucht's body (the maintainer, 2026-12-11: "the arm
+        // 'disappears' within his upper body")
+        cymbal(Drum.Hat2, at = KitSpot(0.84, 0.98, 0.62), radius = 0.16, tilt = 0.10)
         cymbal(Drum.Crash, at = KitSpot(0.55, 1.26, 0.90), radius = 0.22, tilt = 0.25)
         cymbal(Drum.Ride, at = KitSpot(-0.80, 0.86, 0.82), radius = 0.25, tilt = 0.30)
 
