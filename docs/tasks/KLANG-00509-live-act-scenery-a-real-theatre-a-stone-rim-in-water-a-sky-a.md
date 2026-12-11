@@ -100,6 +100,26 @@ Asked by the maintainer, 2026-12-11, still to do (after the welcome page's desig
 - Gemini's plan, still open: the saddle in the middle of the rim; one soft glow behind the drummer; second-look details
   per land.
 
+### Rounds (the maintainer, 2026-12-11)
+
+The sceneries are improved in rounds, each of five steps: (1) shoot the current state from several places and in
+several directions; (2) detailed ideas and concept art (Gemini's and our own, after the beauty brief); (3) condense
+them, so the core of the idea reaches the viewer and is cheap to draw; (4) build the condensed version; (5) start over.
+
+The intention: "they do not need to be very detailed, especially not in the distance. The viewer has to add things
+together in their head. This is why we have the one step with getting very detailed concepts, which we will then
+distill and prune, so that the essence is kept, but like in a painting the viewer completes the image."
+
+Candidates for round 1, besides the four lands:
+
+- A giant head of a lizard or snake behind the fence, the stage its tongue (the maintainer, 2026-12-11: "the stage
+  could also be a 'tongue' and behind the scene we would show a giant head of a lizard or snake"), with two torches
+  bigger than the rest at the front as its fangs ("mimicking the K9 teeth").
+
+Shot plans and pictures of each round: `tmp/scenery-r<n>/` (not in the repo). On the show's page `?t=` is not taken
+(only the picture test freezes the show) and `opening=night` keeps it dark until the song: shots use `opening=off`, a
+fixed `world=`, and a wait after the click.
+
 ## Acceptance
 
 - The maintainer has seen each step in the running show and kept it.

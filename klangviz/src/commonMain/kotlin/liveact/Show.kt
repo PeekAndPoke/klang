@@ -29,14 +29,48 @@ data class Switches(private val values: Map<String, String> = emptyMap()) {
     }
 
     companion object {
-        /** The switches of a query string (`?a=1&b`, with or without the question mark). */
+        /**
+         * The switches of a query string (`?a=1&b`, with or without the question mark). Keys and values are
+         * percent-decoded: the router writes a comma as `%2C` when it carries the switches to another page (the show's
+         * own path, 2026-12-11), and `cam=0%2C1.7%2C9` must read as `0,1.7,9`.
+         */
         fun parse(query: String): Switches {
             val pairs = query.removePrefix("?").split("&").filter { it.isNotEmpty() }.associate { part ->
-                part.substringBefore("=") to part.substringAfter("=", missingDelimiterValue = "")
+                decoded(part.substringBefore("=")) to decoded(part.substringAfter("=", missingDelimiterValue = ""))
             }
 
             return Switches(pairs)
         }
+
+        /** [text] with its `%XX` escapes as the UTF-8 bytes they stand for; a broken escape is kept as written. */
+        internal fun decoded(text: String): String {
+            if ('%' !in text) {
+                return text
+            }
+
+            val bytes = mutableListOf<Byte>()
+            var i = 0
+
+            while (i < text.length) {
+                val code = if (text[i] == '%' && i + 2 < text.length && text[i + 1].isHex() && text[i + 2].isHex()) {
+                    text.substring(i + 1, i + 3).toInt(radix = 16)
+                } else {
+                    null
+                }
+
+                if (code != null) {
+                    bytes += code.toByte()
+                    i += 3
+                } else {
+                    bytes += text[i].toString().encodeToByteArray().toList()
+                    i += 1
+                }
+            }
+
+            return bytes.toByteArray().decodeToString()
+        }
+
+        private fun Char.isHex(): Boolean = this in '0'..'9' || this in 'a'..'f' || this in 'A'..'F'
     }
 }
 

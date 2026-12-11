@@ -42,4 +42,22 @@ class SwitchSpec : StringSpec({
         switches[Switch.View] shouldBe "stadium"
         switches[Switch.Time] shouldBe null
     }
+
+    // The router writes a comma as %2C when it carries the switches to the show's page (2026-12-11): the free camera
+    // went black there, as `cam=0%2C1.7%2C9` read as no numbers.
+    "escaped values are decoded" {
+        val switches = Switches.parse("?cam=0%2C1.7%2C9&at=0%2c2.5%2C-10&view=st%C3%BChle")
+
+        switches.triple(Switch.Cam) shouldBe Triple(0.0, 1.7, 9.0)
+        switches.triple(Switch.At) shouldBe Triple(0.0, 2.5, -10.0)
+        switches[Switch.View] shouldBe "st\u00fchle"
+    }
+
+    "a broken escape is kept as written" {
+        Switches.decoded("50%") shouldBe "50%"
+        Switches.decoded("%2") shouldBe "%2"
+        Switches.decoded("%zz1") shouldBe "%zz1"
+        Switches.decoded("%-1") shouldBe "%-1"
+        Switches.decoded("a%2Cb%") shouldBe "a,b%"
+    }
 })
