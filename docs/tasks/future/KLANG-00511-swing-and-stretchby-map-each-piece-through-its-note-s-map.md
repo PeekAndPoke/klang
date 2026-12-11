@@ -29,6 +29,16 @@ and base give 48, 56 and 32. The class is not closed. Rows still wrong after rou
 - `seq("0 1 2 3 4 5 6").late(1 tick).swing(4).pressBy(0.75)`: 204 / 204 / 204 / 238.
 - `seq("[0,8] 1 2 3").late(1 tick).swing(4).pressBy(0.75)`: 136 / 136 / 136 / 170.
 
+Update after KLANG-00508 round 8: euclid now asks its source per hit, as struct does, so it meets the same gap. A
+hit inside a swung note gets no piece from its begin (now / main / 54f4e7d90 / ref, law = main):
+
+- `s("hh*8").swing(4).euclid(3, 8)`, 16 cycles: 32 / 48 / 48 / 48. `euclid(5, 8)`: 48 / 80 / 80 / 80.
+- `seq("0 1 2 3").early(1/16).swing(4).euclid(3, 8)`: 0 / 48 / 48 / 48; with `early(1/17)`, 17 cycles: 0 / 51.
+- `struct("1(3,8)")` over the same sources gives 32 and 0 in all four variants (older than KLANG-00508).
+
+The fix belongs in swing: ask the source over the query's preimage, map each piece by its note's map, and cut to
+the query.
+
 ## Decide before implementing
 
 - A partial fix was tried: map the part through the whole's map in both swing branches. It fixed the late(1/16)
