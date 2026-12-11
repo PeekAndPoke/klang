@@ -151,20 +151,22 @@ private fun named(name: String, glowing: Boolean = false): Texture {
     g.textAlign = CanvasTextAlign.LEFT
     g.textBaseline = CanvasTextBaseline.MIDDLE
 
-    // The name takes a fixed share of the ring's width whatever font the machine has for "sans-serif": the letters
+    // The name in the band's font (New Rocker, the maintainer, 2026-12-11), where the page has loaded it (notstrom
+    // does, before the band is drawn); elsewhere the machine's sans-serif.
+    // The name takes a fixed share of the ring's width whatever font the machine has: the letters
     // are measured and set one by one, a hair of space between them. (A hair space character between them was as
     // wide as a word space where the font has none, and the name went over the ring: the maintainer's MacBook,
     // 2026-11-17.)
     val letters = name.map { it.toString() }
     val trial = 100.0
 
-    g.font = "bold ${trial}px sans-serif"
+    g.font = "${trial}px $NAME_FONTS"
 
     val widths = letters.map { g.measureText(it).width / trial }
     val px = nameSize(widths = widths, room = size * NAME_ROOM, most = size * NAME_MOST)
     var x = (size - px * (widths.sum() + NAME_GAP * (letters.size - 1))) / 2
 
-    g.font = "bold ${px}px sans-serif"
+    g.font = "${px}px $NAME_FONTS"
 
     for ((letter, width) in letters.zip(widths)) {
         g.fillText(letter, x, size / 2.0 + size * 0.01)
@@ -178,6 +180,12 @@ private fun named(name: String, glowing: Boolean = false): Texture {
 
     return texture
 }
+
+/**
+ * The fonts of the name on the kick: the band's, then the machine's sans where it is not there. No bold: the band's
+ * font has one weight, and asked for bold the browser would fake a bolder one of it.
+ */
+private const val NAME_FONTS = "\"New Rocker\", sans-serif"
 
 /** A place of the kit in the figure's own measures (times its scale gives the place on the stage). */
 private class KitSpot(val x: Double, val y: Double, val z: Double)
