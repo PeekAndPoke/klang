@@ -23,6 +23,9 @@ object Nav {
     /** The show: the start screen, the tests, the show itself, and "Meet the band" ([NotstromApp]). */
     val show = Static("/")
 
+    /** The merch page, pretend for now ([MerchPage]): opened by "Buy Merch" on the start screen. */
+    val merch = Static("/merch")
+
     /** The pages for working on the band, all under one base. */
     const val DEV_BASE = "/dev"
 
@@ -48,6 +51,7 @@ object Nav {
 /** Mounts [Nav]'s pages; any other path shows the show. */
 fun RootRouterBuilder.mountNav() {
     mount(Nav.show) { NotstromApp(query = window.location.search) }
+    mount(Nav.merch) { MerchPage() }
 
     mount(Nav.devIndex) { DevIndexPage() }
     mount(Nav.devIndexSlash) { DevIndexPage() }

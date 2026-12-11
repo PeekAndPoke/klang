@@ -41,6 +41,7 @@ import io.peekandpoke.kraft.addons.registry.AddonRegistry.Companion.addons
 import io.peekandpoke.kraft.components.Component
 import io.peekandpoke.kraft.components.Ctx
 import io.peekandpoke.kraft.components.comp
+import io.peekandpoke.kraft.routing.Router.Companion.router
 import io.peekandpoke.kraft.vdom.VDom
 import io.peekandpoke.ultra.html.css
 import io.peekandpoke.ultra.html.key
@@ -118,7 +119,8 @@ fun Tag.NotstromApp(query: String) = comp(
  * else at 1x ([meetSamples]). Its "Back" (or Escape) unmounts it, everything it made freed, and the start screen is
  * there again; where its figures do not load, the start screen says so ([MEET_FAILED]). Its "Start the show" unmounts
  * it as well and starts the show ([showFromMeet], [start]): what stops the start (an address that is not secure,
- * a browser to warn about) is said on the start screen.
+ * a browser to warn about) is said on the start screen. Beside it, "Buy Merch" goes to the merch page ([MerchPage],
+ * by its path [Nav.merch]): the band's shirts, pretend for now.
  *
  * The address's switches are the live act's ([Switch]: `?seed=7`, `?still`, `?oversample=2`, `?fog=low` and the rest);
  * `?nostrobe` presets the choice for the stroboscope. The line of text at the top is hidden for visitors; `?dev` shows
@@ -583,6 +585,16 @@ class NotstromApp(ctx: Ctx<Props>) : Component<NotstromApp.Props>(ctx) {
         problem = null
         warning = null
         phase = Phase.Meet
+    }
+
+    /** The quiet button beside "Meet the band": the merch page ([MerchPage]), a page of its own ([Nav.merch]). */
+    private fun merch() {
+        if (phase != Phase.Start || checking) {
+            return
+        }
+
+        // the start screen's switches (as ?look=new) go along
+        router.navToUri(Nav.merch().withQueryParams(router.current().matchedRoute.queryParams))
     }
 
     /**
@@ -1224,6 +1236,7 @@ class NotstromApp(ctx: Ctx<Props>) : Component<NotstromApp.Props>(ctx) {
             actions(gap = if (choosing) "28px" else "44px") {
                 actionButton(text = START_THE_SHOW) { start() }
                 actionButton(text = MEET_THE_BAND, primary = false) { meet() }
+                actionButton(text = BUY_MERCH, primary = false) { merch() }
             }
 
             problem?.let { text ->

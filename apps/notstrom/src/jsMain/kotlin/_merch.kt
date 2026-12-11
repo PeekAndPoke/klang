@@ -1,0 +1,90 @@
+/*
+ * Copyright (C) 2025-2026 The Klangmotor Authors (see AUTHORS.MD)
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+
+package io.peekandpoke.klang.notstrom
+
+import io.peekandpoke.klang.viz.liveact.band.Player
+
+// The merch page (MerchPage): its words and its shirts, as a plain list. Pretend for now: no cart, nothing charged.
+
+/** The start screen's quiet button to the merch page, and the page's name. */
+const val BUY_MERCH = "Buy Merch"
+
+/** The small note under the shirts: the shop is pretend. */
+const val NOT_FOR_SALE = "Not for sale yet. The shirts are mock-ups, nothing here can be bought or charged."
+
+/** The price each shirt is labelled with (a label only). */
+const val SHIRT_PRICE = "29 EUR"
+
+/** Where the shirts' pictures lie, beside the page (`src/jsMain/resources/shirts`); the thumbnails in `thumbs/`. */
+const val SHIRTS_DIR = "shirts/"
+
+/** What of a member's shadow a shirt carries: its key in the file names, and its words in the shirt's name. */
+enum class ShirtPart(val key: String, val words: String) {
+    /** The whole shadow, as it falls on the wall behind the band. */
+    Full(key = "full", words = "shadow tee"),
+
+    /** The shadow from the waist up. */
+    Waist(key = "waist", words = "waist up"),
+
+    /** The shadow close: head and chest. */
+    Chest(key = "chest", words = "close"),
+}
+
+/** A shirt's colour, its key in the file names and its word in the shirt's name. */
+enum class ShirtColour(val key: String) {
+    White(key = "white"),
+    Black(key = "black"),
+}
+
+/** A shirt's cut: each shirt has a picture of each. */
+enum class ShirtCut(val key: String, val words: String) {
+    Unisex(key = "unisex", words = "Unisex"),
+    Women(key = "women", words = "Women"),
+}
+
+/** One of a shirt's pictures: where it lies and what it shows. */
+data class ShirtPicture(val src: String, val caption: String)
+
+/** A shirt: [player]'s shadow, [part] of it, on [colour]. */
+data class Shirt(val player: Player, val part: ShirtPart, val colour: ShirtColour) {
+
+    /** The shirt's name: "Sirene, shadow tee, white". */
+    val name: String get() = "${player.name}, ${part.words}, ${colour.key}"
+
+    /** The shirt's pictures, one per cut, in [ShirtCut]'s order. */
+    val pictures: List<ShirtPicture>
+        get() = ShirtCut.entries.map { cut -> ShirtPicture(src = SHIRTS_DIR + file(cut), caption = cut.words) }
+
+    /** The small picture in the shop's grid: the unisex cut's. */
+    val thumbnail: String get() = SHIRTS_DIR + "thumbs/" + file(ShirtCut.Unisex)
+
+    private fun file(cut: ShirtCut): String = "${player.key}-${part.key}-${colour.key}-${cut.key}.jpg"
+}
+
+/** The band in the shop's order. */
+val MERCH_BAND: List<Player> = listOf(Player.Skalpell, Player.Beben, Player.Sirene, Player.Wucht, Player.Rune, Player.Klaue)
+
+/** What of [player]'s shadow there is on shirts: the whole shadow for everyone, for Sirene also waist up and close. */
+fun shirtPartsOf(player: Player): List<ShirtPart> = when (player) {
+    Player.Sirene -> listOf(ShirtPart.Full, ShirtPart.Waist, ShirtPart.Chest)
+    Player.Wucht, Player.Beben, Player.Skalpell, Player.Rune, Player.Klaue -> listOf(ShirtPart.Full)
+}
+
+/** The shop's shirts: each member, each part of their shadow, each colour. */
+val SHIRTS: List<Shirt> = MERCH_BAND.flatMap { player ->
+    shirtPartsOf(player).flatMap { part ->
+        ShirtColour.entries.map { colour -> Shirt(player = player, part = part, colour = colour) }
+    }
+}
+
+/** The picture [by] steps from [at] among [count] pictures, round at both ends (0 where there are none). */
+fun pictureStep(at: Int, by: Int, count: Int): Int {
+    if (count <= 0) {
+        return 0
+    }
+
+    return ((at + by) % count + count) % count
+}

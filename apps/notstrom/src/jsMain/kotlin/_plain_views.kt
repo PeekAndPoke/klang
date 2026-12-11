@@ -198,6 +198,8 @@ fun FlowContent.actions(gap: String = ACTION_GAP, content: FlowContent.() -> Uni
             put("margin-top", gap)
             put("display", "flex")
             put("justify-content", "center")
+            // three buttons on the start screen: on a narrow window they go onto a second line
+            put("flex-wrap", "wrap")
             put("gap", "16px")
         }
 
