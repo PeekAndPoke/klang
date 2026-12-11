@@ -398,14 +398,17 @@ class Fence(scene: Scene) {
         internal const val LIT = 0x8a8f9c
 
         /**
-         * The wires' material before the chain link goes into its shader ([CHAIN_LINK]): dark bronze, polished metal,
+         * The wires' material before the chain link goes into its shader ([CHAIN_LINK]): dark bronze, worn dull,
          * see-through where the wires leave gaps; no distance fog. Also the panels of "Meet the Band" (`HexFence`).
+         * Dull rather than polished (roughness 0.34 and metalness 0.75 until 2026-12-11): polished, each lamp showed in
+         * the wires as a scatter of bright dots (the maintainer: "dots from the lights on the fence that look like
+         * artifacts rather than being lit").
          */
         internal fun wireMaterial(): MeshStandardMaterial {
             val material = Three.addon.createMeshStandardMaterial(jsObject {
                 color = 0x5a4430
-                roughness = 0.34
-                metalness = 0.75
+                roughness = 0.72
+                metalness = 0.35
                 transparent = true
             })
 
