@@ -1,7 +1,7 @@
 """Klang's own docs rule, picked up by docs_lint.py (see .claude/skills/console-tools/SKILL.md).
 
 Whether a task file sits in the folder its status names is `console/tools/ticket/ticket.py check`'s job since the
-ticket numbers (2026-10-20); this file's task-place rule went with them. One rule is left:
+ticket numbers (2026-10-20); this file's task-place rule went with them. Two rules are here:
 
 stale-path: a path to a task or plan written as text, not as a link, that does not resolve:
    `docs/tasks/foo.md`, `../tasks-archive/2026-09/2026...md`, `docs/plans/bar.md`. The generic check
@@ -13,6 +13,14 @@ stale-path: a path to a task or plan written as text, not as a link, that does n
    DEV-DIARY.MD, the strategist's agent memory, and what the ticket sweep of 2026-10-20 left alone: the
    ledgers, docs/benchmarks/, docs/blog/, docs/funding/evidence/ and the studio's published pages
    (apps/studio/src/jsMain/resources/). The migration's "(was `old path`)" records are skipped too.
+
+personal-profile: a link to a person's profile on a social network (LinkedIn, Xing, Facebook, Instagram,
+   TikTok, X or Twitter, Threads, Bluesky, hosts named mastodon.*), in any linted .md file, dated history
+   included: the repo is public, and a private person's profile does not belong in it (the maintainer,
+   2026-12-11, after a research brief cited one as a source). Cite the work, not the person's page: a link
+   that goes on into a post (a status, a post, a video, a Mastodon toot) is the work and passes. A line
+   that names an account of the project's own, or of a person who asked to be credited by it, says so
+   with the word `profile-ok` on it.
 """
 import os
 import re
@@ -31,6 +39,17 @@ HISTORY = re.compile(r"(^|/)(docs/tasks-archive|docs/history|\.claude/agent-memo
 CODE_EXT = (".kt", ".kts")
 WAS_RECORD = re.compile(r"\(was `[^`]+`\)")
 SKIP_DIRS = {".git", "node_modules", "build", ".gradle", ".idea", ".kotlin", "kotlin-js-store"}
+PROFILE = re.compile(
+    # the site's name after the host's subdomains ("www.", a country's "lk.", "mobile."), never inside another name
+    r"(?<![\w.-])(?:https?://)?(?:[a-z0-9-]+\.)*?(?:"
+    r"linkedin\.com/(?:in|pub)/|xing\.com/profile/|facebook\.com/(?!sharer|groups/|events/|watch[/?]|photo\.php|photos/|story\.php)[\w.]+"
+    r"|instagram\.com/(?!p/|reel/)[\w.]+|tiktok\.com/@|(?:twitter|x)\.com/(?!intent/|search|hashtag/|i/)\w+"
+    r"|threads\.net/@|bsky\.app/profile/|mastodon\.[a-z.]+/@)",
+    re.I)
+PROFILE_OK = "profile-ok"
+# what follows a profile's address when the link is to a post of it, not to the profile
+POST = re.compile(r"^[\w.@-]*/(?:status|statuses|post|posts|video|videos|reel|p)/|^[\w.@-]*/\d+", re.I)
+URL_REST = re.compile(r"[^\s)\]>\"']*")
 
 
 def resolves(root, path, mention):
@@ -89,11 +108,22 @@ def whole_repo_run(root):
     return not paths or any(os.path.abspath(p) == root for p in paths)
 
 
+def personal_profiles(path, lines):
+    for n, line in enumerate(lines, 1):
+        if PROFILE_OK in line:
+            continue
+        for m in PROFILE.finditer(line):
+            if POST.match(URL_REST.match(line, m.end()).group(0)):
+                continue  # a post of the account: the work, cited as the rule asks
+            yield path, n, f"personal-profile: {m.group(0)} links a person's profile; cite their work instead"
+
+
 def checks(root, files):
     root = os.path.abspath(root)
     for path in files:
         rel = os.path.relpath(path, root).replace(os.sep, "/")
         lines = read_lines(path)
+        yield from personal_profiles(path, lines)
         if not HISTORY.search(rel):
             yield from stale_paths(root, path, lines, markdown=True)
     if whole_repo_run(root):

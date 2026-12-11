@@ -195,6 +195,12 @@ python3 console/tools/docs-lint/docs_lint.py --forbid-dashes <new or rewritten .
   `DEV-DIARY.MD`, the ledgers, `docs/benchmarks/`, `docs/blog/`, `docs/funding/evidence/`,
   `apps/studio/src/jsMain/resources/`) keep their words and are skipped by stale-path; the generic link check still
   reads them. Whether a task file sits in the right folder is `ticket check`'s job.
+- klang's second rule: **personal-profile**, a link to a person's profile on a social network (LinkedIn,
+  Xing, Facebook, Instagram, TikTok, X or Twitter, Threads, Bluesky, hosts named `mastodon.*`) in any linted
+  `.md` file, dated history included: the repo is public, cite the work and not the person's page
+  (2026-12-11); a link to a post of the account passes. A line naming an account of the project's own, or of
+  a person who asked to be credited by it, carries the word `profile-ok`. Tests:
+  `python3 console/tools/docs-lint/test_docs_lint_local.py`.
 - **Dashes** (`/code-style` §22): `--forbid-dashes` reports every line with an em or en dash in the
   files given, old lines included. Use it on files you create or rewrite; for edits use
   `review-pack --dash-scan` (added lines only, every file type, KDoc included). A whole-tree dash run
