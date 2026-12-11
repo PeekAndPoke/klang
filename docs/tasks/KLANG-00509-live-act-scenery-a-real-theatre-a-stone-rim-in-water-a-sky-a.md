@@ -89,6 +89,15 @@ Each step behind a switch of its own, off until the maintainer has seen stills o
 3. The sky and its horizon band, following the worlds.
 4. The screen, once its style is chosen.
 
+Asked by the maintainer, 2026-12-11, still to do (after the welcome page's design):
+
+- The abbey floats in the air: give it an anchor in the land (a hill or rubble it grows out of, mist pooled at its
+  foot), and more than a single building cut-out (layers, a fuller ruin).
+- The lands are too near: space their layers much further into the distance, so that they still read as a landscape
+  when the camera flies up (seen from above, the peaks' layers stand like flat screens close behind the fence).
+- Gemini's plan, still open: the saddle in the middle of the rim; one soft glow behind the drummer; second-look details
+  per land.
+
 ## Acceptance
 
 - The maintainer has seen each step in the running show and kept it.
