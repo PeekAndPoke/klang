@@ -222,6 +222,7 @@ data class LookVariants(
          * giving way to the shadows, Sirene's eyes in her shadow, the lacquer, and the time of day drifting from day
          * to night and back. The underworld stays off: it is a moment of a show, called by its own key. The stone
          * gently uneven, the reflection crisp and the stone marble, as without the new look. The surroundings by turns.
+         * The audience in the theatre of stone, and behind the fence the lands in turn (since 2026-12-11).
          */
         val NEW = LookVariants(
             stage = StageLook.Mesh,
@@ -237,6 +238,8 @@ data class LookVariants(
             stone = StoneLook.Marble,
             outline = OutlineLook.Off,
             around = AroundLook.Turns,
+            theatre = TheatreLook.Tiers,
+            vista = VistaLook.Tour,
         )
 
         /** Whether the address asks for the new look as a whole: `?look=new`. */

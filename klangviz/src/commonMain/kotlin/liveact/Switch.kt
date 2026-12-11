@@ -311,13 +311,15 @@ enum class Switch(val key: String) {
     /**
      * `?theatre=tiers`: the audience stands in a theatre of stone ([TheatreLook], KLANG-00509): in sections between
      * stairs that run up the slope and a walkway half way up, the bare stone of the ways pale in the moon. Any other
-     * value, or none, open: the lights all over the ground, as it was made. No key.
+     * value open: the lights all over the ground, as it was made; none, the look's own (the new look's the theatre of
+     * stone, since 2026-12-11). No key.
      */
     Theatre("theatre"),
 
     /**
      * `?vista=sea`: the surface behind the fence opens into a land seen in depth, in mist ([VistaLook], KLANG-00509):
-     * sea, peaks, forest or abbey. Any other value, or none, the wall: the dark surface as made. No key.
+     * sea, peaks, forest or abbey, or `tour`, each in turn (the new look's). Any other value the wall: the dark
+     * surface as made; none, the look's own. No key.
      */
     Vista("vista"),
 

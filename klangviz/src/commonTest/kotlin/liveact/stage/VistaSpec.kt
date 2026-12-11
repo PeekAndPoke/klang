@@ -20,10 +20,13 @@ class VistaSpec : StringSpec({
         VistaLook.of(Switches.parse("")) shouldBe VistaLook.Wall
         LookVariants.of(Switches.parse("?vista=forest")).vista shouldBe VistaLook.Forest
         LookVariants.of(Switches.parse("")).vista shouldBe VistaLook.Wall
+        LookVariants.of(Switches.parse("?look=new")).vista shouldBe VistaLook.Tour
+        LookVariants.of(Switches.parse("?look=new&vista=sea")).vista shouldBe VistaLook.Sea
+        VistaLook.of(Switches.parse("?vista=tour")) shouldBe VistaLook.Tour
     }
 
-    "the shader's numbers: the wall 0, the lands 1 to 4, each its own" {
-        VistaLook.entries.map { it.kind } shouldBe listOf(0, 1, 2, 3, 4)
+    "the shader's numbers: the wall 0, the lands 1 to 4, each its own; the tour none (-1)" {
+        VistaLook.entries.map { it.kind } shouldBe listOf(0, 1, 2, 3, 4, -1)
         VistaLook.Wall.kind shouldBe 0
     }
 
@@ -91,5 +94,42 @@ class VistaSpec : StringSpec({
 
         thin.follow(shown = 0.0, dt = 0.016) shouldBe 0.0
         thin.follow(shown = 1.0, dt = 0.5) shouldBe (0.25 plusOrMinus 1e-9)
+    }
+
+    "the tour shows each land in turn, the next only where the fog hid a land that was seen" {
+        val tour = VistaOpening()
+
+        tour.follow(chosen = VistaLook.Tour, dt = 0.016, veil = 0.0) shouldBe 1.0
+        tour.shown shouldBe VistaLook.Sea
+        // thick, but not all the way: the land stays
+        tour.follow(chosen = VistaLook.Tour, dt = 0.016, veil = 0.95)
+        tour.shown shouldBe VistaLook.Sea
+        // all the way: the next
+        tour.follow(chosen = VistaLook.Tour, dt = 0.016, veil = 1.0)
+        tour.shown shouldBe VistaLook.Peaks
+        // the fog stays, or thins only part of the way: no further
+        tour.follow(chosen = VistaLook.Tour, dt = 0.016, veil = 1.0)
+        tour.follow(chosen = VistaLook.Tour, dt = 0.016, veil = 0.5)
+        tour.follow(chosen = VistaLook.Tour, dt = 0.016, veil = 1.0)
+        tour.shown shouldBe VistaLook.Peaks
+        // seen through thin fog, then hidden: the next, and after the last the first again
+        for (next in listOf(VistaLook.Forest, VistaLook.Abbey, VistaLook.Sea)) {
+            tour.follow(chosen = VistaLook.Tour, dt = 0.016, veil = 0.1)
+            tour.follow(chosen = VistaLook.Tour, dt = 0.016, veil = 1.0)
+            tour.shown shouldBe next
+        }
+    }
+
+    "the tour does not move on before its first land was seen, and a chosen land never moves" {
+        val tour = VistaOpening()
+
+        tour.follow(chosen = VistaLook.Tour, dt = 0.016, veil = 1.0)
+        tour.shown shouldBe VistaLook.Sea
+
+        val pinned = VistaOpening()
+
+        pinned.follow(chosen = VistaLook.Forest, dt = 0.016, veil = 0.0)
+        pinned.follow(chosen = VistaLook.Forest, dt = 0.016, veil = 1.0)
+        pinned.shown shouldBe VistaLook.Forest
     }
 })

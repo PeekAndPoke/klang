@@ -12,8 +12,9 @@ import io.peekandpoke.klang.viz.liveact.lights.SkyColors
 /**
  * What lies behind the fence (`?vista=sea`, [Switch.Vista], KLANG-00509): the dark surface behind the band as made
  * ([Wall]), or the surface opened into a land seen in depth, in mist ([Sea], [Peaks], [Forest], [Abbey]; the
- * maintainer, 2026-12-11: "The 'wall' behind the fence could turn transparent to show the scenery"). [word] is its
- * name in the address, [kind] its number in the shader (0 the wall).
+ * maintainer, 2026-12-11: "The 'wall' behind the fence could turn transparent to show the scenery"), or each land in
+ * turn ([Tour], the new look's). [word] is its name in the address, [kind] its number in the shader (0 the wall; the
+ * tour has none, it shows one land at a time).
  */
 enum class VistaLook(val word: String, val kind: Int) {
     /** The dark surface as made. */
@@ -29,9 +30,18 @@ enum class VistaLook(val word: String, val kind: Int) {
     Forest("forest", 3),
 
     /** The ruin of an abbey in the mist, its great window lit from behind. */
-    Abbey("abbey", 4);
+    Abbey("abbey", 4),
+
+    /**
+     * Each land in turn ([LANDS]), the next whenever the fog stands thick before it, so it changes unseen (the
+     * maintainer, 2026-12-11: "Can we fade between them or swap them when the stage backdrop turn opaque?").
+     */
+    Tour("tour", -1);
 
     companion object {
+        /** The lands, in the order the [Tour] shows them. */
+        val LANDS = listOf(Sea, Peaks, Forest, Abbey)
+
         /** What the address asks for: `?vista=` one of the words; any other value, or none, [Wall]. */
         fun of(switches: Switches): VistaLook = entries.firstOrNull { it.word == switches[Switch.Vista] } ?: Wall
     }
@@ -39,7 +49,9 @@ enum class VistaLook(val word: String, val kind: Int) {
 
 /**
  * How far the wall behind the fence is open, frame by frame ([follow]), and which land it shows ([shown]): the one
- * chosen, or while the wall closes, the one it closes over. One asked for by the address is open from the first frame.
+ * chosen, or while the wall closes, the one it closes over; on the [VistaLook.Tour] each land in turn, the next once
+ * the fog has stood thick all the way ([Vista.SWAP_AT]) after the land was seen through thin fog ([Vista.SEEN_BELOW]).
+ * One asked for by the address is open from the first frame.
  */
 class VistaOpening {
     /** How far the wall is open, 0 (closed) to 1; below 0 before the first frame. */
@@ -50,11 +62,19 @@ class VistaOpening {
     var shown: VistaLook = VistaLook.Wall
         private set
 
-    /** The wall [dt] seconds on, with [chosen] chosen now; gives how far it is open. */
-    fun follow(chosen: VistaLook, dt: Double): Double {
+    /** Whether the land shown was seen through thin fog since it came: only then does the tour move on. */
+    private var seen = false
+
+    /**
+     * The wall [dt] seconds on, with [chosen] chosen now and the fog before it [veil] thick ([VistaVeil]); gives how
+     * far it is open.
+     */
+    fun follow(chosen: VistaLook, dt: Double, veil: Double = 0.0): Double {
         val wanted = chosen != VistaLook.Wall
 
-        if (wanted) {
+        if (chosen == VistaLook.Tour) {
+            tour(veil)
+        } else if (wanted) {
             shown = chosen
         }
 
@@ -65,6 +85,25 @@ class VistaOpening {
         }
 
         return open
+    }
+
+    /** The tour's land with the fog [veil] thick: the first to begin with; the next where the fog hides it whole. */
+    private fun tour(veil: Double) {
+        val at = VistaLook.LANDS.indexOf(shown)
+
+        if (at < 0) {
+            shown = VistaLook.LANDS[0]
+            seen = false
+        }
+
+        if (veil < Vista.SEEN_BELOW) {
+            seen = true
+        }
+
+        if (seen && veil >= Vista.SWAP_AT) {
+            shown = VistaLook.LANDS[(VistaLook.LANDS.indexOf(shown) + 1) % VistaLook.LANDS.size]
+            seen = false
+        }
     }
 }
 
@@ -162,6 +201,12 @@ object Vista {
             maxOf(toward, from - dt / VEIL_OUT)
         }
     }
+
+    /** How thin the fog must have been for the land to count as seen: the tour moves on only from a land seen. */
+    const val SEEN_BELOW = 0.2
+
+    /** How thick the fog stands when the tour changes the land behind it: all the way, the land hidden whole. */
+    const val SWAP_AT = 1.0
 
     /** How much brighter the mist is than the sky's band. */
     const val GAIN = 1.1

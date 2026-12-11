@@ -11,6 +11,7 @@ import io.kotest.matchers.shouldBe
 import io.peekandpoke.klang.viz.liveact.Switches
 import io.peekandpoke.klang.viz.liveact.lights.WorldLight
 import io.peekandpoke.klang.viz.liveact.lights.WorldTime
+import io.peekandpoke.klang.viz.liveact.theatre.TheatreLook
 
 class LookVariantsSpec : StringSpec({
 
@@ -300,7 +301,7 @@ class LookVariantsSpec : StringSpec({
         LookVariants().blurLine(ReflectionQuality.Mid) shouldBe "floor: crisp reflection (with the mirror floor only)"
     }
 
-    "the new look: the fence, the mirror, the parting haze, the eyes in the shadow, the lacquer, the drift, the surroundings" {
+    "the new look: the fence, the mirror, the parting haze, the eyes in the shadow, the lacquer, the drift, the surroundings, the theatre of stone, the lands in turn" {
         LookVariants.NEW shouldBe LookVariants(
             stage = StageLook.Mesh,
             floor = FloorLook.Mirror,
@@ -314,6 +315,8 @@ class LookVariantsSpec : StringSpec({
             stone = StoneLook.Marble,
             outline = OutlineLook.Off,
             around = AroundLook.Turns,
+            theatre = TheatreLook.Tiers,
+            vista = VistaLook.Tour,
         )
     }
 

@@ -215,7 +215,7 @@ class Fence(scene: Scene) {
                         // edges are worked out from how it changes between neighbouring pixels)
                         "if (uOpen > 0.0 && uVista > 0.5) {\n" +
                         "  float held = uShadowReady > 0.5 && uVistaShade > 0.0 ? windowAt(vWorld) * uVistaShade : 0.0;\n" +
-                        "  totalEmissiveRadiance += opened * vista(vWorld) * (1.0 - 0.75 * held) * (1.0 - ${FOG_HIDES.toFixed(2)} * uVeil);\n" +
+                        "  totalEmissiveRadiance += opened * vista(vWorld) * (1.0 - 0.75 * held) * (1.0 - ${FOG_HIDES.toFixed(2)} * uVeil - ${(1.0 - FOG_HIDES).toFixed(2)} * smoothstep(0.9, 1.0, uVeil));\n" +
                         "}\n" +
                         "totalEmissiveRadiance += uGhostDepth * (0.7 + 0.6 * stain);\n" +
                         "if (uBeyond > 0.0) {\n" +
@@ -342,7 +342,10 @@ class Fence(scene: Scene) {
         /** How pale the fog is where it stands thick, as the wall's stone is at 1 (it takes the lamps' light). */
         private const val FOG_PALE = 0.75
 
-        /** How much of the land the thick fog hides. */
+        /**
+         * How much of the land the thick fog hides, the land glimmering through; all of it as the fog stands thick
+         * all the way, where the tour changes the land behind it ([VistaOpening]).
+         */
         private const val FOG_HIDES = 0.85
 
         /** How bright the sun glows on the surface at its middle, at its full brightness. */

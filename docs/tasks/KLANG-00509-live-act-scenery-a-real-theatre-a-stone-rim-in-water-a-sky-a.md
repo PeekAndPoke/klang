@@ -126,3 +126,7 @@ Each step behind a switch of its own, off until the maintainer has seen stills o
   the land only glimmering through; thinning slowly when they go, so the land shows (the maintainer: "The fog can be
   dense when the shadow / ghosts are shown, otherwise it might thin out"). It comes in over 2 s, all the way at a third
   of the lamp's rise, so it stands before the shadows are seen; it thins over 8 s.
+- 2026-12-11: the new look has the theatre of stone and the lands behind the fence by default; the lands come in turn
+  (`?vista=tour`), the next each time the fog stands thick all the way after the land was seen, the land then hidden
+  whole, so it changes unseen (the maintainer: "Please enable the vistas by default. Can we fade between them or swap
+  them when the stage backdrop turn opaque?"; "we do no longer need the theater=tiers param").

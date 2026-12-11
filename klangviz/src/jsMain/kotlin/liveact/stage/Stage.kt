@@ -709,12 +709,12 @@ class Stage(
             fence.beyond(front = lights.front, share = beyond)
             // the wall opens onto the land behind where one is chosen, and closes again where none is; the band's
             // shadows fall into it as far as the front lamp is on; its sky is the sky's own (none: as made)
-            val open = vista.follow(chosen = variants.vista, dt = dt)
+            // the fog thick while the shadows or the ghosts are shown, thinning to show the land when they go; the tour
+            // changes the land behind it where it stands thick
+            val veil = vistaVeil.follow(shown = held, dt = dt)
+            val open = vista.follow(chosen = variants.vista, dt = dt, veil = veil)
 
             if (open > 0.0) {
-                // the fog thick while the shadows or the ghosts are shown, thinning to show the land when they go
-                val veil = vistaVeil.follow(shown = held, dt = dt)
-
                 fence.vista(look = vista.shown, open = open, shade = FrontFade.level(front), t = t, sky = skyLight, veil = veil)
             } else {
                 fence.vista(look = VistaLook.Wall, open = 0.0, shade = 0.0, t = t, sky = null, veil = 0.0)

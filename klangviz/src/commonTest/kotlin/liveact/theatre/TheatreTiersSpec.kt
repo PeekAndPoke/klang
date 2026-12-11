@@ -31,8 +31,8 @@ class TheatreTiersSpec : StringSpec({
         TheatreLook.of(Switches.parse("?theatre=tiers")) shouldBe TheatreLook.Tiers
         TheatreLook.of(Switches.parse("?theatre=marble")) shouldBe TheatreLook.Open
         LookVariants.of(Switches.parse("")).theatre shouldBe TheatreLook.Open
-        LookVariants.of(Switches.parse("?look=new")).theatre shouldBe TheatreLook.Open
-        LookVariants.of(Switches.parse("?look=new&theatre=tiers")).theatre shouldBe TheatreLook.Tiers
+        LookVariants.of(Switches.parse("?look=new")).theatre shouldBe TheatreLook.Tiers
+        LookVariants.of(Switches.parse("?look=new&theatre=open")).theatre shouldBe TheatreLook.Open
     }
 
     "a stair runs straight ahead of the stage, as wide as a stair, from where the ground climbs" {
