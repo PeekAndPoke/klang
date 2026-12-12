@@ -27,6 +27,9 @@ Traps it guards against (2026-10-28 to 30, the dev history screenshots and Klang
 - REFUSED since 2026-12-12 (maintainer, relayed by Mission Control): "As long as we are here on the lenovo z16 use
   software rendering. DO NOT use GPU rendering, it crashes the system it looks like." The machine crashed several
   times on Dec 10 and 12. Use "webgl": true (swiftshader). The gpu branch stays for another machine.
+- Every browser runs at the lowest priority, `nice -n 19 ionice -c3` (maintainer, 2026-12-12: "they have to run the
+  browser process on the lowest priority to not stall the rest of the system"), pinned to at most half the cores
+  ("max 50% of them if possible"); its children inherit both.
 - Only 127.0.0.1 and localhost are visited; any other host is refused.
 """
 import base64
@@ -118,6 +121,11 @@ def serve(folder, port):
     return server
 
 
+# the lowest CPU and disk priority, on at most half the cores, for the browser and every child (maintainer,
+# 2026-12-12: "do NOT use all cores, max 50% of them if possible")
+LOWEST = ["taskset", "-c", f"0-{max(1, (os.cpu_count() or 2) // 2) - 1}", "nice", "-n", "19", "ionice", "-c3"]
+
+
 def chrome_command(plan):
     width, height = plan.get("width", 1600), plan.get("height", 1000)
     flags = [
@@ -126,14 +134,14 @@ def chrome_command(plan):
         f"--window-size={width},{height}", "--autoplay-policy=no-user-gesture-required",
     ]
     if plan.get("webgl") == "gpu":
-        return ["nice", "-n", "19", "google-chrome", *flags, "--ozone-platform=headless", "--use-gl=angle",
+        return [*LOWEST, "google-chrome", *flags, "--ozone-platform=headless", "--use-gl=angle",
                 "--use-angle=gl-egl", "--ignore-gpu-blocklist", "about:blank"]
 
     if plan.get("webgl"):
-        return ["xvfb-run", "-a", "google-chrome", *flags,
+        return [*LOWEST, "xvfb-run", "-a", "google-chrome", *flags,
                 "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "about:blank"]
 
-    return ["google-chrome", *flags, "--disable-gpu", "about:blank"]
+    return [*LOWEST, "google-chrome", *flags, "--disable-gpu", "about:blank"]
 
 
 def check_local(url):

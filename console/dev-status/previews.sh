@@ -24,7 +24,9 @@ for entry in topic-map=klang-topic-map.html mission-log=klang-mission-log.html e
   whitepaper=klang-whitepaper.html blog=blog/index.html; do
   page="${entry%%=*}"
   file="${entry#*=}"
-  "$CHROME" --headless=new --disable-gpu --no-sandbox --hide-scrollbars --virtual-time-budget=6000 \
+  # the lowest CPU and disk priority on at most half the cores (maintainer, 2026-12-12: the browser must not stall
+  # the system, "max 50% of them")
+  taskset -c "0-$(( $(nproc) / 2 > 1 ? $(nproc) / 2 - 1 : 0 ))" nice -n 19 ionice -c3 "$CHROME" --headless=new --disable-gpu --no-sandbox --hide-scrollbars --virtual-time-budget=6000 \
     --window-size=1600,900 --screenshot="$TMP/$page.png" "file://$PAGES/$file" >/dev/null 2>&1
   convert "$TMP/$page.png" -resize 800x450 -strip -quality 82 "$OUT/$page.jpg"
   echo "wrote apps/studio/src/jsMain/resources/images/dev-status/$page.jpg ($(( $(stat -c %s "$OUT/$page.jpg") / 1024 )) KB)"
