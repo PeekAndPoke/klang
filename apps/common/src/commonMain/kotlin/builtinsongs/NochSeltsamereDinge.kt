@@ -117,7 +117,7 @@ let bassCrack = (() => {
 
   // Harmonics: sine partials at 2f .. 6f, gain 1/n, the fundamental left to the sub above. On the
   // low E that is 82 to 328 Hz, the band a small speaker can play and the ear folds back into 41 Hz.
-  let harmonics = Ign.sine(x => x.harmonics(6, 1.05).fundamental(0).analog(pAnalog).analogSpread(0.05)).mul(pHarm)
+  let harmonics = Ign.sine(x => x.harmonics(8, 0.85).fundamental(0).analog(pAnalog).analogSpread(0.05)).mul(pHarm)
 
   // the pluck: the string's upper partials, bright at the hit and gone in 60 ms (a saw, its low end left to the above)
   let pluck = Ign.saw(x => x.analog(pAnalog)).highpass(400).lowpass(3000, 0.8).adsr(0.001, 0.06, 0.0, 0.02).mul(0.6)
@@ -306,7 +306,7 @@ let glass = x => x
   .apply(
     clean => clean.sound(glassClean).adsrOff(),
     grit => grit.sound(glassGrit).adsrOff()
-      .ignp("bits", "2.0".add(berlin.range(-1, 1).mul(0.75).slow(4)))
+      .ignp("bits", "1.9".add(berlin.range(-1, 1).mul(0.75).slow(4)))
       .gain(saw.range(0.2, 1.0).slow(64).pow(1.1).mul(1.2))
       .vibrato(rate = "0.51".add(perlin.div(20)), semitones = 0.06)
       .pan(saw.range(0.5, 0.1).slow(64)).superimpose(pan(saw.range(0.5, 0.9).slow(64)))
@@ -442,7 +442,7 @@ let bassRush = stack(
 export bass = stack(bassStory, bassRush)
   .sound(bassCrack)
   .adsr(0.003, 5.00, 0.00, 0.015).clip(0.80).hpf(35)
-  .gain(0.18).pan(0.5)
+  .gain(0.19).pan(0.5)
   .cylinder(4).tag("bass")
 
 // Drums  -----------------------------------------------------------------------------------------------------------------
@@ -546,11 +546,11 @@ export song = stack(
     .oversampleAtLeast(8, r => r
       .bands(b => b
         .band(low => low.mul(1.00)).cut(150)
-        .band(mid => mid.distort(0.15, "soft").mul(0.85)).cut(5000)
-        .band(low => low.mul(1.00))
+        .band(mid => mid.distort(0.15, "soft").mul(0.90)).cut(5000)
+        .band(low => low.mul(1.00).reverb(0.2, 0.8))
       ) // the glue on the mids only: the kick and the hats stay clean
     )
-    .mul(3.2)
+    .mul(3.5)
     .limiter(threshold = -3.0, ratio = 20.0, knee = 2.0, attack = 0.005, release = 0.10, lookahead = 0.005)
   ))
 )
