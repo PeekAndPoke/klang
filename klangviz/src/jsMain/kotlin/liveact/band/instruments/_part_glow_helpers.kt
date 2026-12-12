@@ -8,10 +8,14 @@ package io.peekandpoke.klang.viz.liveact.band.instruments
 import io.peekandpoke.klang.viz.liveact.Three
 import io.peekandpoke.klang.workshop.threejs.BufferAttribute
 import io.peekandpoke.klang.workshop.threejs.CompiledShader
+import io.peekandpoke.klang.workshop.threejs.Uniform
 import io.peekandpoke.klang.workshop.threejs.onBeforeCompile
+import io.peekandpoke.klang.workshop.threejs.set
 import io.peekandpoke.klang.workshop.threejs.setAttribute
+import io.peekandpoke.klang.workshop.threejs.uniform
 import io.peekandpoke.kraft.addons.threejs.js.BufferGeometry
 import io.peekandpoke.kraft.addons.threejs.js.Color
+import io.peekandpoke.kraft.addons.threejs.js.Material
 import io.peekandpoke.kraft.addons.threejs.js.MeshStandardMaterial
 import org.khronos.webgl.Float32Array
 import org.khronos.webgl.set
@@ -22,6 +26,18 @@ import org.khronos.webgl.set
 
 /** The geometry's attribute with the light each part gives off by itself (see [glowsByPart]). */
 internal const val PART_GLOW = "klPartGlow"
+
+/** Where a material that glows part by part keeps how bright its parts are, 0 to 1 ([partGlowLevel]). */
+private const val PART_GLOW_LEVEL = "klPartGlowLevel"
+
+/**
+ * How bright the parts of [material] glow, 0 to 1 (1 as made): the stage's light coming up in a show that opens
+ * (the live act's BandGlow). Null where the material does not glow part by part ([glowsByPart]). A clone's is a
+ * detached copy (three.js copies `userData` as JSON): its shader follows the original's level, through the copied
+ * change of its shader, so set the original's.
+ */
+internal fun partGlowLevel(material: Material): Uniform<Double>? =
+    material.asDynamic().userData[PART_GLOW_LEVEL].unsafeCast<Uniform<Double>?>()
 
 /**
  * Lets [material] give off light part by part: what a point gives off by itself is the material's own light (its
@@ -40,15 +56,19 @@ internal fun glowsByPart(material: MeshStandardMaterial) {
         "The material's program has a name of its own already"
     }
 
+    val level = uniform(1.0)
+
+    material.asDynamic().userData[PART_GLOW_LEVEL] = level
     material.onBeforeCompile("instrument-part-glow") { shader: CompiledShader ->
+        shader.uniforms["uKlPartLevel"] = level
         shader.vertexShader = shader.vertexShader
             .replaceFirst("#include <common>", "#include <common>\nattribute vec3 $PART_GLOW;\nvarying vec3 vKlPartGlow;")
             .replaceFirst("#include <begin_vertex>", "#include <begin_vertex>\nvKlPartGlow = $PART_GLOW;")
         shader.fragmentShader = shader.fragmentShader
-            .replaceFirst("#include <common>", "#include <common>\nvarying vec3 vKlPartGlow;")
+            .replaceFirst("#include <common>", "#include <common>\nvarying vec3 vKlPartGlow;\nuniform float uKlPartLevel;")
             .replaceFirst(
                 "#include <emissivemap_fragment>",
-                "#include <emissivemap_fragment>\ntotalEmissiveRadiance += vKlPartGlow;",
+                "#include <emissivemap_fragment>\ntotalEmissiveRadiance += vKlPartGlow * uKlPartLevel;",
             )
     }
 }

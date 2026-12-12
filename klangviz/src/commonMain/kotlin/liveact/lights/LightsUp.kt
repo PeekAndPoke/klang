@@ -10,9 +10,11 @@ import io.peekandpoke.klang.viz.liveact.Switch
 /**
  * How the stage's light comes up in a show that opens (`?opening=ember`, [Switch.Opening]; the maintainer,
  * 2026-11-20: "I would only do the lights and start from pitch black", "Do the initial fade in of the stage over 10
- * seconds please", "Guys can already walk in"): the house level, from 0 (pitch black) when the walk-in begins to 1
- * after [SECONDS], eased at both ends, without the flash of lamps switched on that a show without an opening has. The
- * walk-in goes on meanwhile, and the song may begin before the light is fully up.
+ * seconds please", "Guys can already walk in"; 2026-12-12: twenty seconds, slowly): the house level, from 0 (pitch
+ * black) when the walk-in begins to 1 after [SECONDS], eased at both ends and squared, so the first seconds stay dark
+ * and most of the rise comes in the second half (the eye reads light by ratios: a quarter of it looks half up),
+ * without the flash of lamps switched on that a show without an opening has. The walk-in goes on meanwhile, and the
+ * song may begin before the light is fully up.
  *
  * The seconds since the walk-in began are counted frame by frame ([advance]), each frame at most [LONGEST_FRAME], as
  * the stage's own fades count: a frame that holds the page (the first frames compile the stage's shaders, a second or
@@ -20,8 +22,8 @@ import io.peekandpoke.klang.viz.liveact.Switch
  */
 object LightsUp {
 
-    /** How long the light takes to come up from pitch black, in seconds. A first guess for the maintainer's eye. */
-    const val SECONDS = 10.0
+    /** How long the light takes to come up from pitch black, in seconds (10 until 2026-12-12: "too sudden"). */
+    const val SECONDS = 20.0
 
     /** The most one frame counts, in seconds: a longer frame (a hitch, a page that was hidden) counts as this long. */
     const val LONGEST_FRAME = 0.25
@@ -42,6 +44,8 @@ object LightsUp {
         // NaN-guard: no time is the beginning, pitch black
         val along = if (since != since) 0.0 else (since / SECONDS).coerceIn(0.0, 1.0)
 
-        return along * along * (3 - 2 * along)
+        val eased = along * along * (3 - 2 * along)
+
+        return eased * eased
     }
 }

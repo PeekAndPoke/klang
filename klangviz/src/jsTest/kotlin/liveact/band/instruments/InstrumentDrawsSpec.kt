@@ -12,6 +12,7 @@ import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.peekandpoke.klang.viz.liveact.Three
+import io.peekandpoke.klang.viz.liveact.band.BandGlow
 import io.peekandpoke.klang.workshop.threejs.createColor
 import io.peekandpoke.kraft.addons.registry.AddonRegistry.Companion.addons
 import io.peekandpoke.kraft.addons.registry.addons
@@ -310,7 +311,34 @@ class InstrumentDrawsSpec : StringSpec({
         }
     }
 
-    "a part's light is passed from the vertex to the fragment and added to the material's own, after its picture" {
+    "the band's light dims what glows part by part, what glows as a whole, and leaves the kept as it is" {
+        withThree { three ->
+            Three.addon = three
+
+            fun glowing() = three.createMeshStandardMaterial(js("({})").unsafeCast<MaterialParameters>()).also {
+                it.asDynamic().emissiveIntensity = 2.0
+            }
+
+            val parts = glowing().also { glowsByPart(it) }
+            val whole = glowing()
+            val kept = glowing()
+            val group = three.createGroup()
+
+            for (material in listOf(parts, whole, kept)) {
+                group.add(three.createMesh(three.createBoxGeometry(1.0, 1.0, 1.0), material))
+            }
+
+            val glow = BandGlow(objects = listOf(group), kept = setOf(kept))
+
+            glow.dim(0.3)
+
+            partGlowLevel(parts)?.value shouldBe 0.3
+            whole.asDynamic().emissiveIntensity.unsafeCast<Double>() shouldBe (0.6 plusOrMinus 1e-12)
+            kept.asDynamic().emissiveIntensity.unsafeCast<Double>() shouldBe 2.0
+        }
+    }
+
+    "a part's light is passed from the vertex to the fragment and added to the material's own at its level, after its picture" {
         withThree { three ->
             Three.addon = three
 
@@ -329,8 +357,14 @@ class InstrumentDrawsSpec : StringSpec({
 
             vertex shouldContain "#include <common>\nattribute vec3 klPartGlow;\nvarying vec3 vKlPartGlow;"
             vertex shouldContain "#include <begin_vertex>\nvKlPartGlow = klPartGlow;"
-            fragment shouldContain "#include <common>\nvarying vec3 vKlPartGlow;"
-            fragment shouldContain "#include <emissivemap_fragment>\ntotalEmissiveRadiance += vKlPartGlow;"
+            fragment shouldContain "#include <common>\nvarying vec3 vKlPartGlow;\nuniform float uKlPartLevel;"
+            fragment shouldContain "#include <emissivemap_fragment>\ntotalEmissiveRadiance += vKlPartGlow * uKlPartLevel;"
+            // the level the shader reads is the one the material hands out, 1 as made
+            val level = partGlowLevel(material)
+
+            (level != null) shouldBe true
+            level?.value shouldBe 1.0
+            (shader.uniforms.uKlPartLevel === level) shouldBe true
             // after the material's own light is set, before the lamps add theirs
             (fragment.indexOf("vec3 totalEmissiveRadiance = emissive;") < fragment.indexOf("+= vKlPartGlow")) shouldBe true
             (fragment.indexOf("+= vKlPartGlow") < fragment.indexOf("#include <lights_fragment_begin>")) shouldBe true

@@ -5,7 +5,9 @@
 
 package io.peekandpoke.klang.viz.liveact.band
 
+import io.peekandpoke.klang.viz.liveact.band.instruments.partGlowLevel
 import io.peekandpoke.klang.workshop.threejs.SkinnedMesh
+import io.peekandpoke.klang.workshop.threejs.Uniform
 import io.peekandpoke.klang.workshop.threejs.asMeshStandardMaterial
 import io.peekandpoke.klang.workshop.threejs.emissiveIntensity
 import io.peekandpoke.klang.workshop.threejs.isMesh
@@ -22,8 +24,9 @@ import io.peekandpoke.kraft.addons.threejs.js.Object3D
  * The band sets its glows in many places, some every frame, some once; this pass comes after them ([dim], once a
  * frame) and scales what each material holds, by [GlowDim]'s rule, so a glow set once is never dimmed twice.
  *
- * What it does not reach: the hands' bodies, made at the first frame, after it is built; the light the strings and the
- * marimba's bars carry on their geometry (a note before the light is up glows at full); the lacquer's gold, which
+ * The light the strings and the marimba's bars carry part by part takes the level too ([partGlowLevel]).
+ *
+ * What it does not reach: the hands' bodies, made at the first frame, after it is built; the lacquer's gold, which
  * has a level of its own; and an instrument that comes with a later song (by then the level is 1).
  */
 class BandGlow(objects: List<Object3D>, kept: Set<MeshStandardMaterial>) {
@@ -33,20 +36,26 @@ class BandGlow(objects: List<Object3D>, kept: Set<MeshStandardMaterial>) {
 
     private val glowing: List<Glowing>
 
+    /** How bright the parts glow, of every material of the band that glows part by part. */
+    private val partLevels: List<Uniform<Double>>
+
     init {
         val found = LinkedHashSet<MeshStandardMaterial>()
+        val levels = LinkedHashSet<Uniform<Double>>()
 
         for (o in objects) {
             o.traverse { node ->
                 if (node.isMesh) {
                     // every mesh's material, one or many (the list is read the same way for a plain mesh)
                     for (m in node.unsafeCast<SkinnedMesh>().materials) {
+                        partGlowLevel(m)?.let { levels.add(it) }
                         m.asMeshStandardMaterial?.takeIf { it !in kept }?.let { found.add(it) }
                     }
                 }
             }
         }
 
+        partLevels = levels.toList()
         glowing = found.map { Glowing(material = it, dim = GlowDim(own = it.emissiveIntensity)) }
     }
 
@@ -54,6 +63,10 @@ class BandGlow(objects: List<Object3D>, kept: Set<MeshStandardMaterial>) {
     fun dim(level: Double) {
         for (g in glowing) {
             g.material.emissiveIntensity = g.dim.pass(now = g.material.emissiveIntensity, level = level)
+        }
+
+        for (part in partLevels) {
+            part.value = level
         }
     }
 }
