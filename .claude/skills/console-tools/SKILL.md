@@ -349,10 +349,15 @@ The recipe in full:
 4. **WebGL:** headless Chrome has none, not even with `--use-angle=swiftshader --enable-unsafe-swiftshader` alone;
    under `xvfb-run -a` with those flags it has. Start it in a process group of its own and stop the group: stopping
    `xvfb-run` alone leaves Chrome and Xvfb running (tried 2026-10-30).
-   On the graphics card (the plan's `"webgl": "gpu"`, gfx-playground's recipe, 2026-12-10): ANGLE on EGL
-   (`--ozone-platform=headless --use-gl=angle --use-angle=gl-egl --ignore-gpu-blocklist`), `DISPLAY` not set, no
-   xvfb; the user is in the `render` group. A still of the live act takes half a minute instead of over a minute,
-   and the show runs at its real speed. Under `nice -n 19` and one browser at a time: the card is the desktop's own.
+   **No GPU rendering on this machine** (the Lenovo Z16; maintainer, 2026-12-12: "As long as we are here on the
+   lenovo z16 use software rendering. DO NOT use GPU rendering, it crashes the system it looks like"; the machine
+   crashed several times on Dec 10 and 12). app-shot refuses the plan's `"webgl": "gpu"`; use `"webgl": true`
+   (swiftshader). The gpu branch (gfx-playground's recipe, 2026-12-10: ANGLE on EGL, `DISPLAY` not set, no xvfb, the
+   user in the `render` group) stays in the code for another machine.
+   **The lowest priority on at most half the cores** (maintainer, 2026-12-12: "run the browser process on the lowest
+   priority to not stall the rest of the system", "do NOT use all cores, max 50% of them if possible"): app-shot and
+   `console/dev-status/previews.sh` start every Chrome as `taskset -c 0-<nproc/2 - 1> nice -n 19 ionice -c3 ...`;
+   the children inherit all three. A hand-started browser for a render does the same. One browser at a time.
 5. Stop the server and Chrome by their own PIDs; remove the worktree when the shots are in.
 
 ## ui-wiring
