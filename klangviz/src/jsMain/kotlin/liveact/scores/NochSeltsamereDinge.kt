@@ -14,6 +14,7 @@ import io.peekandpoke.klang.viz.liveact.band.StringSeat
 import io.peekandpoke.klang.viz.liveact.band.instruments.bass.Bass
 import io.peekandpoke.klang.viz.liveact.band.instruments.guitar.Guitar
 import io.peekandpoke.klang.viz.liveact.lights.WorldVisit
+import io.peekandpoke.klang.viz.liveact.song.Drum
 import io.peekandpoke.klang.viz.liveact.song.DrumTags
 
 /**
@@ -31,7 +32,13 @@ val NOCH_SELTSAMERE_DINGE: Score = Score(
         drums = DrumSeat(
             player = Player.Wucht,
             plays = "Drums",
-            kit = DrumTags(kick = "kick", snare = "snare", cymbals = listOf("hats")),
+            // the toms come in as the song grows (2026-12-12): the low tom on the floor, the mid tom on the rack
+            kit = DrumTags(
+                kick = "kick",
+                snare = "snare",
+                cymbals = listOf("hats"),
+                toms = mapOf("lowtom" to Drum.Floor, "midtom" to Drum.Tom),
+            ),
         ),
         marimba = NoteSeat(player = Player.Rune, plays = "Morse, on the marimba", tag = "morse"),
         trumpet = null,

@@ -216,6 +216,27 @@ let metalSnare = (() => {
     .classic()
 })()
 
+// Metal toms  -----------------------------------------------------------------------------------------------------------
+
+// Wucht's toms (2026-12-12; the maintainer: "The more the song progresses Wucht has to play the low tom as well. Maybe
+// even the mid tom."). One drum for both, tuned by the note it plays, in the key: the low tom on a2, the mid tom on
+// e3, a fifth apart like the guitars. At gain 0.7 a hit is 6 dB under the snare's (250 ms, above 100 Hz; the
+// maintainer, 2026-12-12: 1.1, 2 dB under, was too loud). Three tells:
+//   - the head: a sine at the note, struck a fourth sharp and settling in 80 ms, the tom's "doom"; `ignp("ring", ...)`
+//     sets how long it rings
+//   - the head's second mode at 1.59 times it, short and quieter: a drum, not a sine
+//   - the stick on the batter head, a short tick around 2.5 kHz
+let metalTom = (() => {
+  let pRing = Ign.param("ring", 0.45, "Ring")
+  let head  = Ign.sine().pitchEnvelope(5, x => x.adsr(0.0003, 0.08, 0, 0)).adsr(0.001, pRing, 0.0, 0.08)
+  let mode2 = Ign.sine(Ign.freq().mul(1.59)).adsr(0.001, 0.12, 0.0, 0.03).mul(0.4)
+  let stick = Ign.whitenoise().bandpass(2500, 0.9).adsr(0.0003, 0.025, 0.0, 0.01).mul(1.2)
+  return head.plus(mode2).plus(stick)
+    .mul(0.3)
+    .shape("soft")                                 // the first peak rounded, as the snare's
+    .classic()
+})()
+
 // KATALYSTS: the glass amp, and the cylinder it sits on  -----------------------------------------------------------------
 
 // Amps  ------------------------------------------------------------------------------------------------------------------
@@ -449,6 +470,34 @@ export hats = sound("<[hh hh oh hh] [hh hh ~ hh] [hh hh oh hh] [hh hh ~ <cr!7 rd
   .cylinder(5).katalyst(hatsDesk).gain(0.5).pan(0.40).adsr(0.01, 0.15, 0.8, 2.0).fast(2).degrade(0.1).late(0.001)
   .tag("hats")
 
+// Toms: the same bar of sixteen steps on the drums' time, growing through the song, one stroke at a time (the
+// maintainer, 2026-12-12: doubles and triples were too much) and off the beat: on the steps where the kick and the
+// snare rest (3, 5, 7, 11, 13, 15), so the toms answer the beat instead of doubling it. In the rush the low tom comes
+// in at round 4 with one hit a bar; from round 6 it answers every beat; the mid tom joins at round 8, and from round 9
+// the two roll down, mid mid low low. Between the rushes the low tom answers the snare and closes the bar from the
+// claps on (cycle 128), and from cycle 160 the mid tom answers the other beats.
+let onDrums = (pat, plays) => sound(pat).apply(drumTime).filterWhen(plays)
+let calmBars = (x, first, last) => x >= first && x < last && !inRush(x, 0, 11)
+
+export lowtom = stack(
+  onDrums("~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ lt ~ ~", x => inRush(x, 4, 5)),
+  onDrums("~ ~ ~ lt ~ ~ ~ lt ~ ~ ~ lt ~ lt ~ ~", x => inRush(x, 6, 8)),
+  onDrums("[~ ~ lt lt]*4", x => inRush(x, 9, 11)),
+  onDrums("~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ lt ~ ~ ~ lt", x => calmBars(x, wait * 8, drumsOut))
+)
+  .sound(metalTom).adsrOff().note("a2").ignp("ring", 0.55).gain(0.7).pan(0.62)
+  .hpf(50)
+  .cylinder(6).tag("lowtom")
+
+export midtom = stack(
+  onDrums("~ ~ ~ ~ ~ mt ~ ~ ~ ~ ~ ~ ~ ~ ~ mt", x => inRush(x, 8, 8)),
+  onDrums("[mt mt ~ ~]*4", x => inRush(x, 9, 11)),
+  onDrums("~ ~ ~ ~ ~ mt ~ ~ ~ ~ ~ ~ ~ mt ~ ~", x => calmBars(x, wait * 10, drumsOut))
+)
+  .sound(metalTom).adsrOff().note("e3").ignp("ring", 0.35).gain(0.7).pan(0.45)
+  .hpf(70)
+  .cylinder(6).tag("midtom")
+
 // Claps  -----------------------------------------------------------------------------------------------------------------
 
 export claps = sound("cp ~ cp ~ ~ cp cp ~  cp ~ ~ ~ cp cp ~ ~").slow(4).cylinder(0).gain(0.17).legato(2.0)
@@ -462,8 +511,8 @@ export shore = note("c").fast(4).sound("brown").legato(2)
   .bpf(freq = perlin.range(440, 440 * 4).segment(16).slow(6), q = sine.range(0.25, 5.0).slow(48).early(12))
   .tag("shore")
 
-// Every line carries a tag with its own name (roots, leaps, arp, morse, bass, kick, snare, hats, claps, shore): the
-// band of the live act reads the song by them. A tag changes nothing of the sound.
+// Every line carries a tag with its own name (roots, leaps, arp, morse, bass, kick, snare, lowtom, midtom, hats, claps,
+// shore): the band of the live act reads the song by them. A tag changes nothing of the sound.
 
 // Song  ------------------------------------------------------------------------------------------------------------------
 // When each line plays, in cycles, as in Seltsamere Dinge: the claps go on after the morse, the shore never stops.
@@ -482,6 +531,8 @@ export song = stack(
   stack(
     kick.filterWhen(x => x >= drumsIn && x < drumsOut),               // . solo() . mute()
     snare.filterWhen(x => x >= drumsIn && x < drumsOut),              // . solo() . mute()
+    lowtom,                                                            // . solo() . mute()
+    midtom,                                                            // . solo() . mute()
     hats.filterWhen(x => x >= wait * 1 && x < (wait * 2 + keep))       // . solo() . mute()
   ).reverb(wet = 0.30, size = 4.0, lowpass = 10000)
   , // Claps

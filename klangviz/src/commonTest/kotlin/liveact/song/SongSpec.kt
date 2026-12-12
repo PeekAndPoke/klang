@@ -16,7 +16,12 @@ private fun event(t: Double, tag: String, sound: String? = null, note: String? =
 private fun song(vararg events: RecordedEvent) = Song(Recording(rpm = 30.0, events = events.toList()))
 
 /** Which tags the drummer plays, as the songs here name them. */
-private val KIT = DrumTags(kick = "kick", snare = "snare", cymbals = listOf("hats", "countin"))
+private val KIT = DrumTags(
+    kick = "kick",
+    snare = "snare",
+    cymbals = listOf("hats", "countin"),
+    toms = mapOf("tom1" to Drum.Tom, "tom2" to Drum.Floor),
+)
 
 class SongSpec : StringSpec({
 
@@ -67,6 +72,47 @@ class SongSpec : StringSpec({
         val s = song(event(1.0, "snare"), event(1.1, "snare"), event(1.2, "snare"), event(2.0, "snare"), event(2.3, "snare"))
 
         s.drumHits(KIT).map { it.limb } shouldBe listOf(Limb.L, Limb.R, Limb.L, Limb.L, Limb.L)
+    }
+
+    "the toms: which tom by the score's tags, the right hand's, a fast run on them by both hands in turn" {
+        // 1.0 and 2.0 alone, then a run down from the rack tom to the floor tom, 0.12 s apart
+        val s = song(
+            event(1.0, "tom1"), event(2.0, "tom2"),
+            event(3.0, "tom1"), event(3.12, "tom1"), event(3.24, "tom2"), event(3.36, "tom2"),
+        )
+        val hits = s.drumHits(KIT)
+
+        hits.map { it.drum } shouldBe listOf(Drum.Tom, Drum.Floor, Drum.Tom, Drum.Tom, Drum.Floor, Drum.Floor)
+        hits.map { it.limb } shouldBe listOf(Limb.R, Limb.R, Limb.R, Limb.L, Limb.R, Limb.L)
+    }
+
+    "a tom finds a hand on the snare and is the other's; where both hands are busy it is left out" {
+        // the snare's fast run takes both hands at 2.0 and 2.1: the tom at 2.05 has none. At 3.1 the left hand is on
+        // the snare and the right one hit the tom at 3.0, a tenth of a second before: the tom at 3.1 has none either
+        val s = song(
+            event(1.0, "snare"), event(1.05, "tom1"),
+            event(2.0, "snare"), event(2.1, "snare"), event(2.05, "tom2"),
+            event(3.0, "tom1"), event(3.1, "snare"), event(3.1, "tom2"),
+        )
+        val toms = s.drumHits(KIT).filter { it.drum == Drum.Tom || it.drum == Drum.Floor }
+
+        toms.map { it.t to it.limb } shouldBe listOf(1.05 to Limb.R, 3.0 to Limb.R)
+    }
+
+    "a cymbal finds a hand busy with a tom: the crash is the other hand's, a hat on it is left out" {
+        val s = song(
+            event(1.0, "tom1"), event(1.05, "hats", sound = "hh"),
+            event(2.0, "tom1"), event(2.12, "tom2"), event(2.06, "hats", sound = "cr"),
+        )
+        val cymbals = s.drumHits(KIT).filter { it.drum == Drum.Hat || it.drum == Drum.Crash }
+
+        // the hat at 1.05 is the right hand's, which hit the tom at 1.0; the crash at 2.06 finds both hands on the run
+        cymbals shouldBe emptyList()
+        s.drumHits(KIT).filter { it.drum == Drum.Floor }.map { it.limb } shouldBe listOf(Limb.L)
+    }
+
+    "the toms are part of the beat: the drummer is seen to play by them" {
+        KIT.beat shouldBe listOf("kick", "snare", "tom1", "tom2")
     }
 
     "the hats: which cymbal by the sound's name, the right hand's, a crash the left hand's when it is free" {
@@ -260,8 +306,9 @@ class SongSpec : StringSpec({
     }
 
     "what a song still knows reads as before when it forgets: the feet and the hands go on from the last hit forgotten" {
-        // a run on the kick and a fast run on the snare, both across the moment forgotten
-        val events = (0 until 9).map { event(1.0 + it * 0.2, "kick") } + (0 until 9).map { event(1.05 + it * 0.1, "snare") }
+        // a run on the kick, a fast run on the snare, and one on the toms, all across the moment forgotten
+        val events = (0 until 9).map { event(1.0 + it * 0.2, "kick") } + (0 until 9).map { event(1.05 + it * 0.1, "snare") } +
+            (0 until 9).map { event(3.0 + it * 0.15, if (it % 2 == 0) "tom1" else "tom2") }
         val whole = Song(Recording(rpm = 30.0, events = events)).drumHits(KIT)
         val s = Song(rpm = 30.0)
 
@@ -278,8 +325,41 @@ class SongSpec : StringSpec({
 
         s.forget(before = 2.0)
         s.drumHits(KIT) shouldBe whole.filter { it.t >= 2.0 }
+
+        // the toms' run: cut in its middle, the hands still take turns from the last tom forgotten (begun anew at
+        // 3.45, the tom there would be the right hand's)
+        s.forget(before = 3.4)
+        s.drumHits(KIT) shouldBe whole.filter { it.t >= 3.4 }
+        whole.first { it.t >= 3.4 }.limb shouldBe Limb.L
         // (both in the middle of their run: begun anew there, the snare would be the left hand's and the kick the right foot's)
         whole.filter { it.t >= 1.5 }.take(2).map { it.limb } shouldBe listOf(Limb.R, Limb.KickL)
+    }
+
+    "the toms read as before when the song forgets: a tom left out stays out, and a run goes on across two forgets" {
+        // the tom at 3.04 finds the left hand on the snare and the right one on the tom at 2.95, which is forgotten
+        val left = listOf(event(2.95, "tom1"), event(3.05, "snare"), event(3.04, "tom2"))
+        val leftWhole = Song(Recording(rpm = 30.0, events = left)).drumHits(KIT)
+        val s1 = Song(rpm = 30.0)
+
+        s1.add(left)
+        s1.drumHits(KIT)
+        s1.forget(before = 3.0)
+        s1.drumHits(KIT) shouldBe leftWhole.filter { it.t >= 3.0 }
+        leftWhole.map { it.drum } shouldBe listOf(Drum.Tom, Drum.Snare)
+
+        // a run cut after its first tom, then cut again where nothing of the drums goes: the last tom forgotten is
+        // still the one before, so the tom at 5.15 is the left hand's (begun anew, it would be the right one's)
+        val run = (0 until 4).map { event(5.0 + it * 0.15, "tom1") }
+        val runWhole = Song(Recording(rpm = 30.0, events = run)).drumHits(KIT)
+        val s2 = Song(rpm = 30.0)
+
+        s2.add(run)
+        s2.drumHits(KIT)
+        s2.forget(before = 5.1)
+        s2.add(listOf(event(4.0, "lead", note = "c4")))
+        s2.forget(before = 5.12)
+        s2.drumHits(KIT) shouldBe runWhole.filter { it.t >= 5.1 }
+        runWhole.first { it.t >= 5.1 }.limb shouldBe Limb.L
     }
 
     "how hard an event is played is still measured against the loudest of its tag, though that one was forgotten" {

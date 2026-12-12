@@ -177,10 +177,16 @@ class Song(rpm: Double, val grows: Boolean = true, val startsAt: Double = 0.0) {
     private val forgottenHits = mutableMapOf<DrumTags, ForgottenHits>()
 
     /**
-     * What a drummer hit last of what the song forgot: the last [kick] and the last hit on the [snare] (the feet and
-     * the hands go on from them), and what the [hands] hit, as far back as a hand is busy with it ([BUSY] seconds).
+     * What a drummer hit last of what the song forgot: the last [kick], the last hit on the [snare] and on a [tom]
+     * (the feet and the hands go on from them), and what the [hands] hit, as far back as a hand is busy with it ([BUSY]
+     * seconds).
      */
-    private class ForgottenHits(val kick: DrumHit? = null, val snare: DrumHit? = null, val hands: List<DrumHit> = emptyList())
+    private class ForgottenHits(
+        val kick: DrumHit? = null,
+        val snare: DrumHit? = null,
+        val tom: DrumHit? = null,
+        val hands: List<DrumHit> = emptyList(),
+    )
 
     /** More of the song: [events], in any order. */
     fun add(events: List<RecordedEvent>) {
@@ -246,6 +252,7 @@ class Song(rpm: Double, val grows: Boolean = true, val startsAt: Double = 0.0) {
             forgottenHits[kit] = ForgottenHits(
                 kick = gone.lastOrNull { it.drum == Drum.Kick } ?: earlier.kick,
                 snare = gone.lastOrNull { it.drum == Drum.Snare } ?: earlier.snare,
+                tom = gone.lastOrNull { it.drum in TOMS } ?: earlier.tom,
                 hands = (earlier.hands + gone).filter { it.drum != Drum.Kick && it.t >= cut - BUSY },
             )
         }
@@ -302,22 +309,25 @@ class Song(rpm: Double, val grows: Boolean = true, val startsAt: Double = 0.0) {
 
     /**
      * The drummer's hits. The kick with both feet: the right one leads, and in a run the two take turns. A fast run
-     * on the snare is played by both hands in turn. The right hand keeps the hat and the ride going; a crash or the
-     * open hat between them is the left hand's when it is free (no snare just then), so no hand has to jump between
-     * two cymbals. Which of the song's tags are the kick, the snare and the cymbals, the [kit] says (the score's).
+     * on the snare is played by both hands in turn. The toms are the right hand's, and a fast run on them is played by
+     * both hands in turn; a hand on the snare just then leaves the tom to the other, and a tom that finds both hands
+     * busy is left out. The right hand keeps the hat and the ride going; a crash or the open hat between them is the
+     * left hand's when it is free (no snare or tom just then), so no hand has to jump between two cymbals. Which of the
+     * song's tags are the kick, the snare, the toms and the cymbals, the [kit] says (the score's).
      */
     fun drumHits(kit: DrumTags): List<DrumHit> = hits.getOrPut(kit) { readDrumHits(kit) }
 
     private fun readDrumHits(kit: DrumTags): List<DrumHit> {
         val forgotten = forgottenHits.getOrPut(kit) { ForgottenHits() }
         val hits = mutableListOf<DrumHit>()
-        // when each hand hits, sorted: the snare's hits come in order, and so do the cymbals' after them
+        // when each hand hits, sorted: the snare's hits come in order, and so do the cymbals' after them (the toms'
+        // join the snare's once they are all read)
         val snares = mapOf(Limb.L to mutableListOf<Double>(), Limb.R to mutableListOf())
         val cymbalHits = mapOf(Limb.L to mutableListOf<Double>(), Limb.R to mutableListOf())
 
         // (what the hands hit last of what was forgotten still keeps them busy)
         for (h in forgotten.hands) {
-            (if (h.drum == Drum.Snare) snares else cymbalHits).getValue(h.limb).add(h.t)
+            (if (h.drum == Drum.Snare || h.drum in TOMS) snares else cymbalHits).getValue(h.limb).add(h.t)
         }
 
         var foot: DrumHit? = forgotten.kick
@@ -339,6 +349,35 @@ class Song(rpm: Double, val grows: Boolean = true, val startsAt: Double = 0.0) {
 
             previous = DrumHit(t = e.t, drum = Drum.Snare, limb = limb, v = e.v).also { hits.add(it) }
             snares.getValue(limb).add(e.t)
+        }
+
+        // the toms: the right hand leads, and in a fast run the hands take turns; a hand on the snare just then leaves
+        // the tom to the other, and where both are, the tom is left out
+        val tomHits = mapOf(Limb.L to mutableListOf<Double>(), Limb.R to mutableListOf())
+        var lastTom: DrumHit? = forgotten.tom
+        val toms = kit.toms.entries
+            .flatMap { (tag, drum) -> merged(tagged(tag)) { "t" }.map { drum to it } }
+            .sortedBy { it.second.t }
+
+        for ((drum, e) in toms) {
+            val before = lastTom
+            val fast = before != null && e.t - before.t < 0.22
+            val first = if (fast && before.limb == Limb.R) Limb.L else Limb.R
+            val other = if (first == Limb.R) Limb.L else Limb.R
+            val limb = listOf(first, other).firstOrNull { hand ->
+                !near(times = snares.getValue(hand), t = e.t, within = 0.12) &&
+                    !near(times = tomHits.getValue(hand), t = e.t, within = 0.12)
+            } ?: continue
+
+            lastTom = DrumHit(t = e.t, drum = drum, limb = limb, v = e.v).also { hits.add(it) }
+            tomHits.getValue(limb).add(e.t)
+        }
+
+        for (limb in listOf(Limb.L, Limb.R)) {
+            val all = snares.getValue(limb)
+
+            all.addAll(tomHits.getValue(limb))
+            all.sort()
         }
 
         fun busy(limb: Limb, t: Double, within: Double): Boolean {
@@ -404,6 +443,9 @@ class Song(rpm: Double, val grows: Boolean = true, val startsAt: Double = 0.0) {
     companion object {
         /** How long a hand is busy with a hit at the most, in seconds: what a crash or the open hat asks of the left hand. */
         private const val BUSY = 0.19
+
+        /** The toms: the mid tom on the rack and the low tom on the floor. */
+        private val TOMS = setOf(Drum.Tom, Drum.Floor)
 
         private val NAMES = mapOf('c' to 0, 'd' to 2, 'e' to 4, 'f' to 5, 'g' to 7, 'a' to 9, 'b' to 11)
         private val NOTE = Regex("^([a-g])([#sb]*)(-?\\d+)$", RegexOption.IGNORE_CASE)
