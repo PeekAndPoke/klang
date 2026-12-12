@@ -23,7 +23,8 @@ import io.peekandpoke.kraft.utils.jsObject
  * sky is ([NightSky]), just inside it and drawn just after it, showing the land where the eye's ray meets it and the
  * sky through it everywhere else. The land is the one the wall behind the fence opens onto ([VISTA_GLSL], worked out
  * the same way for the same ray), so the two meet without a seam; the wall's surface stays where it is, for the band's
- * shadows. Only the peaks are drawn all round so far; for every other land the band shows nothing.
+ * shadows. The sea, the peaks and the forest are drawn all round so far ([VistaLook.ALL_ROUND]); for the abbey the
+ * band shows nothing.
  *
  * Its light is the land's on the wall: the same uniforms, handed in as [uniforms] (the sun, the mist, the land's level
  * and how far the fog before it hides it), and how far it shows ([show], 0 to 1).
@@ -54,9 +55,9 @@ internal class PlaceBand(scene: Scene, uniforms: Uniforms) {
         scene.add(mesh)
     }
 
-    /** How far the band shows this frame, [show] from 0 (hidden) to 1; [peaks]: whether the land is the peaks. */
-    fun show(show: Double, peaks: Boolean) {
-        val share = if (peaks) show.coerceIn(0.0, 1.0) else 0.0
+    /** How far the band shows this frame, [show] from 0 (hidden) to 1; [drawn]: whether the land is drawn all round. */
+    fun show(show: Double, drawn: Boolean) {
+        val share = if (drawn) show.coerceIn(0.0, 1.0) else 0.0
 
         shown.value = share
         mesh.visible = share > 0.0
@@ -88,8 +89,9 @@ uniform float uBandShow, uVistaLevel, uVeil;
 varying vec3 vWorld;
 void main() {
   vec3 dir = normalize(vWorld - cameraPosition);
+  vec3 sun = vSun();
   float cover;
-  vec3 land = vPeaksLand(cameraPosition, dir, cover);
+  vec3 land = vLand(cameraPosition, dir, sun, cover);
   // as the fog behind the fence hides the land there, the land out here sinks into a dark mist (made see-through,
   // it let the night's dark show beside the fence)
   float a = cover * uBandShow;

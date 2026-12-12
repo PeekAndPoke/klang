@@ -125,6 +125,32 @@ through them unbroken, and one large near shape stands in each (a sea stack, a r
 the jaw's corner), framing the stage from the front and hiding the fence's ends from the side. The pilot place: the
 peaks (proposed; the maintainer to confirm).
 
+Round 1, the peaks (commit efaf083cf), built and kept so far:
+
+- The theatre stands on a plateau 90 m across from the stage's middle (the floor a disc), its edge a ragged rim of
+  rock, a cliff falling into the land's mist. The far floor takes the land's ground colour, so no navy shows past
+  the fog's reach (the black areas beside the fence, 2026-12-12).
+- The land is drawn on rings (150, 300, 600, 1200 m) worked out per eye ray: through the fence, and on a band round
+  the eye behind everything else (`PlaceBand`), so it holds all round from every camera with one shader.
+- The fence curves like a giant monitor (radius 60 m; the maintainer, 2026-12-12); its shaders read places along the
+  curve. The side planes, Sirene's eyes in her shadow and the haze follow it.
+- The haze behind the band is 40 by 14 m, its sheets 4.2 m deep (the maintainer: too thin, too small, the layers
+  further apart), ordered by depth with the mesh.
+- One crag at each end of the fence (`PlaceShapes`).
+
+Learnings: what made the place read was the land all round and the ground running on unbroken, not detail; a gap
+anywhere (the black beside the fence) reads as a mistake before anything else is seen. Keep each new land to rings,
+a rim and two near shapes, and shoot from above as well as in front: the crane and stadium views found the gaps.
+
+Round 2, the sea and the forest (concepts in `tmp/scenery-r3/gemini/`), condensed to three things each:
+
+- Sea: open water all round below the cliff, with a flat horizon and the moon's path behind the drummer; one ring of
+  tall stacks and low skerries farther out; two tall basalt stacks at the fence's ends. The one small extra: a
+  lighthouse far off to the left. Left out: breaking waves, foam.
+- Forest: two rings of trunks all round, a wall of mist and the canopy's line beyond; cold fog filling everything
+  below the plateau's edge; two giant trunks at the fence's ends. The small extras: shafts of light behind the
+  drummer, a pair of eyes low between the trunks on the right. Left out: roots, bark, leaves, undergrowth.
+
 Shot plans and pictures of each round: `tmp/scenery-r<n>/` (not in the repo). On the show's page `?t=` is not taken
 (only the picture test freezes the show) and `opening=night` keeps it dark until the song: shots use `opening=off`, a
 fixed `world=`, and a wait after the click.

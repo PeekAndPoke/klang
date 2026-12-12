@@ -22,7 +22,7 @@ enum class VistaLook(val word: String, val kind: Int, val around: Surrounding?) 
     /** The dark surface as made. */
     Wall("wall", 0, null),
 
-    /** A sea far below, a path of light on it under the sun, dark headlands to either side. */
+    /** A sea all round below the cliff, a path of light on it under the moon, stacks of basalt, a lighthouse far off. */
     Sea("sea", 1, Surrounding.Stones),
 
     /** Ridge behind ridge of mountains, paler the farther, a sea of cloud in the valleys. */
@@ -43,6 +43,12 @@ enum class VistaLook(val word: String, val kind: Int, val around: Surrounding?) 
     companion object {
         /** The lands, in the order the [Tour] shows them. */
         val LANDS = listOf(Sea, Peaks, Forest, Abbey)
+
+        /**
+         * The lands drawn all round the theatre (KLANG-00509's rounds: the land on rings round it, its near shapes at
+         * the fence's ends); the others are painted behind the fence only.
+         */
+        val ALL_ROUND = setOf(Sea, Peaks, Forest)
 
         /** What the address asks for: `?vista=` one of the words; any other value, or none, [Wall]. */
         fun of(switches: Switches): VistaLook = entries.firstOrNull { it.word == switches[Switch.Vista] } ?: Wall

@@ -65,8 +65,8 @@ class Fence(scene: Scene) {
     /** The land all round the theatre, where the land behind the fence is drawn all round ([PlaceBand]). */
     private val band: PlaceBand
 
-    /** The land's near shapes, one at each end of the fence ([PlaceRocks]). */
-    private val rocks: PlaceRocks
+    /** The land's near shapes, one at each end of the fence ([PlaceShapes]). */
+    private val shapes: PlaceShapes
 
     /**
      * The colour of the land's own ground this frame, its rock in the mist ([vista]): what the plateau beyond the
@@ -279,7 +279,7 @@ class Fence(scene: Scene) {
         scene.add(back)
 
         parts = listOf(mesh, posts, back)
-        rocks = PlaceRocks(scene)
+        shapes = PlaceShapes(scene)
         band = PlaceBand(
             scene = scene,
             uniforms = uniformsOf(
@@ -384,8 +384,8 @@ class Fence(scene: Scene) {
         vistaShade.value = shade
         vistaVeil.value = veil
         vistaLevel.value = level
-        band.show(show = if (shown) open else 0.0, peaks = look == VistaLook.Peaks)
-        rocks.show(shown && look == VistaLook.Peaks && open > 0.5)
+        band.show(show = if (shown) open else 0.0, drawn = look in VistaLook.ALL_ROUND)
+        shapes.show(look = if (shown && open > 0.5) look else VistaLook.Wall)
         vistaKind.value = look.kind.toDouble()
         vistaOpen.value = open
         vistaTime.value = t

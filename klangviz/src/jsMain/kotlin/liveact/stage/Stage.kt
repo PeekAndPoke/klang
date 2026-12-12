@@ -684,9 +684,9 @@ class Stage(
                 fence.vista(look = VistaLook.Wall, open = 0.0, shade = 0.0, t = t, sky = null, veil = 0.0)
             }
 
-            // the plateau beyond the fog takes the land's ground as far as a land with a rim is open (so far the peaks):
-            // one stone with its rim
-            val rimmed = if (variants.stage == StageLook.Mesh && vista.shown == VistaLook.Peaks) max(0.0, open) else 0.0
+            // the plateau beyond the fog takes the land's ground as far as a land drawn all round is open: one stone with
+            // its rim
+            val rimmed = if (variants.stage == StageLook.Mesh && vista.shown in VistaLook.ALL_ROUND) max(0.0, open) else 0.0
 
             distance.color.setHex(DARK).asDynamic().lerp(fence.ground, rimmed)
             distance.color.scale(glow)

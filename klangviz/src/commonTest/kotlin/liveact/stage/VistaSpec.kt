@@ -30,6 +30,11 @@ class VistaSpec : StringSpec({
         VistaLook.Wall.kind shouldBe 0
     }
 
+    "the lands drawn all round are the shader's first three (it draws kinds 1 to 3 all round, paints the others)" {
+        VistaLook.ALL_ROUND.map { it.kind }.sorted() shouldBe listOf(1, 2, 3)
+        VistaLook.LANDS.filter { it !in VistaLook.ALL_ROUND }.all { it.kind > 3 } shouldBe true
+    }
+
     "the wall opens evenly in six seconds and closes as evenly, never past open or closed" {
         Vista.follow(from = 0.0, open = true, dt = 3.0) shouldBe (0.5 plusOrMinus 1e-12)
         Vista.follow(from = 0.5, open = true, dt = 6.0) shouldBe 1.0
