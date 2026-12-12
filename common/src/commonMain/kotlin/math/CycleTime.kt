@@ -43,18 +43,21 @@ private fun roundTicks(x: Double): Double = floor(x + 0.5)
  * compares the raw doubles and can tell apart two values a fraction of a tick apart. Compare times with
  * [isSameTick], never with `==`. [CycleTimeSpan] has an `equals` on rounded ticks.
  *
- * Exactness: IEEE-754 represents every integer up to 2^53 exactly, and 2^53 / [T] is about 13.0 million cycles,
- * 75 days of playing at 2 cycles per second. Rounding is applied where a value is first put on the tick grid
- * ([ofCycles], [ofSubdivision]) and wherever it is read.
+ * Session length: IEEE-754 represents every integer up to 2^53 exactly, and 2^53 / [T] is about 40300 cycles:
+ * 5.6 hours of playing at 2 cycles per second, 11.2 hours at 1 cycle per second. Past that a tick is no longer
+ * exact. The fraction of a tick a value keeps shrinks as the value grows: near 2^52 ticks (about 20000 cycles) a
+ * double holds no fraction at all. Rounding is applied where a value is first put on the tick grid ([ofCycles],
+ * [ofSubdivision]) and wherever it is read.
  *
  * As a [JvmInline] value class this compiles to a bare `number` on JS (no boxing, unlike `Long`) and
  * a primitive `double` on JVM, so the abstraction is zero-cost on the hot path.
  *
  * ### Exactness envelope
- * `T = 2^10 * 3^3 * 5^2 * 7 * 11 * 13 = 691891200` (KLANG-00506) represents exactly: dyadic subdivisions down to
- * 1/1024, thirds, ninths and 1/27, fifths and 1/25, sevenths, elevenths, thirteenths, and every product of these
- * (1/6, 1/12, 1/18, 1/36, 1/45, 1/52, 1/99, 1/105, 1/143 ...). Other subdivisions (a prime of 17 or more,
- * 7^2, 11^2, 13^2, 3^4, 5^3, dyadic finer than 1/1024) are **read rounded to the nearest tick**, a fraction of a
+ * `T = 2^10 * 3^3 * 5^2 * 7 * 11 * 13 * 17 * 19 = 223480857600` (KLANG-00506, times 17 * 19 in the tick doubles
+ * experiment) represents exactly: dyadic subdivisions down to 1/1024, thirds, ninths and 1/27, fifths and 1/25,
+ * sevenths, elevenths, thirteenths, 17ths, 19ths, and every product of these (1/6, 1/12, 1/18, 1/36, 1/45, 1/52,
+ * 1/99, 1/105, 1/143, 1/323 ...). Other subdivisions (a prime of 23 or more, 7^2, 11^2, 13^2, 17^2, 19^2, 3^4, 5^3,
+ * dyadic finer than 1/1024) are **read rounded to the nearest tick**, a fraction of a
  * microsecond at any tempo. Where a stretch would magnify that rounding, [snapToGrid] puts the result back on the
  * musical grid.
  */
@@ -107,8 +110,8 @@ value class CycleTime(private val raw: Double) : Comparable<CycleTime> {
      * no snap; only the call that knows it stretches knows its factor and therefore the slack. A snap hidden in the
      * arithmetic would move values that were exact.
      *
-     * A [slack] of 0 or less returns this value unchanged. From a slack of [GRID] / 2 on (a stretch by about 51479
-     * or more) every value goes to its nearest line; harmless, as an end then moves by at most about 1e-4 cycle.
+     * A [slack] of 0 or less returns this value unchanged. From a slack of [GRID] / 2 on (a stretch by about 16.6
+     * million or more) every value goes to its nearest line; harmless, as an end then moves by at most about 1e-4 cycle.
      */
     fun snapToGrid(slack: Double): CycleTime {
         if (slack <= 0.0) {
@@ -165,10 +168,11 @@ value class CycleTime(private val raw: Double) : Comparable<CycleTime> {
 
     companion object {
         /**
-         * Ticks per cycle: 2^10 * 3^3 * 5^2 * 7 * 11 * 13 (KLANG-00506). Highly composite: exact tuplets up to 13
-         * and their products, dyadic down to 1/1024. Before KLANG-00506 it was 110100480 (2^20 * 3 * 5 * 7).
+         * Ticks per cycle: 2^10 * 3^3 * 5^2 * 7 * 11 * 13 * 17 * 19 (KLANG-00506, times 17 * 19 in the tick doubles
+         * experiment). Highly composite: exact tuplets up to 19 and their products, dyadic down to 1/1024. Before
+         * KLANG-00506 it was 110100480 (2^20 * 3 * 5 * 7), then 691891200 (without 17 and 19).
          */
-        const val T: Double = 691891200.0
+        const val T: Double = 223480857600.0
 
         /**
          * Lines per cycle of the musical grid that [snapToGrid] snaps to: 6720 = 2^6 * 3 * 5 * 7, so every
@@ -176,7 +180,7 @@ value class CycleTime(private val raw: Double) : Comparable<CycleTime> {
          */
         const val GRID_LINES: Double = 6720.0
 
-        /** Ticks between two grid lines: [T] / [GRID_LINES] = 102960. */
+        /** Ticks between two grid lines: [T] / [GRID_LINES] = 33256080. */
         const val GRID: Double = T / GRID_LINES
 
         /**
