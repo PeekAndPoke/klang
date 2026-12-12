@@ -39,19 +39,20 @@ hit inside a swung note gets no piece from its begin (now / main / 54f4e7d90 / r
 The fix belongs in swing: ask the source over the query's preimage, map each piece by its note's map, and cut to
 the query.
 
-Update after KLANG-00508 round 9: positive swing now asks its source from `from - reach` (half a subdivision times
-swing, plus a tick) and keeps a piece the exact ask would not have seen only if its swung begin lands in the
-query. That closed (now / main):
+Update after KLANG-00508 round 9: a reach was tried (positive swing asks its source from `from - reach`, half a
+subdivision times swing plus a tick). It closed the press rows above (23, 238, 170) and the nudged euclid rows,
+and fixed swing under `late`, `off` and `slow`. It was reverted on the maintainer's word (2026-12-12) because the
+confirmation review found two new faults: a patterned amount strikes notes twice
+(`seq("<[0 .. 15] [16 .. 31]>").swingBy("<0.1 0.5>", 2)`: 272 with 16 doubles, main 256 and none; also
+`swing("<4 2>")`, `firstOf(2, x => x.swing(2))`), and the early ask hands a slot a piece of a note that has ended
+(`note("c d e").late(0.2).swing(4).segment(4)` strikes c again at 0.5; `s("hh*8").late(1 tick).swing(4)
+.euclid(3, 8)` 85 against 51). So a reach alone is not the cure; mapping each piece through its note's map is.
 
-- `seq("0 1").slow(3.0).late(1 tick).swing(4).pressBy(0.75)`: 23 / 23.
-- `seq("0 1 2 3 4 5 6").late(1 tick).swing(4).pressBy(0.75)`: 238 (main 204, ref 238).
-- `seq("[0,8] 1 2 3").late(1 tick).swing(4).pressBy(0.75)`: 170 (main 136, ref 170).
-- `seq("0 1 2 3").early(1/16).swing(4).euclid(3, 8)` 48 and the `early(1/17)` row 51, as main;
-  `struct("1(3,8)")` over the same source 48 (main 0).
+Also lost today, and part of this ticket (17 cycles, now / main = law):
 
-Still open: `s("hh*8").swing(4).euclid(3, 8)` 32 and `euclid(5, 8)` 48 (main 48 and 80); the squeeze split row
-`seq("<0 1> [2 3] 4").swing(4).pressBy(0.75)` in halves 51 (main 68); negative swing still asks exactly. stretchBy
-still maps each piece around its own begin.
+- `s("hh*8").swing(2).late(1/16)`: 119 / 136 (halves 102); `.off(1/16, x => x.gain(0.5))`: 255 / 272.
+- `s("hh*8").swing(4).slow(1.5)` and `.fast(2/3)`: 85 / 91; `.slow(3)` and `.focus(0, 3)`: 40 / 45;
+  `.slow(17)`: 5 / 8; `s("bd*2, hh*3, ~ sd").swing(4).slow(17)`: 5 / 6.
 
 ## Decide before implementing
 
@@ -64,7 +65,7 @@ still maps each piece around its own begin.
 
 ## Acceptance
 
-- The rows above, including the three rows after round 7, give the law's counts (23, 238, 170); nothing right at main or after KLANG-00508 gets wrong.
+- The rows above, including the rows added after rounds 7 to 9, give the law's counts; nothing right at main or after KLANG-00508 gets wrong.
 
 ## History
 
