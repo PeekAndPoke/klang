@@ -63,7 +63,7 @@ internal class PickSqueezePattern(
             // selectorEvent.part.end -> 1 (assuming 1 cycle for inner pattern)
 
             val duration = selectorEvent.part.duration
-            if (duration == CycleTime.ZERO) continue
+            if (duration.isSameTick(CycleTime.ZERO)) continue
             val durCycles = duration.toCycles()
 
             val slack = CycleTime.stretchSlack(durCycles)

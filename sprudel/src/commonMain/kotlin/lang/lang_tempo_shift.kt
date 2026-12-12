@@ -328,7 +328,7 @@ private fun applyTimeMoveInCycle(
         val shiftVal = (ctrlEv?.data?.value?.asDouble ?: 0.0)
         val shift = CycleTime.ofCycles(shiftVal * factor)
 
-        if (shift == CycleTime.ZERO) return@_outerJoin srcEv
+        if (shift.isSameTick(CycleTime.ZERO)) return@_outerJoin srcEv
 
         val shiftedPart = srcEv.part.shift(shift)
         val shiftedWhole = srcEv.whole.shift(shift)

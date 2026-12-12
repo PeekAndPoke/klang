@@ -756,7 +756,7 @@ fun SprudelPattern._innerJoin(): SprudelPattern = object : SprudelPattern {
  */
 private fun SprudelPattern._focusSpan(span: CycleTimeSpan): SprudelPattern {
     val duration = span.duration
-    if (duration == CycleTime.ZERO) return silence
+    if (duration.isSameTick(CycleTime.ZERO)) return silence
     val durCycles = duration.toCycles()
     val slack = CycleTime.stretchSlack(durCycles)
 
@@ -786,7 +786,7 @@ fun SprudelPattern._bindSqueeze(
     val b = outerEvent.part.begin
     val d = outerEvent.part.duration
 
-    if (d == CycleTime.ZERO) return@_bind null
+    if (d.isSameTick(CycleTime.ZERO)) return@_bind null
     val dCycles = d.toCycles()
 
     // Map query time: t -> (t - b) / d  (map global [b, b+d] to local [0, 1])
@@ -1429,8 +1429,8 @@ fun CycleTimeSpan.widenedForSnap(slack: Double): CycleTimeSpan {
     }
 
     val margin = 2.0 * ceil(slack) + 2.0
-    val widenBegin = begin.snapToGrid(margin) != begin
-    val widenEnd = end.snapToGrid(margin) != end
+    val widenBegin = !begin.snapToGrid(margin).isSameTick(begin)
+    val widenEnd = !end.snapToGrid(margin).isSameTick(end)
 
     if (!widenBegin && !widenEnd) {
         return this
@@ -1491,12 +1491,12 @@ fun SprudelPatternEvent.withSpansOnGrid(
         }
     }
 
-    val snappedWhole = if (wholeBegin == whole.begin && wholeEnd == whole.end) whole else CycleTimeSpan(begin = wholeBegin, end = wholeEnd)
+    val snappedWhole = if (wholeBegin.isSameTick(whole.begin) && wholeEnd.isSameTick(whole.end)) whole else CycleTimeSpan(begin = wholeBegin, end = wholeEnd)
     val partBegin = part.begin.snapToGrid(slack)
     val partEnd = part.end.snapToGrid(slack)
 
     if (partEnd > partBegin) {
-        val snappedPart = if (partBegin == part.begin && partEnd == part.end) part else CycleTimeSpan(begin = partBegin, end = partEnd)
+        val snappedPart = if (partBegin.isSameTick(part.begin) && partEnd.isSameTick(part.end)) part else CycleTimeSpan(begin = partBegin, end = partEnd)
 
         return copy(part = snappedPart, whole = snappedWhole)
     }

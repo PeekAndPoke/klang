@@ -20,6 +20,15 @@ data class CycleTimeSpan(
 
     val duration: CycleTime get() = end - begin
 
+    /**
+     * Equal when both ends round to the same tick ([CycleTime.isSameTick]). Written by hand: a [CycleTime] keeps a
+     * fraction of a tick, and the generated `equals` would compare the raw doubles.
+     */
+    override fun equals(other: Any?): Boolean =
+        other is CycleTimeSpan && begin.isSameTick(other.begin) && end.isSameTick(other.end)
+
+    override fun hashCode(): Int = 31 * begin.ticks.hashCode() + end.ticks.hashCode()
+
     /** Shift this span by an offset (exact). */
     fun shift(offset: CycleTime): CycleTimeSpan =
         CycleTimeSpan(begin + offset, end + offset)
@@ -43,7 +52,7 @@ data class CycleTimeSpan(
             return this
         }
 
-        if (snappedBegin == begin && snappedEnd == end) {
+        if (snappedBegin.isSameTick(begin) && snappedEnd.isSameTick(end)) {
             return this
         }
 

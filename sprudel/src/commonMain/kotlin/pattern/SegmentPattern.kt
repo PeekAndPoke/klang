@@ -55,7 +55,7 @@ internal class SegmentPattern(
         val firstCycle = nProvider.queryEvents(CycleTime.ZERO, CycleTime.ONE, QueryContext())
         val single = firstCycle.singleOrNull()
 
-        if (single != null && single.part.begin == CycleTime.ZERO && single.part.end == CycleTime.ONE) {
+        if (single != null && single.part.begin.isSameTick(CycleTime.ZERO) && single.part.end.isSameTick(CycleTime.ONE)) {
             (single.data.value?.asInt ?: 1).coerceAtLeast(0).toDouble()
         } else {
             when (nProvider) {

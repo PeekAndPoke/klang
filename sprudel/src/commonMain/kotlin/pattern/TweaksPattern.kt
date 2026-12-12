@@ -81,7 +81,7 @@ internal class TweaksPattern(
      */
     private fun applyTo(event: SprudelPatternEvent, ctx: QueryContext): List<SprudelPatternEvent> {
         val duration = event.whole.duration
-        if (duration == CycleTime.ZERO) return listOf(event)
+        if (duration.isSameTick(CycleTime.ZERO)) return listOf(event)
         val durCycles = duration.toCycles()
 
         val transformed = event.data.tweaks.orEmpty()

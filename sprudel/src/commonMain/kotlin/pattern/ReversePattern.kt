@@ -58,7 +58,7 @@ internal class ReversePattern(
         if (nEvents.isEmpty()) return querySimpleReverse(from, to, ctx)
 
         // Fast-path when provider behaves like a static value over the full range
-        if (nEvents.size == 1 && nEvents[0].part.begin == from && nEvents[0].part.end == to) {
+        if (nEvents.size == 1 && nEvents[0].part.begin.isSameTick(from) && nEvents[0].part.end.isSameTick(to)) {
             val n = nEvents[0].data.value?.asInt ?: 1
             return if (n <= 1) {
                 querySimpleReverse(from, to, ctx)

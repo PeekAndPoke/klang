@@ -25,19 +25,27 @@ import kotlin.math.floor
 private fun roundTicks(x: Double): Double = floor(x + 0.5)
 
 /**
- * Fixed-point musical time, measured in integer **ticks** of a cycle.
+ * Musical time, measured in **ticks** of a cycle, read on the tick grid.
  *
  * One cycle = [T] ticks. This replaces the former `Rational` on the timing hot path: with a single shared
- * resolution, `plus`/`minus`/`compareTo` become plain integer arithmetic — **no gcd, no division** —
- * which is where the BigInt-backed `Rational` spent almost all of its time on Kotlin/JS.
+ * resolution, `plus`/`minus`/`compareTo` become plain arithmetic, with **no gcd, no division**, which is where the
+ * BigInt-backed `Rational` spent almost all of its time on Kotlin/JS.
  *
- * Stored as a [Double] holding an exact integer. This is safe because:
- * - IEEE-754 represents every integer up to 2^53 exactly. 2^53 / [T] is about 13.0 million cycles, which is
- *   75 days of playing at 2 cycles per second, far beyond any session.
- * - Therefore `+`, `-`, unary minus, and `times(Int)` are **bit-exact with no rounding**.
- * - Rounding is only applied where a value is first put on the tick grid: [ofCycles], [ofSubdivision],
- *   [scaleBy]/[divBy]. That rounding is the intended quantization (e.g. a `0.001`-cycle humanization
- *   offset lands on the nearest tick instead of polluting denominators).
+ * ### Doubles inside, ticks outside (the tick doubles experiment, exp/tick-doubles)
+ * The value is stored as a plain [Double] that need not be a whole number of ticks: [scaleBy] and [divBy] do not
+ * round, so a chain of compressions and stretches keeps its fraction of a tick instead of rounding at every step.
+ * Everything that reads the value sees it rounded to the nearest tick:
+ * - [ticks], [toCycles] and [toDouble] give the rounded value;
+ * - [compareTo], [coerceAtLeast], [coerceAtMost] and the cycle helpers decide on the rounded value;
+ * - [isSameTick] is equality on the rounded value.
+ *
+ * A value class cannot override `equals` (Kotlin 2.4 reserves it for value classes), so `==` on two [CycleTime]s
+ * compares the raw doubles and can tell apart two values a fraction of a tick apart. Compare times with
+ * [isSameTick], never with `==`. [CycleTimeSpan] has an `equals` on rounded ticks.
+ *
+ * Exactness: IEEE-754 represents every integer up to 2^53 exactly, and 2^53 / [T] is about 13.0 million cycles,
+ * 75 days of playing at 2 cycles per second. Rounding is applied where a value is first put on the tick grid
+ * ([ofCycles], [ofSubdivision]) and wherever it is read.
  *
  * As a [JvmInline] value class this compiles to a bare `number` on JS (no boxing, unlike `Long`) and
  * a primitive `double` on JVM, so the abstraction is zero-cost on the hot path.
@@ -46,45 +54,50 @@ private fun roundTicks(x: Double): Double = floor(x + 0.5)
  * `T = 2^10 * 3^3 * 5^2 * 7 * 11 * 13 = 691891200` (KLANG-00506) represents exactly: dyadic subdivisions down to
  * 1/1024, thirds, ninths and 1/27, fifths and 1/25, sevenths, elevenths, thirteenths, and every product of these
  * (1/6, 1/12, 1/18, 1/36, 1/45, 1/52, 1/99, 1/105, 1/143 ...). Other subdivisions (a prime of 17 or more,
- * 7^2, 11^2, 13^2, 3^4, 5^3, dyadic finer than 1/1024) are **rounded to the nearest tick**, a fraction of a
+ * 7^2, 11^2, 13^2, 3^4, 5^3, dyadic finer than 1/1024) are **read rounded to the nearest tick**, a fraction of a
  * microsecond at any tempo. Where a stretch would magnify that rounding, [snapToGrid] puts the result back on the
  * musical grid.
  */
 @Suppress("MemberVisibilityCanBePrivate")
 @JvmInline
-value class CycleTime(val ticks: Double) : Comparable<CycleTime> {
+value class CycleTime(private val raw: Double) : Comparable<CycleTime> {
 
-    // --- Exact arithmetic (no rounding: integer ± integer stays an exact integer < 2^53) ---
+    /** The value in whole ticks: the stored double rounded to the nearest tick. */
+    val ticks: Double get() = roundTicks(raw)
 
-    operator fun plus(other: CycleTime): CycleTime = CycleTime(ticks + other.ticks)
-    operator fun minus(other: CycleTime): CycleTime = CycleTime(ticks - other.ticks)
-    operator fun unaryMinus(): CycleTime = CycleTime(-ticks)
+    // --- Arithmetic on the stored doubles (no rounding) ---
 
-    /** Scales by an integer factor — exact. */
-    operator fun times(n: Int): CycleTime = CycleTime(ticks * n)
+    operator fun plus(other: CycleTime): CycleTime = CycleTime(raw + other.raw)
+    operator fun minus(other: CycleTime): CycleTime = CycleTime(raw - other.raw)
+    operator fun unaryMinus(): CycleTime = CycleTime(-raw)
+
+    /** Scales by an integer factor. */
+    operator fun times(n: Int): CycleTime = CycleTime(raw * n)
+
+    // --- Comparisons on the rounded ticks ---
 
     override operator fun compareTo(other: CycleTime): Int = ticks.compareTo(other.ticks)
 
-    // --- Grid-snapping arithmetic (rounds to the nearest tick) ---
+    /** Equality on the tick grid: true when both values round to the same tick. Use this, never `==`. */
+    fun isSameTick(other: CycleTime): Boolean = ticks == other.ticks
 
-    /** Scales by an arbitrary factor (tempo: fast/slow/zoom). Rounds to the nearest tick. */
-    fun scaleBy(factor: Double): CycleTime = CycleTime(roundTicks(ticks * factor))
+    /** Scales by an arbitrary factor (tempo: fast/slow/zoom). Keeps the fraction of a tick. */
+    fun scaleBy(factor: Double): CycleTime = CycleTime(raw * factor)
 
-    /** Divides by an arbitrary factor. Rounds to the nearest tick. */
-    fun divBy(factor: Double): CycleTime = CycleTime(roundTicks(ticks / factor))
+    /** Divides by an arbitrary factor. Keeps the fraction of a tick. */
+    fun divBy(factor: Double): CycleTime = CycleTime(raw / factor)
 
     /** Dimensionless ratio of two durations (e.g. mapping outer time into an inner step). */
-    fun ratioTo(other: CycleTime): Double = ticks / other.ticks
+    fun ratioTo(other: CycleTime): Double = raw / other.raw
 
     /**
      * The grid line within [slack] ticks of this value, or this value itself when no line is that close.
      *
      * What it is for: a stretch by a factor f (slow, rev(n), a cut or a zoom under a cycle, a bind into a span longer
-     * than a cycle) maps an inner time back out by multiplying it with f. The inner time was rounded to the nearest
-     * tick when it was made, so its error of up to half a tick grows to up to f / 2 ticks. A note meant for a bar
-     * line then lands a few ticks before or after it, and every per-cycle structure after it (seq, `<...>`, ply,
-     * struct, euclid, segment, a bind) puts it in the wrong cycle or the wrong step. The stretching sites therefore
-     * map an event back and then call this with [stretchSlack] of their factor.
+     * than a cycle) maps an inner time back out by multiplying it with f. A note meant for a bar line can then land a
+     * few ticks before or after it, and every per-cycle structure after it (seq, `<...>`, ply, struct, euclid,
+     * segment, a bind) puts it in the wrong cycle or the wrong step. The stretching sites therefore map an event back
+     * and then call this with [stretchSlack] of their factor.
      *
      * The grid has [GRID_LINES] lines per cycle, [GRID] ticks apart. A place k / n with n not dividing [GRID_LINES]
      * is at least [GRID] / n ticks from every line, so it is never pulled onto one by mistake as long as
@@ -102,10 +115,10 @@ value class CycleTime(val ticks: Double) : Comparable<CycleTime> {
             return this
         }
 
-        val line = floor(ticks / GRID + 0.5) * GRID
+        val line = floor(raw / GRID + 0.5) * GRID
 
         // NaN ticks fail the comparison and stay as they are
-        return if (abs(ticks - line) <= slack) CycleTime(line + 0.0) else this
+        return if (abs(raw - line) <= slack) CycleTime(line + 0.0) else this
     }
 
     // --- Min / max without boxing (value class through Comparable would box) ---
@@ -113,7 +126,7 @@ value class CycleTime(val ticks: Double) : Comparable<CycleTime> {
     fun coerceAtLeast(other: CycleTime): CycleTime = if (ticks >= other.ticks) this else other
     fun coerceAtMost(other: CycleTime): CycleTime = if (ticks <= other.ticks) this else other
 
-    // --- Cycle-boundary helpers ---
+    // --- Cycle-boundary helpers (the cycle is decided on the rounded ticks) ---
 
     /** The integer cycle index containing this time (floor of cycles). */
     fun cycleIndex(): Int = floor(ticks / T).toInt()
@@ -128,21 +141,24 @@ value class CycleTime(val ticks: Double) : Comparable<CycleTime> {
         return CycleTime((if (cycles == f) f else f + 1.0) * T)
     }
 
-    /** The position within the current cycle, in [0, 1) cycles. */
-    fun fracOfCycle(): CycleTime = CycleTime(ticks - floor(ticks / T) * T)
+    /** The position within the current cycle, in [0, 1) cycles (it keeps the fraction of a tick). */
+    fun fracOfCycle(): CycleTime = CycleTime(raw - floor(ticks / T) * T)
 
     /** Modulo by a span (e.g. wrapping into a loop length). Result has the sign of [span]. */
     fun modCycles(span: CycleTime): CycleTime {
-        val r = ticks % span.ticks
-        return CycleTime(if (r < 0.0) r + span.ticks else r)
+        val r = raw % span.raw
+        val wrapped = if (roundTicks(r) < 0.0) r + span.raw else r
+
+        // A remainder a fraction of a tick under the span reads as the span: it is the start of the next loop
+        return CycleTime(if (roundTicks(wrapped) >= span.ticks && span.ticks > 0.0) wrapped - span.raw else wrapped)
     }
 
     // --- Conversions ---
 
-    /** Position in cycles as a Double (for the audio bridge: startCycles / durationCycles). */
+    /** Position in cycles as a Double (for the audio bridge: startCycles / durationCycles), on the tick grid. */
     fun toCycles(): Double = ticks / T
 
-    /** Alias of [toCycles] — the position in cycles as a Double. */
+    /** Alias of [toCycles], the position in cycles as a Double. */
     fun toDouble(): Double = ticks / T
 
     override fun toString(): String = "CycleTime(${ticks / T} cycles, $ticks ticks)"

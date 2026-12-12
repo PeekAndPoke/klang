@@ -7,6 +7,7 @@ package io.peekandpoke.klang.common.math
 
 import io.kotest.core.spec.style.StringSpec
 import io.kotest.matchers.shouldBe
+import kotlin.math.floor
 
 /**
  * Pins the fixed-point [CycleTime] primitive semantics — especially the cases the migration review
@@ -166,5 +167,36 @@ class CycleTimeSpec : StringSpec({
         val span = CycleTimeSpan(begin = CycleTime(grid - 3.0), end = CycleTime(2 * grid + 2.0))
 
         span.snapToGrid(slack = 0.0) shouldBe span
+    }
+
+    "values a tick or less apart that round to the same tick are isSameTick, and CycleTimeSpan equality agrees (tick doubles)" {
+        val a = CycleTime(5 * grid)
+        val nudged = listOf(5 * grid - 0.5, 5 * grid - 0.25, 5 * grid + 0.25, 5 * grid + 0.49).map { CycleTime(it) }
+        val apart = listOf(5 * grid - 0.51, 5 * grid + 0.5, 5 * grid + 1.0).map { CycleTime(it) }
+
+        nudged.filterNot { it.isSameTick(a) } shouldBe emptyList()
+        apart.filter { it.isSameTick(a) } shouldBe emptyList()
+        nudged.map { it.ticks } shouldBe List(nudged.size) { 5 * grid }
+
+        val span = CycleTimeSpan(begin = a, end = CycleTime(9 * grid))
+
+        for (n in nudged) {
+            val other = CycleTimeSpan(begin = n, end = CycleTime(9 * grid + 0.3))
+
+            (other == span) shouldBe true
+            other.hashCode() shouldBe span.hashCode()
+        }
+
+        for (n in apart) {
+            (CycleTimeSpan(begin = n, end = CycleTime(9 * grid)) == span) shouldBe false
+        }
+    }
+
+    "scaleBy and divBy keep the fraction of a tick, ticks reads it rounded (tick doubles)" {
+        val seventeenth = CycleTime.ONE.divBy(17.0)
+
+        seventeenth.ticks shouldBe floor(T / 17 + 0.5)
+        seventeenth.scaleBy(17.0).isSameTick(CycleTime.ONE) shouldBe true
+        CycleTime(T / 17).times(17).isSameTick(CycleTime.ONE) shouldBe true
     }
 })
