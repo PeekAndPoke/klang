@@ -181,6 +181,9 @@ class LookVariantsSpec : StringSpec({
         parts.hazeLine(FogQuality.Low) shouldBe "haze: parts"
         parts.hazeLine(FogQuality.Off) shouldBe "haze: parts (no haze at fog off)"
         parts.copy(stage = StageLook.Wall).hazeLine(FogQuality.High) shouldBe "haze: parts (with the fence only)"
+        parts.copy(vista = VistaLook.Forest).hazeLine(FogQuality.High) shouldBe "haze: parts (not with a land behind)"
+        parts.copy(vista = VistaLook.Tour).hazeLine(FogQuality.High) shouldBe "haze: parts (not with a land behind)"
+        parts.copy(vista = VistaLook.Tour).hazeLine(FogQuality.Off) shouldBe "haze: parts (no haze at fog off)"
         LookVariants().eyesLine() shouldBe "eyes: face"
         LookVariants(eyes = EyesLook.Shadow).eyesLine() shouldBe "eyes: shadow"
     }
@@ -193,6 +196,17 @@ class LookVariantsSpec : StringSpec({
         LookVariants().underworld shouldBe UnderworldLook.Off
         LookVariants.of(Switches.parse("?floor=mirror&underworld=on")) shouldBe
             LookVariants(floor = FloorLook.Mirror, underworld = UnderworldLook.On)
+    }
+
+    "the key b steps through what lies behind the fence, after the tour the wall again, and leaves the rest; its line says it" {
+        val start = LookVariants(stage = StageLook.Mesh, world = WorldLook.Night)
+        val steps = generateSequence(start) { it.nextVista() }.take(VistaLook.entries.size + 1).toList()
+
+        steps.map { it.vista } shouldBe VistaLook.entries + VistaLook.Wall
+        steps.all { it == start.copy(vista = it.vista) } shouldBe true
+        start.copy(vista = VistaLook.Forest).vistaLine() shouldBe "behind: forest"
+        start.copy(vista = VistaLook.Forest, stage = StageLook.Wall).vistaLine() shouldBe "behind: forest (with the fence only)"
+        start.copy(stage = StageLook.Wall).vistaLine() shouldBe "behind: wall"
     }
 
     "the key v turns the underworld over and leaves the rest; it shows only where the mirror is drawn; its line says why not" {

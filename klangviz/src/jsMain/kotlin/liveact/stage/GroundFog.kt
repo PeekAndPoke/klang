@@ -8,6 +8,7 @@ package io.peekandpoke.klang.viz.liveact.stage
 import io.peekandpoke.klang.viz.liveact.Three
 import io.peekandpoke.klang.viz.liveact.disposeTree
 import io.peekandpoke.klang.viz.liveact.lights.Lamp
+import io.peekandpoke.klang.viz.liveact.lights.LampGroup
 import io.peekandpoke.klang.viz.liveact.lights.WorldLight
 import io.peekandpoke.klang.viz.liveact.lights.WorldTime
 import io.peekandpoke.klang.viz.liveact.mat4
@@ -68,7 +69,8 @@ import kotlin.random.Random
 //
 // Behind the wire mesh (`?stage=mesh`, FogBed.BehindMesh) the same sheets stand upright, parallel to the wall, between
 // the mesh and the dark surface behind it: a haze from the floor to well above the band's heads that rises and drifts
-// slowly, lit from behind by the sun behind the drummer (Fence) and only faintly by the lamps.
+// slowly, lit from behind by the sun behind the drummer (Fence) and only faintly by the lamps, not at all by those
+// hanging behind the band. Where a land opens behind the fence the haze gives way to it ([yieldTo]).
 //
 // With `?haze=parts` (HazeLook.Parts) the haze gives way to the band's shadows: each point of it asks the front lamp's
 // shadow map whether the lamp's light is held back on its way there by something well before the haze (the band, the
@@ -146,6 +148,12 @@ class GroundFog(
      * that opens, from pitch black; 1 otherwise.
      */
     private val house = uniform(1.0)
+
+    /** How much of the fog is there, 0 to 1 ([yieldTo]): all of it but where a land behind the fence opens. */
+    private var present = 1.0
+
+    /** Whether the fog is hidden for a drawing it has no place in ([hide]). */
+    private var hidden = false
 
     /** The random numbers the noise is read from (see the top of the file). */
     private val noise: Data3DTexture = noiseBlock()
@@ -316,7 +324,11 @@ class GroundFog(
             val light = lamps[i].light
             positions[i].copy(light.position)
             directions[i].copy(target.copy(light.target.position).sub(light.position).normalize())
-            colors[i].set(light.color.r, light.color.g, light.color.b).multiplyScalar(light.intensity)
+            // the lamps behind the band, hanging high before the fence, light the stage and the band but not the haze:
+            // their cones ran through the haze and left coloured blobs high in it (the maintainer, 2026-12-12: "the
+            // upper back lights should not interact with the fog")
+            val inFog = if (bed == FogBed.BehindMesh && lamps[i].group == LampGroup.BACK) 0.0 else light.intensity
+            colors[i].set(light.color.r, light.color.g, light.color.b).multiplyScalar(inFog)
             cosines[i] = cos(light.angle)
         }
 
@@ -334,13 +346,16 @@ class GroundFog(
             // a sheet seen edge-on would show as a line: it fades out as the camera comes to its height (or, upright,
             // to its depth)
             val off = abs(seenFrom - at)
-            layer.alpha.value = share * min(1.0, off / 0.25)
+            layer.alpha.value = share * present * min(1.0, off / 0.25)
             // drawn from the far side toward the camera: from the floor up when it looks from above, from the back
             // toward the band when it looks from the front
             layer.mesh.drawOrder = first + (if (seenFrom > at) 1 else -1) * at * 10
         }
 
-        maps?.draw(camera)
+        // the maps are worked out only while the fog is there: given way to a land, it costs nothing
+        if (present > 0.0) {
+            maps?.draw(camera)
+        }
     }
 
     /**
@@ -348,8 +363,24 @@ class GroundFog(
      * floor's, [MirrorFloor], which does not mirror the fog that lies on the floor).
      */
     fun hide(hidden: Boolean) {
+        this.hidden = hidden
+
         for (layer in layers) {
-            layer.mesh.visible = !hidden
+            layer.mesh.visible = !hidden && present > 0.0
+        }
+    }
+
+    /**
+     * The haze gives way to the land behind the fence as far as it is open, [land] 0 to 1: at 1 it is gone and its
+     * sheets are not drawn. Any mist of a land is the land's own (the maintainer, 2026-12-12: "when the vistas are
+     * active we should not show the fog behind the fence at all ... Any fog or similar in the vista has to be done by
+     * the vista itself. It always looks misplaced now").
+     */
+    fun yieldTo(land: Double) {
+        present = 1.0 - land.coerceIn(0.0, 1.0)
+
+        for (layer in layers) {
+            layer.mesh.visible = !hidden && present > 0.0
         }
     }
 

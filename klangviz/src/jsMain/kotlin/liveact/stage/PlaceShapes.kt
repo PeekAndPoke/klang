@@ -44,6 +44,9 @@ internal class PlaceShapes(scene: Scene) {
     init {
         material.asDynamic().flatShading = true
         bark.asDynamic().flatShading = true
+        // the wood's trunks stay dark as its stems do: the scene's distance fog took them to the wood's pale ground
+        // colour, a flat pale slab at each end of the fence (the maintainer, 2026-12-12: "this strange thing")
+        bark.asDynamic().fog = false
 
         for (group in byLand.values) {
             group.visible = false

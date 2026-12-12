@@ -7,6 +7,8 @@ package io.peekandpoke.klang.viz.liveact.stage
 
 import io.peekandpoke.klang.viz.liveact.Three
 import io.peekandpoke.klang.viz.liveact.theatre.NightSky
+import io.peekandpoke.klang.viz.liveact.theatre.Sky
+import io.peekandpoke.klang.viz.liveact.toFixed
 import io.peekandpoke.klang.workshop.threejs.ShaderMaterialParameters
 import io.peekandpoke.klang.workshop.threejs.Uniforms
 import io.peekandpoke.klang.workshop.threejs.createShaderMaterial
@@ -92,6 +94,19 @@ void main() {
   vec3 sun = vSun();
   float cover;
   vec3 land = vLand(cameraPosition, dir, sun, cover);
+  // the wood's sky stands all round, over the night's: one sky for the land behind the fence and round the stadium,
+  // so the fence's ends meet nothing (the maintainer, 2026-12-12: the two "should not meet")
+  if (uVista > 2.5 && uVista < 3.5) {
+    // and the night's moon in it, where the night sky has it (NightSky's disc and halo), pale through the mist
+    // (the maintainer, 2026-12-12: "Sadly the moon is gone")
+    vec3 toMoon = normalize(vec3(${Sky.MOON.x.toFixed(4)}, ${Sky.MOON.y.toFixed(4)}, ${Sky.MOON.z.toFixed(4)}));
+    float r = acos(clamp(dot(dir, toMoon), -1.0, 1.0)) / ${NightSky.PATCH.toFixed(3)};
+    float disc = 1.0 - smoothstep(0.150, 0.165, r);
+    float halo = 0.30 * exp(-r * 7.0) + 0.04 * exp(-r * 2.6);
+    vec3 moon = vec3(0.92, 0.94, 1.0) * (disc * 0.4 + halo * 0.6);
+    land += (vSky(dir, sun) + moon) * (1.0 - cover);
+    cover = 1.0;
+  }
   // as the fog behind the fence hides the land there, the land out here sinks into a dark mist (made see-through,
   // it let the night's dark show beside the fence)
   float a = cover * uBandShow;

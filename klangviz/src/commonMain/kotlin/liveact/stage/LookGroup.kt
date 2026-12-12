@@ -57,6 +57,10 @@ data class LookGroup(val label: String, val key: String?, val options: List<Opti
                 of(label = "Around", key = null, entries = AroundLook.entries, chosen = v.around, word = { it.word }) {
                     v.copy(around = it)
                 },
+                of(
+                    label = "Behind", key = "b", entries = VistaLook.entries, chosen = v.vista, word = { it.word },
+                    held = if (v.stage == StageLook.Mesh) null else "with the fence only",
+                ) { v.copy(vista = it) },
             )
         }
 

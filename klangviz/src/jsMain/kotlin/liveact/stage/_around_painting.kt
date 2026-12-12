@@ -8,6 +8,7 @@ package io.peekandpoke.klang.viz.liveact.stage
 import io.peekandpoke.klang.viz.liveact.camera.REVERSE
 import io.peekandpoke.klang.viz.liveact.hash01
 import io.peekandpoke.klang.viz.liveact.theatre.Sky
+import io.peekandpoke.klang.viz.liveact.theatre.TheatreTiers
 import kotlinx.browser.document
 import org.w3c.dom.CanvasFillRule
 import org.w3c.dom.CanvasRenderingContext2D
@@ -58,9 +59,7 @@ private const val DRAWN_TO = DRAWN_FROM + Around.SIDE_TO - Around.SIDE_FROM
 /**
  * A picture of the shapes left and right of the stage (see [Around]), [width] by [height] pixels: the audience's left
  * in its left half; of the shapes only those of [row], drawn whole and at full strength. The other row's are rolled
- * as well, so the ruins and the stones are of the same place in both pictures; the forest's are not quite, since a
- * limb stops forking by the picture's pixels ([Painter.FINEST]) and the two pictures are not equally fine, so from the
- * first limb that forks less their rolls part.
+ * as well, so each surrounding's shapes are of the same place in both pictures.
  */
 internal fun paintSides(row: Row, width: Int, height: Int): HTMLCanvasElement = packed(width = width, height = height) { g, surrounding ->
     val wide = DRAWN_TO - DRAWN_FROM
@@ -105,8 +104,7 @@ internal fun paintFar(row: Row, width: Int, height: Int): HTMLCanvasElement =
  * The relief of the horizon's near shapes, a picture laid out as [paintFar]'s: how far a shape's surface stands out,
  * place by place, from 0 (deep in a joint) to 1, [LEVEL] where it is plain and where nothing is. Painted, not worked
  * out (the maintainer, 2026-11-22: "painted maps would be better"): a wall's courses of blocks and the stones round
- * its arches, a column's flutes, a pine's tiers each over the next, a limb round, a standing stone in facets with
- * cracks.
+ * its arches, a column's flutes, a standing stone in facets with cracks.
  */
 internal fun paintFarRelief(width: Int, height: Int): HTMLCanvasElement =
     far(row = Row.Near, relief = true, width = width, height = height)
@@ -118,10 +116,10 @@ private fun far(row: Row, relief: Boolean, width: Int, height: Int): HTMLCanvasE
 ) { g, surrounding ->
     val reach = Around.FAR_WRAP * Around.FAR_RADIUS
     val perX = width / (2 * reach)
-    val perY = height / Around.FAR_HIGH
+    val perY = height / Around.FAR_SPAN
 
     // drawn in metres along the ring (s, 0 straight ahead of the band, to the audience's right for more) and up (y)
-    g.setTransform(perX, 0.0, 0.0, -perY, reach * perX, height + Around.FAR_BASE * perY)
+    g.setTransform(perX, 0.0, 0.0, -perY, reach * perX, height + Around.FAR_FLOOR * perY)
 
     val painter = Painter(
         g = g,
@@ -191,6 +189,13 @@ private fun canvas(width: Int, height: Int): HTMLCanvasElement {
 
     return canvas
 }
+
+/**
+ * How far to either side of a path into the wood no tree stands, in metres along the horizon's ring: a path where each
+ * stair that runs all the way down (TheatreTiers.lowerStairs) leaves the theatre (the maintainer, 2026-12-12: "leave
+ * paths between the trees where the main stair ... exit into the woods"). Its crowns still lean over it.
+ */
+internal const val FOREST_PATH = 4.0
 
 /** A relief's level where a surface is plain, 0 to 1: room to stand out from it and to sink into it. */
 private const val LEVEL = 0.5
@@ -546,73 +551,91 @@ private class Painter(
         g.fillStyle = plain
     }
 
-    /** A bare old tree at [x], its foot at [base]: a trunk [width] thick at the foot that forks, about [height] tall. */
-    fun bareTree(x: Double, base: Double, width: Double, height: Double) {
-        // the foot spreads into its roots
+    /**
+     * A conifer at [x], its foot at [base], [height] tall, each its own (the maintainer, 2026-12-12: "a nicer model for
+     * the conifer ... one that allows for an individual look of each. I like the general style"): a slender spruce
+     * with drooping tiers, a broader fir with level ones, or an old one, sparse, a tier gone here and there, its top
+     * often broken off; how many tiers, how far apart, how far each reaches to either side, how it leans and how much
+     * bare trunk shows at its foot, all its own. The rows the land draws behind it (`vFir` in the vista's painting)
+     * are the same tree.
+     */
+    fun conifer(x: Double, base: Double, height: Double) {
+        val roll = dice.roll()
+        val spruce = roll < 0.5
+        val old = roll >= 0.75
+        val slender = when {
+            spruce -> dice.between(0.28, 0.36)
+            old -> dice.between(0.3, 0.42)
+            else -> dice.between(0.38, 0.48)
+        }
+        val width = height * slender
+        val tiers = if (old) 5 + (dice.roll() * 4).toInt() else 7 + (dice.roll() * 5).toInt()
+        val droop = when {
+            spruce -> dice.between(0.25, 0.6)
+            old -> dice.between(0.3, 0.7)
+            else -> dice.between(-0.1, 0.15)
+        }
+        // symmetric by tendency (the maintainer, 2026-12-12: "a bit too ... uneven ... could be more symmetrical"):
+        // a slight lean, each tier's reach and droop its own but nearly the same to either side
+        val tilt = dice.between(-0.015, 0.015)
+        val foot = if (old) dice.between(0.12, 0.25) else dice.between(0.04, 0.14)
+        val broken = old && dice.roll() < 0.6
+        val top = base + height
+        // a broken top: the tiers end lower, and so does the trunk, as the vista's own conifers do (`vFir`): a bare
+        // trunk above the crown read as a pole ("fat lines and not like trees", the maintainer, 2026-12-12)
+        val crownTo = if (broken) base + height * 0.88 else top
+        val trunk = width * 0.06
+
         polygon(
             listOf(
-                x - width * 1.3, base - 0.3,
-                x - width * 0.8, base + width * 0.3,
-                x - width * 0.5, base + width * 1.5,
-                x + width * 0.5, base + width * 1.5,
-                x + width * 0.8, base + width * 0.3,
-                x + width * 1.3, base - 0.3,
+                x - trunk, base - 0.3,
+                x + trunk, base - 0.3,
+                x + trunk * 0.4 + tilt * height, crownTo,
+                x - trunk * 0.4 + tilt * height, crownTo,
             )
         )
-        limb(x = x, y = base - 0.3, angle = dice.between(-0.07, 0.07), length = height * dice.between(0.27, 0.35), width = width, depth = 0)
-    }
 
-    /** A dark pine at [x], its foot at [base], [height] tall and [width] wide at its lowest branches: tiers of them. */
-    fun pine(x: Double, base: Double, height: Double, width: Double) {
-        val tiers = 7 + (dice.roll() * 4).toInt()
+        val crownFrom = base + height * foot
+        val shares = List(tiers) { dice.between(0.7, 1.3) }
+        val sum = shares.sum()
+        var below = crownFrom
 
-        g.fillRect(x - width * 0.05, base - 0.3, width * 0.1, height * 0.3)
+        for (i in 0 until tiers) {
+            val tall = shares[i] / sum * (crownTo - crownFrom)
+            val above = below + tall
+            // 1 at the lowest tier, toward 0 at the top
+            val f = 1.0 - (below - crownFrom) / (crownTo - crownFrom)
+            val gone = old && i > 0 && dice.roll() < 0.25
+            val middle = x + tilt * (below - base)
 
-        val right = mutableListOf<Double>()
-        val left = mutableListOf<Double>()
+            val tierReach = dice.between(0.85, 1.1)
+            // the lower tiers hang the most, those near the top reach out almost level
+            val tierHang = droop * tall * dice.between(0.8, 1.2) * (0.2 + 0.8 * f)
 
-        for (i in 1..tiers) {
-            val f = i.toDouble() / tiers
-            val y = base + height * (1.0 - 0.86 * f)
-            val outR = width / 2 * f.pow(0.8) * dice.between(0.8, 1.15)
-            val outL = width / 2 * f.pow(0.8) * dice.between(0.8, 1.15)
-            val notch = height * 0.025
+            for (side in listOf(-1.0, 1.0)) {
+                val short = if (old && dice.roll() < 0.15) 0.5 else 1.0
+                val reach = width / 2 * f.pow(0.85) * tierReach * dice.between(0.95, 1.05) * short
+                val hang = tierHang * dice.between(0.95, 1.05)
 
-            right += listOf(x + outR, y - notch, x + outR * 0.4, y - notch * 0.2)
-            left += listOf(x - outL * 0.4, y - notch * 0.2, x - outL, y - notch)
-        }
+                if (gone) {
+                    continue
+                }
 
-        // down the right side from the tip, across the foot of the crown, up the left side
-        val xy = mutableListOf(x, base + height)
-
-        xy += right
-        xy += listOf(x + width * 0.08, base + height * 0.1, x - width * 0.08, base + height * 0.1)
-
-        for (i in left.size - 4 downTo 0 step 4) {
-            xy += listOf(left[i + 2], left[i + 3], left[i], left[i + 1])
-        }
-
-        polygon(xy)
-
-        // the relief: each tier of branches hangs out over the one below it, and the whole is round
-        within(xy) {
-            var above = base + height
-
-            for (i in 1..tiers) {
-                val y = base + height * (1.0 - 0.86 * i / tiers) - height * 0.025
-
-                lean(x0 = 0.0, y0 = above, from = 0.26, x1 = 0.0, y1 = y, to = 0.78)
-                g.fillRect(x - width, y, width * 2, above - y)
-                above = y
+                // a tier on one side: from the trunk well above it out to its tip, which hangs by the droop, and back
+                // under it to the trunk below its foot, so each tier overlaps the one under it and the tree is one dark
+                // mass with a toothed edge (the maintainer, 2026-12-12: the tiers read as loose chevrons); no relief
+                // of its own, which drew lines inside the mass where the tiers overlap
+                polygon(
+                    listOf(
+                        middle, above + tall * 0.6,
+                        middle + side * reach, below + tall * 0.1 - hang,
+                        middle + side * reach * 0.3, below + tall * 0.05 - hang * 0.6,
+                        middle, below - tall * 0.3,
+                    )
+                )
             }
 
-            val round = g.createLinearGradient(x - width / 2, 0.0, x + width / 2, 0.0)
-
-            round.addColorStop(0.0, "rgba(0,0,0,0.4)")
-            round.addColorStop(0.5, "rgba(0,0,0,0)")
-            round.addColorStop(1.0, "rgba(0,0,0,0.4)")
-            g.fillStyle = round
-            g.fillRect(x - width, base, width * 2, height)
+            below = above
         }
     }
 
@@ -730,26 +753,60 @@ private class Painter(
     fun forestBeside() {
         near()
 
-        var d = DRAWN_FROM + dice.between(1.0, 1.8)
+        var d = DRAWN_FROM + dice.between(0.6, 1.4)
 
         while (d < DRAWN_TO + 1.0) {
-            val young = dice.roll() < 0.3
-
-            if (young) {
-                bareTree(x = d, base = 0.0, width = dice.between(0.22, 0.32), height = dice.between(9.0, 12.0))
-            } else {
-                bareTree(x = d, base = 0.0, width = dice.between(0.55, 0.95), height = dice.between(13.0, 17.0))
-            }
-
-            d += if (young) dice.between(1.4, 2.2) else dice.between(2.6, 4.2)
+            stem(x = d, base = 0.0, width = dice.between(0.35, 0.8))
+            d += dice.between(1.8, 3.6)
         }
 
+        // behind them more stems, thinner and closer: beside the stage the wood is still the dead wood behind the
+        // fence; conifers there, seen huge from the stage, fell apart into loose lit tiers
         far()
-        d = DRAWN_FROM + dice.between(2.0, 3.0)
+        d = DRAWN_FROM + dice.between(0.4, 1.0)
 
         while (d < DRAWN_TO + 2.0) {
-            pine(x = d, base = 0.0, height = dice.between(9.0, 15.0), width = dice.between(3.0, 4.6))
-            d += dice.between(1.8, 3.0)
+            stem(x = d, base = 0.0, width = dice.between(0.25, 0.5))
+            d += dice.between(1.0, 2.2)
+        }
+    }
+
+    /**
+     * A dead stem at [x], its foot at [base], [width] thick there: straight, a little leaning, on past the picture's
+     * top, with a few short broken boughs, the stems of the wood behind the fence (`vStems` in the vista's painting) as
+     * they stand beside the stage (the maintainer, 2026-12-12: from the stage the conifers there fell apart into loose
+     * tiers; "standing in front of a forest ... you only see the stems").
+     */
+    fun stem(x: Double, base: Double, width: Double) {
+        val top = Around.SIDE_HIGH + 2.0
+        val lean = dice.between(-0.025, 0.025)
+
+        polygon(
+            listOf(
+                x - width * 0.9, base - 0.3,
+                x - width * 0.5, base + width * 1.2,
+                x - width * 0.38 + lean * top, top,
+                x + width * 0.38 + lean * top, top,
+                x + width * 0.5, base + width * 1.2,
+                x + width * 0.9, base - 0.3,
+            )
+        )
+
+        val boughs = (dice.roll() * 4).toInt()
+
+        for (i in 0 until boughs) {
+            val y = base + dice.between(3.0, Around.SIDE_HIGH - 1.0)
+            val side = if (dice.roll() < 0.5) -1.0 else 1.0
+
+            // depth 8: a stub that does not fork
+            limb(
+                x = x + lean * (y - base),
+                y = y,
+                angle = side * dice.between(0.7, 1.3),
+                length = dice.between(0.8, 2.4),
+                width = width * dice.between(0.12, 0.2),
+                depth = 8,
+            )
         }
     }
 
@@ -876,34 +933,38 @@ private class Painter(
         }
     }
 
-    /** The forest round the audience: dark pines and bare crowns along the ring, a taller row of pines behind. */
+    /**
+     * The forest round the audience: a row of dark conifers, each standing on its own, its neighbours of other heights
+     * so their tops part (the maintainer, 2026-12-12: "the needle-trees around the stadium clump together"); no dead
+     * snags, whose bare trunks read as poles ("fat lines and not like trees"); a path left open where each stair that
+     * runs all the way down leaves the theatre ([FOREST_PATH]).
+     * Nothing behind it in this picture: a dimmer row here stood on the same ring and looked close however dim it was
+     * ("they appear to stand very close"); the rows further back are the land's (`vFirs` in the vista's painting),
+     * which stand 100 m and more away, and leave the same paths.
+     */
     fun forestFar(horizon: Horizon) {
         near()
 
         var s = -horizon.reach
 
         while (s < horizon.reach) {
-            val top = horizon.top(s) * dice.between(0.93, 1.05)
-
-            if (dice.roll() < 0.3) {
-                bareTree(x = s, base = Around.FAR_BASE, width = dice.between(0.8, 1.3), height = top - Around.FAR_BASE + 1.0)
-            } else {
-                pine(x = s, base = Around.FAR_BASE, height = top - Around.FAR_BASE, width = dice.between(3.2, 5.0))
+            if (onPath(s)) {
+                s += 1.0
+                continue
             }
 
-            s += dice.between(1.6, 3.2)
-        }
+            val top = horizon.top(s) * dice.between(0.78, 1.04)
 
-        far()
-        s = -horizon.reach
+            // on the ground, not on the band's old foot 8 m up: under a land's light sky the gap showed
+            conifer(x = s, base = Around.FAR_FLOOR, height = top - Around.FAR_FLOOR)
 
-        while (s < horizon.reach) {
-            val high = horizon.top(s) * dice.between(1.04, 1.12) - Around.FAR_BASE
-
-            pine(x = s, base = Around.FAR_BASE, height = high, width = dice.between(3.5, 5.5))
-            s += dice.between(2.0, 3.5)
+            s += dice.between(3.2, 5.2)
         }
     }
+
+    /** Whether [s] metres along the ring lies on a path into the wood, where no tree stands ([FOREST_PATH]). */
+    private fun onPath(s: Double): Boolean =
+        TheatreTiers.lowerStairs.any { abs(s - it * Around.FAR_RADIUS) < FOREST_PATH }
 
     /**
      * The ruins round the audience: the outer ring of the colossal theatre, three tiers of arches, broken: high at the

@@ -6,6 +6,7 @@
 package io.peekandpoke.klang.viz.liveact.stage
 
 import io.peekandpoke.klang.viz.liveact.Three
+import io.peekandpoke.klang.viz.liveact.toFixed
 import io.peekandpoke.klang.viz.liveact.disposeTree
 import io.peekandpoke.klang.viz.liveact.lights.AroundLight
 import io.peekandpoke.klang.viz.liveact.lights.WorldTime
@@ -41,7 +42,8 @@ import kotlin.math.hypot
  *   feet sink into the dark ([SIDE_SINK]). The middle behind the
  *   drummer stays free for the sun and the band's shadows. Only while the fence stands ([sides]): the wall hides them.
  * - **Round the audience:** a band of a ring [FAR_RADIUS] m round the stage's middle, behind the audience's last row,
- *   from [FAR_BASE] to [FAR_BASE] + [FAR_HIGH] m up, [FAR_WRAP] radians to either side of straight ahead: silhouettes
+ *   from the floor ([FAR_FLOOR]) to [FAR_BASE] + [FAR_HIGH] m up, the shapes from [FAR_BASE] up but a land's conifers
+ *   from the ground, [FAR_WRAP] radians to either side of straight ahead: silhouettes
  *   against the night sky, just over the audience's last lights in the middle of the reverse total and rising toward
  *   its edges. They hide the stars and the moon behind them.
  *
@@ -229,7 +231,7 @@ class Around(private val scene: Scene) {
         val geometry = Three.addon.createCylinderGeometry(
             radiusTop = FAR_RADIUS,
             radiusBottom = FAR_RADIUS,
-            height = FAR_HIGH,
+            height = FAR_SPAN,
             radialSegments = 160,
             heightSegments = 1,
             openEnded = true,
@@ -241,7 +243,7 @@ class Around(private val scene: Scene) {
             material(
                 picture = farPicture,
                 deep = farDeepPicture,
-                below = FAR_EDGE / FAR_HIGH,
+                below = FAR_EDGE / FAR_SPAN,
                 foot = FAR_FOOT,
                 fall = FAR_FALL,
                 gain = FAR_GAIN,
@@ -253,7 +255,7 @@ class Around(private val scene: Scene) {
             ),
         )
 
-        mesh.position.y = FAR_BASE + FAR_HIGH / 2
+        mesh.position.y = FAR_FLOOR + FAR_SPAN / 2
         mesh.renderOrder = FAR_ORDER
 
         return mesh
@@ -289,7 +291,7 @@ class Around(private val scene: Scene) {
             "uFall" to uniform(fall),
             "uGain" to uniform(gain),
             "uSpread" to uniform(spread),
-            "uMetres" to uniform(Three.addon.createVector2(x = 2 * FAR_WRAP * FAR_RADIUS, y = FAR_HIGH)),
+            "uMetres" to uniform(Three.addon.createVector2(x = 2 * FAR_WRAP * FAR_RADIUS, y = FAR_SPAN)),
             "uGrain" to uniform(grain),
             "uRound" to uniform(FAR_ROUND),
             "uRough" to uniform(FAR_ROUGH),
@@ -360,6 +362,14 @@ class Around(private val scene: Scene) {
         const val FAR_WRAP = 2.1
         const val FAR_BASE = 8.0
         const val FAR_HIGH = 30.0
+
+        /**
+         * Where the ring's band begins, on the floor, and how tall it is from there to its top: the shapes stand from
+         * [FAR_BASE] up, where the audience's last rows hide their foot, but a land's conifers stand on the ground, so
+         * no light sky of a land shows under them (the maintainer, 2026-12-12: "flying small trees").
+         */
+        const val FAR_FLOOR = 0.0
+        const val FAR_SPAN = FAR_BASE + FAR_HIGH - FAR_FLOOR
 
         /** Its place among what is drawn see-through: after the sky (`NightSky.ORDER`), which it hides, before the crowd's lights. */
         const val FAR_ORDER = -90
@@ -504,7 +514,10 @@ class Around(private val scene: Scene) {
     float v = dot(texture2D(map, vUv).rgb, uPick);
     if (v < 0.003) return vec3(0.0);
     float below = dot(texture2D(map, vUv - vec2(0.0, uBelow)).rgb, uPick);
-    float rim = max(v - below, 0.0);
+    // no rim where what is below lies under the shapes' base ([FAR_BASE]): a ruin or a stone stands there on nothing
+    // painted, now that the band reaches the ground for the conifers ([FAR_FLOOR]), and its foot caught a lit strip;
+    // the audience's last rows hide that height anyway
+    float rim = max(v - below, 0.0) * step(${((FAR_BASE - FAR_FLOOR) / FAR_SPAN).toFixed(4)}, vUv.y - uBelow);
     // the surface's lean, from its height a little to either side and above and below
     vec2 e = vec2(0.35) / uMetres;
     vec2 ex = vec2(e.x, 0.0);

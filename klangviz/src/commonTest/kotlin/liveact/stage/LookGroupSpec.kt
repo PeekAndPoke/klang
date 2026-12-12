@@ -27,7 +27,7 @@ class LookGroupSpec : StringSpec({
     "every variant with its key, the whole look first, then as the keys turn them over" {
         startsWith(TODAY).map { "${it.label} (${it.key})" } shouldBe listOf(
             "Look (x)", "Stage (m)", "Floor (p)", "Haze (h)", "Eyes (i)", "Skin (l)", "World (n)", "Ghosts (null)",
-            "Underworld (v)", "Around (null)",
+            "Underworld (v)", "Around (null)", "Behind (b)",
         )
     }
 
@@ -43,6 +43,7 @@ class LookGroupSpec : StringSpec({
             listOf("Cold", "Red", "Green"),
             listOf("Off", "On"),
             listOf("Turns", "Forest", "Ruins", "Stones", "Off"),
+            listOf("Wall", "Sea", "Peaks", "Forest", "Abbey", "Tour"),
         )
     }
 
@@ -53,11 +54,11 @@ class LookGroupSpec : StringSpec({
 
         marked(TODAY) shouldBe listOf(
             listOf("Today"), listOf("Wall"), listOf("Plain"), listOf("Whole"), listOf("Face"), listOf("Suit"), listOf("Off"),
-            listOf("Cold"), listOf("Off"), listOf("Off"),
+            listOf("Cold"), listOf("Off"), listOf("Off"), listOf("Wall"),
         )
         marked(NEW) shouldBe listOf(
             listOf("New"), listOf("Fence"), listOf("Mirror"), listOf("Parts"), listOf("Shadow"), listOf("Lacquer"),
-            listOf("Drift"), listOf("Cold"), listOf("Off"), listOf("Turns"),
+            listOf("Drift"), listOf("Cold"), listOf("Off"), listOf("Turns"), listOf("Tour"),
         )
         marked(NEW.tune(NEW.shown.copy(world = WorldLook.Night, ghosts = GhostLight.Red, underworld = UnderworldLook.On))).let {
             it[6] shouldBe listOf("Night")
@@ -77,6 +78,7 @@ class LookGroupSpec : StringSpec({
             LookVariants.NEW.copy(underworld = UnderworldLook.On)
         groups.named("Eyes").options.single { it.label == "Face" }.to shouldBe LookVariants.NEW.copy(eyes = EyesLook.Face)
         groups.named("Around").options.single { it.label == "Ruins" }.to shouldBe LookVariants.NEW.copy(around = AroundLook.Ruins)
+        groups.named("Behind").options.single { it.label == "Forest" }.to shouldBe LookVariants.NEW.copy(vista = VistaLook.Forest)
         // the marked one chooses what is shown already
         groups.drop(1).forEach { group -> group.options.single { it.marked }.to shouldBe LookVariants.NEW }
         groups.drop(1).flatMap { it.options }.none { it.flips } shouldBe true
@@ -109,15 +111,16 @@ class LookGroupSpec : StringSpec({
             "Ghosts" to "in the ghosts world only",
             "Underworld" to "with the mirror floor only",
             "Around" to null,
+            "Behind" to "with the fence only",
         )
     }
 
-    "the new look with the reflections on: everything shows but the ghosts' colour, at every fog but the haze at fog off" {
+    "the new look with the reflections on: everything shows but the ghosts' colour and the haze, which gives way to the lands" {
         for (fog in FogQuality.entries) {
             val held = LookGroup.all(look = NEW, fog = fog, reflections = ReflectionQuality.Mid).mapNotNull { it.held }
             val ghosts = "in the ghosts world only"
 
-            held shouldBe if (fog == FogQuality.Off) listOf("no haze at fog off", ghosts) else listOf(ghosts)
+            held shouldBe listOf(if (fog == FogQuality.Off) "no haze at fog off" else "not with a land behind", ghosts)
         }
     }
 
@@ -129,10 +132,11 @@ class LookGroupSpec : StringSpec({
         ghosts.options.single { it.label == "Green" }.to shouldBe LookVariants.NEW.copy(world = WorldLook.Ghosts, ghosts = GhostLight.Green)
     }
 
-    "the new look with the reflections off: the floor and the mirror's looks say so; the haze still parts" {
+    "the new look with the reflections off: the floor and the mirror's looks say so, and the haze gives way to the lands" {
         val held = LookGroup.all(look = NEW, fog = FogQuality.High, reflections = ReflectionQuality.Off).associate { it.label to it.held }
 
         held.filterValues { it != null } shouldBe mapOf(
+            "Haze" to "not with a land behind",
             "Ghosts" to "in the ghosts world only",
             "Floor" to "reflections off",
             "Underworld" to "reflections off",

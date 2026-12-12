@@ -229,7 +229,7 @@ class NightSky(scene: Scene) {
   }"""
 
         /** Half the width of the patch of sky round the moon, in radians: room for its glow and the clouds. */
-        private const val PATCH = 0.16
+        internal const val PATCH = 0.16
 
         /** How long a shooting star's tail is, as a share of its whole way, and how thin it is against the sky's distance. */
         private const val TAIL = 0.35

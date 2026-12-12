@@ -100,6 +100,27 @@ Asked by the maintainer, 2026-12-11, still to do (after the welcome page's desig
 - Gemini's plan, still open: the saddle in the middle of the rim; one soft glow behind the drummer; second-look details
   per land.
 
+### Boundaries of every scenery (the maintainer, 2026-12-12)
+
+Each design is found within these; each round's shots are checked against them first. The total (`?camera=stadium`,
+the wide shot from the top rows) is the shot they are judged in.
+
+1. **Depth.** The total shows a vista that suggests depth, as much as possible, or something without end (the dead
+   wood's ranks going fainter until only the fog is left). Layer behind layer, each clearly paler than the one before.
+2. **Sky.** In the total the sky is always visible. Nothing that reads as a roof: no canopy, no ridge or rim tall
+   enough to close the view.
+3. **The edge belongs to the land.** What lies past the plateau is the land's choice: a cliff (the sea, the peaks), or
+   flat ground running on (the dead wood, the abbey's field).
+
+One land at a time from here (the maintainer, 2026-12-12): the dead wood first, then the peaks, the sea, the abbey.
+Kept for every land with a cliff (the sea, the peaks): the plateau behind the fence is far too deep (the maintainer,
+2026-12-12, from the crane: "the cliff is too far away ... needs to be way closer to the fence"); the theatre stands
+close to the cliff's edge, so only a thin strip of it shows behind the fence before the drop. Kept for the abbey: a flat field it rests
+on.
+
+What broke them in round 2, for the record: the far ridges grew to a wall (16 degrees above the eye), the forest got a
+canopy, the plateau's rim stood up to 4 m, and the depth was lost to layers of nearly one tone.
+
 ### Rounds (the maintainer, 2026-12-11)
 
 The sceneries are improved in rounds, each of five steps: (1) shoot the current state from several places and in
@@ -150,6 +171,27 @@ Round 2, the sea and the forest (concepts in `tmp/scenery-r3/gemini/`), condense
 - Forest: two rings of trunks all round, a wall of mist and the canopy's line beyond; cold fog filling everything
   below the plateau's edge; two giant trunks at the fence's ends. The small extras: shafts of light behind the
   drummer, a pair of eyes low between the trunks on the right. Left out: roots, bark, leaves, undergrowth.
+
+Round 3, the dead wood (one land at a time, the maintainer, 2026-12-12), kept for now ("keep the dead woods vista as
+it is"):
+
+- One sky all round for the forest (`PlaceBand`), with the night's moon in it, so the land and the sky round the
+  audience no longer meet at a seam ("The two should not meet").
+- Behind the audience fourteen close rings of conifers (`vFirs`, 90 m to 1.1 km), each tree at its own place and in
+  its own tone, the farthest melting into the sky ("more trees into the distance", "distribute them more naturally");
+  paths left open where the stairs that run all the way down leave the theatre.
+- The stems behind the fence: feet fading round into the ground, tops fading into the mist; no haze behind the fence
+  while a land is open, a land's mist is its own (`GroundFog.yieldTo`).
+- The painted ring round the audience: conifers on the ground (the band reaches the floor, no flying trees), symmetric
+  by tendency, no bare snags (they read as poles).
+- The stands' two ends step down in terraces toward the fence instead of breaking off (`StoneTheatre.flanks`).
+
+Next: a giant gnarled tree in the empty corner by each end of the stands, its roots over the ground there, grown, not
+drawn (space colonization, Runions et al. 2007; branch thickness by Leonardo's rule). The maintainer's bar for grown
+trees: FloraSynth ("they have amazing results ... keep it in mind for later"); look there once our own try shows where
+it falls short. Then the night version of the dead wood (a dark sky, fires far off). Open: a faint dashed vertical line
+in the stadium total at its left edge, already in earlier rounds' shots; its source is not found yet. Frame cost not
+measured yet.
 
 Shot plans and pictures of each round: `tmp/scenery-r<n>/` (not in the repo). On the show's page `?t=` is not taken
 (only the picture test freezes the show) and `opening=night` keeps it dark until the song: shots use `opening=off`, a
@@ -205,3 +247,7 @@ fixed `world=`, and a wait after the click.
   width, darker toward its ends; the surface behind stands 48 m high, so the land goes on up into its own sky; the
   surrounding round the audience is the land's own (trees for the forest, ruins for the abbey, standing stones for
   the sea and the peaks).
+- 2026-12-12: round 3, the dead wood: one sky all round with the moon, fourteen rings of conifers behind the audience,
+  soft feet and tops for the stems, no haze while a land is open, the painted ring on the ground, the stands' ends
+  stepping down. Shots now in software rendering at the lowest priority (the maintainer's rule of 2026-12-12). Three
+  review rounds, the last clean.

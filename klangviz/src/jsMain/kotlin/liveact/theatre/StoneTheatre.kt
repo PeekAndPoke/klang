@@ -37,6 +37,7 @@ import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.cos
+import kotlin.math.max
 import kotlin.math.sin
 
 // The audience's ground as a theatre of stone (KLANG-00509, `?theatre=tiers`; the maintainer, 2026-12-10: "The
@@ -114,6 +115,9 @@ class StoneTheatre(scene: Scene, time: Uniform<Double>, level: Uniform<Double>, 
             material = shader(vertex = AT_VERTEX, fragment = wall(doors = false, high = RIM), uniforms = uniforms),
             y = upTo + RIM / 2,
         )
+
+        // the two ends of the stands step down to the floor toward the fence instead of breaking off
+        add(geometry = flanks(), material = stone, y = 0.0)
 
         stumps(top = upTo)
         fires(size = size, time = time, level = level)
@@ -255,6 +259,81 @@ class StoneTheatre(scene: Scene, time: Uniform<Double>, level: Uniform<Double>, 
         })
 
     /**
+     * The stands' two ends, where the half ring stops (straight out to either side of the stage): each steps down in
+     * terraces [FLANK_RISE] m high and [FLANK_TREAD] m deep from the stands' surface toward the fence until it reaches
+     * the floor, with a face where the stands end outside, so the stands settle into the ground as an ancient
+     * theatre's do instead of breaking off (the maintainer, 2026-12-12: "the audience still need to end with probably
+     * stairs ... i do not like that it falls off at once").
+     */
+    private fun flanks(): BufferGeometry {
+        val xyz = mutableListOf<Double>()
+
+        fun quad(a: List<Double>, b: List<Double>, c: List<Double>, d: List<Double>) {
+            xyz += a + b + c + a + c + d
+        }
+
+        // the slope sampled, and both sides of the walkway's lift, so a terrace steps up there as the stands do
+        val samples = ((TheatreTiers.TOP - CrowdPlaces.RISE) / FLANK_SAMPLE).toInt()
+        val lift = listOf(TheatreTiers.WALK_END - 1e-6, TheatreTiers.WALK_END, TheatreTiers.TOP)
+        val offs = ((0..samples).map { CrowdPlaces.RISE + it * FLANK_SAMPLE } + lift)
+            .filter { it <= TheatreTiers.TOP }
+            .distinct()
+            .sorted()
+        val terraces = (TheatreTiers.surface(TheatreTiers.TOP) / FLANK_RISE).toInt() + 1
+
+        for (side in listOf(-1.0, 1.0)) {
+            for (k in 1..terraces) {
+                val near = -(k - 1) * FLANK_TREAD
+                val far = -k * FLANK_TREAD
+
+                for (i in 0 until offs.size - 1) {
+                    val (o0, o1) = offs[i] to offs[i + 1]
+                    val top0 = max(TheatreTiers.surface(o0) - k * FLANK_RISE, 0.0)
+                    val top1 = max(TheatreTiers.surface(o1) - k * FLANK_RISE, 0.0)
+                    val up0 = max(TheatreTiers.surface(o0) - (k - 1) * FLANK_RISE, 0.0)
+                    val up1 = max(TheatreTiers.surface(o1) - (k - 1) * FLANK_RISE, 0.0)
+
+                    if (up0 <= 0.0 && up1 <= 0.0) {
+                        continue
+                    }
+
+                    // its riser, then its tread
+                    quad(
+                        a = listOf(side * o0, top0, near),
+                        b = listOf(side * o1, top1, near),
+                        c = listOf(side * o1, up1, near),
+                        d = listOf(side * o0, up0, near),
+                    )
+
+                    if (top0 > 0.0 || top1 > 0.0) {
+                        quad(
+                            a = listOf(side * o0, top0, near),
+                            b = listOf(side * o0, top0, far),
+                            c = listOf(side * o1, top1, far),
+                            d = listOf(side * o1, top1, near),
+                        )
+                    }
+                }
+
+                // its face where the stands end outside
+                val edge = max(TheatreTiers.surface(TheatreTiers.TOP) - k * FLANK_RISE, 0.0)
+
+                if (edge > 0.0) {
+                    val out = side * TheatreTiers.TOP
+
+                    quad(a = listOf(out, 0.0, near), b = listOf(out, 0.0, far), c = listOf(out, edge, far), d = listOf(out, edge, near))
+                }
+            }
+        }
+
+        val geometry = Three.addon.createBufferGeometry()
+
+        geometry.setAttribute("position", Three.addon.createFloat32Attribute(xyz.toTypedArray(), 3))
+
+        return geometry
+    }
+
+    /**
      * Half a ring round the stage's middle, on the side the band looks to: from [inner] m to [outer] m off the middle,
      * climbing [high] m (both the same: an upright wall [high] m tall; no height: flat), its middle at 0.
      */
@@ -270,6 +349,11 @@ class StoneTheatre(scene: Scene, time: Uniform<Double>, level: Uniform<Double>, 
     )
 
     private companion object {
+        /** The stands' ends' terraces ([flanks]): how high and how deep each is, and how finely they follow the slope, in metres. */
+        const val FLANK_RISE = 0.9
+        const val FLANK_TREAD = 1.3
+        const val FLANK_SAMPLE = 0.5
+
         /** The rim wall's height above the last row's stone, in metres. */
         const val RIM = 1.4
 

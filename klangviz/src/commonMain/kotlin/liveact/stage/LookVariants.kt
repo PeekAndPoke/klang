@@ -15,7 +15,7 @@ import io.peekandpoke.klang.viz.liveact.theatre.TheatreLook
  * what the band's bodies are made of ([skin]), the two worlds' time of day ([world]) and the ghosts' colour
  * ([ghosts]; no key, it shows in the ghosts world only), the other world in the mirror floor ([underworld]), what
  * surrounds the stage and the audience ([around]; no key: an app's controls choose it), whether the audience stands
- * in a theatre of stone ([theatre]; no key), and what lies behind the fence ([vista]; no key). A later variant joins
+ * in a theatre of stone ([theatre]; no key), and what lies behind the fence ([vista]; b). A later variant joins
  * them here, with its key and its line.
  *
  * They start as the address asks ([of]); a key turns one of them over ([nextStage], the key m; [nextFloor], the key
@@ -54,6 +54,12 @@ data class LookVariants(
 
     /** The next time of day (off, day, twilight, night, ember, ghosts, glow, drift), after the last off again. */
     fun nextWorld(): LookVariants = copy(world = WorldLook.entries[(world.ordinal + 1) % WorldLook.entries.size])
+
+    /**
+     * The next land behind the fence (the wall, the sea, the peaks, the forest, the abbey, the tour), after the tour the
+     * wall again (the maintainer, 2026-12-12: "a hotkey to toggle the scenery").
+     */
+    fun nextVista(): LookVariants = copy(vista = VistaLook.entries[(vista.ordinal + 1) % VistaLook.entries.size])
 
     /** The other of the mirror's worlds: the stage, or the underworld. */
     fun nextUnderworld(): LookVariants =
@@ -100,8 +106,8 @@ data class LookVariants(
 
     /**
      * The line shown for a moment when the haze is turned over, with the fog at [fog]: `haze: parts`, and where the
-     * parting is chosen but nothing parts, why: before the wall (`haze: parts (with the fence only)`), or with no haze
-     * at all (`haze: parts (no haze at fog off)`).
+     * parting is chosen but nothing parts, why ([hazeHeld]): before the wall (`haze: parts (with the fence only)`), with
+     * no haze at all (`haze: parts (no haze at fog off)`), or with a land behind (`haze: parts (not with a land behind)`).
      */
     fun hazeLine(fog: FogQuality): String {
         val held = if (haze == HazeLook.Parts) hazeHeld(fog) else null
@@ -111,11 +117,13 @@ data class LookVariants(
 
     /**
      * Why the haze's look does nothing with the fog at [fog], whichever is chosen: before the wall
-     * (`with the fence only`), or with no haze at all (`no haze at fog off`); null where it shows.
+     * (`with the fence only`), with no haze at all (`no haze at fog off`), or with a land behind the fence, the tour's
+     * too, whose mist is its own and the haze gives way to (`not with a land behind`); null where it shows.
      */
     fun hazeHeld(fog: FogQuality): String? = when {
         stage != StageLook.Mesh -> "with the fence only"
         fog == FogQuality.Off -> "no haze at fog off"
+        vista != VistaLook.Wall -> "not with a land behind"
         else -> null
     }
 
@@ -156,6 +164,16 @@ data class LookVariants(
         val held = if (underworld == UnderworldLook.On) mirrorHeld(reflections) else null
 
         return "underworld: ${underworld.word}${held.inBrackets()}"
+    }
+
+    /**
+     * What lies behind the fence as the line at the top says it when the key b turns it over (`behind: forest`), and
+     * why a land does not show before the wall (`with the fence only`).
+     */
+    fun vistaLine(): String {
+        val held = if (vista != VistaLook.Wall && stage != StageLook.Mesh) "with the fence only" else null
+
+        return "behind: ${vista.word}${held.inBrackets()}"
     }
 
     /**

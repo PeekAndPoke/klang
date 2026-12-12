@@ -390,8 +390,16 @@ class Fence(scene: Scene) {
         vistaOpen.value = open
         vistaTime.value = t
         vistaMist.set(mr, mg, mb)
-        ground.asDynamic().setRGB(mr * GROUND, mg * GROUND, mb * GROUND)
         skyLow.set(made.horizon.first, made.horizon.second, made.horizon.third)
+
+        if (look == VistaLook.Forest) {
+            // the wood has no edge: its floor goes into the sky's own colour at the horizon, as the wood does
+            // (`vWoodFar`: the low sky and the mist)
+            ground.asDynamic().setRGB(made.horizon.first + mr, made.horizon.second + mg, made.horizon.third + mb)
+        } else {
+            ground.asDynamic().setRGB(mr * GROUND, mg * GROUND, mb * GROUND)
+        }
+
         skyHigh.set(made.zenith.first, made.zenith.second, made.zenith.third)
     }
 
@@ -415,8 +423,11 @@ class Fence(scene: Scene) {
         /** How far before the mesh the haze behind it begins, in metres (GroundFog; what is drawn after it, ShadowEyes). */
         const val HAZE_BEFORE = 2.0
 
-        /** The land's ground against its mist's colour: the rock of its rim, a touch lighter ([ground]). */
-        private const val GROUND = 0.05
+        /**
+         * The land's ground against its mist's colour: the rock of its rim ([ground]); a mid tone, so the plateau
+         * already begins the fade into the distance instead of cutting the total in two (KLANG-00509's boundaries).
+         */
+        private const val GROUND = 0.22
 
         /**
          * How high the surface behind stands, in metres: far over the fence, so the land opened in it ([VistaLook])

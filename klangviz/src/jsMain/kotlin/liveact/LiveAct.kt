@@ -118,7 +118,8 @@ fun Tag.LiveAct(
  * mirror), h the haze behind the fence (whole, or giving way to the band's shadows), i Sirene's eyes under the
  * front lamp (in her face, or in her shadow), l the band's skin (the suit, or black lacquer with gold), n the two
  * worlds' time of day (off, day, twilight, night, ember, or a drift from day to night and back), and v the underworld in
- * the mirror floor (off, or on: the other world, cold, for a moment of a show) ([LookVariants]); x flips the whole
+ * the mirror floor (off, or on: the other world, cold, for a moment of a show), and b what lies behind the fence (the
+ * wall, a land, or the tour of them; with the fence only) ([LookVariants]); x flips the whole
  * look between today and the new look, each side as it was last tuned by the keys before ([LookFlip]). The shadows
  * and the mirror floor's reflections have no key: `?shadows=low`, `?reflections=off`, or an app's controls
  * ([Props.picture]). A key that turns a variant over
@@ -413,6 +414,10 @@ class LiveAct(ctx: Ctx<Props>) : Component<LiveAct.Props>(ctx) {
 
         if (plain && key == "v") {
             chooseLook(variants.nextUnderworld())
+        }
+
+        if (plain && key == "b") {
+            chooseLook(variants.nextVista())
         }
 
         if (plain && key == "x") {
@@ -774,6 +779,7 @@ class LiveAct(ctx: Ctx<Props>) : Component<LiveAct.Props>(ctx) {
                     "${variants.stageLine()} (key m)",
                     "${variants.floorLine(reflections)} (key p)",
                     "${variants.hazeLine(fog)} (key h)",
+                    "${variants.vistaLine()} (key b)",
                 ),
                 listOf(
                     "${variants.eyesLine()} (key i)",
@@ -835,6 +841,7 @@ class LiveAct(ctx: Ctx<Props>) : Component<LiveAct.Props>(ctx) {
             to.worldLine().takeIf { to.world != was.world },
             to.ghostsLine().takeIf { to.ghosts != was.ghosts },
             to.underworldLine(reflections).takeIf { to.underworld != was.underworld },
+            to.vistaLine().takeIf { to.vista != was.vista },
         )
 
         // the stage turns to all of them at once, as for the key x: a variant that stays the same stays as it is

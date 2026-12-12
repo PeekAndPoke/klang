@@ -173,6 +173,9 @@ class Stage(
     /** Whether the surrounding standing is one a land brought ([aroundSwap]): only that one fades back when it goes. */
     private var landsAround = false
 
+    /** How far a land shows behind the fence, as the last frame found it: 0 (none, or the fence hidden) to 1. */
+    private var landShown = 0.0
+
     /**
      * The time of day as the stage shows it: it follows the one chosen at its own pace, and where the address asks
      * for an opening (`?opening=ember`) the show opens in that world ([WorldCourse]); the drift's round as the address
@@ -230,10 +233,12 @@ class Stage(
      * How far the band's shadows show the ghosts now, 0 to 1 ([WorldLight.ghostShare]), for what belongs to them (the
      * eyes in a shadow); none before the wall, which shows no ghosts, and none where the haze stays whole
      * ([LookVariants.partsHaze], which holds only with the fence): it hides the figures, and the eyes drawn after it
-     * would show over nothing (the maintainer, 2026-11-23). The lamp's creep and the camera do not go by it.
+     * would show over nothing (the maintainer, 2026-11-23); with a land open behind the fence the haze has given way
+     * to it, the figures show whichever haze is chosen, and so do their eyes. The lamp's creep and the camera do not
+     * go by it.
      */
     val ghosts: Double
-        get() = if (variants.partsHaze) WorldLight.ghostShare(world) else 0.0
+        get() = if (variants.partsHaze || landShown >= 1.0) WorldLight.ghostShare(world) else 0.0
 
     /** How far the total's camera goes back for the ghosts now, in metres ([WorldLight.ghostPull]). */
     val ghostPull: Double
@@ -707,11 +712,19 @@ class Stage(
             groundFog?.clearings(front = lights.front, share = parting)
         }
 
+        // how far a land shows behind the fence; where the fence is hidden none does
+        val landOpen = if (fence != null) max(0.0, vista.open) else 0.0
+
+        landShown = landOpen
+
         // the clearings and the windows read the front lamp's shadow until they have closed, also after it went dark;
         // the opened wall reads it while the lamp is on
         val shading = vista.open > 0.0 && FrontFade.level(front) > 0.0
-        lights.keepFrontShadow(read = fence != null && (parting > 0.0 || beyond > 0.0 || shading))
+        // a parting of the haze only while the haze is there: a land takes its place as far as it opens
+        lights.keepFrontShadow(read = fence != null && ((parting > 0.0 && landOpen < 1.0) || beyond > 0.0 || shading))
 
+        // the haze behind the fence gives way to a land as far as it opens: a land's mist is its own
+        groundFog?.yieldTo(landOpen)
         groundFog?.update(t, lights.lamps, camera)
 
         // the underworld comes and goes in the mirror where it is chosen and the mirror is drawn
@@ -723,7 +736,6 @@ class Stage(
         // where a land shows behind the fence, the surrounding is the land's own, changing only by fading out and in
         // ([AroundSwap]; elsewhere as the course or the key says, at once), and the shapes beside the stage give way to
         // the land; where the fence is hidden no land shows
-        val landOpen = if (fence != null) max(0.0, vista.open) else 0.0
         val course = AroundCourse.at(t = t, seed = show.seed, look = variants.around)
         val land = vista.shown.around
 

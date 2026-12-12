@@ -5,7 +5,10 @@
 
 package io.peekandpoke.klang.viz.liveact.stage
 
+import io.peekandpoke.klang.viz.liveact.theatre.TheatreTiers
 import io.peekandpoke.klang.viz.liveact.toFixed
+import kotlin.math.PI
+import kotlin.math.pow
 
 // What lies behind the fence where the wall has opened ([VistaLook], KLANG-00509), as the surface behind draws it
 // ([Fence]). Not a picture on the surface: for each point of it the eye's ray goes on through it, and the land is
@@ -105,17 +108,27 @@ float vRidge(vec2 xz, float seed) {
   return r * r * 0.75 + r2 * r2 * 0.25;
 }
 
-// the plateau's edge seen from [eye] along [dir]: lumps of rock along its rim, their tops catching the light, and below
-// the floor's edge the cliff, dark, going into [below] the deeper it falls, down to [foot] (below it, nothing: what lies
-// there is in front), its lumps [lumpy] times as tall as the peaks'; how much of the pixel it covers ([k])
-vec3 vRim(vec3 eye, vec3 dir, vec3 below, float foot, float lumpy, out float k) {
+// the plateau seen from [eye] along [dir], as far as its edge: its floor running out level to the edge, and along the
+// edge low lumps of rock, their tops catching the light, its lumps [lumpy] times as tall as the peaks'; how much of the
+// pixel it covers ([k]). Its cliff is never seen from on it: a look past the edge below the floor's level has met the
+// floor before (the maintainer, 2026-12-12: from the total the cliff "still looks like a small hill or wall")
+vec3 vRim(vec3 eye, vec3 dir, float lumpy, out float k) {
   vec3 rim = vRing(eye, dir, ${PLATEAU.toFixed(1)});
   vec2 round_ = normalize(rim.xz);
-  float lumps = lumpy * (0.4 + 2.8 * pow(vNoise(round_ * 40.0 + 3.0), 2.0) + 0.8 * vNoise(round_ * 140.0 + 9.0));
+  // low, so the edge does not stand before the land (the maintainer, 2026-12-12: "too high ... should be flatter. The
+  // stony edge is nice though"): the small stony detail kept, the large lumps cut down
+  float lumps = lumpy * (0.2 + 1.0 * pow(vNoise(round_ * 40.0 + 3.0), 2.0) + 0.5 * vNoise(round_ * 140.0 + 9.0));
   float onRim = rim.y - lumps;
-  k = vCover(onRim) * step(foot, rim.y);
-  vec3 rock = uVistaMist * 0.035 + uSunGlow * 0.12 * exp(-max(-onRim, 0.0) * 1.2);
-  return mix(rock, below, smoothstep(-2.0, -45.0, rim.y));
+  k = vCover(onRim);
+  // the plateau's own stone, as light as its floor in the fog (Fence's ground), the tops catching the light
+  vec3 rock = uVistaMist * 0.22 + uSunGlow * 0.12 * exp(-max(-onRim, 0.0) * 1.2);
+  if (rim.y < 0.0) {
+    // the floor, where the look meets it: the same stone lying flat, a little uneven
+    float t = -eye.y / min(dir.y, -1e-4);
+    vec2 on = eye.xz + dir.xz * t;
+    rock = uVistaMist * 0.22 * (0.85 + 0.3 * vNoise(on * 0.08));
+  }
+  return rock;
 }
 
 // the sun (or the moon), where it glows on the surface behind the drummer, as far off as the sky; the wall and the band
@@ -135,20 +148,25 @@ vec3 vPeaksLand(vec3 eye, vec3 dir, out float cover) {
   vec3 land = vec3(0.0);
   float a = 0.0;
   float valley = -40.0;
-  for (int i = 3; i >= 0; i--) {
+  // ridge behind ridge as far as the eye can see (the maintainer, 2026-12-12: the far ones blocked the horizon):
+  // each farther one lower to the eye and paler, the last almost on the horizon, so the valleys of the nearer ones
+  // open onto the farther ones
+  for (int i = 5; i >= 0; i--) {
     float dist = 150.0 * pow(2.0, float(i));
     vec3 at = vRing(eye, dir, dist);
-    float high = valley + dist * (0.18 + 0.15 * vRidge(at.xz, float(i) * 7.3));
+    float slope = 0.11 * pow(0.72, float(i));
+    float high = dist * slope * (1.3 * vRidge(at.xz, float(i) * 7.3) - 0.3);
     float above = at.y - high;
     float k = vCover(above);
-    vec3 shape = vShape(dist, 600.0, exp(-max(-above, 0.0) * 30.0 / dist));
+    vec3 shape = vShape(dist, 1500.0, exp(-max(-above, 0.0) * 30.0 / dist));
     // the cloud lying in the valley below the ridge: brighter toward its foot
     shape = mix(shape, uVistaMist, (1.0 - smoothstep(valley, valley + dist * 0.07, at.y)) * 0.85);
     land = land * (1.0 - k) + shape * k;
     a = a * (1.0 - k) + k;
   }
+  // the plateau to its edge, the valleys far below it
   float k;
-  vec3 rock = vRim(eye, dir, uVistaMist * 0.85, -1e4, 1.0, k);
+  vec3 rock = vRim(eye, dir, 1.0, k);
   land = land * (1.0 - k) + rock * k;
   a = a * (1.0 - k) + k;
   cover = a;
@@ -214,6 +232,27 @@ vec3 vStacks(vec3 eye, vec3 dir, float r, float cellM, float low, float high, fl
   return vShape(r, 900.0, 0.4 * exp(-max(top - at.y, 0.0) * 0.4));
 }
 
+// the two giant rocks, [FELSEN_R] m out, some 35 degrees to either side of straight behind the drummer: broad humps
+// [FELSEN_HIGH] m high, steep toward the view, their outline broken by noise round the circle; how much of the pixel
+// they cover ([k])
+const float FELSEN_R = 220.0;
+const float FELSEN_HIGH = 55.0;
+
+vec3 vFelsen(vec3 eye, vec3 dir, out float k) {
+  vec3 at = vRing(eye, dir, FELSEN_R);
+  float ang = atan(at.x, -at.z);
+  // across the rock, -1 to 1: its inner flank (toward the view) steeper than its outer
+  float side = sign(ang);
+  float across = (abs(ang) - 0.62) / 0.3;
+  float shape = 1.0 - pow(abs(across), across < 0.0 ? 1.4 : 2.6);
+  // each its own height, the outline sinking below the sea past its ends (no edge to cut)
+  float top = SEA + FELSEN_HIGH * (0.55 + 0.45 * vNoise(vec2(side * 3.0, 1.0))) * shape;
+  top += 5.0 * vFbm(at.xz * 0.05) - 2.5;
+  float d = at.y - top;
+  k = vCover(d) * step(SEA - 0.5, at.y);
+  return vShape(FELSEN_R, 900.0, 0.35 * exp(-max(top - at.y, 0.0) * 0.3));
+}
+
 vec3 vSeaLand(vec3 eye, vec3 dir, vec3 sun, out float cover) {
   vec3 land = vec3(0.0);
   float a = 0.0;
@@ -232,96 +271,269 @@ vec3 vSeaLand(vec3 eye, vec3 dir, vec3 sun, out float cover) {
   vec3 c = vStacks(eye, dir, 320.0, 40.0, 3.0, 8.0, 11.0, k);
   land = land * (1.0 - k) + c * k;
   a = a * (1.0 - k) + k;
+  // two giant rocks rising out of the sea to either side of the view, framing it (the maintainer, 2026-12-12: "the
+  // ocean framed by two hills ... giant rocks that stick out of the ocean")
+  c = vFelsen(eye, dir, k);
+  land = land * (1.0 - k) + c * k;
+  a = a * (1.0 - k) + k;
   c = vStacks(eye, dir, 160.0, 26.0, 14.0, 34.0, 3.0, k);
   land = land * (1.0 - k) + c * k;
   a = a * (1.0 - k) + k;
-  // the cliff into the sea, dark wet stone, down to the water
-  c = vRim(eye, dir, uVistaMist * 0.06, SEA, 0.3, k);
+  // the plateau to its edge, the sea far below it
+  c = vRim(eye, dir, 0.3, k);
   land = land * (1.0 - k) + c * k;
   a = a * (1.0 - k) + k;
   cover = a;
   return land;
 }
 
-// 3: the forest all round the plateau: a sea of cold fog below its edge, rank behind rank of tall trunks rising out
-// of it, a wall of mist and the canopy's line beyond, light falling in shafts behind the drummer, eyes low on the right
+// 3: the forest all round, a dead wood on flat ground (the maintainer, 2026-12-12: no cliff, "a flat surface where
+// the trees stand on far into the distance ... fainter and fainter ... undurchdringlich"): the plateau runs on level
+// into it, rank behind rank of bare stems from just behind the fence, each paler, until only the fog is left; their
+// tops broken off under an open sky; light falling in shafts behind the drummer, eyes low on the right
 vec3 vFog() { return uVistaMist * vec3(0.75, 1.0, 1.08); }
 
-// a ring of [r] m of trunks, one in a cell of [cellM] m mostly, [thick] m wide or so, from the fog up out of sight
-vec3 vTrunks(vec3 eye, vec3 dir, float r, float cellM, float thick, float seed, out float k) {
+// how much of the wood is firs at the angle [ang] round the stage's middle (0 straight behind the drummer): none
+// toward the stage, all behind the audience, mixed at the sides
+float vFirShare(float ang) { return smoothstep(1.1, 1.9, abs(ang)); }
+
+// what everything in the wood fades into the farther it lies, looking along [dir]: the sky's own colour at the horizon
+// that way, so far off the ground, the last stems and the sky are one tone, and the wood has no end (the maintainer,
+// 2026-12-12: "the forest floor has to fade into grey like the trees do ... the horizon line almost merges between
+// ground and sky")
+vec3 vWoodFar(vec3 dir, vec3 sun) {
+  vec2 flat_ = dir.xz / max(length(dir.xz), 1e-4);
+  // the wood's sky is the sky all round the stadium (PlaceBand draws it there), so behind the audience too the wood
+  // fades into it (the maintainer, 2026-12-12: "The vista should be all around the stadium, so the background color
+  // (sky) should be the same")
+  return vSky(vec3(flat_.x, 0.0, flat_.y), sun);
+}
+
+// how thick the wood's mist is, in metres: what lies this far off is two thirds gone
+const float WOOD_MIST = 90.0;
+
+// the wood's ground [t] m along the eye's ray, at the stage's level: by the same law as the plateau before the fence,
+// whose colour the scene's distance fog takes from 9 to 22 m toward the fence's ground (Fence's `vista`: the horizon
+// and the mist), so the two meet without a step at the fence's foot; on into the far mist beyond
+vec3 vWoodGround(float t, vec3 far_) {
+  vec3 ground = mix(uVistaMist * 0.08, uSkyLow + uVistaMist, clamp((t - 9.0) / 13.0, 0.0, 1.0));
+  return mix(ground, far_, vMisty(t, WOOD_MIST));
+}
+
+// a ring of [r] m of dead stems, the [i]th: one in a cell of some 3.5 m mostly; where the ring runs through the
+// theatre (nearer than its rim, away from the fence), none. Tall, their tops out of every camera's sight, so only the
+// stems are seen, as standing before a forest (the maintainer, 2026-12-12: "much taller ... and a bit denser ... you
+// only see the stems not the crowns ... some more branches, not a lot, some")
+vec3 vStems(vec3 eye, vec3 dir, float r, float i, vec3 far_, out float k) {
   vec3 at = vRing(eye, dir, r);
   float ang = atan(at.x, -at.z);
   // a whole number of cells round the ring, so it closes without a seam behind the audience
-  float n = floor(6.2831853 * r / cellM);
+  float n = floor(6.2831853 * r / 3.5);
   float step_ = 6.2831853 / n;
   float base = floor(ang / step_);
-  float flare = 1.0 + 0.5 * exp(-max(at.y + 8.0, 0.0) * 0.3);
-  // the nearest trunk of the cell and its neighbours, so the distance runs on smoothly across a cell's edge
+  float flare = 1.0 + 0.6 * exp(-max(at.y, 0.0) * 0.8);
+  float inside = step(r, ${PLATEAU.toFixed(1)});
+  // the nearest stem of the cell and its neighbours, so the distance runs on smoothly across a cell's edge
   float d = 1e4;
   for (int j = -1; j <= 1; j++) {
     float cell = base + float(j);
     float id = mod(cell, n);
-    float there = step(0.45, vHash(vec2(id, seed)));
-    float mid = (cell + 0.2 + 0.6 * vHash(vec2(id, seed + 1.0))) * step_;
-    float wide = thick * (0.6 + 0.8 * vHash(vec2(id, seed + 2.0)));
-    float lean = (vHash(vec2(id, seed + 3.0)) - 0.5) * 0.05;
-    d = min(d, abs((ang - mid) * r - lean * at.y) - wide * flare + (1.0 - there) * 1e3);
+    float middle = (id + 0.5) * step_;
+    middle = middle > 3.1415927 ? middle - 6.2831853 : middle;
+    // dead stems toward the stage, firs behind the audience (vFirs), the two mixed at the sides
+    float firs = vFirShare(middle);
+    float there = step(0.2, vHash(vec2(id, i))) * step(firs, vHash(vec2(id, i + 80.0)))
+      * (1.0 - inside * step(1.1, abs(middle)));
+    float mid = (cell + 0.2 + 0.6 * vHash(vec2(id, i + 9.0))) * step_;
+    float x = (ang - mid) * r;
+    float wide = 0.2 + 0.4 * vHash(vec2(id, i + 3.0));
+    float lean = (vHash(vec2(id, i + 6.0)) - 0.5) * 0.06;
+    // thinning a little as it rises, out of sight above
+    float stem = abs(x - lean * at.y) - wide * flare * (1.0 - 0.3 * smoothstep(0.0, 60.0, at.y));
+    // up to three bare branches, each to one side, reaching up and out, the higher ones shorter
+    float boughs = 1e4;
+    for (int b = 0; b < 3; b++) {
+      float fb = float(b);
+      float side = vHash(vec2(id, i + 20.0 + fb)) < 0.5 ? -1.0 : 1.0;
+      float from = 4.0 + fb * 6.0 + 4.0 * vHash(vec2(id, i + 30.0 + fb));
+      float reach = (x - lean * at.y) * side;
+      // each branch its own: how steeply it rises (from some 20 to 55 degrees), how long, how thick (the maintainer,
+      // 2026-12-12: "individual for each tree ... slight differences in angles")
+      float rise = 0.35 + 1.05 * vHash(vec2(id, i + 50.0 + fb));
+      float long_ = (2.6 - fb * 0.5) * (0.6 + 0.7 * vHash(vec2(id, i + 60.0 + fb)));
+      float thick = 0.05 + 0.05 * vHash(vec2(id, i + 70.0 + fb));
+      float bough = abs(at.y - from - reach * rise) / sqrt(1.0 + rise * rise) - thick * (1.0 - 0.6 * reach / long_);
+      bough = max(bough, max(-reach, reach - long_)) + step(vHash(vec2(id, i + 40.0 + fb)), 0.55) * 1e3;
+      boughs = min(boughs, bough);
+    }
+    d = min(d, min(stem, boughs) + (1.0 - there) * 1e3);
   }
-  k = vCover(d);
-  vec3 c = vShape(r, 900.0, 0.0);
-  // the fog at their feet
-  return mix(c, vFog() * 0.9, smoothstep(4.0, -12.0, at.y) * 0.9);
+  // standing on the ground: nothing below it; and gone into the sky above some 8 to 30 m, each stretch of the ring
+  // at a height of its own, so the sky stays open over the wood in the total (the maintainer, 2026-12-12: "fade
+  // them out toward the top"; the boundary: "in the total the sky should always be visible")
+  float fadeAt = 8.0 + 8.0 * vNoise(vec2(atan(at.x, -at.z) * r * 0.08, i * 5.0));
+  // softened by the pixel's size up the ring, not by vCover's change of the distance, which jumps where the nearest
+  // stem changes cells (as in [vFirs]: hairlines)
+  k = clamp(0.5 - d / (fwidth(at.y) + 1e-4), 0.0, 1.0) * step(0.0, at.y)
+    * (1.0 - smoothstep(fadeAt, fadeAt + 8.0 + 0.04 * r, at.y));
+  vec3 c = mix(uVistaMist * 0.05, far_, vMisty(r, WOOD_MIST));
+  // their feet go into the ground they stand on, its colour at their distance, not the far mist's (the maintainer,
+  // 2026-12-12: the bright feet "should fade better into the ground")
+  // (the ground's mist counts from the eye, as the ground's own does)
+  // over their lowest few metres only (the maintainer, 2026-12-12: over 9 m they got "too faint too fast on their
+  // lower end"), and fully, so no foot ends in an edge; how high it reaches changes along the wood, so the feet do not
+  // end on one straight line ("These need to either fully fade to the ground color and need to be round")
+  float footHigh = 2.5 + 3.5 * vNoise(vec2(atan(at.x, -at.z) * r * 0.6, i * 3.0 + 11.0));
+  return mix(c, vWoodGround(length(at.xz - eye.xz), far_), smoothstep(footHigh, 0.0, at.y));
+}
+
+// one conifer [h] m tall, the one with the numbers [id], at [x] m across from its foot and [y] m up: how far outside
+// it the point is (below 0 inside). The painter's conifer (Around's `conifer`), each its own: a slender spruce with
+// drooping tiers, a broader fir with level ones, or an old one, sparse, a tier gone here and there, its top often
+// broken off; its tiers, their reach to either side, its lean and its bare foot its own
+float vFir(float x, float y, float h, vec2 id, float cell) {
+  float kind = vHash(id);
+  float spruce = step(kind, 0.5);
+  float old = step(0.75, kind);
+  float fir = 1.0 - spruce - old;
+  float slender = spruce * mix(0.28, 0.36, vHash(id + 1.3)) + fir * mix(0.38, 0.48, vHash(id + 1.3))
+    + old * mix(0.3, 0.42, vHash(id + 1.3));
+  float wide = h * slender;
+  float tiers = old > 0.5 ? 5.0 + floor(4.0 * vHash(id + 2.1)) : 7.0 + floor(5.0 * vHash(id + 2.1));
+  float droop = spruce * mix(0.25, 0.6, vHash(id + 3.7)) + fir * mix(-0.1, 0.15, vHash(id + 3.7))
+    + old * mix(0.3, 0.7, vHash(id + 3.7));
+  // symmetric by tendency, as the painter's: a slight lean, each tier nearly the same to either side
+  float tilt = (vHash(id + 4.9) - 0.5) * 0.03;
+  float foot = old > 0.5 ? mix(0.12, 0.25, vHash(id + 5.3)) : mix(0.04, 0.14, vHash(id + 5.3));
+  float broken = old * step(0.4, vHash(id + 6.1));
+  float xs = x - tilt * y;
+  float ax = abs(xs);
+  float from = h * foot;
+  float to = h * (1.0 - 0.12 * broken);
+  // the trunk ends where the crown does: a broken top's bare trunk above it read from afar as a pole, "fat lines" and
+  // not trees (the maintainer, 2026-12-12)
+  float d = max(ax - wide * 0.06 * (1.0 - 0.6 * clamp(y / h, 0.0, 1.0)), max(y - to, -y));
+  float tall = (to - from) / tiers;
+  float t0 = floor((y - from) / tall);
+  float side = xs < 0.0 ? 0.0 : 1.0;
+  // this tier, the one below (whose top reaches up into it) and the one above (which hangs down into it)
+  for (int k = -1; k <= 1; k++) {
+    float t = t0 + float(k);
+
+    if (t < 0.0 || t >= tiers) {
+      continue;
+    }
+
+    vec2 tid = id + vec2(t * 7.1, side * 3.3);
+    // a tier gone loses both sides, as the painter's conifer does: one side only left a seam down the trunk
+    float gone = old * step(vHash(id + vec2(t * 7.1, 0.7)), 0.25) * step(0.5, t);
+    float below = from + t * tall;
+    float f = 1.0 - t / tiers;
+    float short_ = 1.0 - old * 0.5 * step(vHash(tid + 1.9), 0.15);
+    vec2 tier = id + vec2(t * 7.1, 0.0);
+    // its reach kept within its cell's neighbours, so no tree is cut off at a cell's edge
+    float reach = wide * 0.5 * pow(f, 0.85) * mix(0.85, 1.1, vHash(tier + 1.1)) * mix(0.95, 1.05, vHash(tid + 1.1)) * short_;
+    reach = min(reach, cell * 0.75);
+    // the lower tiers hang the most, those near the top reach out almost level
+    float hang = droop * tall * mix(0.8, 1.2, vHash(tier + 2.3)) * mix(0.95, 1.05, vHash(tid + 2.3)) * (0.2 + 0.8 * f);
+    float out_ = ax / max(reach, 1e-3);
+    float tipY = below + tall * 0.15 - hang;
+    // above its upper edge (from its tip up to the trunk), below its underside (from the trunk down to its tip),
+    // past its tip
+    float upper = y - (tipY + (below + tall * 1.35 - tipY) * (1.0 - out_));
+    float lower = (below - hang * out_) - y;
+    d = min(d, max(max(upper, lower), ax - reach) + gone * 1e3);
+  }
+  return d;
+}
+
+// a ring of [r] m of conifers, the [i]th, some [high] m tall, close together so a row reads as a row; only behind
+// the audience and mixing in at the sides ([vFirShare]). The maintainer, 2026-12-12, from the stage toward the
+// audience: "it would be fine to see full trees ... the conifers ... in different rows and some taller behind the
+// first row ... fake depth ... trees further away and fading into grey"
+vec3 vFirs(vec3 eye, vec3 dir, float r, float i, float high, vec3 far_, out float k) {
+  vec3 at = vRing(eye, dir, r);
+  // measured from straight behind the audience, so the angle's jump from one side to the other lies toward the stage,
+  // where no conifer stands: behind the audience it drew a hairline down the sky
+  float ang = atan(-at.x, at.z);
+  float cellM = high * 0.24;
+  // a whole number of cells round the ring, so it closes without a seam
+  float n = floor(6.2831853 * r / cellM);
+  float step_ = 6.2831853 / n;
+  float base = floor(ang / step_);
+  float d = 1e4;
+  // the nearest tree's own tone: as if it stood a little nearer or farther than its ring
+  float tone = 0.5;
+  for (int j = -1; j <= 1; j++) {
+    float cell = base + float(j);
+    float id = mod(cell, n);
+    float middle = (id + 0.5) * step_;
+    middle = middle > 3.1415927 ? middle - 6.2831853 : middle;
+    float there = step(0.05, vHash(vec2(id, i + 90.0))) * step(vHash(vec2(id, i + 95.0)), vFirShare(3.1415927 - abs(middle)));
+    float mid = (cell + 0.1 + 0.8 * vHash(vec2(id, i + 91.0))) * step_;
+    float h = high * (0.75 + 0.5 * vHash(vec2(id, i + 92.0)));
+    // none on a path into the wood, where a stair that runs all the way down leaves the theatre: the painted ring's
+    // paths ([FOREST_PATH]) going on, as wide in metres, so they narrow with the distance; wider by the crown's reach
+    float theta = atan(-sin(mid), cos(mid));
+    float stair = floor(theta / ${(PI / TheatreTiers.LOWER).toFixed(6)} + 0.5);
+    float onPath = step(abs(stair), ${(TheatreTiers.LOWER / 2 - 1).toDouble().toFixed(1)})
+      * step(r * abs(theta - stair * ${(PI / TheatreTiers.LOWER).toFixed(6)}), ${FOREST_PATH.toFixed(1)} + 0.1 * h);
+    there *= 1.0 - onPath;
+    float dj = vFir((ang - mid) * r, at.y, h, vec2(id, i * 13.0 + 100.0), step_ * r) + (1.0 - there) * 1e3;
+    if (dj < d) {
+      d = dj;
+      tone = vHash(vec2(id, i + 97.0));
+    }
+  }
+  // the edge's softness from the pixel's size in metres up the ring, which runs on smoothly, not from the distance's
+  // own change, which jumps where the nearest tree changes from one cell to the next and drew hairlines down the sky
+  k = clamp(0.5 - d / (fwidth(at.y) + 1e-4), 0.0, 1.0);
+  // a gentler mist than the stems': each row a clear step paler than the one before it
+  // fading into the sky right behind it, not the horizon's brighter one: the far rows melt into the sky over them
+  // instead of standing lighter than it
+  vec3 c = mix(uVistaMist * 0.05, vSky(dir, vSun()), vMisty(r * (0.8 + 0.4 * tone), 480.0));
+  // the foot into the ground it stands on
+  return mix(c, vWoodGround(length(at.xz - eye.xz), far_), smoothstep(6.0, 0.0, at.y));
 }
 
 vec3 vForestLand(vec3 eye, vec3 dir, vec3 sun, out float cover) {
+  vec3 far_ = vWoodFar(dir, sun);
   vec3 land = vec3(0.0);
   float a = 0.0;
-  // the canopy's line far off, and a wall of mist before it, standing up out of the fog
-  vec3 far_ = vRing(eye, dir, 1200.0);
-  float k = vCover(far_.y - (70.0 + 20.0 * vFbm(normalize(far_.xz) * 9.0)));
-  land = land * (1.0 - k) + mix(vShape(1200.0, 400.0, 0.0), vFog(), 0.5) * k;
-  a = a * (1.0 - k) + k;
-  vec3 wall = vRing(eye, dir, 600.0);
-  k = vCover(wall.y - (38.0 + 14.0 * vFbm(normalize(wall.xz) * 14.0 + 4.0)));
-  land = land * (1.0 - k) + mix(vShape(600.0, 300.0, 0.0), vFog(), 0.7) * k;
-  a = a * (1.0 - k) + k;
-  // the fog below the plateau's edge, all the way out
+  // the ground, level with the stage, all the way into the fog
   if (dir.y < -0.0005) {
-    land = vFog() * 0.9;
+    land = vWoodGround(-eye.y / dir.y, far_);
     a = 1.0;
   }
-  vec3 c = vTrunks(eye, dir, 300.0, 22.0, 2.6, 7.0, k);
-  land = land * (1.0 - k) + c * k;
-  a = a * (1.0 - k) + k;
-  float near;
-  c = vTrunks(eye, dir, 160.0, 15.0, 2.0, 2.0, near);
-  land = land * (1.0 - near) + c * near;
-  a = a * (1.0 - near) + near;
-  // the canopy over the near trunks: their crowns as one dark ragged roof, high up, thinning toward the far trunks
-  vec3 roof = vRing(eye, dir, 160.0);
-  float crown = 34.0 + 8.0 * vFbm(normalize(roof.xz) * 12.8 + 1.7);
-  float under = vCover(crown - roof.y);
-  c = vShape(160.0, 900.0, 0.0) * 0.8;
-  land = land * (1.0 - under) + c * under;
-  a = a * (1.0 - under) + under;
-  // shafts of light behind the drummer, slanting, drifting slowly, falling through the trunks into the fog
-  vec3 at = vRing(eye, dir, 160.0);
-  vec2 round_ = vRound(at, 160.0);
-  float shaft = pow(vNoise(vec2((round_.x + at.y * 0.35) * 0.12 + uVistaTime * 0.03, 0.5)), 4.0);
+  float k;
+  vec3 c;
+  float near = 0.0;
+  // the stems' rings and the firs' (behind the audience, row behind row, the farther ones taller and paler) in one
+  // order from far to near, so a far stem never stands before a nearer fir where the two mix at the sides: before each
+  // stem ring the fir rings farther than it
+  // fourteen rings of conifers from 90 m out to some 1.1 km, each some 1.21 times as far as the one before, close
+  // enough that with each tree's own place and tone they read as one wood, not as rows; the farther ones smaller in
+  // the view, so it recedes all round the theatre (the maintainer, 2026-12-12: "more trees into the distance around
+  // the stadium, so that really a sense of the theater being embedded into the woods arises"; "The rows can be more
+  // spaced apart into the distance"; "distribute them more naturally to achieve more perceived density")
+  // (the order is fixed, so it is written out here once, not found per pixel: [forestRings])
+${forestRings()}
+  // shafts of light behind the drummer, slanting, drifting slowly, falling through the stems into the fog
+  vec3 at = vRing(eye, dir, 60.0);
+  vec2 round_ = vRound(at, 60.0);
+  float shaft = pow(vNoise(vec2((round_.x + at.y * 0.35) * 0.3 + uVistaTime * 0.03, 0.5)), 4.0);
   // light in the air: it covers as much as it shines, as the eyes and the lighthouse do, so the band and the wall agree
-  shaft *= smoothstep(0.6, 0.0, abs(round_.y)) * smoothstep(-6.0, 12.0, at.y);
+  shaft *= smoothstep(0.6, 0.0, abs(round_.y)) * smoothstep(-2.0, 10.0, at.y);
   land += (vFog() * 0.5 + uSunGlow * 0.35) * shaft;
   a = max(a, min(shaft, 1.0));
-  // eyes low between the trunks on the right: a pair, blinking now and then
-  vec2 eye_ = vec2(round_.x - 0.62 * 160.0, at.y - 3.0);
-  float shine = smoothstep(0.22, 0.05, length(eye_ - vec2(-0.35, 0.0))) + smoothstep(0.22, 0.05, length(eye_ - vec2(0.35, 0.0)));
+  // eyes low between the stems on the right, some 56 m off: a pair, blinking now and then, hidden where a stem of
+  // that rank stands before them
+  vec3 low = vRing(eye, dir, 56.0);
+  vec2 eye_ = vec2(vRound(low, 56.0).x - 0.62 * 56.0, low.y - 1.2);
+  float shine = smoothstep(0.14, 0.03, length(eye_ - vec2(-0.2, 0.0))) + smoothstep(0.14, 0.03, length(eye_ - vec2(0.2, 0.0)));
   shine *= step(0.04, fract(uVistaTime * 0.11)) * (1.0 - near);
   land += vec3(1.0, 0.78, 0.2) * shine * 1.6;
   a = max(a, min(shine, 1.0));
-  // the plateau's edge: earth and stone, into the fog
-  c = vRim(eye, dir, vFog() * 0.9, -1e4, 0.6, k);
-  land = land * (1.0 - k) + c * k;
-  a = a * (1.0 - k) + k;
   cover = a;
   return land;
 }
@@ -395,3 +607,26 @@ vec3 vista(vec3 world) {
   // the theatre instead of ending at an edge
   return c * (1.0 - 0.85 * smoothstep(10.0, 29.5, abs(world.x)));
 }"""
+
+/**
+ * The forest's rings for [VISTA_GLSL], far to near: the stems' eight (22 m times 1.6 to the i-th) and the conifers'
+ * fourteen (90 m times 1.21 to the j-th, [vFirs]), one order by distance, each drawn over what is behind it; the three
+ * nearest stem rings also count toward what stands before the eyes.
+ */
+private fun forestRings(): String {
+    val stems = (0..7).map { i ->
+        val r = 22.0 * 1.6.pow(i)
+        val eyes = if (i <= 2) "\n  near = near + k - near * k;" else ""
+
+        r to "c = vStems(eye, dir, ${r.toFixed(3)}, ${i.toDouble().toFixed(1)}, far_, k);$eyes"
+    }
+    val firs = (0..13).map { j ->
+        val r = 90.0 * 1.21.pow(j)
+
+        r to "c = vFirs(eye, dir, ${r.toFixed(3)}, ${j.toDouble().toFixed(1)}, ${(22.0 + 5.5 * j).toFixed(1)}, far_, k);"
+    }
+
+    return (stems + firs).sortedByDescending { it.first }.joinToString("\n") { (_, draw) ->
+        "  $draw\n  land = land * (1.0 - k) + c * k;\n  a = a * (1.0 - k) + k;"
+    }
+}
