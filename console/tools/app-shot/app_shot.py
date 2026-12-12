@@ -12,7 +12,7 @@ plan:
    "width": 1600, "height": 1000,
    "scale": 1,                      deviceScaleFactor; 2 shows what a fine display shows
    "webgl": false,                  true: a software WebGL context (swiftshader) under xvfb-run;
-                                    "gpu": WebGL on the machine's graphics card (ANGLE on EGL), at the lowest priority
+                                    "gpu": refused on this machine (the maintainer's rule, 2026-12-12, below)
    "shots": [{"url": "http://127.0.0.1:18731/", "out": "<file>.png", "wait": 6,
               "steps": [{"js": "..."}, {"click": "css selector"}, {"wait": 2}]}]}
 
@@ -24,6 +24,9 @@ Traps it guards against (2026-10-28 to 30, the dev history screenshots and Klang
   set, or ANGLE tries the X server and the page gets no WebGL; no xvfb. The user needs the render group
   (/dev/dri/renderD*). ANGLE on Vulkan gave no WebGL there. It runs under nice 19, and one browser at a time: the
   card is the desktop's own.
+- REFUSED since 2026-12-12 (maintainer, relayed by Mission Control): "As long as we are here on the lenovo z16 use
+  software rendering. DO NOT use GPU rendering, it crashes the system it looks like." The machine crashed several
+  times on Dec 10 and 12. Use "webgl": true (swiftshader). The gpu branch stays for another machine.
 - Only 127.0.0.1 and localhost are visited; any other host is refused.
 """
 import base64
@@ -141,6 +144,10 @@ def check_local(url):
 
 def main():
     plan = json.load(open(sys.argv[1]))
+    if plan.get("webgl") == "gpu":
+        sys.exit('app-shot: refusing "webgl": "gpu": GPU rendering crashes this machine (maintainer, 2026-12-12); '
+                 'use "webgl": true (software, swiftshader)')
+
     for shot in plan["shots"]:
         check_local(shot["url"])
 
