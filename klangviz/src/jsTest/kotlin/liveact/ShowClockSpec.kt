@@ -264,7 +264,7 @@ class ShowClockSpec : StringSpec({
         }
     }
 
-    "a frozen show that opens stands at the light of its time: pitch black at the walk-in's start, up twenty seconds on" {
+    "a frozen show that opens stands at the light of its time: pitch black at the walk-in's start, up fifteen seconds on" {
         fun frozenAt(t: Double): Double {
             val show = Show(seed = 1, music = Counted(Asked()), switches = Switches.parse("t=$t&opening=ember"))
             val clock = ShowClock(show = show, notice = null, intro = 15.0, opens = true)
@@ -273,7 +273,8 @@ class ShowClockSpec : StringSpec({
         }
 
         frozenAt(-15.0) shouldBe 0.0
-        frozenAt(-5.0) shouldBe (0.25 plusOrMinus 1e-12)
+        frozenAt(-7.5) shouldBe (0.25 plusOrMinus 1e-12)
+        frozenAt(0.0) shouldBe 1.0
         frozenAt(5.0) shouldBe 1.0
         frozenAt(62.1) shouldBe 1.0
     }

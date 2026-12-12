@@ -11,13 +11,13 @@ import io.kotest.matchers.shouldBe
 
 class LightsUpSpec : StringSpec({
 
-    "the light comes up from pitch black over twenty seconds, eased at both ends and squared, and stays up" {
+    "the light comes up from pitch black over fifteen seconds, eased at both ends and squared, and stays up" {
         LightsUp.level(since = 0.0) shouldBe 0.0
         // a quarter of the way: (0.25 * 0.25 * (3 - 0.5)) squared
-        LightsUp.level(since = 5.0) shouldBe (0.0244140625 plusOrMinus 1e-12)
-        LightsUp.level(since = 10.0) shouldBe (0.25 plusOrMinus 1e-12)
-        LightsUp.level(since = 15.0) shouldBe (0.7119140625 plusOrMinus 1e-12)
-        LightsUp.level(since = 20.0) shouldBe 1.0
+        LightsUp.level(since = 3.75) shouldBe (0.0244140625 plusOrMinus 1e-12)
+        LightsUp.level(since = 7.5) shouldBe (0.25 plusOrMinus 1e-12)
+        LightsUp.level(since = 11.25) shouldBe (0.7119140625 plusOrMinus 1e-12)
+        LightsUp.level(since = 15.0) shouldBe 1.0
         LightsUp.level(since = 600.0) shouldBe 1.0
     }
 
