@@ -130,8 +130,8 @@ let cabStock = Kat.fn(x => x.lowpass(5000).lowpass(5000))
 // 4x12 closed back: the air in the sealed box thumps, the speaker barks in the upper mids, and above 5 kHz there is a wall.
 let cab4x12 = Kat.fn(x => x
   .eq(e => e
-    .band(freq =  120, q = 0.7, db =  3.90)        // thump: closed-back box resonance
-    .band(freq =  320, q = 0.7, db =  3.40)        // roar:  low mids
+    .band(freq =  120, q = 0.7, db =  3.95)        // thump: closed-back box resonance
+    .band(freq =  320, q = 0.7, db =  3.30)        // roar:  low mids
     .band(freq =  760, q = 0.7, db =  3.60)        // roar:  low mids
     .band(freq = 2700, q = 0.7, db =  4.40)        // bark:  the upper-mid speaker peak
   )
@@ -233,7 +233,7 @@ let bassCrack = (() => {
   let pluck = Ign.saw(x => x.analog(pAnalog)).highpass(400).lowpass(5000, 0.7).adsr(0.001, 0.150, 0.0, 0.02).mul(0.5)
 
   // the clank: the string slapping the frets, a 10 ms click around 2.4 kHz
-  let clank = Ign.whitenoise().bandpass(2400, 1.2).adsr(0.0005, 0.100, 0.0, 0.005).mul(0.5)
+  let clank = Ign.whitenoise().bandpass(2400, 1.2).adsr(0.0005, 0.100, 0.0, 0.005).mul(0.75)
 
   return sub.plus(harmonics).plus(pluck.plus(clank).mul(pCrack))
     .mul(0.30)
@@ -487,6 +487,7 @@ export guitar1_pat =
 
 export guitar1_shape = x => x.pregain(guitarDyna(1).fast(2).mul(0.8))
   .sound(guitarMelody).adsrOff().unison(voices = 23, spread = 0.07) // . solo()
+  .accelerate(rand(0.00, 0.01).seed(s))
   .ignp("attack", perlin(0.003, 0.004).seed(1))
   .ignp("decay", guitarDecay(1)) //. mute()
   .clip(guitarClip(1).fast(2)).pan(0.5)
@@ -527,6 +528,7 @@ export guitar23 = stack(
 // One take of the rhythm guitar: `s` gives the take its own feel (2 and 3, the two guitars' before), `side` its place
 export guitar23_take = (s, side) => guitar23.pregain(guitarDyna(s).fast(2))
   .sound(guitar).adsrOff().unison(voices = 21, spread = 0.07)
+  .accelerate(rand(-0.00, 0.03).seed(s))
   .ignp("attack", perlin(0.003, 0.004).seed(s))
   .ignp("decay", guitarDecay(s))
   .clip(guitarClip(s).fast(2)).pan(side)
@@ -542,7 +544,7 @@ export bass_pat =
     [0 0  2 4  0 0 -2 -1] [0 0 2 4       0 0 -2 -1]
     [0 0 -1 3  7 0 -2 -1] [0 0 3 [0 -2]  0 0  0 -1]>/8`
 
-export bass_shape = x => x.velocity("0.98 0.96 0.97 0.96".fast(2)).sound(bassCrack).gain(0.25) // . mute()
+export bass_shape = x => x.velocity("0.98 0.96 0.97 0.96".fast(2)).sound(bassCrack).gain(0.265) // . mute()
     .ignp("sub", 0.90).ignp("harmonics", 1.00).clip("0.90".sub(perlin(0.0, 0.05).slow(8)))  //  . solo()
     .adsr(0.003, 10.00, 0.00, 0.015).hpf(35)
 
@@ -660,8 +662,8 @@ export song = stack(
     .oversampleAtLeast(8, r => r
       .bands(b => b
         .band(low => low.mul(1.00)).cut(150)
-        .band(mid => mid.distort(0.10, "soft").mul(0.95)).cut(4000)
-        .band(low => low.mul(1.30))
+        .band(mid => mid.distort(0.10, "soft").mul(0.95)).cut(4700)
+        .band(low => low.mul(1.20).reverb(wet = 0.25, size = 9))
       ) // the glue on the mids only: the kick and the hats stay clean
     )
     .mul(4.70)
