@@ -1,0 +1,106 @@
+/*
+ * Copyright (C) 2025-2026 The Klangmotor Authors (see AUTHORS.MD)
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+
+package io.peekandpoke.klang.viz.liveact.stage
+
+import io.peekandpoke.klang.viz.liveact.Three
+import io.peekandpoke.klang.viz.liveact.theatre.NightSky
+import io.peekandpoke.klang.workshop.threejs.ShaderMaterialParameters
+import io.peekandpoke.klang.workshop.threejs.Uniforms
+import io.peekandpoke.klang.workshop.threejs.createShaderMaterial
+import io.peekandpoke.klang.workshop.threejs.frustumCulled
+import io.peekandpoke.klang.workshop.threejs.uniform
+import io.peekandpoke.kraft.addons.threejs.js.MaterialSide
+import io.peekandpoke.kraft.addons.threejs.js.Mesh
+import io.peekandpoke.kraft.addons.threejs.js.PerspectiveCamera
+import io.peekandpoke.kraft.addons.threejs.js.Scene
+import io.peekandpoke.kraft.utils.jsObject
+
+/**
+ * The far land all round the theatre (KLANG-00509, round 1's pilot: the peaks): a ball round whoever looks, as the
+ * sky is ([NightSky]), just inside it and drawn just after it, showing the land where the eye's ray meets it and the
+ * sky through it everywhere else. The land is the one the wall behind the fence opens onto ([VISTA_GLSL], worked out
+ * the same way for the same ray), so the two meet without a seam; the wall's surface stays where it is, for the band's
+ * shadows. Only the peaks are drawn all round so far; for every other land the band shows nothing.
+ *
+ * Its light is the land's on the wall: the same uniforms, handed in as [uniforms] (the sun, the mist, the land's level
+ * and how far the fog before it hides it), and how far it shows ([show], 0 to 1).
+ */
+internal class PlaceBand(scene: Scene, uniforms: Uniforms) {
+
+    /** How far the band shows, 0 (not at all) to 1. */
+    private val shown = uniform(0.0)
+
+    private val mesh: Mesh
+
+    init {
+        uniforms.asDynamic()["uBandShow"] = shown
+
+        val material = Three.addon.createShaderMaterial(jsObject<ShaderMaterialParameters> {
+            this.uniforms = uniforms
+            vertexShader = VERTEX
+            fragmentShader = FRAGMENT
+            transparent = true
+            depthWrite = false
+        })
+
+        material.side = MaterialSide.BackSide
+        mesh = Three.addon.createMesh(Three.addon.createSphereGeometry(radius = RADIUS, widthSegments = 48, heightSegments = 24), material)
+        mesh.frustumCulled = false
+        mesh.renderOrder = NightSky.ORDER + 1
+        mesh.visible = false
+        scene.add(mesh)
+    }
+
+    /** How far the band shows this frame, [show] from 0 (hidden) to 1; [peaks]: whether the land is the peaks. */
+    fun show(show: Double, peaks: Boolean) {
+        val share = if (peaks) show.coerceIn(0.0, 1.0) else 0.0
+
+        shown.value = share
+        mesh.visible = share > 0.0
+    }
+
+    /** Puts the band round [camera]: it goes with whoever looks, as the sky does. */
+    fun follow(camera: PerspectiveCamera) {
+        mesh.position.copy(camera.position)
+    }
+
+    private companion object {
+        /** How far round the eye the band stands, in metres: just inside the sky (at 98). */
+        const val RADIUS = 95.0
+
+        val VERTEX = """
+varying vec3 vWorld;
+void main() {
+  vec4 w = modelMatrix * vec4(position, 1.0);
+  vWorld = w.xyz;
+  gl_Position = projectionMatrix * viewMatrix * w;
+  // on the far plane: behind everything else, however far the eye stands from the stage
+  gl_Position.z = gl_Position.w * 0.99999;
+}"""
+
+        val FRAGMENT = """
+${Fence.SUN_GLOW}
+$VISTA_GLSL
+uniform float uBandShow, uVistaLevel, uVeil;
+varying vec3 vWorld;
+void main() {
+  vec3 dir = normalize(vWorld - cameraPosition);
+  float cover;
+  vec3 land = vPeaksLand(cameraPosition, dir, cover);
+  // as the fog behind the fence hides the land there, the land out here sinks into a dark mist (made see-through,
+  // it let the night's dark show beside the fence)
+  float a = cover * uBandShow;
+  if (a <= 0.002) {
+    discard;
+  }
+  float hidden = 0.85 * uVeil + 0.15 * smoothstep(0.9, 1.0, uVeil);
+  vec3 c = mix(land / max(cover, 1e-4), uVistaMist * 0.3, hidden);
+  gl_FragColor = vec4(c * uVistaLevel, a);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}"""
+    }
+}

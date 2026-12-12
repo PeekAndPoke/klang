@@ -14,8 +14,10 @@ enum class FogBed(val wide: Double, val tall: Double, val mapWide: Int, val mapT
     Floor(wide = 26.0, tall = 22.0, mapWide = 384, mapTall = 324),
 
     /**
-     * Upright sheets, parallel to the wall, between the wire mesh and the dark surface behind it ([Fence],
-     * `?stage=mesh`): a haze from the floor to well above the band's heads. Soft, so a point every 9 cm will do.
+     * Upright sheets, bent along the curved fence, from a little behind the band to the dark surface behind the mesh
+     * ([Fence], `?stage=mesh`): a haze from the floor to twice the band's height, wide across the opening onto the land
+     * (24 by 7.5 m until 2026-12-12, when it read as a smudge before the large land: the maintainer, "too small ... wider
+     * and higher", "the layer further apart"). Soft, so a point every 12.5 cm will do.
      */
-    BehindMesh(wide = 24.0, tall = 7.5, mapWide = 256, mapTall = 80),
+    BehindMesh(wide = 40.0, tall = 14.0, mapWide = 320, mapTall = 112),
 }

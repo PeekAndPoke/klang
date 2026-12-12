@@ -68,9 +68,10 @@ data class StoredTest(
          * place of the oversampling and the fog. 7 since 2026-11-27: the quality is the detail only, high is the
          * show's own picture, and the oversampling is kept beside it again. 8 since 2026-11-27: the 1x parts draw at
          * the pixels the show may settle at, not the screen's own (a retina screen kept low for a machine that plays
-         * high).
+         * high). 9 since 2026-12-12: the haze behind the fence covers some three times the picture (KLANG-00509,
+         * 40 by 14 m and 4.2 m deep), so a kept choice was made on a lighter stage than the show now draws.
          */
-        const val TEST_VERSION = 8
+        const val TEST_VERSION = 9
 
         /** Where the browser keeps it. */
         const val STORAGE_KEY = "notstrom.machine-test"

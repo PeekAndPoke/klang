@@ -26,14 +26,16 @@ import io.peekandpoke.kraft.addons.threejs.js.Mesh
 import io.peekandpoke.kraft.addons.threejs.js.Scene
 import io.peekandpoke.kraft.utils.jsObject
 import org.w3c.dom.HTMLCanvasElement
+import kotlin.math.atan2
+import kotlin.math.hypot
 
 /**
  * The surroundings of the stage and the audience (KLANG-00478, [Surrounding]), built into [scene]: large dark shapes
  * lit from below, in three see-through shapes of their own, as a group.
  *
  * - **Beside the stage:** two upright planes, [SIDE_FROM] to [SIDE_TO] m out to either side of the stage's middle and
- *   [SIDE_HIGH] m high, just before the dark surface behind the fence ([Fence.BACK_Z]), behind its haze; where the fence
- *   runs on past the band, the forest (or the ruins, or the stones) presses against the mesh. Each plane shows four
+ *   [SIDE_HIGH] m high, just before the dark surface behind the fence on the chord of its curve ([Fence.backZ]), among
+ *   its haze; where the fence runs on past the band, the forest (or the ruins, or the stones) presses against the mesh. Each plane shows four
  *   rows of shapes behind one another, as far as 26 m behind it, each where the look through the plane meets it: they
  *   shift against one another as the camera moves, and none of it stands behind the surface, which would hide it. Their
  *   feet sink into the dark ([SIDE_SINK]). The middle behind the
@@ -210,7 +212,13 @@ class Around(private val scene: Scene) {
             }),
         )
 
-        mesh.position.set(way * (SIDE_FROM + wide / 2), SIDE_HIGH / 2, SIDE_Z)
+        // on the chord of the curved fence's surface between its two ends, just before it (Fence.CURVE)
+        val nearZ = Fence.backZ(SIDE_FROM) + SIDE_BEFORE
+        val farZ = Fence.backZ(SIDE_TO) + SIDE_BEFORE
+
+        mesh.position.set(way * (SIDE_FROM + wide / 2), SIDE_HIGH / 2, (nearZ + farZ) / 2)
+        mesh.rotation.y = -way * atan2(farZ - nearZ, wide)
+        mesh.scale.x = hypot(wide, farZ - nearZ) / wide
         mesh.renderOrder = SIDE_ORDER
 
         return mesh
@@ -321,10 +329,15 @@ class Around(private val scene: Scene) {
         const val SIDE_FROM = 12.0
         const val SIDE_TO = 30.0
         const val SIDE_HIGH = 18.0
-        const val SIDE_Z = Fence.BACK_Z + 0.15
+        /** How far before the surface behind the fence the planes beside the stage stand, in metres. */
+        const val SIDE_BEFORE = 0.15
 
-        /** Their place among what is drawn see-through: before the fence's wires and the haze, which stand before them. */
-        const val SIDE_ORDER = Fence.ORDER - 10
+        /**
+         * Their place among what is drawn see-through: by where they stand, just before the surface behind the fence
+         * (the haze's sheets are ordered the same way, ten a metre, GroundFog), so only the last sheet, at the surface,
+         * comes before them, and the wires and every other sheet, which stand before them, after them.
+         */
+        const val SIDE_ORDER = -71
 
         /** How far their light rises before it falls to 1/e, in metres, how strong it is, and how much they hide. */
         const val SIDE_FALL = 3.4
@@ -349,7 +362,7 @@ class Around(private val scene: Scene) {
         const val FAR_HIGH = 30.0
 
         /** Its place among what is drawn see-through: after the sky (`NightSky.ORDER`), which it hides, before the crowd's lights. */
-        const val FAR_ORDER = SIDE_ORDER - 10
+        const val FAR_ORDER = -90
 
         /**
          * Where its light is strongest (at the audience's last row, which hides its foot), how far it rises before it

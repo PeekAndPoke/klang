@@ -28,6 +28,7 @@ import io.peekandpoke.klang.viz.liveact.theatre.NightSky
 import io.peekandpoke.klang.viz.liveact.theatre.TheatreLook
 import io.peekandpoke.klang.viz.liveact.vec
 import io.peekandpoke.klang.workshop.threejs.ToneMapping
+import io.peekandpoke.klang.workshop.threejs.createCircleGeometry
 import io.peekandpoke.klang.workshop.threejs.createColor
 import io.peekandpoke.klang.workshop.threejs.createFog
 import io.peekandpoke.klang.workshop.threejs.depthWrite
@@ -282,8 +283,10 @@ class Stage(
         camera.far = FAR
         camera.updateProjectionMatrix()
 
+        // the plateau the theatre stands on: a disc to its edge, beyond which the land falls away (PLATEAU; a plane
+        // 240 m wide until 2026-12-12, whose far edge hid the land beside the fence)
         floor = Three.addon.createMesh(
-            Three.addon.createPlaneGeometry(240.0, 240.0),
+            Three.addon.createCircleGeometry(radius = PLATEAU, segments = 192),
             Three.addon.createMeshStandardMaterial(jsObject {
                 color = 0x0b0c10
                 roughness = 0.35
@@ -467,13 +470,22 @@ class Stage(
 
     /**
      * Where the front lamp's shadows of the band land, in metres along z: on the wall ([BackWall.Z]), or, behind the
-     * fence, on the dark surface behind it ([Fence.BACK_Z]).
+     * fence, on the dark surface behind it ([Fence.BACK_Z]), in its middle (it curves forward: [shadowsBend]).
      */
     val shadowsAt: Double
         get() = when (variants.stage) {
             StageLook.Wall -> BackWall.Z
             StageLook.Mesh -> Fence.BACK_Z
         }
+
+    /**
+     * How far forward of [shadowsAt] the surface the shadows land on comes, [x] metres out from the middle: behind the
+     * fence, which curves ([Fence.CURVE]), more the farther out; the wall is flat.
+     */
+    fun shadowsBend(x: Double): Double = when (variants.stage) {
+        StageLook.Wall -> 0.0
+        StageLook.Mesh -> Fence.backZ(x) - Fence.BACK_Z
+    }
 
     /**
      * The mirror in the floor as [variants] and the reflections say ([LookVariants.mirrors]): made where it is wanted
@@ -671,6 +683,13 @@ class Stage(
             } else {
                 fence.vista(look = VistaLook.Wall, open = 0.0, shade = 0.0, t = t, sky = null, veil = 0.0)
             }
+
+            // the plateau beyond the fog takes the land's ground as far as a land with a rim is open (so far the peaks):
+            // one stone with its rim
+            val rimmed = if (variants.stage == StageLook.Mesh && vista.shown == VistaLook.Peaks) max(0.0, open) else 0.0
+
+            distance.color.setHex(DARK).asDynamic().lerp(fence.ground, rimmed)
+            distance.color.scale(glow)
             groundFog?.sun(color = sunColor, level = sun, size = size, height = height)
             groundFog?.world(world)
         }
@@ -747,6 +766,7 @@ class Stage(
     /** What goes with the camera (the sky): call it once the camera stands where this frame is seen from. */
     fun follow() {
         sky?.follow(camera)
+        fence?.follow(camera)
     }
 
     /** How long ago the bass drum was last hit at [t], in seconds; null before its first hit and without a song. */

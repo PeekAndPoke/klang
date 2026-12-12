@@ -16,6 +16,7 @@ import io.peekandpoke.klang.viz.liveact.toFixed
 import io.peekandpoke.klang.viz.liveact.vec
 import io.peekandpoke.klang.workshop.threejs.CompiledShader
 import io.peekandpoke.klang.workshop.threejs.Uniform
+import io.peekandpoke.klang.workshop.threejs.createColor
 import io.peekandpoke.klang.workshop.threejs.createCylinderGeometry
 import io.peekandpoke.klang.workshop.threejs.createInstancedMesh
 import io.peekandpoke.klang.workshop.threejs.fog
@@ -23,12 +24,18 @@ import io.peekandpoke.klang.workshop.threejs.onBeforeCompile
 import io.peekandpoke.klang.workshop.threejs.scale
 import io.peekandpoke.klang.workshop.threejs.set
 import io.peekandpoke.klang.workshop.threejs.uniform
+import io.peekandpoke.klang.workshop.threejs.uniformsOf
 import io.peekandpoke.kraft.addons.threejs.js.Color
+import io.peekandpoke.kraft.addons.threejs.js.MaterialSide
 import io.peekandpoke.kraft.addons.threejs.js.MeshStandardMaterial
 import io.peekandpoke.kraft.addons.threejs.js.Object3D
+import io.peekandpoke.kraft.addons.threejs.js.PerspectiveCamera
 import io.peekandpoke.kraft.addons.threejs.js.Scene
 import io.peekandpoke.kraft.utils.jsObject
 import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
+import kotlin.math.sqrt
 
 /**
  * The back of the stage as a fence (`?stage=mesh`, [StageLook.Mesh]), built into [scene]: in place of the wall, a
@@ -54,6 +61,21 @@ import kotlin.math.PI
 class Fence(scene: Scene) {
     /** The wire mesh, the posts and the surface behind. */
     private val parts: List<Object3D>
+
+    /** The land all round the theatre, where the land behind the fence is drawn all round ([PlaceBand]). */
+    private val band: PlaceBand
+
+    /** The land's near shapes, one at each end of the fence ([PlaceRocks]). */
+    private val rocks: PlaceRocks
+
+    /**
+     * The colour of the land's own ground this frame, its rock in the mist ([vista]): what the plateau beyond the
+     * scene's fog takes while the land is open, so the plateau and the land's rim are one stone (Stage).
+     */
+    val ground: Color = Three.addon.createColor(0)
+
+    /** Whether the fence is shown ([show]): the land round it only with it. */
+    private var shown = true
 
     /** The surface behind the mesh: black unless the front lamp is on. */
     private val backMaterial: MeshStandardMaterial
@@ -115,11 +137,15 @@ class Fence(scene: Scene) {
             shader.vertexShader = shader.vertexShader.withWorld()
             wireLean.into(shader)
             shader.fragmentShader = shader.fragmentShader
-                .replaceFirst("#include <common>", "#include <common>\nvarying vec3 vWorld;\n$SUN_GLOW\n$CHAIN_LINK")
+                .replaceFirst("#include <common>", "#include <common>\nvarying vec3 vWorld;\nvarying vec2 vSurf;\n$SUN_GLOW\n$CHAIN_LINK")
                 .replaceFirst(
                     "#include <color_fragment>",
                     "#include <color_fragment>\nfloat wCover, wRim, wShade; vec3 wNormal;\n" +
-                        "chainLink(vWorld.xy, wCover, wNormal, wRim, wShade);\n" +
+                        "chainLink(vSurf, wCover, wNormal, wRim, wShade);\n" +
+                        // the wires' normal as the curve turns the mesh there
+                        "float wTurn = -vSurf.x / ${CURVE.toFixed(1)};\n" +
+                        "wNormal = vec3(wNormal.x * cos(wTurn) + wNormal.z * sin(wTurn), wNormal.y, " +
+                        "-wNormal.x * sin(wTurn) + wNormal.z * cos(wTurn));\n" +
                         "diffuseColor.rgb *= wShade;\ndiffuseColor.a *= wCover;\nif (diffuseColor.a < 0.004) discard;",
                 )
                 .replaceFirst(
@@ -129,11 +155,13 @@ class Fence(scene: Scene) {
                 .replaceFirst(
                     "#include <emissivemap_fragment>",
                     // the glow behind catches the wires' edges, the more the nearer to the sun
-                    "#include <emissivemap_fragment>\ntotalEmissiveRadiance += uSunGlow * sunGlow(vWorld.xy) * 0.22 * wRim;",
+                    "#include <emissivemap_fragment>\ntotalEmissiveRadiance += uSunGlow * sunGlow(vSurf) * 0.22 * wRim;",
                 )
         }
-        val mesh = Three.addon.createMesh(Three.addon.createPlaneGeometry(WIDE, HIGH), meshMaterial)
-        mesh.position.set(0.0, HIGH / 2, MESH_Z)
+        meshMaterial.side = MaterialSide.BackSide
+
+        val mesh = Three.addon.createMesh(arc(radius = CURVE, high = HIGH), meshMaterial)
+        mesh.position.set(0.0, HIGH / 2, CURVE_MIDDLE_Z)
         mesh.receiveShadow = true
         // after the haze behind it, before everything else see-through, which all stands in front of it
         mesh.renderOrder = ORDER
@@ -158,9 +186,17 @@ class Fence(scene: Scene) {
         for (i in 0 until POSTS) {
             // none behind the band: they stand in pairs, the nearest well out to either side
             val out = POST_FIRST + (i / 2) * POST_EVERY
-            val x = if (i % 2 == 0) -out else out
+            val turn = (if (i % 2 == 0) -out else out) / CURVE
+            val reach = CURVE - POST_RADIUS - 0.01
 
-            posts.setMatrixAt(i, mat4().compose(position = vec(x, HIGH / 2, MESH_Z + POST_RADIUS + 0.01), quaternion = upright, scale = asBuilt))
+            posts.setMatrixAt(
+                i,
+                mat4().compose(
+                    position = vec(reach * sin(turn), HIGH / 2, CURVE_MIDDLE_Z - reach * cos(turn)),
+                    quaternion = upright,
+                    scale = asBuilt,
+                ),
+            )
         }
 
         posts.castShadow = true
@@ -193,17 +229,17 @@ class Fence(scene: Scene) {
             shader.vertexShader = shader.vertexShader.withWorld()
             backLean.into(shader)
             shader.fragmentShader = shader.fragmentShader
-                .replaceFirst("#include <common>", "#include <common>\nvarying vec3 vWorld;\n$SUN_GLOW\n$STAINS\n$BEYOND\n$GHOST\n$VISTA_GLSL\nuniform float uShadowReady, uVistaShade, uVeil, uVistaLevel;")
+                .replaceFirst("#include <common>", "#include <common>\nvarying vec3 vWorld;\nvarying vec2 vSurf;\n$SUN_GLOW\n$STAINS\n$BEYOND\n$GHOST\n$VISTA_GLSL\nuniform float uShadowReady, uVistaShade, uVeil, uVistaLevel;")
                 .replaceFirst(
                     "#include <color_fragment>",
                     // where the wall has opened only the mist is left of it, lying low: it takes the lamps' light
                     // faintly near the floor, hardly at all higher up; as the fog comes in ([VistaVeil]) it stands
                     // all the way up, pale and drifting, and takes the lamps' light as the wall did, the band's
                     // shadows falling on it
-                    "#include <color_fragment>\nfloat stain = stains(vWorld.xy);\nfloat opened = vistaOpen(vWorld);\n" +
+                    "#include <color_fragment>\nfloat stain = stains(vSurf);\nfloat opened = vistaOpen(vec3(vSurf, vWorld.z));\n" +
                         "float drift = 0.0;\n" +
                         "if (uVeil > 0.0) {\n" +
-                        "  drift = vFbm(vWorld.xy * vec2(0.16, 0.3) + vec2(uVistaTime * 0.05, uVistaTime * 0.012));\n" +
+                        "  drift = vFbm(vSurf * vec2(0.16, 0.3) + vec2(uVistaTime * 0.05, uVistaTime * 0.012));\n" +
                         "}\n" +
                         "float fog = mix(mix(0.22, 0.0, smoothstep(2.0, 9.0, vWorld.y)), ${FOG_PALE.toFixed(2)} * (0.65 + 0.7 * drift), uVeil);\n" +
                         "diffuseColor.rgb *= mix(0.55 + 0.6 * stain, fog, opened);\n" +
@@ -217,7 +253,7 @@ class Fence(scene: Scene) {
                     // the shadows: `screen`); the sun of the land is the land's own
                     "#include <emissivemap_fragment>\n" +
                         "float screen = 1.0 - opened * (1.0 - uVeil);\n" +
-                        "totalEmissiveRadiance += uSunGlow * sunGlow(vWorld.xy) * (0.8 + 0.4 * stain) * screen;\n" +
+                        "totalEmissiveRadiance += uSunGlow * sunGlow(vSurf) * (0.8 + 0.4 * stain) * screen;\n" +
                         // (branched on the uniforms, not on `opened`, which differs from pixel to pixel: the land's
                         // edges are worked out from how it changes between neighbouring pixels)
                         "if (uOpen > 0.0 && uVista > 0.5) {\n" +
@@ -235,16 +271,37 @@ class Fence(scene: Scene) {
                         "}",
                 )
         }
-        val back = Three.addon.createMesh(Three.addon.createPlaneGeometry(WIDE, BACK_HIGH), backMaterial)
-        back.position.set(0.0, BACK_HIGH / 2, BACK_Z)
+        backMaterial.side = MaterialSide.BackSide
+
+        val back = Three.addon.createMesh(arc(radius = CURVE + MESH_Z - BACK_Z, high = BACK_HIGH), backMaterial)
+        back.position.set(0.0, BACK_HIGH / 2, CURVE_MIDDLE_Z)
         back.receiveShadow = true
         scene.add(back)
 
         parts = listOf(mesh, posts, back)
+        rocks = PlaceRocks(scene)
+        band = PlaceBand(
+            scene = scene,
+            uniforms = uniformsOf(
+                "uSunGlow" to glowUniform,
+                "uSunAt" to sunAtUniform,
+                "uSunSize" to sunSize,
+                "uVista" to vistaKind,
+                "uOpen" to vistaOpen,
+                "uVistaTime" to vistaTime,
+                "uVistaMist" to uniform(vistaMist),
+                "uSkyLow" to uniform(skyLow),
+                "uSkyHigh" to uniform(skyHigh),
+                "uVistaLevel" to vistaLevel,
+                "uVeil" to vistaVeil,
+            ),
+        )
     }
 
     /** Shows the fence ([visible]) or hides it, with all it holds kept: hidden, it is neither drawn nor casts. */
     fun show(visible: Boolean) {
+        shown = visible
+
         for (part in parts) {
             part.visible = visible
         }
@@ -307,6 +364,11 @@ class Fence(scene: Scene) {
         beyondShare.value = if (share > 0.0) share else 0.0
     }
 
+    /** Puts the land all round the theatre round [camera], where this frame is seen from ([PlaceBand.follow]). */
+    fun follow(camera: PerspectiveCamera) {
+        band.follow(camera)
+    }
+
     /**
      * What lies behind where the wall opens this frame: the land [look] ([VistaLook]), the wall [open] that far (0
      * closed, the surface as made, to 1), the band's shadows darkening it as far as [shade] says (0 to 1: how far the
@@ -322,10 +384,13 @@ class Fence(scene: Scene) {
         vistaShade.value = shade
         vistaVeil.value = veil
         vistaLevel.value = level
+        band.show(show = if (shown) open else 0.0, peaks = look == VistaLook.Peaks)
+        rocks.show(shown && look == VistaLook.Peaks && open > 0.5)
         vistaKind.value = look.kind.toDouble()
         vistaOpen.value = open
         vistaTime.value = t
         vistaMist.set(mr, mg, mb)
+        ground.asDynamic().setRGB(mr * GROUND, mg * GROUND, mb * GROUND)
         skyLow.set(made.horizon.first, made.horizon.second, made.horizon.third)
         skyHigh.set(made.zenith.first, made.zenith.second, made.zenith.third)
     }
@@ -337,6 +402,21 @@ class Fence(scene: Scene) {
         /** Where the mesh hangs (the wall's place) and where the surface behind it stands, in metres along z. */
         const val MESH_Z = -8.0
         const val BACK_Z = -10.5
+
+        /**
+         * How the fence curves (the maintainer, 2026-12-12: "the fence should be curved ... like a giant monitor"): a
+         * piece of a ring of this radius in metres, its middle where the flat fence stood ([MESH_Z], [BACK_Z]), its ends
+         * bent some 8 m toward the audience; the curve's middle lies [CURVE_MIDDLE_Z] along z.
+         */
+        const val CURVE = 60.0
+
+        const val CURVE_MIDDLE_Z = MESH_Z + CURVE
+
+        /** How far before the mesh the haze behind it begins, in metres (GroundFog; what is drawn after it, ShadowEyes). */
+        const val HAZE_BEFORE = 2.0
+
+        /** The land's ground against its mist's colour: the rock of its rim, a touch lighter ([ground]). */
+        private const val GROUND = 0.05
 
         /**
          * How high the surface behind stands, in metres: far over the fence, so the land opened in it ([VistaLook])
@@ -464,10 +544,40 @@ class Fence(scene: Scene) {
             return material
         }
 
-        /** A vertex shader that also hands on where each point is in the world (`vWorld`). */
+        /**
+         * A vertex shader that also hands on where each point is in the world (`vWorld`), and where it is on the
+         * curved surface as if laid flat (`vSurf`: metres along the curve from its middle, and up).
+         */
         private fun String.withWorld(): String = this
-            .replaceFirst("#include <common>", "#include <common>\nvarying vec3 vWorld;")
-            .replaceFirst("#include <begin_vertex>", "#include <begin_vertex>\nvWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;")
+            .replaceFirst("#include <common>", "#include <common>\nvarying vec3 vWorld;\nvarying vec2 vSurf;")
+            .replaceFirst(
+                "#include <begin_vertex>",
+                "#include <begin_vertex>\nvWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;\n" +
+                    "vSurf = vec2(${CURVE.toFixed(1)} * atan(vWorld.x, ${CURVE_MIDDLE_Z.toFixed(2)} - vWorld.z), vWorld.y);",
+            )
+
+        /**
+         * A piece of an upright ring of [radius] round the curve's middle ([CURVE_MIDDLE_Z]), [high] metres high and
+         * [WIDE] metres along the curve of [CURVE] (so the mesh and the surface behind it end together), its middle
+         * straight ahead of the audience; its inside faces the stage.
+         */
+        private fun arc(radius: Double, high: Double) = Three.addon.createCylinderGeometry(
+            radiusTop = radius,
+            radiusBottom = radius,
+            height = high,
+            radialSegments = 96,
+            heightSegments = 1,
+            openEnded = true,
+            thetaStart = PI - WIDE / 2 / CURVE,
+            thetaLength = WIDE / CURVE,
+        )
+
+        /** Where the surface behind the fence stands along z, [x] metres out from the stage's middle. */
+        fun backZ(x: Double): Double {
+            val radius = CURVE + MESH_Z - BACK_Z
+
+            return CURVE_MIDDLE_Z - sqrt(radius * radius - x * x)
+        }
 
         /**
          * The sun on the surface at a place (x, y): a close glow, a wider one and a faint wide one, a little flatter

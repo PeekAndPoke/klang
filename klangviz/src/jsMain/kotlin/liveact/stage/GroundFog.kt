@@ -53,6 +53,7 @@ import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.min
+import kotlin.math.sqrt
 import kotlin.random.Random
 
 // Fog from a fog machine, lying on the floor. It is a volume drawn in slices: a stack of thin level sheets from the
@@ -153,7 +154,7 @@ class GroundFog(
     private val maps: Maps? = if (canHoldMaps()) Maps() else null
 
     /** The sheets' shape, one for all of them. */
-    private val sheet: BufferGeometry = Three.addon.createPlaneGeometry(bed.wide, bed.tall)
+    private val sheet: BufferGeometry = sheetFor(bed)
 
     private val layers: List<Layer>
     private val target = vec()
@@ -321,11 +322,11 @@ class GroundFog(
 
         val share = quality.share
         val seenFrom = across(camera.position)
-        // behind the mesh the sheets are drawn first of all that is see-through, as all the rest stands in front of
-        // them; the mesh comes right after them (Fence.ORDER)
+        // behind the mesh the sheets are drawn about the mesh (Fence.ORDER), each by how far before or behind it it
+        // stands: those behind it before it, those before it (the haze reaches 2 m before it) after it
         val first = when (bed) {
             FogBed.Floor -> 10.0
-            FogBed.BehindMesh -> 0.0
+            FogBed.BehindMesh -> Fence.ORDER.toDouble() - Fence.MESH_Z * 10
         }
 
         for (layer in layers) {
@@ -335,7 +336,7 @@ class GroundFog(
             val off = abs(seenFrom - at)
             layer.alpha.value = share * min(1.0, off / 0.25)
             // drawn from the far side toward the camera: from the floor up when it looks from above, from the back
-            // to the mesh when it looks from the front
+            // toward the band when it looks from the front
             layer.mesh.drawOrder = first + (if (seenFrom > at) 1 else -1) * at * 10
         }
 
@@ -465,14 +466,20 @@ class GroundFog(
         const val BOTTOM = 0.03
         const val TOP = 0.50
 
-        /** Behind the mesh: the first sheet's place, just behind the mesh, and the last's, just before the back. */
-        const val HAZE_FRONT = Fence.MESH_Z - 0.3
+        /**
+         * Behind the mesh: the first sheet's place, 2 m before the mesh (well behind the band, which stands about the
+         * riser, 6 m further forward), and the last's, just before the back; in the middle, the sheets bent forward
+         * with the fence toward its ends ([bend]).
+         */
+        const val HAZE_FRONT = Fence.MESH_Z + Fence.HAZE_BEFORE
         const val HAZE_BACK = Fence.BACK_Z + 0.3
 
+        /** How far forward the curved fence comes [x] metres out from the middle, against its middle (Fence.CURVE). */
+        fun bend(x: Double): Double = Fence.CURVE - sqrt(Fence.CURVE * Fence.CURVE - x * x)
+
         /**
-         * How far toward the front lamp a place of the haze is tested for the band's shadow, in metres: past the
-         * fence's posts (0.35 m before the first sheet) and short of the riser's back (some 3 m before the place
-         * then) and the band.
+         * How far toward the front lamp a place of the haze is tested for the band's shadow, in metres: short of the
+         * riser's back (some 2.6 m before the first sheet, 2 m before the mesh) and the band.
          */
         const val BAND_GAP = 2.5
 
@@ -648,6 +655,25 @@ class GroundFog(
     gl_FragColor = fogAt(world, height);
   }"""
 
+        /**
+         * A sheet's shape: flat on the floor; behind the mesh, bent forward toward its ends as the fence is ([bend]),
+         * in enough strips that the bend is smooth.
+         */
+        private fun sheetFor(bed: FogBed): BufferGeometry = when (bed) {
+            FogBed.Floor -> Three.addon.createPlaneGeometry(bed.wide, bed.tall)
+
+            FogBed.BehindMesh -> {
+                val geometry = Three.addon.create<BufferGeometry>("PlaneGeometry", bed.wide, bed.tall, 48, 1)
+                val position: dynamic = geometry.asDynamic().attributes.position
+
+                for (i in 0 until position.count.unsafeCast<Int>()) {
+                    position.setZ(i, bend(position.getX(i).unsafeCast<Double>()))
+                }
+
+                geometry
+            }
+        }
+
         /** Where a point of a sheet's map (`here`, 0 to 1 each way) is on the stage, for the sheet at `height`. */
         private fun worldOf(bed: FogBed): String = when (bed) {
             // a sheet lies flat: its upper edge is the far one, toward the wall
@@ -658,7 +684,10 @@ class GroundFog(
             // a sheet stands upright, its lower edge on the floor
             FogBed.BehindMesh ->
                 "vec3((here.x - 0.5) * ${bed.wide.glsl()}, here.y * ${bed.tall.glsl()}, " +
-                    "${HAZE_FRONT.glsl()} + ${(HAZE_BACK - HAZE_FRONT).glsl()} * height)"
+                    "${HAZE_FRONT.glsl()} + ${(HAZE_BACK - HAZE_FRONT).glsl()} * height + " +
+                    "${Fence.CURVE.glsl()} - sqrt(${(Fence.CURVE * Fence.CURVE).glsl()} - " +
+                    // squared by multiplying: pow of a number below 0 is undefined in GLSL
+                    "((here.x - 0.5) * ${bed.wide.glsl()}) * ((here.x - 0.5) * ${bed.wide.glsl()})))"
         }
 
         // A sheet that reads its map

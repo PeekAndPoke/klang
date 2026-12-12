@@ -10,6 +10,7 @@ import io.peekandpoke.klang.viz.liveact.band.figure.Rig
 import io.peekandpoke.klang.viz.liveact.lights.FrontFade
 import io.peekandpoke.klang.viz.liveact.lights.FrontLight
 import io.peekandpoke.klang.viz.liveact.mat4
+import io.peekandpoke.klang.viz.liveact.stage.Fence
 import io.peekandpoke.klang.viz.liveact.vec
 import io.peekandpoke.klang.workshop.threejs.Blending
 import io.peekandpoke.klang.workshop.threejs.Bone
@@ -33,6 +34,7 @@ import io.peekandpoke.kraft.addons.threejs.js.Scene
 import io.peekandpoke.kraft.addons.threejs.js.Vector3
 import io.peekandpoke.kraft.utils.jsObject
 import kotlinx.browser.window
+import kotlin.math.atan
 import kotlin.math.atan2
 import kotlin.math.hypot
 import kotlin.math.max
@@ -211,7 +213,9 @@ class ShadowEyes private constructor(
 
     /**
      * The eyes for this frame: the front lamp at [front], standing at [lamp], throws the band's shadows onto the
-     * surface at [planeZ] (along z, in metres). [ghosts]: how far the shadows show as ghosts whatever the lamp does
+     * surface at [planeZ] (along z, in metres), which comes [bend] metres further forward [x] metres out from the
+     * middle (the curved fence, `Fence.backZ`; none for a flat surface). [ghosts]: how far the shadows show as
+     * ghosts whatever the lamp does
      * (0 to 1, `WorldLight.ghostShare`): the eyes are in her ghost as they are in her shadow (the maintainer,
      * 2026-11-21: "the eyes appear in the shadows / ghosts"). [dark]: how far the stage has gone dark for the glow (0
      * to 1, `WorldLight.glowShare`): there the front lamp gives no light and throws no shadow that is seen, so the
@@ -220,7 +224,14 @@ class ShadowEyes private constructor(
      * Call it after her eyes' glow is set for the frame: it takes their light from her face as far as they have
      * crossed.
      */
-    fun update(front: FrontLight, lamp: Vector3, planeZ: Double, ghosts: Double = 0.0, dark: Double = 0.0) {
+    fun update(
+        front: FrontLight,
+        lamp: Vector3,
+        planeZ: Double,
+        ghosts: Double = 0.0,
+        dark: Double = 0.0,
+        bend: (x: Double) -> Double = { 0.0 },
+    ) {
         val eyes = rig.eyes ?: return
         val nowMs = window.performance.now()
         val dt = if (updatedAt.isNaN()) 0.0 else ((nowMs - updatedAt) / 1000).coerceIn(0.0, 0.25)
@@ -279,8 +290,23 @@ class ShadowEyes private constructor(
         eyeL.copy(left).applyMatrix4(head.matrixWorld)
         eyeR.copy(right).applyMatrix4(head.matrixWorld)
 
-        val kL = EyesInShadow.scale(lampZ = lamp.z, eyeZ = eyeL.z, planeZ = planeZ)
-        val kR = EyesInShadow.scale(lampZ = lamp.z, eyeZ = eyeR.z, planeZ = planeZ)
+        // where they land on the surface as it stands in its middle, then again where it stands where they landed:
+        // a curved surface comes forward toward its ends, and a plane left behind it would be hidden in it
+        var kL = EyesInShadow.scale(lampZ = lamp.z, eyeZ = eyeL.z, planeZ = planeZ)
+        var kR = EyesInShadow.scale(lampZ = lamp.z, eyeZ = eyeR.z, planeZ = planeZ)
+
+        if (kL == null || kR == null) {
+            mesh.visible = false
+
+            return
+        }
+
+        val landsAt = 0.5 * ((eyeL.x - lamp.x) * kL + (eyeR.x - lamp.x) * kR) + lamp.x
+        val forward = bend(landsAt)
+        val surfaceZ = planeZ + forward
+
+        kL = EyesInShadow.scale(lampZ = lamp.z, eyeZ = eyeL.z, planeZ = surfaceZ)
+        kR = EyesInShadow.scale(lampZ = lamp.z, eyeZ = eyeR.z, planeZ = surfaceZ)
 
         if (kL == null || kR == null) {
             mesh.visible = false
@@ -303,7 +329,12 @@ class ShadowEyes private constructor(
         half.value = 0.5 * between
         size.set(between + 2 * reach, 2 * reach)
         // a hair before the surface, toward the lamp (it stands before the stage, at the larger z)
-        mesh.position.set(0.5 * (onL.x + onR.x), 0.5 * (onL.y + onR.y), planeZ + LIFT)
+        // turned with the surface where it curves (how fast it comes forward there, the bend's slope)
+        val middle = 0.5 * (onL.x + onR.x)
+        val slope = (bend(middle + SLOPE_STEP) - bend(middle - SLOPE_STEP)) / (2 * SLOPE_STEP)
+
+        mesh.position.set(middle, 0.5 * (onL.y + onR.y), surfaceZ + LIFT)
+        mesh.rotation.y = -atan(slope)
         mesh.rotation.z = atan2(dy, dx)
         mesh.scale.set(size.x, size.y, 1.0)
         mesh.visible = true
@@ -394,11 +425,18 @@ class ShadowEyes private constructor(
         /** How far before the surface the eyes are drawn, in metres. */
         private const val LIFT = 0.02
 
-        /** Their place among what is drawn see-through: before the haze behind the fence (from some -102 on). */
+        /** How far to either side the surface's slope is measured, in metres. */
+        private const val SLOPE_STEP = 0.1
+
+        /** Their place among what is drawn see-through: before the haze behind the fence (from some -72 on). */
         private const val ORDER = -200
 
-        /** Their place in a ghost: after the haze behind the fence, right before the fence's mesh (-50). */
-        private const val ORDER_IN_GHOST = -51
+        /**
+         * Their place in a ghost: after all the haze behind the fence, which would wash them out, also its sheets
+         * before the mesh (the haze's order, GroundFog: the mesh's, and ten a metre before it); the wires, which write
+         * their depth, still hide them where they cross.
+         */
+        private val ORDER_IN_GHOST: Int = Fence.ORDER + (Fence.HAZE_BEFORE * 10).toInt() + 1
 
         /**
          * Sirene's eyes in her shadow, for her [rig] in [scene]; null where the figure has no eyes of their own or

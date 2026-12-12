@@ -16,6 +16,7 @@ import io.peekandpoke.klang.viz.liveact.lights.ShadowQuality
 import io.peekandpoke.klang.viz.liveact.stage.AroundLook
 import io.peekandpoke.klang.viz.liveact.stage.BackWall
 import io.peekandpoke.klang.viz.liveact.stage.Fence
+import io.peekandpoke.klang.viz.liveact.stage.PLATEAU
 import io.peekandpoke.klang.viz.liveact.stage.FloorLook
 import io.peekandpoke.klang.viz.liveact.stage.FogQuality
 import io.peekandpoke.klang.viz.liveact.stage.HazeLook
@@ -433,12 +434,13 @@ class StageSpec : StringSpec({
                 freed shouldBe emptyList()
 
                 // the fence: the wall and the fog on the floor are hidden, the mesh, the posts and the surface behind
-                // come, and the haze stands upright behind the mesh
+                // come (with the land all round and its crags, hidden until a land opens), and the haze stands upright
+                // behind the mesh
                 stage.look(StageLook.Mesh)
                 freed shouldBe emptyList()
                 wall.visible shouldBe false
                 floorFog.none { it.visible } shouldBe true
-                scene.children.size shouldBe 18 + HIGH + 3 + HIGH
+                scene.children.size shouldBe 18 + HIGH + 5 + HIGH
 
                 val haze = sheetsOf(scene).filter { it !in floorFog }
 
@@ -446,7 +448,14 @@ class StageSpec : StringSpec({
                 haze.all { it.rotation.x == 0.0 && it.visible } shouldBe true
                 stage.light(t = 62.0, house = 1.0, waiting = false)
 
-                val fence = scene.children.filter { it.asDynamic().geometry?.parameters?.width == 60.0 && it !== wall }
+                // the mesh and the surface behind it: pieces of a ring as large as the fence's curve (the posts are
+                // narrow upright cylinders, the theatre's rim a whole ring)
+                val fence = scene.children.filter {
+                    val made: dynamic = it.asDynamic().geometry?.parameters
+
+                    made != null && it.asDynamic().geometry.type == "CylinderGeometry" && (made.radiusTop as Double) >= Fence.CURVE &&
+                        (made.thetaLength as Double) < 1.5
+                }
 
                 fence.size shouldBe 2
 
@@ -463,14 +472,14 @@ class StageSpec : StringSpec({
                 floorFog.all { it.visible } shouldBe true
                 fence.none { it.visible } shouldBe true
                 haze.none { it.visible } shouldBe true
-                scene.children.size shouldBe 18 + HIGH + 3 + HIGH
+                scene.children.size shouldBe 18 + HIGH + 5 + HIGH
                 stage.light(t = 62.1, house = 1.0, waiting = false)
 
                 // and to the fence again: the one made before
                 stage.look(StageLook.Mesh)
                 fence.all { it.visible } shouldBe true
                 haze.all { it.visible } shouldBe true
-                scene.children.size shouldBe 18 + HIGH + 3 + HIGH
+                scene.children.size shouldBe 18 + HIGH + 5 + HIGH
             } finally {
                 stage.dispose()
             }
@@ -578,7 +587,7 @@ class StageSpec : StringSpec({
                 val floor: dynamic = scene.children.first()
                 val plain: dynamic = floor.material
 
-                (floor.geometry.parameters.width == 240.0) shouldBe true
+                (floor.geometry.parameters.radius == PLATEAU) shouldBe true
                 (js("Object.prototype.hasOwnProperty").call(floor, "onBeforeRender") == true) shouldBe false
 
                 stage.floor(FloorLook.Mirror)
