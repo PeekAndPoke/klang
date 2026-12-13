@@ -81,6 +81,10 @@ already ends out there), and whether it is flown to or cut to.
   round of one song and the first of the next can both be flights, and every song replays the seed's same order of
   kinds. Proposed to the maintainer: hand the last two kinds and the last flight before her over to the next song,
   and perhaps let the song's place in the show into the seed.
+  Decided (the maintainer, 2026-12-13): "I think it should carry over. But 'crafted' choreographies like in Kokon
+  need to win still." So the memory goes on from one song to the next (the kinds and the angles the last song
+  showed count for the next one, and every song does not replay the same order); where a song's choreography is
+  crafted (Kokon's), what it asks for is shown as it asks, and counts as shown for what comes after.
 
 ## Acceptance
 
@@ -105,3 +109,4 @@ klangviz js green; the starting-places mutant killed; review CLEAN (reviewer-opu
   even longer and closer a bit"): 40° to 80° in 28 bars (bars 20 to 48), as fast as before, either way along the
   ring, 33 m out.
 - 2026-11-26: IN PROGRESS.
+- 2026-12-13: the maintainer decided: the memory carries over between songs; crafted choreographies (Kokon) still win.
