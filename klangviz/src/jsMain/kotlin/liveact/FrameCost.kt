@@ -15,13 +15,15 @@ import kotlin.js.Promise
  * - `cpu`: from the start of the live act's frame until the frame's work is handed over, the draw calls three.js makes
  *   after it included (a microtask runs when the browser's frame callback has returned).
  * - `gpu`: what the card took, by its own clock (`EXT_disjoint_timer_query_webgl2`), from one frame's start to the
- *   next: all that was drawn between, the mirror's picture too. Not every browser offers the clock; then no gpu.
+ *   next: all that was drawn between, the mirror's picture too. Only where asked ([LiveAct.Props.cardClock]), and not
+ *   every browser offers the clock; then no gpu.
  *
  * Both are the mean of the frames since [read] last, in milliseconds; NaN where none was measured.
  */
-internal class FrameCost(private val gl: dynamic) {
+internal class FrameCost(private val gl: dynamic, cardClock: Boolean) {
 
-    private val clock: dynamic = gl.getExtension("EXT_disjoint_timer_query_webgl2")
+    // only where asked: the card's clock was suspected of slowing Apple's cards ([LiveAct.Props.cardClock])
+    private val clock: dynamic = if (cardClock) gl.getExtension("EXT_disjoint_timer_query_webgl2") else null
 
     /** The queries asked and not read yet, oldest first: the card answers a frame or a few later. */
     private val waiting = ArrayDeque<dynamic>()

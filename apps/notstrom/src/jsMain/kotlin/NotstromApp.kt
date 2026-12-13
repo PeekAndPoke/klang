@@ -1167,6 +1167,8 @@ class NotstromApp(ctx: Ctx<Props>) : Component<NotstromApp.Props>(ctx) {
                             stepsDown = true,
                             picture = now.picture,
                             changes = now.changes,
+                            // the card's clock only with ?dev: suspected of slowing Apple's cards (2026-12-13)
+                            cardClock = showsDev(props.query),
                         )
                     }
                 }

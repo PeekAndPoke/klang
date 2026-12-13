@@ -84,6 +84,7 @@ fun Tag.LiveAct(
     stepsDown: Boolean = false,
     picture: Picture? = null,
     changes: SongChanges? = null,
+    cardClock: Boolean = false,
 ) = comp(
     LiveAct.Props(
         show = show,
@@ -95,6 +96,7 @@ fun Tag.LiveAct(
         stepsDown = stepsDown,
         picture = picture,
         changes = changes,
+        cardClock = cardClock,
     )
 ) {
     LiveAct(it)
@@ -154,6 +156,12 @@ class LiveAct(ctx: Ctx<Props>) : Component<LiveAct.Props>(ctx) {
          * cap nothing is told apart. Null: nobody is told.
          */
         val frameTimes: ((Double) -> Unit)? = null,
+        /**
+         * Whether the card's own clock times each frame too ([FrameCost]'s gpu), beside the processor's. Off unless an
+         * app asks (notstrom with `?dev`): on Apple's cards, through Chrome's ANGLE, the clock was suspected of slowing
+         * the frames (the forest from 9 to 4 fps) and told a frame of a second (the maintainer, 2026-12-13).
+         */
+        val cardClock: Boolean = false,
         /**
          * Where the picture starts with oversampling (`?oversample=2`), it takes a step down to fewer samples when
          * the frames stay slow for a while ([Downshift]), never below 1x, and never steps up again by itself. For an app that chose
@@ -532,7 +540,7 @@ class LiveAct(ctx: Ctx<Props>) : Component<LiveAct.Props>(ctx) {
         val lens = ctx.camera.asPerspectiveCamera ?: error("The live act's camera is not a perspective camera")
 
         renderer = ctx.renderer
-        cost = FrameCost(gl = ctx.renderer.asDynamic().getContext())
+        cost = FrameCost(gl = ctx.renderer.asDynamic().getContext(), cardClock = props.cardClock)
         camera = lens
         // a frame is drawn in several goes (the fog's maps have their own): what was drawn is counted over all of them, and
         // set back to nothing in frame(), with every frame that is counted (after loading, a hidden page or a pause the
