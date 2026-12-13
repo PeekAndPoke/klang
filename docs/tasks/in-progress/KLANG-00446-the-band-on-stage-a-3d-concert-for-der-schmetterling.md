@@ -60,6 +60,14 @@ ported to Kotlin once the show is right.
    right in front of the camera during a close look at another player, and fills the picture. A look should
    avoid her, or she the look.
 
+## Queued: Wucht's strokes on the snare and the toms (the maintainer, 2026-12-13)
+
+"There is a very strange snapping in his whole arm going on... Which makes it look pretty 'broken' and ragdoll-like.
+So something in the way the arm with the stick hits down and comes back is off. Maybe the movement of the elbow, not
+sure." Queued after the scenery work then in hand (KLANG-00509's round 5, the scenery manager, the toolbox). To look
+at first: how the arm reaches the target and comes back from it (the elbow's bend and swing between two strokes,
+whether the arm jumps where one target hands over to the next), against slow frames of the drummer in a close shot.
+
 ## Acceptance
 
 The maintainer watches Der Schmetterling played by the band and says it is good enough to show.
