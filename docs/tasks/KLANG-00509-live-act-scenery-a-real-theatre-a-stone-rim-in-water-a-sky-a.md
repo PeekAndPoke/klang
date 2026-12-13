@@ -211,6 +211,13 @@ stands read as a shining sun, everything concentric round the circle; and the au
 lifted by the music's swell as it reaches them, later the farther they sit (sound at 343 m/s takes some 30 ms to the
 first row and 180 ms to the last), a ring running outward through the crowd on each beat.
 
+A land for later, the desert (the maintainer, 2026-12-13): wind from one side; dunes; far away a giant statue, a
+cloth round its shoulders that waves in the wind. Thoughts for when it comes: the wind is one direction for all of
+it, sand blowing off the dunes' crests in thin veils and the cloth streaming the same way, so the eye reads the wind
+before it reads anything else; the dunes as soft ridges behind each other, paler the farther, like the peaks; the
+statue only a dark shape in the haze, its cloth the one thing that moves at that distance, slowly, so it reads as
+huge.
+
 Shot plans and pictures of each round: `tmp/scenery-r<n>/` (not in the repo). On the show's page `?t=` is not taken
 (only the picture test freezes the show) and `opening=night` keeps it dark until the song: shots use `opening=off`, a
 fixed `world=`, and a wait after the click.
