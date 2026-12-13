@@ -1,0 +1,77 @@
+# The live act: Memory
+
+What is true in the live act (the 3D concert in `klangviz/src/*/kotlin/liveact/`, hosted by `apps/notstrom`) now: the
+state, the decisions and rules in force, the traps and the open threads, each said once with a pointer to its home.
+Short by design. When a change moves something here, update its section in place, add ONE line to History (date, a few
+words, the ticket), and keep the narrative in the ticket. The dated record is `ref/memory-history.md`.
+
+The live act is to move to a repository of its own (the maintainer, 2026-12-13). Everything it needs to know lives
+here, in `klangviz/ref/` and in `klangviz/tools/`, so it can move in one piece. The rest of `klangviz` (the older
+visualisers) is not covered here.
+
+**Read next:** `ref/code-map.md` (where everything is, how a frame flows, the switches), `ref/shots.md` (how to look at
+a change: stills, cameras, the render rules), `ref/scenery.md` (the stage's back wall, the lands, the fog and what
+gates the band's shadows).
+
+## Current state
+
+- **The show**: the band Notstrom (Sirene, Rune, Skalpell, Klaue, Beben, Wucht) plays the programme of
+  `apps/notstrom/.../_show_helpers.kt`: Der Schmetterling, Kokon, Noch seltsamere Dinge. Each song has a `Score`
+  (band, places, camera). Epic KLANG-00447; structure KLANG-00456.
+- **The camera** (KLANG-00489): rounds of 48 bars, five looks each; the kind of round is drawn from the four that
+  waited longest, the angles from the five that waited longest. The memory (`CameraMemory`: kinds as rounds ago,
+  angles as draws ago) carries over from song to song (`View.retake`). A crafted song (Kokon's `CameraFilm`) shows
+  what it asks for, and its shots count into the memory like any other's. Code: `camera/LookPlan.kt`.
+- **The scenery** (KLANG-00509): `SceneryManager` (`stage/Scenery.kt`) owns one `screen` value that gates everything
+  the band casts on the back wall (the windows, the ghosts, the band's shade, Sirene's eyes, the lamps' real shadows):
+  they show only where the fog hides the land. The fog is `VistaVeil` (`stage/VistaLook.kt`). `ref/scenery.md`.
+- **The lands** (vistas: sea, peaks, forest, abbey, space, tour) are pure fragment shaders (`VISTA_GLSL`, in
+  `stage/_vista_painting.kt`), drawn on the opened back wall (`stage/Fence.kt`) and round the audience
+  (`stage/PlaceBand.kt`). They are the dearest thing on the screen. KLANG-00515 makes them fast: step 1 (no land
+  work where the fog hides it whole) is done; next a material panorama baked once and lit live, then geometry for
+  what moves, needs light or parallax.
+- **Speed**: a Mac mini ran nearly 60 fps before the lands and 7 to 15 fps with them, facing the fence (2026-12-13).
+  Per pixel cost, not geometry. KLANG-00515 has the measurements.
+
+## Decisions in force
+
+- The camera's memory carries over between songs; crafted choreographies still win (the maintainer, 2026-12-13: "I
+  think it should carry over. But 'crafted' choreographies like in Kokon need to win still."). Their shots count too:
+  "same rule everywhere".
+- Fog thick while the band's shadows or the ghosts show, thin otherwise so the land shows (2026-12-11).
+- Lands: the agreed way is a material panorama (colour, normal, distance, cover) baked and lit live, plus real
+  geometry where something moves, must be lit or needs parallax, even far away: a pure split by distance was rejected
+  ("the desert and giant statue vista would need a statue 1km far away or so which should also be lit").
+- The crowd and the theatre's interior stay as they are unless the maintainer asks.
+- The vistas so far read sinister; new ones should also be triumphant, "yes to life" (2026-12-13). Concept art in
+  `klang-ai/notstrom/concept-art/` (`_vistas-2026-12-13/`: the desert with the statue, the palace, four bright lands).
+- Songs are scores the live act reads; it never edits a song's code ("Please do nothing to the code of Schmetterling").
+
+## Lessons and traps
+
+- **three.js shadows**: a shadow is drawn whole or not at all per light; there is no per-pixel shadow strength in
+  three. To fade the lamps' shadows on the wall, `Fence.kt` wraps three's own lookup with a macro around
+  `#include <lights_fragment_begin>` (`#define getShadow(m, s, i, b, r, c) mix(1.0, getShadow(...), shadowKeep)`, then
+  `#undef`). It relies on r186's six-argument call; `StageSpec` pins it. A new three.js must recheck it.
+- **Shader constants from Kotlin**: thresholds shared by Kotlin and GLSL are spliced in with `toFixed(n)` from one
+  Kotlin constant (`SceneryManager.HIDDEN_FROM`), never typed twice.
+- **A dynamic `.invoke()`** in Kotlin/JS calls a method named `invoke`, not the function: call the dynamic directly.
+- **Branches on uniforms** are skipped by the GPU (dynamically uniform); a branch on a per-pixel value is not.
+- **Stills**: never build while shots run; one GPU render at a time across the machine (`ref/shots.md`).
+- **LacquerSpec** (jsTest) fails on main since before 2026-12-13, unrelated to the camera or the scenery; a run with
+  only that failure is green for other work. Open: find its owner and fix it.
+- **Plain data in jsMain**: `Score.kt`, `band/Cast.kt`, `band/StagePlot.kt`, `band/members/` hold no three.js but
+  sit in `jsMain`, so their specs run only in the browser.
+
+## Open threads
+
+- KLANG-00515: the lands fast (step 2, the material panorama, then a Mac mini measurement).
+- KLANG-00489: the flight before her does not carry over to the next song yet.
+- KLANG-00446: Wucht's arm snapping.
+- New lands from the concept art (the palace looks the strongest), built the KLANG-00515 way.
+- Moving the live act to its own repo: it depends on `apps/common` (`BuiltInSongs`, `PlayingMusic.kt`), Kraft's
+  three.js addon and `workshop`; the new repo has to supply or replace them.
+
+## History
+
+- 2026-12-13: memory set up (the maintainer: keep the live act's knowledge where it can move to its own repo).
