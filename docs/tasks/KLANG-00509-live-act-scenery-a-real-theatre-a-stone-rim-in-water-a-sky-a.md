@@ -272,6 +272,13 @@ For later (the maintainer, 2026-12-13), not built yet:
 - In space the fence fades out: as the camera turns, its fine lit lines look like aliasing. Open: how this fits the
   manager (the fence as one of the things it turns on and off, per land; in every other land the fence stays, "an
   anchor between the scenes").
+- Each scenery says what it can do (the maintainer, 2026-12-13: "each scenery also needs to provide what it can do.
+  F.e. if it has the opaque wall for the shadows / ghosts available. The space scene would not and therefore we will
+  not have ghost / shadows there"). So the manager does not hold a list of exceptions: each land declares what it
+  offers (an opaque wall the shadows and the ghosts can fall on, the fence, the haze, the surroundings round the
+  audience), and whatever asks for a look (the strobe, the time of day, the tour, a key) gets it only where the land
+  shown offers it. During a change of land only what both lands offer stays on (the shadows and the ghosts never while
+  a land is still visible). A new land then needs no change anywhere else.
 
 Shot plans and pictures of each round: `tmp/scenery-r<n>/` (not in the repo). On the show's page `?t=` is not taken
 (only the picture test freezes the show) and `opening=night` keeps it dark until the song: shots use `opening=off`, a
