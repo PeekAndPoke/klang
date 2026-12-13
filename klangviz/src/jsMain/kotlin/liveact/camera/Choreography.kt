@@ -192,6 +192,8 @@ class Choreography(
     sheet: CameraSheet = CameraSheet(),
     private val hands: Map<Player, List<HandLook>> = emptyMap(),
     private val handShots: HandShots = HandShots(rigs),
+    /** What the camera showed in the songs before ([CameraMemory]): the rounds go on from it. */
+    private val memory: CameraMemory = CameraMemory.NONE,
 ) {
     private val cycle: Double = show.bar
 
@@ -216,8 +218,16 @@ class Choreography(
         kinds = sheet.kinds,
         hands = hands,
         handsAfter = sheet.handsAfter,
+        memory = memory,
+        crafted = film != null,
     )
     private val round: Double = rounds.length
+
+    /**
+     * What the camera has shown by [t], for the song that comes next ([Rounds.memoryAt]; a song with a film of its
+     * own, Kokon's, passes on what it was given).
+     */
+    fun memoryAt(t: Double): CameraMemory = rounds.memoryAt(t)
 
     /** The song starts after the count-in; the rounds begin up to twelve bars later, by the seed. */
     val start: Double = rounds.start

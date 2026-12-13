@@ -75,16 +75,18 @@ already ends out there), and whether it is flown to or cut to.
 
 **Open:**
 
-- The single looks of the stage from another angle (`ANGLES`) have no memory yet. The maintainer's words were about
-  camera angles; the repeated flight to the mixing desk was the kinds' part.
-- The memory starts over at every song change of a show (a new choreography per song, `View.retake`): the last
-  round of one song and the first of the next can both be flights, and every song replays the seed's same order of
-  kinds. Proposed to the maintainer: hand the last two kinds and the last flight before her over to the next song,
-  and perhaps let the song's place in the show into the seed.
+- Done in step 3 (2026-12-13): the single looks of the stage from another angle remember, and the memory goes on
+  from song to song (below). Still open: the camera's own flight before her (`retreats` in `Choreography`) does not
+  carry over, so a song that begins with a flight can follow a flight to the mixing desk at the end of the song
+  before; carrying the last take-off over in `CameraMemory` would close it.
+- Earlier, the memory started over at every song change (a new choreography per song, `View.retake`), and every
+  song replayed the seed's same order of kinds. Proposed to the maintainer: hand the last kinds and the last flight
+  before her over to the next song.
   Decided (the maintainer, 2026-12-13): "I think it should carry over. But 'crafted' choreographies like in Kokon
   need to win still." So the memory goes on from one song to the next (the kinds and the angles the last song
   showed count for the next one, and every song does not replay the same order); where a song's choreography is
-  crafted (Kokon's), what it asks for is shown as it asks, and counts as shown for what comes after.
+  crafted (Kokon's), what it asks for is shown as it asks, and the memory it was given goes on past it
+  unchanged (its cues are its own and are not counted).
 
 ## Acceptance
 
@@ -110,3 +112,6 @@ klangviz js green; the starting-places mutant killed; review CLEAN (reviewer-opu
   ring, 33 m out.
 - 2026-11-26: IN PROGRESS.
 - 2026-12-13: the maintainer decided: the memory carries over between songs; crafted choreographies (Kokon) still win.
+- 2026-12-13: step 3, the angles remember (drawn from the five that waited longest, in the order shown; a quiet
+  passage never cuts from an angle to the same angle) and the memory goes on from song to song; a crafted song passes
+  it on unchanged. LookPlanSpec; mutants killed; review CLEAN in round 2 (a fresh reviewer-opus-high, two phases).

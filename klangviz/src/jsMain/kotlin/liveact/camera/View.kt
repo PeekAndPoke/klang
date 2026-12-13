@@ -100,6 +100,7 @@ class View(
         strolls: Player?,
         after: Double,
         sheet: CameraSheet,
+        memory: CameraMemory = CameraMemory.NONE,
     ): Choreography? = if (show.song != null && !switches.has(Switch.Still)) {
         Choreography(
             show = show,
@@ -115,6 +116,7 @@ class View(
             sheet = sheet,
             hands = hands,
             handShots = handShots,
+            memory = memory,
         )
     } else {
         null
@@ -124,7 +126,8 @@ class View(
      * The show goes on with another song (KLANG-00481), whose band has the places [homes] and begins [after] that
      * moment on the show's clock, with its camera sheet [sheet] and the close shots of its players' hands [hands];
      * [t]: now. The camera's rounds are counted anew from the song's start, by the show's bar as it is now (call it
-     * once the show has taken the song). Where the camera is on a look, it comes
+     * once the show has taken the song), and go on from what the camera showed in the song before (KLANG-00489: the
+     * memory carries over, so no song begins with the order the last one did). Where the camera is on a look, it comes
      * back to the total by the dolly zoom it has by hand ([Hand.Back]), and the rounds have it from there.
      */
     fun retake(
@@ -141,10 +144,21 @@ class View(
             return
         }
 
+        // what the song before showed, up to now
+        val memory = choreography?.memoryAt(t) ?: CameraMemory.NONE
+
         bar = show.bar
         looks = looksOn(homes)
         this.hands = hands
-        val made = choreographyOf(homes = homes, activity = activity, seldom = seldom, strolls = strolls, after = after, sheet = sheet)
+        val made = choreographyOf(
+            homes = homes,
+            activity = activity,
+            seldom = seldom,
+            strolls = strolls,
+            after = after,
+            sheet = sheet,
+            memory = memory,
+        )
 
         choreography = made
         lookOf.clear()

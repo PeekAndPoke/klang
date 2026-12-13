@@ -8,6 +8,7 @@ package io.peekandpoke.klang.viz.liveact.camera
 import io.peekandpoke.klang.viz.liveact.band.Player
 import io.peekandpoke.klang.viz.liveact.hash01
 import kotlin.math.floor
+import kotlin.math.min
 
 // The camera's choice of a look and of the kind of a round: plain arithmetic on the times the players play, going on
 // from the looks the camera has begun, so it has a spec (KLANG-00451). Where a look puts the camera, and how it moves
@@ -84,6 +85,10 @@ class Rounds(
     val arcless: Set<Player> = emptySet(),
     /** How much weight each kind of round has where the seed draws one (the song's camera sheet, [CameraSheet.kinds]). */
     val kinds: Map<RoundKind, Double> = CameraSheet.KIND_WEIGHTS,
+    /** What the camera showed in the songs before ([CameraMemory]): the draws go on from it. */
+    val memory: CameraMemory = CameraMemory.NONE,
+    /** Whether the song's camera is crafted (a film of its own, Kokon's): it passes the [memory] on ([memoryAt]). */
+    val crafted: Boolean = false,
     /** The close shots of each player's hands ([HandLook]); none for a player not named. */
     val hands: Map<Player, List<HandLook>> = emptyMap(),
     /** The chance that a look which follows a portrait shows the same player's hands ([CameraSheet.handsAfter]). */
@@ -112,8 +117,11 @@ class Rounds(
     /** The kinds the seed drew for the rounds so far ([drawn]): worked out once, the same whenever asked. */
     private val draws = mutableListOf<RoundKind>()
 
-    /** The round each kind was last drawn in, by its ordinal; -1: never. */
-    private val lastDrawn = IntArray(RoundKind.entries.size) { -1 }
+    /**
+     * The round each kind was last drawn in, by its ordinal ([NEVER]: never); a kind the songs before drew counts
+     * from before round 0, as many rounds back as the [memory] says.
+     */
+    private val lastDrawn = IntArray(RoundKind.entries.size) { k -> memory.kinds[RoundKind.entries[k]]?.let { -it } ?: NEVER }
 
     /**
      * The kind the seed draws for round [n], before the song has its say ([chooseKind]): one of the [KIND_CHOICE]
@@ -149,7 +157,7 @@ class Rounds(
         // decides
         // (a weight of no number is none: the comparison is false)
         val waiting = RoundKind.entries.filter { weightOf(it) > 0.0 }.sortedWith(
-            compareByDescending<RoundKind> { kind -> lastDrawn[kind.ordinal].let { if (it < 0) Int.MAX_VALUE else n - it } }
+            compareByDescending<RoundKind> { kind -> lastDrawn[kind.ordinal].let { if (it == NEVER) Int.MAX_VALUE else n - it } }
                 .thenBy { kind -> chance(n = n, i = kind.ordinal, salt = 11) },
         ).take(KIND_CHOICE)
 
@@ -169,7 +177,188 @@ class Rounds(
 
         return waiting.last()
     }
+
+    /**
+     * The looks that are the stage from another angle by the seed ([isAngle]), as their places in the order they are
+     * shown ([slotOf]).
+     */
+    private val angleSlots = mutableListOf<Int>()
+
+    /** The angle each of [angleSlots] shows, by its place in [ANGLES]. */
+    private val angleDraws = mutableListOf<Int>()
+
+    /** The angle draw each angle was last drawn in, by its place in [ANGLES] ([NEVER]: never; see [lastDrawn]). */
+    private val lastAngle = IntArray(ANGLES.size) { a -> memory.angles[a]?.let { -it } ?: NEVER }
+
+    /** The next look the angle draws have not looked at yet, by its place in the order shown ([slotOf]). */
+    private var angleCursor = 0
+
+    /** Whether the seed makes the look number [i] of round [n] the stage from another angle: about one look in five. */
+    fun isAngle(n: Int, i: Int): Boolean = chance(n = if (n < 0) n else n % DRAWN_ROUNDS, i = i, salt = 1) < ANGLE_SHARE
+
+    /**
+     * Which angle the look number [i] of round [n] shows, by its place in [ANGLES]: one of the [ANGLE_CHOICE] that
+     * waited longest since the seed last drew them, as the kinds of rounds are drawn ([drawn]; the maintainer,
+     * 2026-11-26, KLANG-00489). The draws go by the looks the seed makes angles ([isAngle]), in the order they are
+     * shown. A look that shows an angle only because nobody plays then draws nothing: it takes one of those that
+     * waited longest, never the draw's next to come, and the next such look another one, so a quiet passage does not
+     * cut from an angle to the same angle. Worked out from round 0 on and kept, the same however asked; after
+     * [DRAWN_ROUNDS] rounds the memory starts over, as the kinds' does (there a quiet look may show the angle the
+     * first draw shows next).
+     */
+    fun angle(n: Int, i: Int): Int {
+        val slot = slotOf(n = if (n < 0) 0 else n % DRAWN_ROUNDS, i = i.coerceIn(0, LOOKS_A_ROUND - 1))
+
+        drawAnglesThrough(slot)
+
+        val at = angleSlots.binarySearch(slot)
+
+        if (at >= 0) {
+            return angleDraws[at]
+        }
+
+        // from the draws before this look only (later ones may be drawn already, by a look asked for first)
+        val k = -at - 1
+        val next = nextDraw(k)
+        val choices = ANGLES.indices
+            .sortedWith(compareByDescending<Int> { a -> waitedBefore(a = a, k = k) }.thenBy { a -> angleTie(k = k, a = a) })
+            .filter { it != next }
+            .take(ANGLE_CHOICE)
+        // the looks since the draw before take the choices in turn
+        val previous = if (k > 0) angleSlots[k - 1] else -1
+
+        return choices[(slot - previous - 1) % choices.size]
+    }
+
+    /** The look number [i] of round [n] by its place in the order the looks are shown: the early two first. */
+    private fun slotOf(n: Int, i: Int): Int = n * LOOKS_A_ROUND + if (i >= 3) i - 3 else i + 2
+
+    /** The round of the look at [slot] ([slotOf]). */
+    private fun roundOf(slot: Int): Int = slot / LOOKS_A_ROUND
+
+    /** The number of the look at [slot] in its round ([slotOf]). */
+    private fun lookOf(slot: Int): Int = (slot % LOOKS_A_ROUND).let { if (it < 2) it + 3 else it - 2 }
+
+    /** How many angle draws [a] had waited before the draw [k], from the draws themselves ([Int.MAX_VALUE]: never). */
+    private fun waitedBefore(a: Int, k: Int): Int {
+        for (j in k - 1 downTo 0) {
+            if (angleDraws[j] == a) {
+                return k - j
+            }
+        }
+
+        return memory.angles[a]?.let { it + k } ?: Int.MAX_VALUE
+    }
+
+    /** Between angles that waited as long before the draw [k], the seed decides: the smaller, the earlier. */
+    private fun angleTie(k: Int, a: Int): Double = hash01(k * 53.3 + a * 17.9 + seed * 0.618 + 3.1)
+
+    /** The angle of the draw [k], drawn where it is not yet; none where the draws end before it. */
+    private fun nextDraw(k: Int): Int? {
+        while (angleDraws.size <= k && angleCursor < DRAWN_ROUNDS * LOOKS_A_ROUND) {
+            drawAnglesThrough(angleCursor)
+        }
+
+        return angleDraws.getOrNull(k)
+    }
+
+    /** The angle draws of every look up to [slot], each from the ones before it. */
+    private fun drawAnglesThrough(slot: Int) {
+        while (angleCursor <= slot) {
+            val n = roundOf(angleCursor)
+            val i = lookOf(angleCursor)
+
+            if (isAngle(n = n, i = i)) {
+                val k = angleDraws.size
+                val waiting = waitingAngles(k)
+                val a = waiting[floor(chance(n = n, i = i, salt = 2) * waiting.size).toInt().coerceIn(0, waiting.size - 1)]
+
+                lastAngle[a] = k
+                angleSlots.add(angleCursor)
+                angleDraws.add(a)
+            }
+
+            angleCursor++
+        }
+    }
+
+    /** The [ANGLE_CHOICE] angles that waited longest before the angle draw [k]; between angles that waited as long, the seed decides. */
+    private fun waitingAngles(k: Int): List<Int> = ANGLES.indices.sortedWith(
+        compareByDescending<Int> { a -> lastAngle[a].let { if (it == NEVER) Int.MAX_VALUE else k - it } }
+            .thenBy { a -> angleTie(k = k, a = a) },
+    ).take(ANGLE_CHOICE)
+
+    /**
+     * What the camera has shown by [t] (seconds on the show's clock), for the song that comes next ([memory]): the
+     * kinds of the rounds begun by then, and the angles of the looks the seed made angles that began by then, each on
+     * top of what this song was given. How long ago counts in rounds for the kinds, in angle draws for the angles. A
+     * song whose camera is [crafted] shows what it is made to show: it passes on what it was given.
+     */
+    fun memoryAt(t: Double): CameraMemory {
+        // NaN-guard: no time, nothing begun (and no clock runs to infinity: the rounds are held to the draws')
+        val begun = if (!crafted && t >= start) {
+            min(DRAWN_ROUNDS.toDouble(), floor((t - start) / length) + 1.0).toInt()
+        } else {
+            0
+        }
+
+        if (begun <= 0) {
+            return memory
+        }
+
+        drawn(begun - 1)
+        drawAnglesThrough(begun * LOOKS_A_ROUND - 1)
+
+        val kinds = RoundKind.entries.mapNotNull { kind ->
+            val last = (begun - 1 downTo 0).firstOrNull { draws[it] == kind }
+
+            when {
+                last != null -> kind to begun - last
+                memory.kinds[kind] != null -> kind to memory.kinds.getValue(kind) + begun
+                else -> null
+            }
+        }.toMap()
+
+        // the draws come in the order shown: those begun by then are the first ones
+        val shown = angleSlots.indexOfFirst { begins(n = roundOf(it), i = lookOf(it)) > t }.let { if (it < 0) angleSlots.size else it }
+        val angles = ANGLES.indices.mapNotNull { a ->
+            val last = (shown - 1 downTo 0).firstOrNull { angleDraws[it] == a }
+
+            when {
+                last != null -> a to shown - last
+                memory.angles[a] != null -> a to memory.angles.getValue(a) + shown
+                else -> null
+            }
+        }.toMap()
+
+        return CameraMemory(kinds = kinds, angles = angles)
+    }
 }
+
+/**
+ * What the camera showed in the songs before (KLANG-00489; the maintainer, 2026-12-13: "I think it should carry
+ * over. But 'crafted' choreographies like in Kokon need to win still."): for each kind of round, how many rounds ago
+ * it was last drawn ([kinds], 1: the last round), and for each angle, by its place in [ANGLES], how many angle draws
+ * ago ([angles]); one not named was never drawn. So the next song does not begin with the order the last one did.
+ */
+data class CameraMemory(val kinds: Map<RoundKind, Int> = emptyMap(), val angles: Map<Int, Int> = emptyMap()) {
+    companion object {
+        /** The memory of a show's first song: nothing shown yet. */
+        val NONE = CameraMemory()
+    }
+}
+
+/** Never drawn ([Rounds]). */
+private const val NEVER = Int.MIN_VALUE
+
+/** The share of looks the seed makes the stage from another angle ([Rounds.isAngle]): about one in five. */
+internal const val ANGLE_SHARE = 0.2
+
+/**
+ * From how many of the angles that waited longest an angle is drawn ([Rounds.angle]): the maintainer's "3-5", so no
+ * angle comes again within the next seven drawn.
+ */
+internal const val ANGLE_CHOICE = 5
 
 /** After how many rounds the seed's draws repeat ([Rounds.drawn]): about nine days of rounds of 79 s. */
 internal const val DRAWN_ROUNDS = 10_000
@@ -308,9 +497,9 @@ private fun choose(
         }
     }
 
-    // about one look in five is the stage from another angle
-    if (rounds.chance(n = n, i = i, salt = 1) < 0.2) {
-        return Chosen(what = Subject.Angle(pick(ANGLES, 2)), plan = before)
+    // about one look in five is the stage from another angle, the one that waited long
+    if (rounds.isAngle(n = n, i = i)) {
+        return Chosen(what = Subject.Angle(ANGLES[rounds.angle(n = n, i = i)]), plan = before)
     }
 
     // the players who play seldom: when one of them does, the round's first look is theirs
@@ -335,7 +524,7 @@ private fun choose(
     }
 
     if (player == null) {
-        return Chosen(what = Subject.Angle(pick(ANGLES, 2)), plan = plan)
+        return Chosen(what = Subject.Angle(ANGLES[rounds.angle(n = n, i = i)]), plan = plan)
     }
 
     return Chosen(what = Subject.OnPlayer(player, pick(rounds.looks.getValue(player), 5)), plan = plan)

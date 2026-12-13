@@ -21,11 +21,22 @@ import kotlin.math.floor
 private const val RPM = 36.5
 private const val BAR = 240.0 / (RPM * 4)
 
+/** A round's looks in the order they are shown: the early two first. */
+private val SHOWN = listOf(3, 4, 0, 1, 2)
+
 /** The cast's: the marimba and the trumpet play seldom, and the frontwoman strolls. */
 private val SELDOM = listOf(Player.Rune, Player.Sirene)
 
-private fun rounds(seed: Int = 0, force: RoundKind? = null, arcless: Set<Player> = emptySet()) = Rounds(
+private fun rounds(
+    seed: Int = 0,
+    force: RoundKind? = null,
+    arcless: Set<Player> = emptySet(),
+    memory: CameraMemory = CameraMemory.NONE,
+    after: Double = 0.0,
+) = Rounds(
     seed = seed,
+    memory = memory,
+    after = after,
     bar = BAR,
     looks = Player.entries.associateWith { looksOf(it) },
     seldom = SELDOM,
@@ -221,6 +232,147 @@ class LookPlanSpec : StringSpec({
         }
     }
 
+    "the angles remember too: in the order shown none comes again within the next seven drawn, each about as often" {
+        val counts = IntArray(ANGLES.size)
+        var all = 0
+
+        for (seed in 0 until 20) {
+            val r = rounds(seed = seed)
+            val drawn = (0 until 200).flatMap { n -> SHOWN.filter { r.isAngle(n = n, i = it) }.map { i -> r.angle(n = n, i = i) } }
+
+            drawn.windowed(ANGLES.size - ANGLE_CHOICE + 1).forEachIndexed { k, row ->
+                withClue("seed $seed, draws $k on: $row") {
+                    row.toSet().size shouldBe row.size
+                }
+            }
+
+            drawn.forEach { counts[it]++ }
+            all += drawn.size
+        }
+
+        for (a in ANGLES.indices) {
+            val share = counts[a].toDouble() / all
+
+            withClue("the share of angle $a: ${counts[a]} of $all") {
+                (share > 0.5 / ANGLES.size && share < 1.5 / ANGLES.size) shouldBe true
+            }
+        }
+    }
+
+    "an angle is the seed's, the same however it is asked, in order, out of order, again" {
+        fun all(r: Rounds) = (0 until 30).flatMap { n -> (0 until LOOKS_A_ROUND).map { i -> r.angle(n = n, i = i) } }
+
+        val inOrder = all(rounds(seed = 5))
+        val asked = listOf(29 to 4, 3 to 1, 17 to 0, 0 to 2, 3 to 1)
+        val late = rounds(seed = 5).let { r -> asked.map { (n, i) -> r.angle(n = n, i = i) } }
+
+        late shouldBe asked.map { (n, i) -> inOrder[n * LOOKS_A_ROUND + i] }
+    }
+
+    "past the draws' last round the angles begin again as they began, the seed's angle looks with them" {
+        val r = rounds(seed = 3)
+
+        for (n in 0 until 4) {
+            for (i in 0 until LOOKS_A_ROUND) {
+                r.isAngle(n = DRAWN_ROUNDS + n, i = i) shouldBe r.isAngle(n = n, i = i)
+                r.angle(n = DRAWN_ROUNDS + n, i = i) shouldBe r.angle(n = n, i = i)
+            }
+        }
+    }
+
+    "in a quiet passage the camera never cuts from an angle to the same angle" {
+        val quiet: (Player) -> List<Double> = { emptyList() }
+
+        for (seed in 0 until 40) {
+            val r = rounds(seed = seed)
+            val seen = (0 until 60).flatMap { n ->
+                SHOWN.map { i -> (look(r, n = n, i = i, now = 0.0, playsAt = quiet).what as Subject.Angle).angle }
+            }
+
+            seen.zipWithNext().forEachIndexed { k, (a, b) ->
+                withClue("seed $seed, looks $k and ${k + 1}") { (a === b) shouldBe false }
+            }
+        }
+    }
+
+    "the memory carries over: the next song goes on from what the last one showed, not with the order it began with" {
+        val first = rounds(seed = 2)
+        // the first song ends some way into its tenth round
+        val end = first.begins(n = 9, i = 1)
+        val memory = first.memoryAt(end)
+        val kinds = (0 until 10).map { first.drawn(it) }
+
+        // how many rounds ago: the last round counts 1
+        memory.kinds[kinds[9]] shouldBe 1
+        memory.kinds[kinds[8]] shouldBe 2
+
+        // the next song: its first two rounds show neither of the last song's last two kinds, nor its first angles
+        // the angles drawn last
+        val next = rounds(seed = 2, memory = memory, after = end + 30.0)
+        val shownAngles = (0..9).flatMap { n -> SHOWN.filter { first.isAngle(n = n, i = it) }.map { n to it } }
+            .filter { (n, i) -> first.begins(n = n, i = i) <= end }
+            .map { (n, i) -> first.angle(n = n, i = i) }
+        val nextAngles = (0 until 10).flatMap { n ->
+            SHOWN.filter { next.isAngle(n = n, i = it) }.map { i -> next.angle(n = n, i = i) }
+        }
+
+        (next.drawn(0) in kinds.takeLast(2)) shouldBe false
+        (next.drawn(1) in kinds.takeLast(1)) shouldBe false
+        (shownAngles + nextAngles).windowed(ANGLES.size - ANGLE_CHOICE + 1).forEach { row ->
+            withClue("across the songs: $row") { row.toSet().size shouldBe row.size }
+        }
+
+        // without it every song would begin as the first did; with it, not
+        (0 until 10).map { next.drawn(it) } shouldNotBe kinds
+        (0 until 10).map { rounds(seed = 2, after = end + 30.0).drawn(it) } shouldBe kinds
+
+        // and on: what the last song had and this one did not draw is older by the rounds this one showed
+        val further = next.memoryAt(next.begins(n = 2, i = 0))
+        val missed = RoundKind.entries.filter { it in memory.kinds && it != next.drawn(0) && it != next.drawn(1) && it != next.drawn(2) }
+
+        for (kind in missed) {
+            further.kinds[kind] shouldBe memory.kinds.getValue(kind) + 3
+        }
+
+        // and the angles: one the last song showed and this one did not draw yet is older by this one's draws
+        val until = next.begins(n = 2, i = 0)
+        val drawnHere = (0 until 4).flatMap { n -> SHOWN.map { n to it } }
+            .filter { (n, i) -> next.isAngle(n = n, i = i) && next.begins(n = n, i = i) <= until }
+            .map { (n, i) -> next.angle(n = n, i = i) }
+
+        for ((a, ago) in memory.angles) {
+            if (a !in drawnHere) {
+                withClue("angle $a, $ago draws ago, then ${drawnHere.size} draws here") {
+                    further.angles[a] shouldBe ago + drawnHere.size
+                }
+            }
+        }
+    }
+
+    "a crafted camera (a film of its own) passes on what it was given, however far its song went" {
+        val given = CameraMemory(kinds = mapOf(RoundKind.Arc to 2), angles = mapOf(4 to 1))
+        val r = Rounds(
+            seed = 1,
+            bar = BAR,
+            looks = Player.entries.associateWith { looksOf(it) },
+            seldom = SELDOM,
+            strolls = Player.Sirene,
+            memory = given,
+            crafted = true,
+        )
+
+        r.memoryAt(r.begins(n = 6, i = 2)) shouldBe given
+        rounds(seed = 1, memory = given).memoryAt(r.begins(n = 6, i = 2)) shouldNotBe given
+    }
+
+    "before the rounds begin nothing is shown: the memory goes on as it was given" {
+        val given = CameraMemory(kinds = mapOf(RoundKind.Arc to 2), angles = mapOf(4 to 1))
+        val r = rounds(seed = 1, memory = given)
+
+        r.memoryAt(r.start - 1.0) shouldBe given
+        r.memoryAt(Double.NaN) shouldBe given
+    }
+
     "a round's kind is the seed's, the same however it is asked: in order, out of order, again" {
         val inOrder = rounds(seed = 3).let { r -> (0 until 40).map { r.drawn(it) } }
         val late = rounds(seed = 3).let { r -> listOf(39, 5, 20).map { r.drawn(it) } }
@@ -394,14 +546,14 @@ class LookPlanSpec : StringSpec({
         chosen(seed = 0) shouldBe listOf(
             "Reverse: Klaue/0 Sirene/2 Beben/3 Skalpell/0 Beben/1",
             "Crowd: Rune/0 Wucht/0 Skalpell/1 Skalpell/0 Klaue/3",
-            "Circle: stage/7 stage/7 Skalpell/0 stage/0 Skalpell/1",
-            "Looks: Beben/0 stage/2 Beben/3 Rune/2 Klaue/0",
+            "Circle: stage/5 stage/0 Skalpell/0 stage/10 Skalpell/1",
+            "Looks: Beben/0 stage/4 Beben/3 Rune/2 Klaue/0",
         )
         chosen(seed = 7) shouldBe listOf(
-            "Flight: Sirene/2 Rune/0 stage/2 Skalpell/3 Klaue/0",
-            "Crowd: Klaue/2 stage/8 stage/10 Skalpell/3 Beben/3",
-            "Reverse: Skalpell/2 stage/6 Skalpell/1 Skalpell/2 Beben/2",
-            "Flight: stage/11 Beben/2 Klaue/2 Beben/0 Klaue/2",
+            "Flight: Sirene/2 Rune/0 stage/1 Skalpell/3 Klaue/0",
+            "Crowd: Klaue/2 stage/0 stage/7 Skalpell/3 Beben/3",
+            "Reverse: Skalpell/2 stage/10 Skalpell/1 Skalpell/2 Beben/2",
+            "Flight: stage/4 Beben/2 Klaue/2 Beben/0 Klaue/2",
         )
 
         // where both who play seldom play as a round begins, its first look is one of the two, by the roll, in the
