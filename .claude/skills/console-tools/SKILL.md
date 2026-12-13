@@ -349,11 +349,14 @@ The recipe in full:
 4. **WebGL:** headless Chrome has none, not even with `--use-angle=swiftshader --enable-unsafe-swiftshader` alone;
    under `xvfb-run -a` with those flags it has. Start it in a process group of its own and stop the group: stopping
    `xvfb-run` alone leaves Chrome and Xvfb running (tried 2026-10-30).
-   **No GPU rendering on this machine** (the Lenovo Z16; maintainer, 2026-12-12: "As long as we are here on the
-   lenovo z16 use software rendering. DO NOT use GPU rendering, it crashes the system it looks like"; the machine
-   crashed several times on Dec 10 and 12). app-shot refuses the plan's `"webgl": "gpu"`; use `"webgl": true`
-   (swiftshader). The gpu branch (gfx-playground's recipe, 2026-12-10: ANGLE on EGL, `DISPLAY` not set, no xvfb, the
-   user in the `render` group) stays in the code for another machine.
+   **On the graphics card only under the machine-wide GPU lock** (maintainer, 2026-12-13, refining the refusal of
+   2026-12-12: the Lenovo Z16 crashed only when a GPU still ran while heavy 3D pages were open in Chrome). The plan's
+   `"webgl": "gpu"` (gfx-playground's recipe, 2026-12-10: ANGLE on EGL, `DISPLAY` not set, no xvfb, the user in the
+   `render` group) re-runs app-shot under Mission Control's
+   `/opt/dev/peekandpoke/missioncontrol/ops/gpu-lock/with-gpu-lock.sh`, called in place, never copied. It holds the
+   GPU for the whole plan and is released on exit, kill or crash; it waits up to `GPU_LOCK_TIMEOUT` seconds (3600)
+   and exits 75 when the GPU is not free (the maintainer may hold it by hand). `--status` shows the holder. A
+   hand-started GPU browser takes the same lock; a Gradle build does not.
    **The lowest priority on at most half the cores** (maintainer, 2026-12-12: "run the browser process on the lowest
    priority to not stall the rest of the system", "do NOT use all cores, max 50% of them if possible"): app-shot and
    `console/dev-status/previews.sh` start every Chrome as `taskset -c 0-<nproc/2 - 1> nice -n 19 ionice -c3 ...`;
