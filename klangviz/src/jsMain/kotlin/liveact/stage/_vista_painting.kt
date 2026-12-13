@@ -709,7 +709,11 @@ vec3 vSpaceLand(vec3 eye, vec3 dir, out float cover) {
 
 // a land drawn all round the theatre (the sea, the peaks, the forest, space), seen from [eye] along [dir]: its light,
 // already times how much of the pixel it covers, and that cover ([cover]); where it covers nothing, the sky
+// (a program made for one land, `VISTA` its kind ([VistaLook.kind]), holds only that land's code: what main() cannot
+// reach is left out by the compiler, KLANG-00515; without `VISTA` every land, chosen by uVista as it plays: no caller
+// leaves it out now, the way is kept for a shader that wants every land in one)
 vec3 vLand(vec3 eye, vec3 dir, vec3 sun, out float cover) {
+#if !defined(VISTA)
   if (uVista < 1.5) {
     return vSeaLand(eye, dir, sun, cover);
   } else if (uVista < 2.5) {
@@ -718,6 +722,18 @@ vec3 vLand(vec3 eye, vec3 dir, vec3 sun, out float cover) {
     return vSpaceLand(eye, dir, cover);
   }
   return vForestLand(eye, dir, sun, cover);
+#elif VISTA == 1
+  return vSeaLand(eye, dir, sun, cover);
+#elif VISTA == 2
+  return vPeaksLand(eye, dir, cover);
+#elif VISTA == 3
+  return vForestLand(eye, dir, sun, cover);
+#elif VISTA == 5
+  return vSpaceLand(eye, dir, cover);
+#else
+  cover = 0.0;
+  return vec3(0.0);
+#endif
 }
 
 
@@ -762,21 +778,37 @@ vec3 vAbbey(vec3 world, vec3 dir, vec3 sun) {
   return c;
 }
 
-vec3 vista(vec3 world) {
-  vec3 dir = normalize(world - cameraPosition);
-  vec3 sun = vSun();
-  if (uVista < 3.5 || uVista > 4.5) {
-    // all round the theatre, as the band round the eye draws it too (PlaceBand): no darker ends
-    float cover;
-    vec3 land = vLand(cameraPosition, dir, sun, cover);
-    return land + vSky(dir, sun) * (1.0 - cover);
-  }
+// all round the theatre, as the band round the eye draws it too (PlaceBand): no darker ends
+vec3 vistaAllRound(vec3 dir, vec3 sun) {
+  float cover;
+  vec3 land = vLand(cameraPosition, dir, sun, cover);
+  return land + vSky(dir, sun) * (1.0 - cover);
+}
+
+vec3 vistaAbbey(vec3 world, vec3 dir, vec3 sun) {
   dir.z = min(dir.z, -0.05);
   dir = normalize(dir);
   vec3 c = vAbbey(world, dir, sun);
   // darker toward the fence's ends, away from the light behind the band, so the land goes over into the night round
   // the theatre instead of ending at an edge
   return c * (1.0 - 0.85 * smoothstep(10.0, 29.5, abs(world.x)));
+}
+
+vec3 vista(vec3 world) {
+  vec3 dir = normalize(world - cameraPosition);
+  vec3 sun = vSun();
+#if !defined(VISTA)
+  if (uVista < 3.5 || uVista > 4.5) {
+    return vistaAllRound(dir, sun);
+  }
+  return vistaAbbey(world, dir, sun);
+#elif VISTA == 0
+  return vec3(0.0);
+#elif VISTA == 4
+  return vistaAbbey(world, dir, sun);
+#else
+  return vistaAllRound(dir, sun);
+#endif
 }"""
 
 /**

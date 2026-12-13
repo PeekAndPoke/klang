@@ -9,6 +9,7 @@ import io.peekandpoke.klang.viz.liveact.Three
 import io.peekandpoke.klang.viz.liveact.theatre.NightSky
 import io.peekandpoke.klang.viz.liveact.theatre.Sky
 import io.peekandpoke.klang.viz.liveact.toFixed
+import io.peekandpoke.klang.workshop.threejs.ShaderMaterial
 import io.peekandpoke.klang.workshop.threejs.ShaderMaterialParameters
 import io.peekandpoke.klang.workshop.threejs.Uniforms
 import io.peekandpoke.klang.workshop.threejs.createShaderMaterial
@@ -18,6 +19,7 @@ import io.peekandpoke.kraft.addons.threejs.js.MaterialSide
 import io.peekandpoke.kraft.addons.threejs.js.Mesh
 import io.peekandpoke.kraft.addons.threejs.js.PerspectiveCamera
 import io.peekandpoke.kraft.addons.threejs.js.Scene
+import io.peekandpoke.kraft.addons.threejs.js.WebGLRenderer
 import io.peekandpoke.kraft.utils.jsObject
 
 /**
@@ -38,11 +40,15 @@ internal class PlaceBand(scene: Scene, uniforms: Uniforms) {
 
     private val mesh: Mesh
 
+    private val material: ShaderMaterial
+
     init {
         uniforms.asDynamic()["uBandShow"] = shown
 
-        val material = Three.addon.createShaderMaterial(jsObject<ShaderMaterialParameters> {
+        material = Three.addon.createShaderMaterial(jsObject<ShaderMaterialParameters> {
             this.uniforms = uniforms
+            // (the land the program holds, [program]; the bindings name no defines)
+            this.asDynamic()["defines"] = jsObject<dynamic> { this["VISTA"] = 0 }
             vertexShader = VERTEX
             fragmentShader = FRAGMENT
             transparent = true
@@ -64,6 +70,20 @@ internal class PlaceBand(scene: Scene, uniforms: Uniforms) {
         shown.value = share
         mesh.visible = share > 0.0
     }
+
+    /** Takes the program of the land of kind [kind] ([VistaLook.kind]; 0: none): only that land's code in it. */
+    fun program(kind: Int) {
+        material.asDynamic().defines["VISTA"] = kind
+        material.needsUpdate = true
+    }
+
+    /**
+     * Compiles the band's program as it is now ahead ([Fence.warm]), in the [scene]'s lamps and fog, which three.js
+     * keys its programs by (compiled alone, the band would get a program the show never draws with); gives the card's
+     * promise of it.
+     */
+    fun compileAsync(renderer: WebGLRenderer, camera: PerspectiveCamera, scene: Scene): dynamic =
+        renderer.asDynamic().compileAsync(mesh, camera, scene)
 
     /** Puts the band round [camera]: it goes with whoever looks, as the sky does. */
     fun follow(camera: PerspectiveCamera) {
@@ -95,6 +115,12 @@ void main() {
   float hidden = clamp(uVeil / ${SceneryManager.HIDDEN_FROM.toFixed(2)}, 0.0, 1.0);
   // the wood covers the whole sky: where the fog hides it whole, only its mist is left, and the land need not be
   // worked out at all (the dearest thing on the screen, KLANG-00515)
+#if !defined(VISTA)
+#define VISTA_WOOD 1
+#elif VISTA == 3
+#define VISTA_WOOD 1
+#endif
+#ifdef VISTA_WOOD
   if (uVeil >= ${SceneryManager.HIDDEN_FROM.toFixed(2)} && uVista > 2.5 && uVista < 3.5) {
     gl_FragColor = vec4(uVistaMist * 0.3 * uVistaLevel, uBandShow);
     if (uBandShow <= 0.002) {
@@ -104,10 +130,12 @@ void main() {
     #include <colorspace_fragment>
     return;
   }
+#endif
   float cover;
   vec3 land = vLand(cameraPosition, dir, sun, cover);
   // the wood's sky stands all round, over the night's: one sky for the land behind the fence and round the stadium,
   // so the fence's ends meet nothing (the maintainer, 2026-12-12: the two "should not meet")
+#ifdef VISTA_WOOD
   if (uVista > 2.5 && uVista < 3.5) {
     // and the night's moon in it, where the night sky has it (NightSky's disc and halo), pale through the mist
     // (the maintainer, 2026-12-12: "Sadly the moon is gone")
@@ -119,6 +147,7 @@ void main() {
     land += (vSky(dir, sun) + moon) * (1.0 - cover);
     cover = 1.0;
   }
+#endif
   // as the fog behind the fence hides the land there, the land out here sinks into a dark mist (made see-through,
   // it let the night's dark show beside the fence)
   float a = cover * uBandShow;

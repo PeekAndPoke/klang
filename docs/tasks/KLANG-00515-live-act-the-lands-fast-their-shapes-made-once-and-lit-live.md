@@ -78,6 +78,24 @@ thing does, not by how far it is:
 
 New lands (the desert, the palace, the triumphant ones, KLANG-00509) are built this way from the start.
 
+## Notes on the order (2026-12-13)
+
+Step 5 came before step 2. The measurements say the cost is not only the land's work: facing the fence with the wall
+closed (where `vista()` is never run, behind `uOpen > 0.0`) and with the abbey (the cheapest land) it was 10 fps too.
+What those share is the wall's back program, which held every land; Apple's cards plan a program's registers for its
+longest way. So each land now has its own program (a `VISTA` define, the closed wall none), all compiled ahead before
+the show. The maintainer's measurement on the Mac mini decides what comes next.
+
+Notes for step 2, the material panorama, from working it out:
+- The lands' light is linear in four colours: the sky high and low, the mist, the sun's glow (every term is a mix or a
+  scalar times one of them). So a bake can keep four factors per direction and light them live exactly; only the
+  sun's place (its height, `uSunAt`) enters non-linearly, in the halo of `vSky`.
+- A panorama from one eye loses the parallax of the near rings: the forest's first stems stand 22 m out, and the
+  cameras move some 20 m. Looked up on a cylinder of the ring's radius it is exact for that ring, but rings spread
+  from 22 m to the horizon; for an error under about 1 degree at 20 m of camera movement only the rings beyond some
+  150 m bake well (in two shells, about 150 to 300 m and beyond). The near rings stay live or become geometry
+  (step 3). So step 2 alone saves less than hoped on the forest; step 3 is where its near rows get cheap.
+
 ## Acceptance
 
 The maintainer's measurement on the Mac mini at quality High: near 60 fps facing the fence with a land open, in the
@@ -89,3 +107,5 @@ ghosts, and over the audience; the lands looking as before (shots before and aft
 - 2026-12-13: step 1, the quick fix: where the fog hides the land whole (the veil at the scenery's HIDDEN_FROM), the
   wall's back and the wood round the audience skip the land altogether; the same picture (a fresh review: pixel for
   pixel), no work behind the fog.
+- 2026-12-13: step 5 brought forward: one program per land (and none for the closed wall), compiled ahead; why in
+  "Notes on the order".

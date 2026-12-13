@@ -9,7 +9,9 @@ import io.peekandpoke.klang.viz.liveact.Three
 import io.peekandpoke.kraft.addons.threejs.js.BufferGeometry
 import io.peekandpoke.kraft.addons.threejs.js.Group
 import io.peekandpoke.kraft.addons.threejs.js.MeshStandardMaterial
+import io.peekandpoke.kraft.addons.threejs.js.PerspectiveCamera
 import io.peekandpoke.kraft.addons.threejs.js.Scene
+import io.peekandpoke.kraft.addons.threejs.js.WebGLRenderer
 import io.peekandpoke.kraft.utils.jsObject
 import kotlin.math.abs
 import kotlin.math.floor
@@ -55,6 +57,14 @@ internal class PlaceShapes(scene: Scene) {
     }
 
     /** Shows the shapes of the land [look] and hides all others (none for a land without shapes). */
+    /**
+     * Compiles every land's shapes ahead ([Fence.warm]), hidden as they are, in the [scene]'s lamps and fog: their
+     * bark keys a program of its own, which the first opening of its land would compile otherwise. Gives the card's
+     * promises.
+     */
+    fun compileAsync(renderer: WebGLRenderer, camera: PerspectiveCamera, scene: Scene): List<dynamic> =
+        byLand.values.map { group -> renderer.asDynamic().compileAsync(group, camera, scene) }
+
     fun show(look: VistaLook) {
         for ((land, group) in byLand) {
             group.visible = land == look

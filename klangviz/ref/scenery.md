@@ -34,6 +34,10 @@ Everything the band casts on the back: the lit windows, the ghosts, the band's s
 - `stage/PlaceBand.kt`: the band of land round the audience, the same land so the two meet.
 - `stage/_vista_painting.kt`: `VISTA_GLSL`, the lands as functions (`vista`, `vLand`, `vSky`), pure: no globals
   written. `stage/_around_painting.kt` paints the shapes round the audience.
+- One program per land: `vLand()` and `vista()` pick the land by the `VISTA` define (its `VistaLook.kind`; 0 the
+  closed wall, no land code at all), so each program holds only its land's code. `Fence.programFor` switches the
+  wall's and the band's material when the land shown changes; `Fence.warm` compiles all of them ahead, one a frame,
+  from `Stage.prepare`, in the scene's lamps and fog and, with a mirror, into a picture as the mirror draws.
 - `stage/VistaLook.kt`: the lands (`VistaLook`), what each offers, the fog (`VistaVeil`), the timings (`Vista`).
 
 ## What it costs

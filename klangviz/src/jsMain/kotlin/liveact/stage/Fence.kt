@@ -15,23 +15,30 @@ import io.peekandpoke.klang.viz.liveact.quat
 import io.peekandpoke.klang.viz.liveact.toFixed
 import io.peekandpoke.klang.viz.liveact.vec
 import io.peekandpoke.klang.workshop.threejs.CompiledShader
+import io.peekandpoke.klang.workshop.threejs.RenderTargetOptions
 import io.peekandpoke.klang.workshop.threejs.Uniform
+import io.peekandpoke.klang.workshop.threejs.WebGLRenderTarget
 import io.peekandpoke.klang.workshop.threejs.createColor
 import io.peekandpoke.klang.workshop.threejs.createCylinderGeometry
 import io.peekandpoke.klang.workshop.threejs.createInstancedMesh
+import io.peekandpoke.klang.workshop.threejs.createWebGLRenderTarget
 import io.peekandpoke.klang.workshop.threejs.depthWrite
 import io.peekandpoke.klang.workshop.threejs.fog
+import io.peekandpoke.klang.workshop.threejs.getRenderTarget
 import io.peekandpoke.klang.workshop.threejs.onBeforeCompile
 import io.peekandpoke.klang.workshop.threejs.scale
 import io.peekandpoke.klang.workshop.threejs.set
+import io.peekandpoke.klang.workshop.threejs.setRenderTarget
 import io.peekandpoke.klang.workshop.threejs.uniform
 import io.peekandpoke.klang.workshop.threejs.uniformsOf
 import io.peekandpoke.kraft.addons.threejs.js.Color
 import io.peekandpoke.kraft.addons.threejs.js.MaterialSide
+import io.peekandpoke.kraft.addons.threejs.js.Mesh
 import io.peekandpoke.kraft.addons.threejs.js.MeshStandardMaterial
 import io.peekandpoke.kraft.addons.threejs.js.Object3D
 import io.peekandpoke.kraft.addons.threejs.js.PerspectiveCamera
 import io.peekandpoke.kraft.addons.threejs.js.Scene
+import io.peekandpoke.kraft.addons.threejs.js.WebGLRenderer
 import io.peekandpoke.kraft.utils.jsObject
 import org.khronos.webgl.Float32Array
 import org.khronos.webgl.set
@@ -96,6 +103,19 @@ class Fence internal constructor(scene: Scene, toolbox: Toolbox) {
 
     /** The surface behind the mesh: black unless the front lamp is on. */
     private val backMaterial: MeshStandardMaterial
+
+    /** The surface behind, drawn with [backMaterial]: the land through it is worked out in its shader. */
+    private val back: Mesh
+
+    /**
+     * Which land the surface behind's program holds now ([VistaLook.kind]; 0: none, the wall closed): each land its own
+     * program with only its code in it: a program with every land in it is the working reading of why Apple's cards ran
+     * slowly even where the wall stood closed, until the Mac mini measures (KLANG-00515).
+     */
+    private var program = 0
+
+    /** How many of the lands' programs are compiled ahead ([warm]). */
+    private var warmed = 0
 
     /** The sun's glow as the surface and the wires take it: its colour times its brightness. */
     private val glow = vec()
@@ -237,6 +257,7 @@ class Fence internal constructor(scene: Scene, toolbox: Toolbox) {
 
         // the surface behind: dark, stained, the sun glowing on it low behind the drummer
         backMaterial = surfaceMaterial()
+        backMaterial.asDynamic().defines["VISTA"] = program
         backMaterial.onBeforeCompile("fence-back-stains-sun-beyond") { shader: CompiledShader ->
             shader.uniforms["uSunGlow"] = glowUniform
             shader.uniforms["uSunAt"] = sunAtUniform
@@ -321,7 +342,7 @@ class Fence internal constructor(scene: Scene, toolbox: Toolbox) {
         }
         backMaterial.side = MaterialSide.BackSide
 
-        val back = Three.addon.createMesh(arc(radius = CURVE + MESH_Z - BACK_Z, high = BACK_HIGH), backMaterial)
+        back = Three.addon.createMesh(arc(radius = CURVE + MESH_Z - BACK_Z, high = BACK_HIGH), backMaterial)
         back.position.set(0.0, BACK_HIGH / 2, CURVE_MIDDLE_Z)
         back.receiveShadow = true
         scene.add(back)
@@ -349,6 +370,95 @@ class Fence internal constructor(scene: Scene, toolbox: Toolbox) {
                 *toolbox.uniforms().toTypedArray(),
             ),
         )
+    }
+
+    /**
+     * Compiles the next land's program ahead, the surface behind's and the band's round the eye ([PROGRAMS]), so no
+     * frame of the show waits for one when its land comes: seen from [camera], in the lamps of the [scene] as they are
+     * now, and where the floor is a mirror ([mirrored]) also as drawn into a picture (the mirror's: no tone mapping, so
+     * another program); the lands' shapes with the first land. Call it once a frame before the show until it gives
+     * true: every program begun, and every promise three.js gave for them kept (three.js watches the program it made
+     * last for a material, so with a mirror the screen's program of the same frame is not watched itself; it went to
+     * the card first). Lamps that cast otherwise when a land comes, or a fence or mirror first made later (a look
+     * turned in the show), make three.js compile then. Works while its programs are keyed as three.js keys them when
+     * it draws: a new three.js must check it again (the shadow map's type was one such key). Needs the renderer's
+     * `compileAsync` (three.js r186 always has it).
+     */
+    fun warm(renderer: WebGLRenderer, camera: PerspectiveCamera, scene: Scene, mirrored: Boolean = false): Boolean {
+        if (warmed >= PROGRAMS.size) {
+            return pending == 0
+        }
+
+        val shown = program
+        val seen = scene.visible
+        val drawnTo = renderer.getRenderTarget()
+        // a picture of a pixel to compile into as the mirror draws into its own, made and freed here
+        val picture = if (mirrored) {
+            val options = jsObject<RenderTargetOptions> { depthBuffer = false }
+
+            Three.addon.createWebGLRenderTarget(width = 1, height = 1, options = options)
+        } else {
+            null
+        }
+
+        try {
+            // the scene is hidden while the show gets ready (LiveAct): hidden, three.js gathers none of its lamps, and
+            // a program made so is one for no lamps, never the one the show draws with
+            scene.visible = true
+            programFor(PROGRAMS[warmed])
+            compileAhead(renderer = renderer, camera = camera, scene = scene, shapesToo = warmed == 0)
+
+            if (picture != null) {
+                renderer.setRenderTarget(picture)
+                compileAhead(renderer = renderer, camera = camera, scene = scene, shapesToo = warmed == 0)
+            }
+        } finally {
+            renderer.setRenderTarget(drawnTo)
+            scene.visible = seen
+            programFor(shown)
+            picture?.dispose()
+        }
+
+        warmed++
+
+        return false
+    }
+
+    /** How many of the programs [warm] began are not finished by the card yet. */
+    private var pending = 0
+
+    /**
+     * The surface behind's and the band's programs as they are now (and the lands' shapes' where [shapesToo]),
+     * compiled where the renderer draws to: made at
+     * once, the waiting for them on the card's own time where it can (KHR_parallel_shader_compile), counted in
+     * [pending] till then.
+     */
+    private fun compileAhead(renderer: WebGLRenderer, camera: PerspectiveCamera, scene: Scene, shapesToo: Boolean) {
+        val shapesPromises = if (shapesToo) {
+            shapes.compileAsync(renderer = renderer, camera = camera, scene = scene)
+        } else {
+            emptyList()
+        }
+        val promises = listOf(
+            renderer.asDynamic().compileAsync(back, camera, scene),
+            band.compileAsync(renderer = renderer, camera = camera, scene = scene),
+        ) + shapesPromises
+        val done = { _: dynamic -> pending-- }
+
+        pending += promises.size
+        promises.forEach { it.then(done, done) }
+    }
+
+    /** The surface behind and the band round the eye take the program of the land of kind [kind] (0: none). */
+    private fun programFor(kind: Int) {
+        if (kind == program) {
+            return
+        }
+
+        program = kind
+        backMaterial.asDynamic().defines["VISTA"] = kind
+        backMaterial.needsUpdate = true
+        band.program(kind)
     }
 
     /** Shows the fence ([visible]) or hides it, with all it holds kept: hidden, it is neither drawn nor casts. */
@@ -471,6 +581,7 @@ class Fence internal constructor(scene: Scene, toolbox: Toolbox) {
         band.show(show = if (shown) open else 0.0, drawn = look in VistaLook.ALL_ROUND)
         shapes.show(look = if (shown && open > 0.5) look else VistaLook.Wall)
         vistaKind.value = look.kind.toDouble()
+        programFor(look.kind.coerceAtLeast(0))
         vistaOpen.value = open
         vistaTime.value = t
         vistaMist.set(mr, mg, mb)
@@ -501,6 +612,9 @@ class Fence internal constructor(scene: Scene, toolbox: Toolbox) {
     }
 
     companion object {
+        /** The lands' programs [warm] compiles ahead: none (the wall closed) and each land's kind ([VistaLook.kind]). */
+        private val PROGRAMS = VistaLook.entries.map { it.kind }.filter { it >= 0 }.distinct().sorted()
+
         /** The night sky as made: no light of its own. */
         private val AS_MADE = SkyColors(horizon = Triple(0.0, 0.0, 0.0), zenith = Triple(0.0, 0.0, 0.0), stars = 1.0, toward = 0.0)
 

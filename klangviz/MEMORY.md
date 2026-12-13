@@ -27,9 +27,10 @@ gates the band's shadows).
   they show only where the fog hides the land. The fog is `VistaVeil` (`stage/VistaLook.kt`). `ref/scenery.md`.
 - **The lands** (vistas: sea, peaks, forest, abbey, space, tour) are pure fragment shaders (`VISTA_GLSL`, in
   `stage/_vista_painting.kt`), drawn on the opened back wall (`stage/Fence.kt`) and round the audience
-  (`stage/PlaceBand.kt`). They are the dearest thing on the screen. KLANG-00515 makes them fast: step 1 (no land
-  work where the fog hides it whole) is done; next a material panorama baked once and lit live, then geometry for
-  what moves, needs light or parallax.
+  (`stage/PlaceBand.kt`). They are the dearest thing on the screen. KLANG-00515 makes them fast: no land work where
+  the fog hides it whole (step 1); one shader program per land, chosen by a `VISTA` define, none for the closed
+  wall, all compiled ahead before the show (`Fence.warm`, step 5, brought forward). Next, by the Mac mini's
+  measurement: a material panorama for the far rings, geometry for the near ones.
 - **Speed**: a Mac mini ran nearly 60 fps before the lands and 7 to 15 fps with them, facing the fence (2026-12-13).
   Per pixel cost, not geometry. KLANG-00515 has the measurements.
 
@@ -56,7 +57,15 @@ gates the band's shadows).
 - **Shader constants from Kotlin**: thresholds shared by Kotlin and GLSL are spliced in with `toFixed(n)` from one
   Kotlin constant (`SceneryManager.HIDDEN_FROM`), never typed twice.
 - **A dynamic `.invoke()`** in Kotlin/JS calls a method named `invoke`, not the function: call the dynamic directly.
-- **Branches on uniforms** are skipped by the GPU (dynamically uniform); a branch on a per-pixel value is not.
+- **Branches on uniforms** are skipped by the GPU (dynamically uniform); a branch on a per-pixel value is not. But
+  a skipped branch may still size the program: that a large program is slow everywhere it runs on Apple's cards is
+  the working reading of the Mac mini's 10 fps, until it measures the programs per land (KLANG-00515).
+- **Compiling ahead** (`Fence.warm`) only helps while its programs are keyed as three.js keys them when it draws:
+  the scene must be visible (or no lamps are gathered), the band compiled in the scene (its fog), the shadow map's
+  type the one three draws with (r186 swaps the soft map for PCF on the first casting frame, so the Stage asks for
+  PCF). A new three.js must recheck it; `renderer.info.programs.length` should not grow when a land first opens (the
+  wall's, the band's and the lands' shapes' programs are compiled ahead; on Apple, Metal may still build its pipeline
+  on the first draw, which that count cannot see).
 - **Stills**: never build while shots run; one GPU render at a time across the machine (`ref/shots.md`).
 - **LacquerSpec** (jsTest) fails on main since before 2026-12-13, unrelated to the camera or the scenery; a run with
   only that failure is green for other work. Open: find its owner and fix it.
@@ -74,4 +83,5 @@ gates the band's shadows).
 
 ## History
 
+- 2026-12-13: one program per land, compiled ahead (KLANG-00515).
 - 2026-12-13: memory set up (the maintainer: keep the live act's knowledge where it can move to its own repo).

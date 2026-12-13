@@ -27,6 +27,7 @@ import io.peekandpoke.klang.viz.liveact.theatre.CrowdPlaces
 import io.peekandpoke.klang.viz.liveact.theatre.NightSky
 import io.peekandpoke.klang.viz.liveact.theatre.TheatreLook
 import io.peekandpoke.klang.viz.liveact.vec
+import io.peekandpoke.klang.workshop.threejs.ShadowMapType
 import io.peekandpoke.klang.workshop.threejs.ToneMapping
 import io.peekandpoke.klang.workshop.threejs.createCircleGeometry
 import io.peekandpoke.klang.workshop.threejs.createColor
@@ -291,9 +292,10 @@ class Stage(
     init {
         renderer.setPixelRatio(min(window.devicePixelRatio, 2.0))
         renderer.shadowMap.enabled = true
-        // three.js's PCFSoftShadowMap, as the prototype asks for it. r186 removed it: the renderer warns and uses the
-        // plain PCF map. Kept at the prototype's value all the same, so both draw the same.
-        renderer.shadowMap.type = PCF_SOFT_SHADOW_MAP
+        // three.js's plain PCF map. The prototype asked for PCFSoftShadowMap, which r186 removed: it swapped it for this
+        // one on the first frame that cast, so the picture is the same; but the programs compiled ahead before that
+        // frame were keyed for the old type and never drawn with ([Fence.warm], KLANG-00515)
+        renderer.shadowMap.type = ShadowMapType.PCFShadowMap
         renderer.toneMapping = ToneMapping.ACESFilmicToneMapping
 
         scene.background = dark
@@ -875,10 +877,15 @@ class Stage(
     }
 
     /**
-     * Makes the next piece of what the stage makes before the show ([Toolbox.step]): call it once a frame until it
-     * gives true, before the show starts (while the figures load), so no frame waits for all of it at once.
+     * Makes the next piece of what the stage makes before the show ([Toolbox.step], then the lands' programs,
+     * [Fence.warm]): call it once a frame until it gives true, before the show starts (while the figures load), so no
+     * frame waits for all of it at once.
      */
-    fun prepare(): Boolean = toolbox.step()
+    fun prepare(): Boolean {
+        val fence = fence ?: return toolbox.step()
+
+        return toolbox.step() && fence.warm(renderer = renderer, camera = camera, scene = scene, mirrored = mirror != null)
+    }
 
     /**
      * Stops what the stage listens for (the key f, which tries the front lamp's colours) and frees what the fog, the
@@ -911,8 +918,5 @@ class Stage(
          * first, cut the last rows off whenever the camera went round (the maintainer, 2026-11-17).
          */
         const val FAR = 110.0
-
-        /** three.js's PCFSoftShadowMap: not in the workshop's ShadowMapType, as r186 removed it. */
-        private const val PCF_SOFT_SHADOW_MAP = 2
     }
 }

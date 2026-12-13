@@ -9,6 +9,7 @@ import io.kotest.assertions.withClue
 import io.kotest.core.spec.style.StringSpec
 import io.kotest.matchers.doubles.plusOrMinus
 import io.kotest.matchers.doubles.shouldBeGreaterThan
+import io.kotest.matchers.ints.shouldBeLessThan
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
@@ -28,6 +29,7 @@ import io.peekandpoke.klang.viz.liveact.stage.StageEdge
 import io.peekandpoke.klang.viz.liveact.stage.StageLook
 import io.peekandpoke.klang.viz.liveact.stage.Toolbox
 import io.peekandpoke.klang.viz.liveact.stage.UnderworldLook
+import io.peekandpoke.klang.viz.liveact.stage.VistaLook
 import io.peekandpoke.klang.viz.liveact.theatre.CrowdPlaces
 import io.peekandpoke.klang.workshop.threejs.fog
 import io.peekandpoke.klang.workshop.threejs.isLight
@@ -48,6 +50,7 @@ import kotlinx.browser.window
 import kotlinx.coroutines.delay
 import kotlinx.html.Tag
 import kotlinx.html.div
+import kotlin.js.Promise
 import kotlin.time.Duration.Companion.seconds
 
 private var loaded: ThreeJsAddon? = null
@@ -184,6 +187,133 @@ class StageSpec : StringSpec({
                 // made: nothing more to draw
                 stage.prepare() shouldBe true
                 (noted.drawn as Array<dynamic>).size shouldBe Toolbox.BANDS
+            } finally {
+                stage.dispose()
+            }
+        }
+    }
+
+    "the surface behind and the band round the eye hold only the land shown, each land's program compiled ahead" {
+        withThree { three ->
+            Three.addon = three
+
+            val scene = three.createScene()
+            val camera = three.createPerspectiveCamera(fov = 75.0, aspect = 1.5, near = 1.0, far = 1000.0)
+            val renderer = standInRenderer()
+            val noted: dynamic = renderer
+            // each compile: the land held, whether in the scene's lamps (the scene given, and seen: hidden, three.js
+            // gathers none), and whether into a picture (as the mirror draws)
+            val compiled = mutableListOf<String>()
+
+            // (the toolbox compiles its own scene this way too, and waits for the card's promise)
+            noted.compileAsync = { what: dynamic, _: dynamic, lit: dynamic ->
+                val inLamps = lit === scene && scene.visible
+                val into = if (noted.target !== "the screen") " into a picture" else ""
+                val unlit = if (inLamps) "" else " unlit"
+
+                if (what.isGroup == true) {
+                    compiled.add("shapes$unlit$into")
+                } else if (what.material != undefined) {
+                    val which = if (what.material.type == "ShaderMaterial") "band" else "back"
+
+                    compiled.add("$which ${what.material.defines.VISTA}$unlit$into")
+                }
+
+                Promise.resolve(Unit)
+            }
+
+            val fence = Fence(scene = scene, toolbox = Toolbox(renderer))
+            val materials = scene.children.map { it.asDynamic().material }
+            val back: dynamic = materials.single { m ->
+                m != null && jsTypeOf(m.customProgramCacheKey) == "function" &&
+                    m.customProgramCacheKey().unsafeCast<String>() == "fence-back-stains-sun-beyond"
+            }
+            val band: dynamic = materials.single { m -> m != null && m.type == "ShaderMaterial" && m.defines?.VISTA != undefined }
+
+            fun held(): Pair<Int, Int> = back.defines.VISTA.unsafeCast<Int>() to band.defines.VISTA.unsafeCast<Int>()
+
+            // closed: no land in either
+            held() shouldBe (0 to 0)
+
+            // ahead, one land a frame: none, then each land, the surface's and the band's, in the scene's lamps
+            // though it is hidden while the show gets ready, and again into a picture for the mirror; then back to
+            // the land shown, the scene hidden again, the renderer drawing where it drew
+            fence.vista(look = VistaLook.Sea, open = 1.0, shade = 0.0, t = 0.0, sky = null, veil = 0.0)
+            scene.visible = false
+            noted.target = "the screen"
+
+            val kinds = listOf(0, 1, 2, 3, 4, 5)
+
+            kinds.forEach { _ ->
+                fence.warm(renderer = renderer, camera = camera, scene = scene, mirrored = true) shouldBe false
+            }
+
+            // the lands' shapes (three: the peaks', the sea's, the wood's) with the first, hidden as they are
+            val shapes = List(3) { "shapes" }
+            val shapesInto = List(3) { "shapes into a picture" }
+
+            compiled shouldBe kinds.flatMap {
+                val first = it == kinds.first()
+
+                (if (first) shapes else emptyList()) + listOf("back $it", "band $it") +
+                    (if (first) shapesInto else emptyList()) + listOf("back $it into a picture", "band $it into a picture")
+            }
+            held() shouldBe (1 to 1)
+            scene.visible shouldBe false
+            (noted.target === "the screen") shouldBe true
+
+            // not done while the card still works on them; done once it has finished them all (its promises kept),
+            // and nothing compiled again
+            fence.warm(renderer = renderer, camera = camera, scene = scene) shouldBe false
+            delay(10)
+            fence.warm(renderer = renderer, camera = camera, scene = scene) shouldBe true
+            compiled.size shouldBe 4 * kinds.size + 6
+
+            // the land shown is the land held; the wall closed, none
+            fence.vista(look = VistaLook.Forest, open = 0.5, shade = 0.0, t = 0.0, sky = null, veil = 0.0)
+            held() shouldBe (3 to 3)
+            fence.vista(look = VistaLook.Abbey, open = 1.0, shade = 0.0, t = 0.0, sky = null, veil = 0.0)
+            held() shouldBe (4 to 4)
+            fence.vista(look = VistaLook.Wall, open = 0.0, shade = 0.0, t = 0.0, sky = null, veil = 0.0)
+            held() shouldBe (0 to 0)
+        }
+    }
+
+    "a stage with the fence and the mirror compiles the lands' programs ahead, as three.js will draw with them" {
+        withThree { three ->
+            Three.addon = three
+
+            val scene = three.createScene()
+            val camera = three.createPerspectiveCamera(fov = 75.0, aspect = 1.5, near = 1.0, far = 1000.0)
+            val renderer = standInRenderer()
+            val noted: dynamic = renderer
+            // each program compiled ahead: the shadow map's type it is keyed for (three.js draws with type 1, PCF: it
+            // swaps a soft map for it on the first frame that casts, after these are made)
+            val types = mutableListOf<Int>()
+
+            noted.compileAsync = { what: dynamic, _: dynamic, _: dynamic ->
+                if (what.material != undefined) {
+                    types.add(noted.shadowMap.type.unsafeCast<Int>())
+                }
+
+                Promise.resolve(Unit)
+            }
+
+            val show = Show(seed = 1, switches = Switches.parse("?stage=mesh&floor=mirror&reflections=high"))
+            val stage = Stage(show = show, scene = scene, camera = camera, renderer = renderer, kick = KICK)
+
+            try {
+                // a frame each, the card's promises kept between frames (as the toolbox's own is)
+                var frames = 0
+
+                while (!stage.prepare() && frames < 100) {
+                    frames++
+                    delay(1)
+                }
+
+                frames shouldBeLessThan 100
+                // six programs (none, five lands), the wall's and the band's, on the screen and into the mirror
+                types shouldBe List(24) { 1 }
             } finally {
                 stage.dispose()
             }
