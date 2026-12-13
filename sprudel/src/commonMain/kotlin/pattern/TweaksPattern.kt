@@ -10,8 +10,11 @@ import io.peekandpoke.klang.sprudel.SprudelPattern
 import io.peekandpoke.klang.sprudel.SprudelPattern.QueryContext
 import io.peekandpoke.klang.sprudel.SprudelPatternEvent
 import io.peekandpoke.klang.sprudel.lang.PatternMapperFn
-import io.peekandpoke.klang.sprudel.widenedForSnap
-import io.peekandpoke.klang.sprudel.withSpansOnGrid
+import io.peekandpoke.klang.sprudel.timing.keptByQuery
+import io.peekandpoke.klang.sprudel.timing.stretchedQuery
+import io.peekandpoke.klang.sprudel.timing.withPartCut
+import io.peekandpoke.klang.sprudel.timing.withSpansOnGrid
+import io.peekandpoke.klang.sprudel.timing.withTickKeptIfCompressed
 
 /**
  * Binds tweak names to transforms and applies them to the events carrying those names.
@@ -91,25 +94,29 @@ internal class TweaksPattern(
             ) { pattern, transform -> transform(pattern) }
 
         val slack = CycleTime.stretchSlack(durCycles)
-        // KLANG-00507: the inner query widened where the snap can carry a note across an edge, within the whole
-        val asked = event.part.widenedForSnap(slack).clipTo(event.whole) ?: event.part
 
         // Outer time maps onto the atom's single cycle: whole.begin -> 0, whole.end -> 1.
-        val innerFrom = (asked.begin - event.whole.begin).divBy(durCycles)
-        val innerTo = (asked.end - event.whole.begin).divBy(durCycles)
+        // KLANG-00508: a scaling map asks with the query rounded outward
+        val query = stretchedQuery(from = event.part.begin, to = event.part.end) { ticks ->
+            (ticks - event.whole.begin.ticks) / durCycles
+        }
 
-        return transformed.queryArcContextual(innerFrom, innerTo, ctx).mapNotNull { inner ->
+        return transformed.queryArcContextual(query.begin, query.end, ctx).mapNotNull { inner ->
             // KLANG-00506, KLANG-00507: an event longer than a cycle stretches, so the mapped event goes onto the grid,
             // then its part is clipped to the outer part
             val mapped = inner.withSpansOnGrid(
                 part = inner.part.scale(durCycles).shift(event.whole.begin),
                 whole = inner.whole.scale(durCycles).shift(event.whole.begin),
                 slack = slack,
-                query = event.part,
-            ) ?: return@mapNotNull null
-            val part = mapped.part.clipTo(event.part) ?: return@mapNotNull null
+                queryFrom = event.part.begin,
+            )
+            // KLANG-00508: a compression keeps a tick of an onset piece; a stretch keeps what the outer part owns, a tick
+            // of a start its snap put on the part's begin included
+            val ticked = mapped.withTickKeptIfCompressed(slack = slack, source = inner.part, queryFrom = event.part.begin)
+            val kept = ticked?.keptByQuery(queryFrom = event.part.begin, queryTo = event.part.end)
+            val part = kept?.part?.clipTo(event.part) ?: return@mapNotNull null
 
-            mapped.copy(part = part)
+            kept.withPartCut(part = part)
         }
     }
 }

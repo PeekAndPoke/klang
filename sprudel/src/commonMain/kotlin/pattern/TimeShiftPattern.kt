@@ -8,6 +8,8 @@ package io.peekandpoke.klang.sprudel.pattern
 import io.peekandpoke.klang.common.math.CycleTime
 import io.peekandpoke.klang.sprudel.SprudelPattern
 import io.peekandpoke.klang.sprudel.SprudelPatternEvent
+import io.peekandpoke.klang.sprudel.timing.hasOverlap
+import io.peekandpoke.klang.sprudel.timing.withPartCut
 
 /**
  * Pattern that shifts events in time based on a control value provider.
@@ -76,7 +78,7 @@ internal class TimeShiftPattern(
                     // onset is emitted by exactly one window (and `whole` is left intact for timing).
                     val clippedPart = shiftPart.clipTo(outStart, outEnd) ?: return@mapNotNull null
 
-                    ev.copy(part = clippedPart, whole = shiftWhole)
+                    ev.withPartCut(part = clippedPart, uncut = shiftPart, whole = shiftWhole)
                 }
 
             result.addAll(shifted)

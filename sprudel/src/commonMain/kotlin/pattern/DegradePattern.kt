@@ -9,6 +9,7 @@ import io.peekandpoke.klang.common.math.CycleTime
 import io.peekandpoke.klang.sprudel.SprudelPattern
 import io.peekandpoke.klang.sprudel.SprudelPattern.QueryContext
 import io.peekandpoke.klang.sprudel.SprudelPatternEvent
+import io.peekandpoke.klang.sprudel.timing.withPartCut
 
 /**
  * Keeps or drops events of [source] by thresholding a randomness pattern — the engine primitive
@@ -49,7 +50,7 @@ internal class DegradePattern(
 
                 // Narrow the kept event to where the source part and this sample overlap.
                 val clipped = event.part.clipTo(sample.part) ?: continue
-                result.add(event.copy(part = clipped))
+                result.add(event.withPartCut(part = clipped))
             }
         }
 

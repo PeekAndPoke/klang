@@ -9,7 +9,7 @@ import io.peekandpoke.klang.common.math.CycleTime
 import io.peekandpoke.klang.sprudel.SprudelPattern
 import io.peekandpoke.klang.sprudel.SprudelPattern.QueryContext
 import io.peekandpoke.klang.sprudel.SprudelPatternEvent
-import io.peekandpoke.klang.sprudel.sampleAt
+import io.peekandpoke.klang.sprudel.timing.sampleAt
 
 /**
  * Sets the random seed from a control pattern, sampled once per cycle.

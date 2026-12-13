@@ -6,12 +6,13 @@
 package io.peekandpoke.klang.sprudel.pattern
 
 import io.peekandpoke.klang.common.math.CycleTime
-import io.peekandpoke.klang.common.math.CycleTimeSpan
-
 import io.peekandpoke.klang.sprudel.SprudelPattern
 import io.peekandpoke.klang.sprudel.SprudelPattern.QueryContext
 import io.peekandpoke.klang.sprudel.SprudelPatternEvent
 import io.peekandpoke.klang.sprudel.SprudelVoiceValue.Companion.asVoiceValue
+import io.peekandpoke.klang.sprudel.timing.keptByQuery
+import io.peekandpoke.klang.sprudel.timing.mapEventTimeByScale
+import io.peekandpoke.klang.sprudel.timing.scaleTimeRange
 
 /**
  * Modifies tempo (speed) of a pattern using a control value provider.
@@ -101,20 +102,13 @@ internal class TempoModifierPattern(
             1.0 / maxOf(0.001, factor)
         }
 
-        val (innerFrom, innerToRaw) = scaleTimeRange(from, to, scale)
-        // Preserve a non-empty window if scaling collapsed it (e.g. point-sampling through slow()).
-        val innerTo = if (to > from && innerToRaw <= innerFrom) innerFrom + SprudelPattern.QUERY_EPSILON else innerToRaw
+        // KLANG-00508: asked outward, so a window that is not empty stays not empty
+        val (innerFrom, innerTo) = scaleTimeRange(from = from, to = to, scale = scale)
 
         val innerEvents = source.queryArcContextual(innerFrom, innerTo, ctx)
 
         return innerEvents.mapNotNull { ev ->
-            val mapped = mapEventTimeByScale(ev, scale, query = CycleTimeSpan(begin = from, end = to)) ?: return@mapNotNull null
-
-            if (hasOverlap(mapped.part.begin, mapped.part.end, from, to)) {
-                mapped
-            } else {
-                null
-            }
+            mapEventTimeByScale(ev, scale, queryFrom = from)?.keptByQuery(queryFrom = from, queryTo = to)
         }
     }
 

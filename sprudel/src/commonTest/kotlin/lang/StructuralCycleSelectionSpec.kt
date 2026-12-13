@@ -10,8 +10,8 @@ import io.kotest.core.spec.style.StringSpec
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.peekandpoke.klang.common.math.CycleTime
 import io.peekandpoke.klang.sprudel.SprudelPattern
-import io.peekandpoke.klang.sprudel.sampleAt
 import io.peekandpoke.klang.sprudel.soundName
+import io.peekandpoke.klang.sprudel.timing.sampleAt
 
 /**
  * Hunts the structural cycle-selection bug.

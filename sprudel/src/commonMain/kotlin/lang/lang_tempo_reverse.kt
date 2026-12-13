@@ -13,11 +13,12 @@ import io.peekandpoke.klang.script.annotations.KlangScript
 import io.peekandpoke.klang.script.ast.CallInfo
 import io.peekandpoke.klang.sprudel.SprudelPattern
 import io.peekandpoke.klang.sprudel.SprudelVoiceValue.Companion.asVoiceValue
-import io.peekandpoke.klang.sprudel._withHapSpan
 import io.peekandpoke.klang.sprudel._withQuerySpan
 import io.peekandpoke.klang.sprudel.lang.SprudelDslArg.Companion.asSprudelDslArgs
+import io.peekandpoke.klang.sprudel.mapEvents
 import io.peekandpoke.klang.sprudel.pattern.ControlValueProvider
 import io.peekandpoke.klang.sprudel.pattern.ReversePattern
+import io.peekandpoke.klang.sprudel.timing.withSpansDecided
 
 // -- rev() ------------------------------------------------------------------------------------------------------------
 
@@ -92,7 +93,10 @@ private fun applyRevv(pattern: SprudelPattern): SprudelPattern {
     }
 
     // Transform both query spans and event spans
-    return pattern._withQuerySpan(negateSpan)._withHapSpan(negateSpan)
+    // KLANG-00508: a reflection, so the onset is decided from the note's end, not carried
+    return pattern._withQuerySpan(negateSpan).mapEvents { event ->
+        event.withSpansDecided(part = negateSpan(event.part), whole = negateSpan(event.whole))
+    }
 }
 
 /**

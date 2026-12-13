@@ -19,7 +19,8 @@ import io.peekandpoke.klang.sprudel.lang.SprudelDslArg.Companion.asSprudelDslArg
 import io.peekandpoke.klang.sprudel.pattern.AtomicPattern
 import io.peekandpoke.klang.sprudel.pattern.ReinterpretPattern.Companion.reinterpretVoice
 import io.peekandpoke.klang.sprudel.pattern.StackPattern
-import io.peekandpoke.klang.sprudel.sampleAt
+import io.peekandpoke.klang.sprudel.timing.sampleAt
+import io.peekandpoke.klang.sprudel.timing.withPartCut
 import io.peekandpoke.klang.tones.Tones
 import io.peekandpoke.klang.tones.chord.Chord
 import io.peekandpoke.klang.tones.note.Note
@@ -282,7 +283,7 @@ private fun applyVoicing(
                 for (innerEvent in innerEvents) {
                     val clippedPart = innerEvent.part.clipTo(outerEvent.part)
                     if (clippedPart != null) {
-                        result.add(innerEvent.copy(part = clippedPart))
+                        result.add(innerEvent.withPartCut(part = clippedPart))
                     }
                 }
             }

@@ -16,6 +16,7 @@ import io.peekandpoke.klang.sprudel.SprudelVoiceData
 import io.peekandpoke.klang.sprudel.lang.SprudelDslArg.Companion.asSprudelDslArgs
 import io.peekandpoke.klang.sprudel.pattern.BindPattern
 import io.peekandpoke.klang.sprudel.pattern.MapPattern
+import io.peekandpoke.klang.sprudel.timing.withSpansDecided
 
 // -- pickout() ----------------------------------------------------------------------------------------------------------------------------
 
@@ -37,8 +38,9 @@ private fun applyPickOuter(
     }
 
     // PickOuter sets the whole to the selector event's timespan (outerJoin behavior)
-    // This ensures all picked events have onset at the selector's beginning
-    return BindPattern(
+    // This ensures all picked events have onset at the selector's beginning: the new whole decides the onset after the
+    // bind has cut the picked events to the selector (KLANG-00508)
+    val bound = BindPattern(
         outer = pat,
         transform = { selectorEvent ->
             val key = keyExtractor(selectorEvent.data, modulo, reifiedLookup.size)
@@ -52,6 +54,8 @@ private fun applyPickOuter(
             }
         }
     )
+
+    return MapPattern(bound) { events -> events.map { event -> event.withSpansDecided() } }
 }
 
 /** Helper to dispatch pickOut calls */

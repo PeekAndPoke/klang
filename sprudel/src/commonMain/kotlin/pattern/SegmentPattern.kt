@@ -10,6 +10,7 @@ import io.peekandpoke.klang.common.math.CycleTimeSpan
 import io.peekandpoke.klang.sprudel.SprudelPattern
 import io.peekandpoke.klang.sprudel.SprudelPattern.QueryContext
 import io.peekandpoke.klang.sprudel.SprudelPatternEvent
+import io.peekandpoke.klang.sprudel.timing.slotPieces
 
 /**
  * Segments a pattern based on a control pattern that determines the number of segments per timespan.
@@ -95,18 +96,11 @@ internal class SegmentPattern(
                     continue
                 }
 
-                // Query source for the full slice, so a continuous source is read at the slice
-                // start regardless of where the query arc begins.
-                val sourceEvents = source.queryArcContextual(sliceBegin, sliceEnd, ctx)
-
+                // Query source for the full slice, so a continuous source is read at the slice start regardless of
+                // where the query arc begins; the slice becomes the whole (see the class KDoc)
                 val sliceSpan = CycleTimeSpan(sliceBegin, sliceEnd)
 
-                for (sourceEvent in sourceEvents) {
-                    // Clip the source event to the slice; the slice becomes the whole (see the class KDoc)
-                    val clippedPart = sourceEvent.part.clipTo(sliceSpan) ?: continue
-
-                    result.add(sourceEvent.copy(part = clippedPart, whole = sliceSpan))
-                }
+                result.addAll(source.slotPieces(slotPart = sliceSpan, slotWhole = sliceSpan, from = sliceBegin, to = sliceEnd, ctx = ctx))
             }
         }
 

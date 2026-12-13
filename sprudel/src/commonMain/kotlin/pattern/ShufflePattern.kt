@@ -9,7 +9,8 @@ import io.peekandpoke.klang.common.math.CycleTime
 import io.peekandpoke.klang.sprudel.SprudelPattern
 import io.peekandpoke.klang.sprudel.SprudelPattern.QueryContext
 import io.peekandpoke.klang.sprudel.SprudelPatternEvent
-import io.peekandpoke.klang.sprudel.sampleAt
+import io.peekandpoke.klang.sprudel.timing.sampleAt
+import io.peekandpoke.klang.sprudel.timing.withPartCut
 
 /**
  * Shuffles the source pattern by dividing it into `n` equal slices per cycle
@@ -86,7 +87,7 @@ internal class ShufflePattern(
                     // Clip to slot boundaries
                     val clippedPart = shiftedPart.clipTo(slotStart, slotEnd) ?: continue
 
-                    result.add(event.copy(part = clippedPart, whole = shiftedWhole).prependLocation(nLocation))
+                    result.add(event.withPartCut(part = clippedPart, uncut = shiftedPart, whole = shiftedWhole).prependLocation(nLocation))
                 }
             }
         }

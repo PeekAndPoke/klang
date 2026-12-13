@@ -624,3 +624,40 @@ return applyCat(patterns)
 
 - Rational number time coordinates (exact arithmetic, no float drift)
 - Mini-notation parser cache
+
+---
+
+## KLANG-00508, per round (moved from `sprudel/MEMORY.md`, 2026-12-11)
+
+- 2026-12-10: `isOnset` is a stored flag, decided where a piece is cut or snapped and carried by time maps; the
+  widened query, the clip and the collapse rule of KLANG-00507 are gone, and `sampleAt` asks a grid line.
+- 2026-12-10, review round 1: a slot sweeps the rounding dust at its edges and `slow` asks from the floor, so `pick`,
+  `struct` and `euclid` under a one-tick nudge play the note meant for each slot.
+- 2026-12-11, review round 2: a cut never makes a start, a stretch asks outward and snaps only the whole, euclid
+  shares struct's slot code; random values under `slow(17)` moved with the outward query.
+- 2026-12-11, review round 3: no event has a zero-length part. A compression keeps one tick of a start it would round
+  empty (the sequence's head rule is gone) and drops any other empty piece; `clipTo`, `hasOverlap` and
+  `cycleRegionIntersects` are back to main; `keptByQuery` keeps one tick of an empty start inside its query; the
+  stretched query lost its 0.001-tick tolerance. The maintainer chose this over the rule alone with a `rev` fix.
+
+- 2026-12-11, review round 4: every scaling map asks outward, compressions too (ten forks gone; `zoom` and `linger`
+  stay per cycle); a snap makes a piece a start only if it was one or begins at or before its query's begin;
+  `fastGap` keeps what its query owns through `keptByQuery`; a swing of 1 or more drops the half it compresses to
+  nothing; `stretchBy` under 1 keeps one tick of a piece that was not empty; `CycleTimeSpan.snapToGrid` and
+  TempoModifier's epsilon guard are gone.
+- 2026-12-11, review round 5: tweaks keeps what the outer part owns (`keptByQuery`); `_withQueryTime` serves only
+  pure shifts and lost its one-tick clause; a sequence's step is named as the third exception to the outward ask.
+- 2026-12-11, review round 6: `_squeezeJoin` decides a squeezed note's onset per note within its own query (`press`
+  over cut pieces); `zoom` keeps a window that is not empty at least one tick wide.
+- 2026-12-11, review round 7: the squeeze keys a pressed note by its whole and voice data and the first outer piece
+  that hands it back, so a chord strikes every note; `withTickKeptIfCompressed` names the compression's tick.
+- 2026-12-11, review round 8: every piece of a slot reaches its edge on its own (not only the first and the last),
+  unless a kept piece of its voice touches it; a `euclid` hit's whole is its whole step, so a split query does not
+  strike it again.
+- 2026-12-11, review round 9: a positive `swing` asks its source before its query by its reach (half a subdivision
+  times the swing, and a tick), so a note the query's begin cut swings into it; a compression under an off-grid
+  shift is a known limit (KLANG-00513).
+- 2026-12-11: the timing helpers live in `timing/` (`io.peekandpoke.klang.sprudel.timing`), five flat files; the
+  table is in `ref/event-model.md`, "Where it lives".
+- 2026-12-12: round 9's swing reach reverted on the maintainer's word (a patterned swing struck notes twice across
+  the cycle line, and a slot or press got a piece of a note already ended); `swing` asks exactly its query again.

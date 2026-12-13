@@ -6,11 +6,12 @@
 package io.peekandpoke.klang.sprudel.pattern
 
 import io.peekandpoke.klang.common.math.CycleTime
-import io.peekandpoke.klang.common.math.CycleTimeSpan
 import io.peekandpoke.klang.sprudel.SprudelPattern
 import io.peekandpoke.klang.sprudel.SprudelPattern.QueryContext
 import io.peekandpoke.klang.sprudel.SprudelPatternEvent
 import io.peekandpoke.klang.sprudel.SprudelVoiceValue.Companion.asVoiceValue
+import io.peekandpoke.klang.sprudel.timing.keptByQuery
+import io.peekandpoke.klang.sprudel.timing.mapEventTimeBySpan
 
 /**
  * Speeds up a pattern like fast, but plays it only once per cycle in the compressed time, leaving a gap.
@@ -105,12 +106,16 @@ internal class FastGapPattern(
 
             // Map each event from source cycle [0,1) to compressed region [start, start+span)
             for (ev in sourceEvents) {
-                val mapped = mapEventTimeBySpan(ev, cycleStart, compressedStart, spanCycles, query = CycleTimeSpan(begin = from, end = to)) ?: continue
+                val mapped = mapEventTimeBySpan(
+                    event = ev,
+                    cycleBase = cycleStart,
+                    compressedStart = compressedStart,
+                    span = spanCycles,
+                    queryFrom = compressedStart,
+                ) ?: continue
 
-                // Only include if it intersects with our query range
-                if (hasOverlap(mapped.part.begin, mapped.part.end, from, to)) {
-                    result.add(mapped)
-                }
+                // KLANG-00508: keep what this query owns
+                mapped.keptByQuery(queryFrom = from, queryTo = to)?.let { result.add(it) }
             }
         }
 

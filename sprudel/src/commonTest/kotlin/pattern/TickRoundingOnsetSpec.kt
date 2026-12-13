@@ -5,6 +5,7 @@
 
 package io.peekandpoke.klang.sprudel.pattern
 
+import io.kotest.assertions.withClue
 import io.kotest.core.spec.style.StringSpec
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.shouldBe
@@ -18,36 +19,59 @@ import io.peekandpoke.klang.sprudel._bindSqueeze
 import io.peekandpoke.klang.sprudel._fmap
 import io.peekandpoke.klang.sprudel._squeezeJoin
 import io.peekandpoke.klang.sprudel.lang.PatternMapperFn
+import io.peekandpoke.klang.sprudel.lang.add
 import io.peekandpoke.klang.sprudel.lang.bite
+import io.peekandpoke.klang.sprudel.lang.chord
+import io.peekandpoke.klang.sprudel.lang.compress
+import io.peekandpoke.klang.sprudel.lang.degradeBy
+import io.peekandpoke.klang.sprudel.lang.degradeByWith
 import io.peekandpoke.klang.sprudel.lang.drop
 import io.peekandpoke.klang.sprudel.lang.early
+import io.peekandpoke.klang.sprudel.lang.earlyInCycle
 import io.peekandpoke.klang.sprudel.lang.euclid
 import io.peekandpoke.klang.sprudel.lang.fast
 import io.peekandpoke.klang.sprudel.lang.fastGap
 import io.peekandpoke.klang.sprudel.lang.focus
 import io.peekandpoke.klang.sprudel.lang.gain
+import io.peekandpoke.klang.sprudel.lang.inside
 import io.peekandpoke.klang.sprudel.lang.iter
+import io.peekandpoke.klang.sprudel.lang.jux
 import io.peekandpoke.klang.sprudel.lang.late
 import io.peekandpoke.klang.sprudel.lang.linger
+import io.peekandpoke.klang.sprudel.lang.n
+import io.peekandpoke.klang.sprudel.lang.note
+import io.peekandpoke.klang.sprudel.lang.off
+import io.peekandpoke.klang.sprudel.lang.pick
+import io.peekandpoke.klang.sprudel.lang.pickOut
+import io.peekandpoke.klang.sprudel.lang.pickReset
+import io.peekandpoke.klang.sprudel.lang.pickRestart
 import io.peekandpoke.klang.sprudel.lang.ply
 import io.peekandpoke.klang.sprudel.lang.press
 import io.peekandpoke.klang.sprudel.lang.pressBy
 import io.peekandpoke.klang.sprudel.lang.rev
+import io.peekandpoke.klang.sprudel.lang.revv
+import io.peekandpoke.klang.sprudel.lang.s
 import io.peekandpoke.klang.sprudel.lang.segment
 import io.peekandpoke.klang.sprudel.lang.seq
+import io.peekandpoke.klang.sprudel.lang.shuffle
 import io.peekandpoke.klang.sprudel.lang.sine
 import io.peekandpoke.klang.sprudel.lang.slow
 import io.peekandpoke.klang.sprudel.lang.squeeze
+import io.peekandpoke.klang.sprudel.lang.stack
 import io.peekandpoke.klang.sprudel.lang.stretchBy
 import io.peekandpoke.klang.sprudel.lang.struct
+import io.peekandpoke.klang.sprudel.lang.swing
+import io.peekandpoke.klang.sprudel.lang.swingBy
 import io.peekandpoke.klang.sprudel.lang.take
 import io.peekandpoke.klang.sprudel.lang.tweak
 import io.peekandpoke.klang.sprudel.lang.tweaks
+import io.peekandpoke.klang.sprudel.lang.voicing
 import io.peekandpoke.klang.sprudel.lang.zoom
-import io.peekandpoke.klang.sprudel.sampleAt
-import io.peekandpoke.klang.sprudel.withSpansOnGrid
+import io.peekandpoke.klang.sprudel.timing.sampleAt
+import io.peekandpoke.klang.sprudel.timing.withSpansOnGrid
 import kotlin.math.abs
 import kotlin.math.floor
+import kotlin.math.round
 
 /**
  * A note meant for a bar line (or any grid line) lands exactly on it, after any stretch, and so every structure that
@@ -524,42 +548,47 @@ class TickRoundingOnsetSpec : StringSpec({
         findings.shouldBeEmpty()
     }
 
-    "withSpansOnGrid snaps an event as a unit and drops a sliver" {
+    "withSpansOnGrid snaps the whole and the part edges on it, never a query cut, and carries the onset (KLANG-00508)" {
         val event = seq("0").queryArc(0.0, 1.0).first()
         fun span(from: Double, to: Double) = CycleTimeSpan(begin = CycleTime(from), end = CycleTime(to))
-        fun snapped(part: CycleTimeSpan, whole: CycleTimeSpan, query: CycleTimeSpan, slack: Double = 18.0) =
-            event.withSpansOnGrid(part = part, whole = whole, slack = slack, query = query)?.let { it.part to it.whole }
+        // The query begins at the part's begin unless said
+        fun snapped(part: CycleTimeSpan, whole: CycleTimeSpan, onset: Boolean, slack: Double = 18.0, from: Double = part.begin.ticks) =
+            event.copy(isOnset = onset).withSpansOnGrid(part = part, whole = whole, slack = slack, queryFrom = CycleTime(from))
+                .let { Triple(it.part, it.whole, it.isOnset) }
 
-        // Both ends a few ticks off the bar lines: whole and part go onto them
-        snapped(part = span(T - 5, 2 * T), whole = span(T - 5, 2 * T + 7), query = span(0.0, 2 * T)) shouldBe
-            (span(T, 2 * T) to span(T, 2 * T))
-        // A sliver at the end of a query, cut from a step that begins 5 ticks early: dropped, the next query brings it
-        snapped(part = span(T - 5, T), whole = span(T - 5, 3 * T), query = span(0.0, T)) shouldBe null
-        // A sliver at the start of a query, cut from a step that ends 5 ticks late: dropped, the query before had it
-        snapped(part = span(T, T + 5), whole = span(0.0, T + 5), query = span(T, 2 * T)) shouldBe null
-        // A point sample inside a long event, on a bar line: what the one-tick query holds, in the snapped whole
-        snapped(part = span(T - 2, T + 3), whole = span(5.0, 3 * T), query = span(T, T + 1)) shouldBe (span(T, T + 1) to span(0.0, 3 * T))
-        // A point sample at the event's own begin (a one-tick query stretched by 17), the whole a few ticks early: kept
-        snapped(part = span(T - 3, T + 14), whole = span(T - 3, 3 * T), query = span(T, T + 1)) shouldBe (span(T, T + 1) to span(T, 3 * T))
-        // A point sample at the event's last tick, where the stretched part snaps onto the line the whole ends at
-        snapped(part = span(3 * T - 4, 3 * T), whole = span(T, 3 * T), query = span(3 * T - 1, 3 * T)) shouldBe
-            (span(3 * T - 1, 3 * T) to span(T, 3 * T))
-        // A collapsed part is what the query holds of the snapped whole, at most as long as it was
-        snapped(part = span(T - 2, T + 3), whole = span(0.0, 3 * T), query = span(T - 2, T + 30)) shouldBe
-            (span(T - 2, T + 3) to span(0.0, 3 * T))
-        // A collapsed part never reaches past the snapped whole's end, even in a query that goes on
-        snapped(part = span(T - 15, T + 10), whole = span(0.0, T + 15), query = span(T - 15, T + 40)) shouldBe
-            (span(T - 15, T) to span(0.0, T))
-        // A point sample on the line the event ends at belongs to the event after it
-        snapped(part = span(T - 3, T + 2), whole = span(0.0, T + 4), query = span(T, T + 1)) shouldBe null
+        // Both whole edges a few ticks off the bar lines; the part begins the whole and is cut at 2T: its begin moves
+        // with the whole, the cut stays
+        snapped(part = span(T - 5, 2 * T), whole = span(T - 5, 2 * T + 7), onset = true) shouldBe
+            Triple(span(T, 2 * T), span(T, 2 * T), true)
+        // The rest of a step that begins 5 ticks early, cut at the query's begin T: the cut stays, and as the snap moves
+        // the start onto T, this piece holds it and strikes
+        snapped(part = span(T, 2 * T), whole = span(T - 5, 3 * T), onset = false) shouldBe
+            Triple(span(T, 2 * T), span(T, 3 * T), true)
+        // The same piece cut inside its query (an inner cut, the query began at 0) is the rest of a note struck before
+        snapped(part = span(T, 2 * T), whole = span(T - 5, 3 * T), onset = false, from = 0.0) shouldBe
+            Triple(span(T, 2 * T), span(T, 3 * T), false)
+        // The onset sliver at the end of a query: its begin moves onto the line, the cut is clamped into the whole. It
+        // becomes a piece of length zero on the line, outside its own query (the site keeps only what overlaps it)
+        snapped(part = span(T - 5, T), whole = span(T - 5, 3 * T), onset = true) shouldBe
+            Triple(span(T, T), span(T, 3 * T), true)
+        // A sliver at the start of a query, cut from a step that ends 5 ticks late: its end moves with the whole's, and
+        // a start the snap does not move is carried
+        snapped(part = span(T, T + 5), whole = span(0.0, T + 5), onset = false) shouldBe
+            Triple(span(T, T), span(0.0, T), false)
+        snapped(part = span(T + 4, 2 * T), whole = span(T, 2 * T + 5), onset = true) shouldBe
+            Triple(span(T + 4, 2 * T), span(T, 2 * T), true)
+        // A point sample keeps its window: both its edges are cuts
+        val line = CycleTime.GRID
+        snapped(part = span(T, T + line), whole = span(5.0, 3 * T), onset = false) shouldBe
+            Triple(span(T, T + line), span(0.0, 3 * T), false)
         // A tiny whole stays as it is
-        snapped(part = span(T - 2, T + 3), whole = span(T - 2, T + 3), query = span(T, T + 1)) shouldBe
-            (span(T - 2, T + 3) to span(T - 2, T + 3))
-        // An empty whole snaps like any span, its part too
-        snapped(part = span(T - 3, T - 3), whole = span(T - 3, T - 3), query = span(T, T + 1)) shouldBe (span(T, T) to span(T, T))
-        // Slack 0 snaps nothing
-        snapped(part = span(T - 5, T), whole = span(T - 5, 3 * T), query = span(0.0, T), slack = 0.0) shouldBe
-            (span(T - 5, T) to span(T - 5, 3 * T))
+        snapped(part = span(T - 2, T + 3), whole = span(T - 2, T + 3), onset = true) shouldBe
+            Triple(span(T - 2, T + 3), span(T - 2, T + 3), true)
+        // An empty whole snaps like any span, its part with it
+        snapped(part = span(T - 3, T - 3), whole = span(T - 3, T - 3), onset = true) shouldBe Triple(span(T, T), span(T, T), true)
+        // Slack 0 snaps nothing and carries the onset as it came
+        snapped(part = span(T - 5, T), whole = span(T - 5, 3 * T), onset = true, slack = 0.0) shouldBe
+            Triple(span(T - 5, T), span(T - 5, 3 * T), true)
     }
 
     "a sliver never becomes a note: press, pressBy, ply, euclid and struct on top of every stretching site and cut" {
@@ -779,8 +808,9 @@ class TickRoundingOnsetSpec : StringSpec({
     }
 
     "a point sample at a note's own begin finds the note: every stretching site and cut" {
-        // KLANG-00507 round 1: sampleAt asks one tick; stretched, that tick collapses onto the note's begin line, and
-        // it must be kept (no other query brings it back), while a sliver at a query edge is dropped
+        // KLANG-00507 round 1, KLANG-00508: a point sample at the begin a stretch snapped a note onto finds that note.
+        // sampleAt asks a grid line (a one-tick window would round onto the step before), and takes the event holding
+        // the time
         val findings = mutableListOf<String>()
         val x17 = seq(numbers(17))
         val late = x17.late(1.0 / 17)
@@ -827,8 +857,8 @@ class TickRoundingOnsetSpec : StringSpec({
             }
         }
 
-        // Three ticks after a bar line, under a window: the widened query stays in its cycle (the window of the cycle
-        // before is not this one's)
+        // Three ticks after a bar line, under a window: the sample finds this cycle's window, not the one of the cycle
+        // before
         val windowed = seq("0 1 2 3").slow(4.0).zoom(0.0, 0.25)
 
         for (k in -2 until 9) {
@@ -1001,8 +1031,8 @@ class TickRoundingOnsetSpec : StringSpec({
     }
 
     "a point sample of a continuous signal through slow(8) is never snapped empty" {
-        // A point sample is one tick wide; through slow(8) it is 8 ticks around the place, and at a grid line both
-        // ends lie within the slack of that line. Snapped to it, the sample would be empty and find nothing
+        // A point sample of a signal through slow(8), at a grid line: the sample's piece must survive the snap of the
+        // stretch and be found
         val pattern = sine.slow(8.0)
         val places = (0 until 8).flatMap { c -> listOf(c.toDouble(), c + 0.5) }
         val missing = places.filter { at -> pattern.sampleAt(at, QueryContext.empty) == null }
@@ -1053,6 +1083,483 @@ class TickRoundingOnsetSpec : StringSpec({
 
         findings.shouldBeEmpty()
     }
+
+    "the stored onset flag: a note a tick early inside a seq or a fastGap is struck once, in its slot (KLANG-00508)" {
+        // A step one tick early leaves a piece of its note in the slot before. Compressed, part and whole of that piece
+        // round apart; the flag decided where the piece was made keeps it the one onset of the note. The slots (k / n
+        // of a cycle) each onset rounds to are checked, so a note struck twice or in the wrong slot is seen
+        val x4 = seq("0 1 2 3")
+        val early = x4.early(1.0 / T)
+        val x17early = seq(numbers(17)).early(1.0 / T).fastGap(2.0)
+
+        // seq(early, x4): early's cycle holds its steps 1 to 3 and the first tick of the next cycle's step 0
+        val earlyFirst = (0 until 8).flatMap { c -> listOf(1, 2, 3, 4, 4, 5, 6, 7).map { 8 * c + it } }
+        val earlyLast = (0 until 8).flatMap { c -> listOf(0, 1, 2, 3, 5, 6, 7, 8).map { 8 * c + it } }
+        val gap = (0 until 8).flatMap { c -> (1..17).map { 34 * c + it } }
+
+        slotsOf(everyOnsetCycleByCycle(seq(early, x4), 8), 8) shouldBe earlyFirst
+        slotsOf(everyOnsetCycleByCycle(seq(x4, early), 8), 8) shouldBe earlyLast
+        slotsOf(everyOnsetCycleByCycle(x17early, 8), 34) shouldBe gap
+        // stretchBy keeps every begin, so it carries the flag: the same onsets
+        slotsOf(everyOnsetCycleByCycle(seq(early, x4).stretchBy(2.0), 8), 8) shouldBe earlyFirst
+        slotsOf(everyOnsetCycleByCycle(x17early.stretchBy(2.0), 8), 34) shouldBe gap
+        // Half-cycle queries: the next step 0 of the fastGap lies on a part rounded to zero length, at the half's line
+        val halves = (0 until 16).flatMap { h ->
+            x17early.queryArc(from = CycleTime(h * T / 2), to = CycleTime((h + 1) * T / 2)).filter { it.isOnset }.map { it.toOnset() }
+        }
+
+        slotsOf(halves, 34) shouldBe gap
+    }
+
+    "rev and revv decide which piece holds the onset (KLANG-00508)" {
+        // seq("0").slow(2) is one note over two cycles. rev reflects each cycle: in cycle 0 the piece is [0, 1) of a
+        // whole [-1, 1), no onset; in cycle 1 the piece [1, 2) begins its whole [1, 3). revv negates time: the note
+        // [-2, 0) becomes [0, 2), its onset in cycle 0
+        val note = seq("0").slow(2.0)
+
+        everyOnsetCycleByCycle(note.rev(), 4).map { it.begin / T to it.end / T } shouldBe listOf(1.0 to 3.0, 3.0 to 5.0)
+        // (+ 0.0: a negated 0 is -0.0, which the browser keeps and a boxed equals tells apart from 0.0)
+        everyOnsetCycleByCycle(note.revv(), 4).map { it.begin / T + 0.0 to it.end / T + 0.0 } shouldBe listOf(0.0 to 2.0, 2.0 to 4.0)
+
+        // The piece that holds the onset is the one that begins the whole: a carried flag would put it on the other
+        fun onsetPieces(pattern: SprudelPattern): List<Double> = (0 until 4).flatMap { c ->
+            pattern.queryArc(c.toDouble(), c + 1.0).filter { it.isOnset }.map { it.part.begin.ticks / T + 0.0 }
+        }
+
+        onsetPieces(note.rev()) shouldBe listOf(1.0, 3.0)
+        onsetPieces(note.revv()) shouldBe listOf(0.0, 2.0)
+    }
+
+    "the cases of KLANG-00508: each note once, in its slot" {
+        val x17 = seq(numbers(17))
+        val tick = 1.0 / T
+
+        // K1: a window that holds no note's start strikes nothing
+        everyOnsetCycleByCycle(seq("0 1 2 3").slow(4.0).zoom(0.25, 0.75).fast(0.5).late(7 * tick), 34).size shouldBe 0
+        // K2: 17 steps a tick late, the first squeezed into 1/17 of a cycle, twice per cycle: 12 notes over 4 cycles
+        everyOnsetCycleByCycle(x17.late(tick).fastGap(1.0 / 17).fast(2.0), 4).size shouldBe 12
+        // K3: each stretched step plied twice, a tick late: two notes a cycle, one per half
+        slotsOf(everyOnsetCycleByCycle(x17.slow(17.0).ply(2).late(tick), 34), 2) shouldBe (0 until 68).toList()
+        // K5: struct of 13 over the reflected stretch: a hit in every slot
+        val ones13 = (0 until 13).joinToString(" ") { "1" }
+
+        slotsOf(everyOnsetCycleByCycle(x17.slow(17.0).rev(17).struct(ones13), 34), 13) shouldBe (0 until 442).toList()
+    }
+
+    "a stretched selector keeps the piece just before its boundary, and a slot reads the note at its start (KLANG-00508)" {
+        val tick = 1.0 / T
+        val early = seq("0 1 2 3").early(tick)
+        // Every spelling of the same 17-cycle stretch plays the same (KLANG-00508, review round 2)
+        val selectors = listOf(
+            "slow(17)" to seq("0").slow(17.0),
+            "fast(1/17)" to seq("0").fast(1.0 / 17),
+            "focus(0, 17)" to seq("0").focus(0.0, 17.0),
+            "bite(1, a 17-cycle index)" to seq("0").bite(1, seq("0").slow(17.0)),
+        )
+
+        for ((spelling, selector) in selectors) {
+            withClue(spelling) {
+                // Four notes a cycle, a tick early under a 17-cycle selector, the whole a tick late: every quarter once
+                slotsOf(everyOnsetCycleByCycle(selector.pick(listOf(early)).late(tick), 34), 4) shouldBe (0 until 136).toList()
+                // reset and restart strike twice where the selector starts, as the exact reference does: two more over
+                // 34 cycles
+                for (picked in listOf(selector.pickReset(listOf(early)), selector.pickRestart(listOf(early)))) {
+                    val slots = slotsOf(everyOnsetCycleByCycle(picked.late(tick), 34), 4)
+
+                    slots.size shouldBe 138
+                    slots.toSet() shouldBe (0 until 136).toSet()
+                }
+            }
+        }
+
+        // A sample a tick before a snapped note's end still reads that note, whatever the spelling of the stretch
+        for (stretched in listOf(seq("1 2 3 4").fast(1.0 / 3), seq("1 2 3 4").slow(3.0))) {
+            stretched.sampleAt(0.75 - tick, QueryContext.empty)?.data?.value?.asDouble shouldBe 1.0
+        }
+
+        // Two notes over 17 cycles, a tick late, struck four times a cycle: each slot plays the note that sits at its
+        // start, not the tick the note before left there
+        val struck = everyOnsetCycleByCycle(seq("0 1").slow(17.0).late(tick).struct("1 1 1 1"), 34)
+
+        slotsOf(struck, 4) shouldBe (0 until 136).toList()
+        struck.sortedBy { it.begin }.map { it.value } shouldBe (0 until 136).map { slot -> (slot / 34) % 2 }
+    }
+
+    "a carried onset survives every later bind and control: p, p.add(1), p.late(0.25) and p.fast(2) strike alike (KLANG-00508)" {
+        val tick = 1.0 / T
+        val x4 = seq("0 1 2 3")
+        val p = seq(x4.early(tick), x4)
+
+        // (begin in ticks, value) of every onset, cycle by cycle, those that begin in [from, to) cycles
+        fun strikes(pattern: SprudelPattern, cycles: Int, from: Double, to: Double): List<Pair<Double, Int?>> =
+            everyOnsetCycleByCycle(pattern, cycles).filter { it.begin >= from * T && it.begin < to * T }
+                .map { it.begin to it.value }.sortedWith(compareBy({ it.first }, { it.second }))
+
+        val plain = strikes(p, 6, 1.0, 5.0)
+
+        // p itself: 32 strikes over 4 cycles, each within a tick of its eighth. The early half plays x4's notes 1 to 3
+        // and the head of its next cycle's 0, so a cycle strikes 1 2 3 0 0 1 2 3 at its eighths 1 2 3 4 4 5 6 7
+        plain shouldStrikeLike (1..4).flatMap { c ->
+            listOf(1 to 1, 2 to 2, 3 to 3, 4 to 0, 4 to 0, 5 to 1, 6 to 2, 7 to 3).map { (k, v) -> c * T + k * T / 8 to v }
+        }
+
+        strikes(p.add(1), 6, 1.0, 5.0) shouldBe plain.map { (begin, value) -> begin to value?.plus(1) }
+        strikes(p.late(0.25), 6, 1.25, 5.25) shouldBe plain.map { (begin, value) -> begin + T / 4 to value }
+        // early(1/8) cuts the query inside the steps, where the compression rounds a head into its first tick: the head
+        // keeps the tick before its place in the query that holds it, so a start may land one tick early (the
+        // maintainer, 2026-12-11). No note is lost or added
+        strikes(p.early(0.125), 6, 0.875, 4.875) shouldStrikeLike plain.map { (begin, value) -> begin - T / 8 to value }
+        // fast(2) halves every place, to within a tick (a one-tick head keeps its tick)
+        strikes(p.fast(2.0), 3, 0.5, 2.5) shouldStrikeLike plain.map { (begin, value) -> round(begin / 2) to value }
+    }
+
+    "a nudge moves notes, it does not remove them: stretched notes under a nudge of 1 and 3 ticks (KLANG-00508)" {
+        val tick = 1.0 / T
+
+        // Notes every 1.5 cycles, values 0 and 1 in turn; nudged early, the note at 0 leaves cycle 0, the one at 12 joins
+        for ((label, pattern) in listOf(
+            "slow(3).early(1 tick)" to seq("0 1").slow(3.0).early(tick),
+            "slow(3).early(3 ticks)" to seq("0 1").slow(3.0).early(3 * tick),
+        )) {
+            val found = everyOnsetCycleByCycle(pattern, 13)
+
+            withClue(label) {
+                found.map { round(it.begin / (1.5 * T)).toInt() } shouldBe (1..8).toList()
+                found.map { it.value } shouldBe (1..8).map { it % 2 }
+            }
+        }
+
+        // late(0.5) first: the same places, the values the other way round
+        val late = everyOnsetCycleByCycle(seq("0 1").late(0.5).slow(3.0).early(3 * tick), 13)
+
+        late.map { round(it.begin / (1.5 * T)).toInt() } shouldBe (1..8).toList()
+        late.map { it.value } shouldBe (1..8).map { (it + 1) % 2 }
+    }
+
+    "euclid on a pattern is struct with the same rhythm, a rest at a step's start included (KLANG-00508)" {
+        fun strikes(pattern: SprudelPattern) = everyOnsetCycleByCycle(pattern, 2).map { it.begin to it.value }
+
+        strikes(seq("0 ~ 1 ~").euclid(3, 5)) shouldBe strikes(seq("0 ~ 1 ~").struct("1(3,5)"))
+        // The step at 0.4 starts in the rest: no hit there
+        strikes(seq("0 ~ 1 ~").euclid(3, 5)).map { it.first / T to it.second } shouldBe listOf(0.0 to 0, 1.0 to 0)
+        // Every step of 3 in 8 starts in a rest of "~ 0" three times a cycle
+        strikes(seq("~ 0").fast(3.0).euclid(3, 8)) shouldBe emptyList()
+    }
+
+    "a slot never drops a whole note, however short: 8000 notes a cycle under struct, segment and euclid (KLANG-00508)" {
+        val fine = seq((0 until 8000).joinToString(" "))
+
+        everyOnsetCycleByCycle(fine.struct("1 1 1 1"), 1).map { it.value } shouldBe listOf(0, 2000, 4000, 6000)
+        everyOnsetCycleByCycle(fine.segment(4), 1).map { it.value } shouldBe listOf(0, 2000, 4000, 6000)
+        everyOnsetCycleByCycle(fine.euclid(3, 8), 1).map { it.value } shouldBe listOf(0, 3000, 6000)
+    }
+
+    "a cut never makes a start: a note cut by a patterned factor or an arithmetic control strikes once (KLANG-00508)" {
+        // One note over two cycles, cut at every half cycle by the bind of a patterned factor and by an arithmetic control
+        everyOnsetCycleByCycle(seq("0").slow("2 2"), 4).map { it.begin / T } shouldBe listOf(0.0, 2.0)
+        everyOnsetCycleByCycle(seq("0").slow(2.0).add("0 0"), 4).map { it.begin / T } shouldBe listOf(0.0, 2.0)
+    }
+
+    "what a stretch asks outward strikes in one query only, and a slot plays no empty piece (KLANG-00508)" {
+        val tick = 1.0 / T
+        val x19 = seq(numbers(19))
+
+        // 19 notes over 17 cycles, reflected: each note once (the outward query hands two queries the same begin)
+        everyOnsetCycleByCycle(x19.slow(17.0).rev(17), 34).map { it.begin }.toSet().size shouldBe 38
+        everyOnsetCycleByCycle(x19.slow(17.0).rev(17), 34).size shouldBe 38
+        // 34 notes squeezed into 17 cycles and reflected in a second voice: the squeeze asks outward too, so the note
+        // a 17th early at each cycle start is found (136 strikes, as main and the exact reference)
+        val x34early = seq(numbers(34)).early(1.0 / 17)
+        everyOnsetCycleByCycle(seq("0").stretchBy(17.0)._bindSqueeze { x34early }.jux({ q -> q.rev() }), 34).size shouldBe 136
+        everyOnsetCycleByCycle(seq("0").stretchBy(17.0).squeeze(listOf(x34early)).jux({ q -> q.rev() }), 34).size shouldBe 136
+        // fastGap leaves the next cycle's first note an empty piece at the half: struct strikes no note there
+        val gapped = everyOnsetCycleByCycle(seq("0 1 2 3").early(tick).fastGap(2.0).struct("1 1 1 1"), 4)
+        gapped.map { round(it.begin * 4 / T).toInt() } shouldBe (0 until 4).flatMap { c -> listOf(4 * c, 4 * c + 1) }
+        // A query that starts a sixteenth into the cycle strikes what whole cycles strike, each note once
+        val p = seq(seq("0 1 2 3").early(tick), seq("0 1 2 3"))
+        val shifted = (-1 until 4).flatMap { c ->
+            p.queryArc(from = CycleTime((c + 0.125) * T), to = CycleTime((c + 1.125) * T)).filter { it.isOnset }
+                .map { it.toOnset() }
+        }.filter { it.begin >= 0.125 * T - 1.5 && it.begin < 3.125 * T - 1.5 }
+        val whole = everyOnsetCycleByCycle(p, 4).filter { it.begin >= 0.125 * T - 1.5 && it.begin < 3.125 * T - 1.5 }
+
+        // (where the query's edge cuts a head, the start may land one tick early: the maintainer, 2026-12-11; the window
+        // reaches a tick and a half back for that)
+        shifted.map { it.begin to it.value }.sortedWith(compareBy({ it.first }, { it.second })) shouldStrikeLike
+            whole.map { it.begin to it.value }.sortedWith(compareBy({ it.first }, { it.second }))
+    }
+
+    "a head never rounds to nothing: an op that splits the query, a shift after fast, a one-tick note (KLANG-00508)" {
+        val tick = 1.0 / T
+        val x4 = seq("0 1 2 3")
+        val p = seq(x4.early(tick), x4)
+        val p3 = seq(x4.early(tick), x4, x4)
+        val z6 = seq(seq("0 1 2 3").early(3 * tick), seq("4 5 6 7")).fast(3.0)
+
+        // Review round 3, MAJOR 1: an op that splits p's query at the step's edge strikes what p strikes (main and the
+        // exact reference agree)
+        for ((label, pattern, count) in listOf(
+            Triple("p.late(\"0 0\")", p.late("0 0"), 272), Triple("p.slow(\"1 1\")", p.slow("1 1"), 272),
+            Triple("p.iter(2)", p.iter(2), 272), Triple("p3.slow(\"1 1 1\")", p3.slow("1 1 1"), 408),
+        )) {
+            withClue(label) { everyOnsetCycleByCycle(pattern, 34).size shouldBe count }
+        }
+        // A window shifted by a quarter in every second half: note 3 of the early half is struck once
+        everyOnsetCycleByCycle(p3.late("0 0.25"), 34).size shouldBe 408
+        // MAJOR 2: fast's rounding empties a head at the query's edge; a constant shift moves notes, it removes none
+        everyOnsetCycleByCycle(z6.late(0.25), 34).size shouldBe 816
+        everyOnsetCycleByCycle(z6.early(0.125), 34).size shouldBe 816
+        everyOnsetCycleByCycle(z6.late("0 0"), 34).size shouldBe 816
+        // A one-tick note under a compression strikes once a cycle in whole, half and third queries
+        val one = seq("9").compress(0.0, tick)
+
+        for (k in listOf(1, 2, 3)) {
+            val strikes = (0 until 8).flatMap { c ->
+                (0 until k).flatMap { j -> one.fast(3.0).queryArc(c + j.toDouble() / k, c + (j + 1.0) / k) }
+            }.count { it.isOnset }
+
+            withClue("one-tick note under fast(3), $k queries a cycle") { strikes shouldBe 24 }
+        }
+        // A one-tick note at a step's start that is also the query's begin
+        everyOnsetCycleByCycle(seq(one, x4, x4), 8).size shouldBe 72
+    }
+
+    "no event has a zero-length part: every compression keeps a one-tick start, an empty note stays silent (KLANG-00508)" {
+        val tick = 1.0 / T
+        val one = seq("9").compress(0.0, tick)
+        val x4 = seq("0 1 2 3")
+        val q = seq(x4.late(tick), x4)
+        val p3 = seq(x4.early(tick), x4, x4)
+
+        fun strikes(pattern: SprudelPattern, cycles: Int, k: Int = 1): Int = (0 until cycles).sumOf { c ->
+            (0 until k).sumOf { j -> pattern.queryArc(c + j.toDouble() / k, c + (j + 1.0) / k).count { it.isOnset } }
+        }
+
+        // A one-tick note squeezed into a third (PickSqueeze), tweaked into a third (Tweaks), under rev(3)'s fast half
+        // (TempoModifier), in swing's compressed half, and under fastGap in sixth queries: one strike per note
+        strikes(seq("0 0 0").squeeze(listOf(one)), 8) shouldBe 24
+        strikes(seq("0 0 0").tweak("x").tweaks(mapOf<String, PatternMapperFn>("x" to { _ -> one })), 8) shouldBe 24
+        strikes(one.rev(3), 9) shouldBe 9
+        strikes(seq(one, one).swingBy(0.75, 1), 8) shouldBe 16
+        strikes(seq(one, one).fastGap(3.0), 8, k = 6) shouldBe 16
+        // The next note's head, a tick early, squeezed onto the end of a selector's event keeps the tick before it
+        strikes(seq("0 0 0").squeeze(listOf(x4.early(tick))), 8) shouldBe 96
+        // A cut piece rounded empty is dropped, so a reflection never makes it a strike
+        strikes(q.rev(), 34) shouldBe 272
+        strikes(q.fast(3.0).rev(), 12) shouldBe 288
+        strikes(seq(x4, x4.late(tick), x4).rev(), 34) shouldBe 408
+        // A note of zero length on purpose stays silent
+        strikes(seq("0@0 1"), 8) shouldBe 8
+        strikes(seq("0").compress(0.5, 0.5), 8) shouldBe 0
+        // A stretch's snap that leaves a start empty inside its query keeps one tick of it
+        strikes(p3.slow(2.0), 34) shouldBe 204
+        strikes(p3.linger(0.5), 34) shouldBe 408
+    }
+
+    "a snap never strikes a cut inside its query, and nothing rounds a note away (KLANG-00508, review round 4)" {
+        val tick = 1.0 / T
+        val x4 = seq("0 1 2 3")
+        val p = seq(x4.early(tick), x4)
+
+        // An inner cut (late's query split) is the rest of a note struck before, though the snap moves the note's start
+        everyOnsetCycleByCycle(x4.early(tick).late("0 0 0 0").slow(2.0), 16).size shouldBe 32
+        everyOnsetCycleByCycle(x4.late(tick).late("0 0 0 0").rev(2), 16).size shouldBe 64
+        // A swing of 1 compresses the off-beat half to nothing: those notes are gone, not brought back as ticks
+        everyOnsetCycleByCycle(seq("0 1 2 3 4 5 6 7").swingBy(1.0, 4), 16).size shouldBe 64
+        everyOnsetCycleByCycle(seq("0 1 2 3 4 5 6 7").swingBy(-1.0, 4), 16).size shouldBe 64
+        // stretchBy under 0.5 keeps one tick of a one-tick piece
+        everyOnsetCycleByCycle(p.stretchBy(0.25).fast(2.0), 16).size shouldBe 256
+        everyOnsetCycleByCycle(seq(p.stretchBy(0.25), x4), 16).size shouldBe 192
+        // A shift within the cycle keeps every note it moves past the cycle's start once
+        everyOnsetCycleByCycle(x4.earlyInCycle(0.125), 16).size shouldBe 48
+    }
+
+    "tweaks keeps a snapped head, shuffle keeps a cut no start, a split query finds what a whole one does (KLANG-00508)" {
+        val tick = 1.0 / T
+        val x4 = seq("0 1 2 3")
+        val x17 = seq((0 until 17).joinToString(" "))
+
+        fun strikes(pattern: SprudelPattern, cycles: Int, k: Int): Int = (0 until cycles).sumOf { c ->
+            (0 until k).sumOf { j -> pattern.queryArc(c + j.toDouble() / k, c + (j + 1.0) / k).count { it.isOnset } }
+        }
+        fun tw(f: Double, inner: SprudelPattern) =
+            seq("0").tweak("x").slow(f).tweaks(mapOf<String, PatternMapperFn>("x" to { _ -> inner }))
+
+        // A stretched tweak whose snap clamps a head empty keeps a tick of it, so the note is struck
+        strikes(tw(2.0, x4.early(tick).late("0 0 0 0")), 16, k = 1) shouldBe 32
+        strikes(tw(3.0, x4.early(tick).late("0 0 0 0")), 16, k = 1) shouldBe 22
+        // shuffle cuts each slot from its source: a cut never makes a start
+        strikes(seq("0 1 2").shuffle(4), 8, k = 1) shouldBe 24
+        // An empty start on the begin of a half-cycle query keeps its tick
+        strikes(x4.early(tick).late("0 0 0 0").fastGap(0.5), 16, k = 2) shouldBe 32
+        // take and drop ask outward: the head a tick early at the window's end is found in half-cycle queries too
+        strikes(x17.early(tick).take(4), 17, k = 2) shouldBe 85
+        strikes(seq((0 until 19).joinToString(" ")).early(tick).drop(3), 17, k = 2) shouldBe 272
+    }
+
+    "a squeeze strikes each pressed note once in its query, and zoom finds a head a tick before the line (KLANG-00508)" {
+        val tick = 1.0 / T
+        val x17 = seq((0 until 17).joinToString(" "))
+
+        fun strikes(pattern: SprudelPattern, cycles: Int, k: Int = 1, from: Int = 0): Int = (from until cycles).sumOf { c ->
+            (0 until k).sumOf { j -> pattern.queryArc(c + j.toDouble() / k, c + (j + 1.0) / k).count { it.isOnset } }
+        }
+
+        // A note pressed out of a cut piece (linger, bite, a patterned late) is struck once, though the piece that
+        // hands it back begins after it
+        strikes(seq("0 1").slow(3.0).linger(0.25).press(), 34) shouldBe 34
+        strikes(seq("0 1 2").bite(4, "0 2 1 3").press(), 34) shouldBe 136
+        strikes(seq("0 1 2").late("0 0.25").press(), 34) shouldBe 102
+        // ... and once only where the outer pieces reach past a third-cycle query
+        strikes(seq("0 1 2").bite(4, "0 2 1 3").press(), 34, k = 3) shouldBe 136
+        // Every note of a chord, a stack or a layer strikes, and two identical notes of one outer piece strike twice
+        strikes(note("[c,e,g]").press(), 8) shouldBe 24
+        strikes(s("bd, bd").press(), 8) shouldBe 16
+        strikes(n("[0,2] 1 2").bite(4, "0 2 1 3").press(), 34) shouldBe 204
+        // Two notes with one whole and no value, handed back by differently cut outer pieces, strike each
+        strikes(stack(note("c"), note("e").late("0 0 0 0.25")).press(), 8) shouldBe 24
+        // A note that begins at a half-cycle query's end is the next query's
+        strikes(seq("[0,1]").press(), 8, k = 2) shouldBe 16
+        // Every layer and every stacked voice strikes (the spec pins what fix B gave back)
+        strikes(s("[bd,hh]").press(), 8) shouldBe 16
+        strikes(stack(note("c e"), note("g a")).press(), 8) shouldBe 32
+        // Only the first outer piece that holds a note's begin strikes it: a patterned late cuts one note into pieces
+        strikes(note("c").late("0 0 0 0").press(), 8) shouldBe 8
+        strikes(n("0 1").late("0 0 0 0 0 0 0 0").press(), 8) shouldBe 16
+        strikes(s("bd").late("0 0").pressBy(0.25), 8) shouldBe 8
+        // press over the pieces swing, stretchBy and focus leave
+        strikes(seq("0 1 2 3 4 5 6 7").late(1.0 / 16).swing(4).press(), 7, from = 1) shouldBe 48
+        strikes(seq("0 1 2 3 4 5 6").late(1.0 / 17).swingBy(1.0 / 3, 4).press(), 8) shouldBe 56
+        strikes(seq("<0 1> [2 3] 4").late(1.0 / 17).late("0 0 0 0 0").stretchBy(0.5).press(), 8) shouldBe 32
+        strikes(x17.late(1.0 / 17).focus(0.25, 0.75).press(), 8) shouldBe 272
+        // zoom keeps a window a tick wide, so the head a tick before the next cycle is found
+        strikes(seq("0 1 2 3").zoom(0.0, 2.0 / 17).early(tick), 34) shouldBe 34
+        strikes(seq("<0 1> [2 3] 4").zoom(0.0, 2.0 / 17).early(tick), 17) shouldBe 17
+    }
+
+    "a stretched note a tick late strikes once under rev and revv, and no empty piece reaches rev (KLANG-00508)" {
+        val tick = 1.0 / T
+        val x4 = seq("0 1 2 3")
+        val q = seq(x4.late(tick), x4)
+
+        // A stretched note a tick late ends a tick into the next cycle, which holds an empty tail of it: no strike
+        everyOnsetCycleByCycle(x4.late(tick).slow(2.0).rev(), 34).size shouldBe 68
+        everyOnsetCycleByCycle(q.inside(2.0, { b -> b.rev() }), 34).size shouldBe 272
+        everyOnsetCycleByCycle(x4.late(tick).slow(2.0).revv(), 34).size shouldBe 68
+        everyOnsetCycleByCycle(q.slow(2.0).revv(), 34).size shouldBe 136
+        // A path without a bind: fastGap keeps only what its query owns, so no empty piece reaches the reflection
+        everyOnsetCycleByCycle(x4.late(tick).late("0 0 0 0").fastGap(0.5).rev(), 16).size shouldBe 32
+    }
+
+    "a fine slot (under two grid lines) is clipped, not swept: every slot strikes (KLANG-00508)" {
+        val strikes = seq("0 1").fast(3000.0).struct(seq("1").fast(4480.0)).queryArc(0.0, 1.0).count { it.isOnset }
+
+        strikes shouldBe 4480
+    }
+
+    "a slot starts with the note meant to be at its start: the rounding dust at a slot's edges is swept (KLANG-00508)" {
+        val tick = 1.0 / T
+
+        // The value of each onset, and of every piece, cycle by cycle over 4 cycles
+        fun onsetValues(pattern: SprudelPattern): List<Int?> = (0 until 4).flatMap { c ->
+            pattern.queryArc(c.toDouble(), c + 1.0).filter { it.isOnset }.map { it.data.value?.asDouble?.toInt() }
+        }
+
+        fun pieces(pattern: SprudelPattern): List<String> = (0 until 4).flatMap { c ->
+            pattern.queryArc(c.toDouble(), c + 1.0).map { "${it.data.value?.asDouble?.toInt()} ${it.part == it.whole}" }
+        }
+
+        val inTime = List(4) { listOf(0, 1) }.flatten()
+
+        // Dust at a slot's start: a tick late, each slot begins with a tick of the note before
+        val late = seq("0 1").late(tick)
+
+        onsetValues(late.struct("1 1")) shouldBe inTime
+        onsetValues(late.euclid(2, 2)) shouldBe inTime
+        onsetValues(late.segment(2)) shouldBe inTime
+        // Dust at a slot's end: a tick early, each slot ends with a tick of the note after; the note fills its slot
+        val early = seq("0 1").early(tick)
+
+        pieces(early.struct("1 1")) shouldBe inTime.map { "$it true" }
+        pieces(early.segment(2)) shouldBe inTime.map { "$it true" }
+        // Dust before a rest: the note that ended a tick into the second slot does not strike there
+        onsetValues(seq("0 ~").late(tick).struct("1 1")) shouldBe List(4) { 0 }
+        // A slot shorter than two grid lines keeps its short pieces: they are the music, not dust
+        val fine = seq("0 1").fast(4480.0).struct(seq("1").fast(4480.0)).queryArc(0.0, 1.0)
+
+        fine.size shouldBe 2 * 4480
+        fine.count { it.isOnset } shouldBe 4480
+        // euclid reads the note that sounds at its step's start: 19 notes squeezed into 17 cycles hand in pieces that
+        // lie before the step as well, which it passes by
+        val squeezed = seq("0").slow(17.0)._fmap { seq((0 until 19).joinToString(" ")) }._squeezeJoin().euclid(3, 8)
+        val hits = everyOnsetCycleByCycle(squeezed, 17)
+
+        // (the hit in eighth k sits in note k * 19 / 136, counted in whole notes)
+        hits.size shouldBe 51
+        slotsOf(hits, 8) shouldBe (0 until 17).flatMap { c -> listOf(0, 3, 6).map { 8 * c + it } }
+        hits.map { it.value } shouldBe slotsOf(hits, 8).map { k -> k * 19 / 136 }
+    }
+
+    "every voice of a stack reaches a slot's edge, and a split query strikes a euclid hit once (KLANG-00508)" {
+        val tick = 1.0 / T
+
+        fun strikes(pattern: SprudelPattern, cycles: Int): Int = (0 until cycles).sumOf { c ->
+            pattern.queryArc(c.toDouble(), c + 1.0).count { it.isOnset }
+        }
+
+        // A voice a tick late reaches back to the slot's begin, though another voice begins on it
+        strikes(stack(seq("0 1"), seq("2 3").late(tick)).struct("1 1"), 8) shouldBe 32
+        strikes(n("0 2 4 7").off(1.0 / 8, { pattern -> pattern.add(12) }).zoom(0.0, 2.0 / 17).struct("1 1 1 1"), 17) shouldBe 136
+        // ... but a piece never reaches over the next piece of its own voice: a note shorter than a grid line at the
+        // slot's end keeps its piece (the slot's whole is the slot, so only the first piece strikes)
+        val tiny = seq("0@6720 1").struct("1").queryArc(0.0, 1.0).sortedBy { it.part.begin }
+        tiny.map { it.data.value?.asDouble?.toInt() to it.isOnset } shouldBe listOf(0 to true, 1 to false)
+        tiny[0].part.end shouldBe tiny[1].part.begin
+        // A hit's whole is its whole step, so the query split under slow(3) does not strike it again at its edge
+        strikes(seq("0 1").euclid(2, 2).slow(3.0), 24) shouldBe 16
+        strikes(note("[c,e,g] [d,f] a").euclid(5, 8).slow(3.0), 24) shouldBe 88
+        strikes(note("[c,e,g] [d,f] a").struct("1(5,8)").slow(3.0), 24) shouldBe 88
+        strikes(stack(seq("0 1"), seq("2 3")).euclid(2, 2).slow(3.0), 24) shouldBe 32
+    }
+
+    "every place that cuts a piece decides its onset: tweaks, voicing, degrade and the picks (KLANG-00508)" {
+        // Each pattern cuts a note that started before the piece (a stretched event, a shifted selector, a half-cycle
+        // part). A cut that carried the onset of the uncut piece would strike the note again where the cut begins
+        val findings = mutableListOf<String>()
+        val cycles = (0 until 4).map { it.toDouble() to it + 1.0 }
+
+        fun struck(label: String, pattern: SprudelPattern, queries: List<Pair<Double, Double>>): List<Double> =
+            queries.flatMap { (from, to) -> pattern.queryArc(from, to).filter { it.isOnset } }.map { event ->
+                if (event.part.begin != event.whole.begin) {
+                    findings += "$label: an onset on a piece ${event.part} of the whole ${event.whole}"
+                }
+
+                event.whole.begin.ticks / T
+            }.sorted()
+
+        val tweaked = seq("0").tweak("x").slow(2.0).tweaks(mapOf<String, PatternMapperFn>("x" to { p -> p }))
+
+        struck("tweaks over a note two cycles long", tweaked, cycles) shouldBe listOf(0.0, 2.0)
+        struck("degradeBy(0) of a note two cycles long, asked at once", seq("0").slow(2.0).degradeBy(0.0), listOf(0.0 to 2.0)) shouldBe
+            listOf(0.0)
+        struck("voicing of a chord half a cycle late", chord("C").late(0.5).voicing(), cycles)
+        struck("pickOut of two steps under one", seq("0").pickOut(listOf(seq("0 1"))), cycles) shouldBe listOf(0.0, 1.0, 2.0, 3.0)
+        val shifted = seq("0").slow(2.0).late(0.5)
+
+        struck("pickReset under a shifted long selector", shifted.pickReset(listOf(seq("0"))), cycles) shouldBe
+            listOf(0.5, 1.5, 2.5, 3.5)
+        struck("pickRestart under a shifted long selector", shifted.pickRestart(listOf(seq("0"))), cycles)
+        // The restart cuts the inner note at the selector piece's begin and makes a new whole there: 0 and 2 strike too
+        val restarted = seq("0").slow(2.0).pickRestart(listOf(seq("0").late(0.5)))
+
+        struck("pickRestart of a late note under a long selector", restarted, cycles) shouldBe listOf(0.0, 0.5, 1.5, 2.0, 2.5, 3.5)
+        // A randomness of two steps a cycle cuts each kept note in half; only the first half begins the note
+        struck("degradeByWith a two-step randomness", seq("0").slow(2.0).degradeByWith(seq("1 1"), 0.5), cycles) shouldBe
+            listOf(0.0, 2.0)
+
+        findings.shouldBeEmpty()
+    }
+
 })
 
 private const val T = CycleTime.T
@@ -1060,11 +1567,25 @@ private const val T = CycleTime.T
 /** Where the law puts an onset, in cycles, and the value it carries. */
 private data class Expected(val cycles: Double, val value: Int?, val endCycles: Double? = null)
 
+/** The same notes in the same order, each start within one tick of the expected one (KLANG-00508). */
+private infix fun List<Pair<Double, Int?>>.shouldStrikeLike(expected: List<Pair<Double, Int?>>) {
+    map { it.second } shouldBe expected.map { it.second }
+    zip(expected).filter { (found, meant) -> abs(found.first - meant.first) > 1.0 } shouldBe emptyList()
+}
+
 /**
  * An onset as found: its whole's start and end in ticks, its value, and whether its part ends where the whole ends
  * or, for a whole that reaches past the query, where the query ends (a part mapped back on its own way fails it).
  */
 private data class Onset(val begin: Double, val value: Int?, val end: Double = Double.NaN, val partEndsRight: Boolean = true)
+
+/** The slot (k / [n] of a cycle, counted from cycle 0) each onset lies in, sorted; an onset more than 2 ticks off it fails. */
+private fun slotsOf(onsets: List<Onset>, n: Int): List<Int> = onsets.map { onset ->
+    val slot = round(onset.begin * n / T)
+
+    check(abs(onset.begin - slot * T / n) <= 2.0) { "an onset ${onset.begin - slot * T / n} ticks off slot $slot of $n" }
+    slot.toInt()
+}.sorted()
 
 private fun numbers(n: Int): String = (0 until n).joinToString(" ")
 

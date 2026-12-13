@@ -9,6 +9,7 @@ import io.peekandpoke.klang.common.math.CycleTime
 import io.peekandpoke.klang.common.math.CycleTimeSpan
 import io.peekandpoke.klang.sprudel.SprudelPattern
 import io.peekandpoke.klang.sprudel.SprudelPatternEvent
+import io.peekandpoke.klang.sprudel.timing.withSwungTickKept
 import kotlin.math.floor
 
 /**
@@ -52,12 +53,15 @@ internal class SwingPattern(
         // Duration of one subdivision in cycle time
         val subdivDuration = CycleTime.ofCycles(1.0 / n)
 
-        return events.map { event ->
-            if (swing > 0.0) {
+        return events.mapNotNull { event ->
+            val swung = if (swing > 0.0) {
                 applySwingPositive(event, subdivDuration)
             } else {
                 applySwingNegative(event, subdivDuration)
             }
+
+            // KLANG-00508: what the swing keeps of the piece
+            swung.withSwungTickKept(swing = swing, source = event.part, queryFrom = from)
         }
     }
 

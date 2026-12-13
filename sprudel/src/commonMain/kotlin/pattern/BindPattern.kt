@@ -6,9 +6,9 @@
 package io.peekandpoke.klang.sprudel.pattern
 
 import io.peekandpoke.klang.common.math.CycleTime
-
 import io.peekandpoke.klang.sprudel.SprudelPattern
 import io.peekandpoke.klang.sprudel.SprudelPatternEvent
+import io.peekandpoke.klang.sprudel.timing.withPartCut
 
 /**
  * Generic pattern that applies bind (inner join) operation.
@@ -63,9 +63,7 @@ internal class BindPattern(
                 if (clippedPart != null) {
                     result.add(
                         // CRITICAL: preserve whole - don't modify it!
-                        innerEvent.copy(
-                            part = clippedPart
-                        )
+                        innerEvent.withPartCut(part = clippedPart)
                     )
                 }
             }

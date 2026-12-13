@@ -6,12 +6,11 @@
 package io.peekandpoke.klang.sprudel.pattern
 
 import io.peekandpoke.klang.common.math.CycleTime
-
 import io.peekandpoke.klang.sprudel.SprudelPattern
 import io.peekandpoke.klang.sprudel.SprudelPattern.QueryContext
 import io.peekandpoke.klang.sprudel.SprudelPatternEvent
 import io.peekandpoke.klang.sprudel.SprudelVoiceData
-import io.peekandpoke.klang.sprudel.sampleAt
+import io.peekandpoke.klang.sprudel.timing.sampleAt
 
 /**
  * Merges voice data from a control pattern into the source pattern's events (Outer Join semantics).

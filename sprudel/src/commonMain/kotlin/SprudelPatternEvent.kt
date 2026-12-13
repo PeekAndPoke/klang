@@ -12,6 +12,9 @@ import io.peekandpoke.klang.audio_bridge.VoiceData
 import io.peekandpoke.klang.common.SourceLocation
 import io.peekandpoke.klang.common.SourceLocationChain
 import io.peekandpoke.klang.common.math.CycleTimeSpan
+import io.peekandpoke.klang.sprudel.timing.withPartCut
+import io.peekandpoke.klang.sprudel.timing.withSpansDecided
+import io.peekandpoke.klang.sprudel.timing.withSpansOnGrid
 
 /**
  * Voice Data used to create a Voice.
@@ -30,6 +33,23 @@ data class SprudelPatternEvent(
      * Not included in serialization as it's only used for live-coding features.
      */
     override val sourceLocations: SourceLocationChain? = null,
+    /**
+     * Whether this piece holds the note's start: playback strikes it (KLANG-00508). It is stored, not recomputed:
+     * - decided from the piece's own part and whole where a piece is made (this default: atoms, sequences, signals),
+     *   where a new whole is made (struct, segment, a euclid hit, pickRestart, pickReset, pickOut) and at a reflection
+     *   (rev, revv) ([withSpansDecided]);
+     * - at the snap of a stretch that moves a note's begin, given to the piece that holds the new begin if it was a start
+     *   or begins at or before its query's begin ([withSpansOnGrid]);
+     * - kept by a cut only if the cut keeps the part's begin ([withPartCut]: a bind, a shift's clip, a control,
+     *   degrade, shuffle, tweaks, voicing). A cut never makes a start;
+     * - carried by `copy` where a map moves part and whole together and cuts nothing (stretchBy, a compression without
+     *   snap, a data copy in a join);
+     * - cleared where a scaling map hands back a piece that begins before its query (`keptByQuery`), and decided within
+     *   its query by a squeeze (`_squeezeJoin`: press, pressBy), keyed by whole and voice data and the first outer
+     *   piece that hands the note back.
+     * So a rounding that moves part and whole apart by a tick never decides it again further up.
+     */
+    val isOnset: Boolean = whole.isValid && whole.begin.ticks == part.begin.ticks,
 ) : KlangPatternEvent {
 
     override val startCycles: Double get() = whole.begin.toCycles()
@@ -50,13 +70,6 @@ data class SprudelPatternEvent(
 
         return durationSec * legato
     }
-
-    /**
-     * Check if this event is an onset event (should be played).
-     * With fixed-point [io.peekandpoke.klang.common.math.CycleTime] ticks, onset detection is an
-     * exact integer comparison — no floating-point epsilon needed.
-     */
-    val isOnset: Boolean = whole.isValid && whole.begin.ticks == part.begin.ticks
 
     fun prependLocation(location: SourceLocation?) = when (location) {
         null -> this

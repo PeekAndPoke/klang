@@ -117,27 +117,34 @@ setter semantics) and `/dsl-design`. What they produce today:
 - **Klangbuch parts are arrangement-free.** Exported patterns, shapes and parts carry no arrangement timing
   (`filterWhen`, `early`, `late`, anything time-gating); that lives only at the song's `stack(...)`. An
   importer can add gating but cannot remove it. `slow` / `fast` are intrinsic to the voice and stay.
+- **`isOnset` is stored, and no event has a zero-length part** (KLANG-00508). A map that moves part and whole
+  together carries the flag; a cut keeps it only when it keeps the part's begin (`withPartCut`); the spans decide it
+  only for a new whole, a reflection, or a snap that moves a note's begin. A compression keeps one tick of a start
+  it would round empty and drops any other empty piece (`withOnsetTickKept`); every scaling map asks outward (except
+  `zoom`, `linger` and a sequence's step), `keptByQuery` keeps what its query owns, a squeeze decides a pressed note
+  within its query (keyed by whole, voice data and the first outer piece that hands it back), and a snap never makes
+  an inner cut a start. A slot (`struct`, `segment`, `euclid`: `slotPieces`) sweeps sub-grid dust at its edges, and
+  each voice reaches its edge on its own; a `euclid` hit's whole is its whole step. The helpers live in `timing/`
+  (`io.peekandpoke.klang.sprudel.timing`; the table in `ref/event-model.md`, "Where it lives"). Details:
+  `ref/event-model.md`; known limits and `ply`'s meaning: the KLANG-00508 ticket, KLANG-00510.
 - **Structural cycle selection is exact.** `<...>` (`AlternationPattern`) and `arrange` pick the active item
   by integer cycle index and place it with integer-tick shifts, never by `slow(N)` scaling, which rounds
   whenever N does not divide `CycleTime.T`. Guards: `StructuralCycleSelectionSpec`, `LangLateAlternationSpec`.
 - **A stretch snaps the event it maps back onto the grid.** Time is fixed-point (`CycleTime.T` = 691891200 = 2^10 *
   3^3 * 5^2 * 7 * 11 * 13 ticks), so a place whose denominator does not divide T is rounded by half a tick, and a
   stretch by f multiplies that by f: a note meant for a bar line landed ticks off it, and `seq`, `<...>`, `ply`,
-  `struct`, `euclid`, `segment` and the binds put it in the wrong cycle or slot. Every stretching map (`slow`, `fast`
-  under 1, `rev(n)`, `take`, `drop`, `zoom` under a cycle, `bite`, `focus`, `_squeezeJoin`'s focus, `_bindPoly`,
-  `_bindSqueeze`, `PickSqueezePattern`, `TweaksPattern`, `fastGap` under 1) puts the event it maps back onto the grid
-  as a unit with `withSpansOnGrid(part, whole, stretchSlack(f), query)`. A part that collapses onto a line becomes
-  what the query holds of the snapped whole: a point sample keeps it (also at the note's own begin), a sliver a
-  query edge cut is dropped (the query across the line brings it). A query edge a few ticks from a line is widened
-  for the source and the result clipped back (`widenedForSnap`, `_snapEventsInQuery`), so a point sample there finds
-  the note the snapped grid puts there (KLANG-00507; known regressions of that, a hole exactly M ticks after a line,
-  a control read early, `ply` and `struct` cases, are listed in KLANG-00507 and handed to KLANG-00508); `stretchBy` snaps the stretched end only, never the begin:
-  within f + 1 ticks of one of 6720 lines per cycle the value is that line. `_bindSqueeze` and `PickSqueezePattern`
-  stretch only after `stretchBy` (a part longer than a cycle). Places are exact for whole-cycle queries, which is how
-  the engine asks (KLANG-00450). Every part lies inside its whole after a snap site; `stretchBy` itself still breaks
-  that (`seq("0 1 2 3").slow(9).stretchBy(1.0 / 9)`: 35 of 53 parts, the same before KLANG-00507). A struct or
-  segment slot off the grid that meets a stretched step's start can still go silent (KLANG-00506, known limit). Guard:
-  `TickRoundingOnsetSpec` (KLANG-00505, KLANG-00506, KLANG-00507).
+  `struct`, `euclid`, `segment` and the binds put it in the wrong cycle or slot. Every stretching map (`slow`,
+  `fast` under 1, `rev(n)`, `take`, `drop`, `zoom` under a cycle, `bite`, `focus`, `_squeezeJoin`'s focus,
+  `_bindPoly`, `_bindSqueeze`, `PickSqueezePattern`, `TweaksPattern`, `fastGap` under 1) puts the event it maps back
+  onto the grid with `withSpansOnGrid(part, whole, stretchSlack(f), queryFrom)`: the whole snaps, a part edge on a whole edge
+  moves with it, a query cut stays and is clamped into the snapped whole; a piece left empty keeps one tick if it
+  holds a start inside its query, else it goes (`keptByQuery`). `stretchBy` snaps the stretched end only, never the
+  begin. Within f + 1 ticks of one of 6720 lines per cycle the value is that line. `_bindSqueeze` and
+  `PickSqueezePattern` stretch only after `stretchBy` (a part longer than a cycle). Places are exact for whole-cycle
+  queries, which is how the engine asks (KLANG-00450). Every part lies inside its whole after a snap site;
+  `stretchBy` itself still breaks that (`seq("0 1 2 3").slow(9).stretchBy(1.0 / 9)`: 35 of 53 parts, the same before
+  KLANG-00507). A struct or segment slot off the grid that meets a stretched step's start can still go silent
+  (KLANG-00506, known limit). Guard: `TickRoundingOnsetSpec` (KLANG-00505, KLANG-00506, KLANG-00507).
 - **`zoom` strikes a note when its start lies in the window** (KLANG-00507, the maintainer's decision of
   2026-12-10): the whole is mapped from the cycle its part lies in, so a long note that began before the window
   sounds on into it without a new onset. A deliberate departure from the `withCycle` mapping taken over from Strudel
@@ -282,3 +289,5 @@ One line per step; the narrative is in the linked record or in `ref/memory-histo
 - 2026-12-10: a stretch snaps an event as a unit and drops the sliver a query edge cuts, so press, ply and struct no
   longer make an extra note of it; a point sample at a note's begin finds it; `zoom` strikes a note when its start
   lies in the window, a departure from Strudel the maintainer decided (KLANG-00507).
+- 2026-12-11: `isOnset` is a stored flag and no event has a zero-length part; every scaling map asks outward, slots
+  sweep rounding dust (KLANG-00508; the rounds are in `ref/memory-history.md`).

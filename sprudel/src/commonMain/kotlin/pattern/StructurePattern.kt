@@ -6,11 +6,11 @@
 package io.peekandpoke.klang.sprudel.pattern
 
 import io.peekandpoke.klang.common.math.CycleTime
-
 import io.peekandpoke.klang.sprudel.SprudelPattern
 import io.peekandpoke.klang.sprudel.SprudelPattern.QueryContext
 import io.peekandpoke.klang.sprudel.SprudelPatternEvent
-import io.peekandpoke.klang.sprudel.sampleAt
+import io.peekandpoke.klang.sprudel.timing.sampleAt
+import io.peekandpoke.klang.sprudel.timing.slotPieces
 
 /**
  * Handles structure combination logic (In/Out) with optional filtering.
@@ -97,30 +97,9 @@ internal class StructurePattern(
                 continue
             }
 
-            // Intersect query arc with mask event
-            val intersectStart = maxOf(from, maskEvent.part.begin)
-            val intersectEnd = minOf(to, maskEvent.part.end)
-
-            if (intersectEnd <= intersectStart) continue
-
-            // Query source pattern within the mask event's duration
-            val sourceEvents = source.queryArcContextual(intersectStart, intersectEnd, ctx)
-
-            for (sourceEvent in sourceEvents) {
-                // Clip source event to mask event boundaries
-                val clippedPart = sourceEvent.part.clipTo(maskEvent.part)
-
-                if (clippedPart != null) {
-                    // Create the final event with mask's whole
-                    // struct "rebirths" events within mask boundaries:
-                    // so whole is set to mask boundaries, not preserved from source
-                    val finalEvent = sourceEvent.copy(
-                        part = clippedPart,
-                        whole = maskEvent.whole  // the structuring pattern provides the whole
-                    ).prependLocations(maskEvent.sourceLocations)
-
-                    result.add(finalEvent)
-                }
+            // struct "rebirths" events within mask boundaries: the structuring pattern provides the whole
+            for (piece in source.slotPieces(slotPart = maskEvent.part, slotWhole = maskEvent.whole, from = from, to = to, ctx = ctx)) {
+                result.add(piece.prependLocations(maskEvent.sourceLocations))
             }
         }
 

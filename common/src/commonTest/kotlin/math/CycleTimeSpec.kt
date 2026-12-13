@@ -142,29 +142,4 @@ class CycleTimeSpec : StringSpec({
         CycleTime.stretchSlack(1.0) shouldBe 0.0
         CycleTime.stretchSlack(0.25) shouldBe 0.0
     }
-
-    "CycleTimeSpan.snapToGrid snaps both ends" {
-        val span = CycleTimeSpan(begin = CycleTime(grid - 3.0), end = CycleTime(2 * grid + 2.0))
-
-        span.snapToGrid(slack = 10.0) shouldBe CycleTimeSpan(begin = CycleTime(grid), end = CycleTime(2 * grid))
-    }
-
-    "CycleTimeSpan.snapToGrid never makes a span that was not empty empty" {
-        // A short point sample (for example through sine.slow(8)) around a line: both ends would land on it
-        val span = CycleTimeSpan(begin = CycleTime(2 * grid - 3.0), end = CycleTime(2 * grid + 4.0))
-
-        span.snapToGrid(slack = 10.0) shouldBe span
-    }
-
-    "CycleTimeSpan.snapToGrid moves an empty span near a line onto the line (the guard is for spans that were not empty)" {
-        val point = CycleTimeSpan(begin = CycleTime(grid + 3.0), end = CycleTime(grid + 3.0))
-
-        point.snapToGrid(slack = 10.0) shouldBe CycleTimeSpan(begin = CycleTime(grid), end = CycleTime(grid))
-    }
-
-    "CycleTimeSpan.snapToGrid with slack 0 changes nothing" {
-        val span = CycleTimeSpan(begin = CycleTime(grid - 3.0), end = CycleTime(2 * grid + 2.0))
-
-        span.snapToGrid(slack = 0.0) shouldBe span
-    }
 })

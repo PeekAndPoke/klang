@@ -6,13 +6,13 @@
 package io.peekandpoke.klang.sprudel.pattern
 
 import io.peekandpoke.klang.common.math.CycleTime
-import io.peekandpoke.klang.common.math.CycleTimeSpan
 import io.peekandpoke.klang.sprudel.SprudelPattern
 import io.peekandpoke.klang.sprudel.SprudelPatternEvent
 import io.peekandpoke.klang.sprudel.SprudelVoiceData
-import io.peekandpoke.klang.sprudel.clippedTo
-import io.peekandpoke.klang.sprudel.widenedForSnap
-import io.peekandpoke.klang.sprudel.withSpansOnGrid
+import io.peekandpoke.klang.sprudel.timing.keptByQuery
+import io.peekandpoke.klang.sprudel.timing.stretchedQuery
+import io.peekandpoke.klang.sprudel.timing.withSpansOnGrid
+import io.peekandpoke.klang.sprudel.timing.withTickKeptIfCompressed
 
 /**
  * Pattern that selects from a lookup table based on a selector pattern and flattens with innerJoin.
@@ -67,14 +67,12 @@ internal class PickSqueezePattern(
             val durCycles = duration.toCycles()
 
             val slack = CycleTime.stretchSlack(durCycles)
-            val query = CycleTimeSpan(begin = intersectStart, end = intersectEnd)
-            // KLANG-00507: the inner query widened where the snap can carry a note across an edge, within the selector event
-            val asked = query.widenedForSnap(slack).clipTo(selectorEvent.part) ?: query
+            // KLANG-00508: a scaling map asks with the query rounded outward
+            val inner = stretchedQuery(from = intersectStart, to = intersectEnd) { ticks ->
+                (ticks - selectorEvent.part.begin.ticks) / durCycles
+            }
 
-            val innerStart = (asked.begin - selectorEvent.part.begin).divBy(durCycles)
-            val innerEnd = (asked.end - selectorEvent.part.begin).divBy(durCycles)
-
-            val innerEvents = selectedPattern.queryArcContextual(innerStart, innerEnd, ctx)
+            val innerEvents = selectedPattern.queryArcContextual(inner.begin, inner.end, ctx)
 
             // Map inner events back to outer time
             for (innerEvent in innerEvents) {
@@ -84,10 +82,14 @@ internal class PickSqueezePattern(
                     part = innerEvent.part.scale(durCycles).shift(selectorEvent.part.begin),
                     whole = innerEvent.whole.scale(durCycles).shift(selectorEvent.part.begin),
                     slack = slack,
-                    query = query,
-                )?.clippedTo(query) ?: continue
+                    queryFrom = intersectStart,
+                )
 
-                result.add(mapped)
+                // KLANG-00508: a compression keeps a tick of an onset piece; the query was rounded outward, and what maps
+                // back outside this query is not its own
+                val kept = mapped.withTickKeptIfCompressed(slack = slack, source = innerEvent.part, queryFrom = intersectStart)
+
+                kept?.keptByQuery(queryFrom = intersectStart, queryTo = intersectEnd)?.let { result.add(it) }
             }
         }
 

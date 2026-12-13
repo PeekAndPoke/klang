@@ -14,6 +14,7 @@ import io.peekandpoke.klang.sprudel.SprudelPatternEvent
 import io.peekandpoke.klang.sprudel.SprudelVoiceValue.Companion.asVoiceValue
 import io.peekandpoke.klang.sprudel.createSprudelVoiceData
 import io.peekandpoke.klang.sprudel.lang.struct
+import io.peekandpoke.klang.sprudel.timing.slotPieces
 import kotlin.math.abs
 
 /**
@@ -331,20 +332,12 @@ internal class EuclideanPattern(
                     val intersectStart = from.coerceAtLeast(stepStart)
                     val intersectEnd = to.coerceAtMost(stepEnd)
 
-                    if (intersectEnd > intersectStart) {
-                        val innerEvents = inner.queryArcContextual(intersectStart, intersectEnd, ctx)
-                            .sortedBy { it.part.begin }
-                            .take(1)
+                    // Each hit is a slot of its own (its whole is the whole step, its part the step within the query),
+                    // played by the slot code struct uses (KLANG-00508)
+                    val hit = CycleTimeSpan(begin = intersectStart, end = intersectEnd)
+                    val step = CycleTimeSpan(begin = stepStart, end = stepEnd)
 
-                        events.addAll(innerEvents.map { ev ->
-                            val timeSpan = CycleTimeSpan(begin = intersectStart, end = intersectEnd)
-
-                            ev.copy(
-                                part = timeSpan,
-                                whole = timeSpan  // Each Euclidean hit is independent
-                            )
-                        })
-                    }
+                    events.addAll(inner.slotPieces(slotPart = hit, slotWhole = step, from = intersectStart, to = intersectEnd, ctx = ctx))
                 }
             }
         }

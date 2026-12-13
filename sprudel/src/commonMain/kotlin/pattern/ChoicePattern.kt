@@ -15,7 +15,7 @@ import io.peekandpoke.klang.sprudel.lang.segment
 import io.peekandpoke.klang.sprudel.lang.silence
 import io.peekandpoke.klang.sprudel.lang.toListOfPatterns
 import io.peekandpoke.klang.sprudel.lang.voiceValueModifier
-import io.peekandpoke.klang.sprudel.sampleAt
+import io.peekandpoke.klang.sprudel.timing.sampleAt
 
 internal class ChoicePattern(
     val selector: SprudelPattern,

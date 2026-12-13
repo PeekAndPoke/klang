@@ -11,6 +11,7 @@ import io.peekandpoke.klang.sprudel.SprudelPattern
 import io.peekandpoke.klang.sprudel.SprudelPattern.QueryContext
 import io.peekandpoke.klang.sprudel.SprudelPatternEvent
 import io.peekandpoke.klang.sprudel.SprudelVoiceValue.Companion.asVoiceValue
+import io.peekandpoke.klang.sprudel.timing.withSpansDecided
 
 /**
  * Reverses the pattern within each cycle (or over multiple cycles based on n).
@@ -113,7 +114,7 @@ internal class ReversePattern(
                         CycleTimeSpan(begin = pivot - it.end, end = pivot - it.begin)
                     }
 
-                    events.add(ev.copy(part = reversedPart, whole = reversedWhole))
+                    events.add(ev.withSpansDecided(part = reversedPart, whole = reversedWhole))
                 }
             }
         }

@@ -6,10 +6,10 @@
 package io.peekandpoke.klang.sprudel.pattern
 
 import io.peekandpoke.klang.common.math.CycleTime
-
 import io.peekandpoke.klang.sprudel.SprudelPattern
 import io.peekandpoke.klang.sprudel.SprudelPatternEvent
 import io.peekandpoke.klang.sprudel.SprudelVoiceData
+import io.peekandpoke.klang.sprudel.timing.withSpansDecided
 
 /**
  * Pattern that selects from a lookup table and resets the selected pattern at the event start.
@@ -67,7 +67,7 @@ internal class PickResetPattern(
 
                 if (clippedPart != null && clippedWhole != null) {
                     // Intersect whole with selector event's whole
-                    result.add(innerEvent.copy(part = clippedPart, whole = clippedWhole))
+                    result.add(innerEvent.withSpansDecided(part = clippedPart, whole = clippedWhole))
                 }
             }
         }

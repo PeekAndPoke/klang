@@ -18,16 +18,17 @@ import io.peekandpoke.klang.sprudel.SprudelVoiceValue.Companion.asVoiceValue
 import io.peekandpoke.klang.sprudel._bind
 import io.peekandpoke.klang.sprudel._bindRestart
 import io.peekandpoke.klang.sprudel._innerJoin
-import io.peekandpoke.klang.sprudel._snapEventsInQuery
 import io.peekandpoke.klang.sprudel._splitQueries
 import io.peekandpoke.klang.sprudel._withQuerySpan
-import io.peekandpoke.klang.sprudel._withQueryTime
 import io.peekandpoke.klang.sprudel.createSprudelVoiceData
 import io.peekandpoke.klang.sprudel.lang.SprudelDslArg.Companion.asSprudelDslArgs
 import io.peekandpoke.klang.sprudel.pattern.AtomicPattern
 import io.peekandpoke.klang.sprudel.pattern.SequencePattern
 import io.peekandpoke.klang.sprudel.pattern.StackPattern
-import io.peekandpoke.klang.sprudel.withSpansOnGrid
+import io.peekandpoke.klang.sprudel.timing._mapEventsOnGrid
+import io.peekandpoke.klang.sprudel.timing._withQueryStretched
+import io.peekandpoke.klang.sprudel.timing.keptOneTickWide
+import io.peekandpoke.klang.sprudel.timing.withSpansOnGrid
 import io.peekandpoke.klang.sprudel.withSteps
 import kotlin.math.floor
 
@@ -62,15 +63,16 @@ private fun applyZoom(source: SprudelPattern, args: List<SprudelDslArg<Any?>>): 
             // Reanchor query/hap spans via withQuerySpan + withHapSpan + splitQueries.
             source
                 // Apply transformation to cycle-local time: t => t * d + sRel
-                ._withQuerySpan { span -> span.withCycle { t -> t.scaleBy(d) + sRelTime } }
+                // KLANG-00508: a window that is not empty stays at least one tick wide (a head a tick before a cycle line
+                // maps to less than a tick)
+                ._withQuerySpan { span -> span.withCycle { t -> t.scaleBy(d) + sRelTime }.keptOneTickWide(asked = span) }
                 // Apply transformation to cycle-local time: t => (t - sRel) / d.
                 // KLANG-00507, a deliberate departure from Strudel's withCycle (each span mapped from its own cycle): the
                 // whole is mapped from the cycle its part lies in, so a note is struck when its start lies in the window.
                 // The old mapping struck the tails of long notes as new notes, struck some notes twice, and put a whole
                 // that begins a tick before the bar line a cycle away from its part.
                 // KLANG-00506: a window under a cycle stretches, so the event goes onto the grid as a unit
-                // A widened query stays in its cycle: the window of the cycle next to it is not this one's
-                ._snapEventsInQuery(slack = slack, withinCycle = true) { event, query ->
+                ._mapEventsOnGrid(slack) { event, queryFrom ->
                     val sam = event.part.begin.floorToCycle()
 
                     event.withSpansOnGrid(
@@ -80,7 +82,7 @@ private fun applyZoom(source: SprudelPattern, args: List<SprudelDslArg<Any?>>): 
                             end = sam + (event.whole.end - sam - sRelTime).divBy(d),
                         ),
                         slack = slack,
-                        query = query,
+                        queryFrom = queryFrom,
                     )
                 }
                 ._splitQueries()
@@ -405,13 +407,16 @@ private fun SprudelPattern._focusKeepingCycle(span: CycleTimeSpan): SprudelPatte
 
     val slack = CycleTime.stretchSlack(durCycles)
 
-    return _withQueryTime { t -> (t - begin).divBy(durCycles) + cycle }._snapEventsInQuery(slack = slack) { ev, query ->
+    // KLANG-00508: a scaling map asks its source with the query rounded outward
+    val query = _withQueryStretched { ticks -> (ticks - begin.ticks) / durCycles + cycle.ticks }
+
+    return query._mapEventsOnGrid(slack) { ev, queryFrom ->
         // KLANG-00506, KLANG-00507: a slice longer than a cycle stretches, so the mapped event goes onto the grid
         ev.withSpansOnGrid(
             part = ev.part.shift(-cycle).scale(durCycles).shift(begin),
             whole = ev.whole.shift(-cycle).scale(durCycles).shift(begin),
             slack = slack,
-            query = query,
+            queryFrom = queryFrom,
         )
     }
 }

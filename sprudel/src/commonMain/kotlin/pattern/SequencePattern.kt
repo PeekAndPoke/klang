@@ -9,6 +9,7 @@ import io.peekandpoke.klang.common.math.CycleTime
 import io.peekandpoke.klang.sprudel.SprudelPattern
 import io.peekandpoke.klang.sprudel.SprudelPattern.QueryContext
 import io.peekandpoke.klang.sprudel.SprudelPatternEvent
+import io.peekandpoke.klang.sprudel.timing.withOnsetTickKept
 
 /**
  * Sequence Pattern: Squashes multiple patterns into a single cycle.
@@ -77,6 +78,7 @@ internal class SequencePattern(
                 // Map the "outer" time to the "inner" pattern time.
                 // The inner pattern covers 0..1 logically for this step.
                 // Formula: t_inner = (t_outer - stepStart) / stepSize + cycle
+                // KLANG-00508: the one scaling map that asks to the nearest tick, not outward; exact for whole-cycle queries
                 val innerFrom = (intersectStart - stepStart).divBy(stepSize) + cycleOffset
                 // Clamp innerTo to the end of the cycle
                 val innerTo = ((intersectEnd - stepStart).divBy(stepSize) + cycleOffset)
@@ -85,15 +87,13 @@ internal class SequencePattern(
                 val innerEvents = pattern.queryArcContextual(innerFrom, innerTo, ctx)
 
                 events.addAll(innerEvents.mapNotNull { ev ->
-                    // Map back to outer time - scale and shift both part and whole
-                    val scaledPart = ev.part.shift(-cycleOffset).scale(stepSize).shift(stepStart)
-                    val scaledWhole = ev.whole.shift(-cycleOffset).scale(stepSize).shift(stepStart)
+                    // Map back to outer time - scale and shift both part and whole; a head keeps a tick (KLANG-00508)
+                    val scaled = ev.copy(
+                        part = ev.part.shift(-cycleOffset).scale(stepSize).shift(stepStart),
+                        whole = ev.whole.shift(-cycleOffset).scale(stepSize).shift(stepStart),
+                    ).withOnsetTickKept(source = ev.part, queryFrom = intersectStart)
 
-                    if (scaledPart.end > from) {
-                        ev.copy(part = scaledPart, whole = scaledWhole)
-                    } else {
-                        null
-                    }
+                    scaled?.takeIf { it.part.end > from }
                 })
             }
         }

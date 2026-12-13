@@ -13,13 +13,15 @@ import io.peekandpoke.klang.script.annotations.KlangScript
 import io.peekandpoke.klang.script.ast.CallInfo
 import io.peekandpoke.klang.sprudel.SprudelPattern
 import io.peekandpoke.klang.sprudel._bind
-import io.peekandpoke.klang.sprudel._snapEventsInQuery
 import io.peekandpoke.klang.sprudel._outerJoin
 import io.peekandpoke.klang.sprudel._splitQueries
-import io.peekandpoke.klang.sprudel._withQueryTime
 import io.peekandpoke.klang.sprudel.lang.SprudelDslArg.Companion.asSprudelDslArgs
 import io.peekandpoke.klang.sprudel.mapEvents
-import io.peekandpoke.klang.sprudel.withSpansOnGrid
+import io.peekandpoke.klang.sprudel.timing._mapEventsOnGrid
+import io.peekandpoke.klang.sprudel.timing._withQueryStretched
+import io.peekandpoke.klang.sprudel.timing._withQueryTime
+import io.peekandpoke.klang.sprudel.timing.withPartCut
+import io.peekandpoke.klang.sprudel.timing.withSpansOnGrid
 
 // -- early() ----------------------------------------------------------------------------------------------------------
 
@@ -247,13 +249,16 @@ private fun applyFocus(source: SprudelPattern, args: List<SprudelDslArg<Any?>>):
 
             val slack = CycleTime.stretchSlack(dCycles)
 
-            source._withQueryTime { t -> (t - sTime).divBy(dCycles) + sFlooredTime }._snapEventsInQuery(slack = slack) { ev, query ->
+            // KLANG-00508: a scaling map asks its source with the query rounded outward
+            val query = source._withQueryStretched { ticks -> (ticks - sTime.ticks) / dCycles + sFlooredTime.ticks }
+
+            query._mapEventsOnGrid(slack) { ev, queryFrom ->
                 // KLANG-00506, KLANG-00507: a span longer than a cycle stretches, so the mapped event goes onto the grid
                 ev.withSpansOnGrid(
                     part = ev.part.shift(-sFlooredTime).scale(dCycles).shift(sTime),
                     whole = ev.whole.shift(-sFlooredTime).scale(dCycles).shift(sTime),
                     slack = slack,
-                    query = query,
+                    queryFrom = queryFrom,
                 )
             }
         }
@@ -340,7 +345,7 @@ private fun applyTimeMoveInCycle(
         // If the event moves out of its cycle, it is dropped/clipped
         val clippedPart = shiftedPart.clipTo(cycleStart, cycleEnd) ?: return@_outerJoin null
 
-        srcEv.copy(part = clippedPart, whole = shiftedWhole)
+        srcEv.withPartCut(part = clippedPart, uncut = shiftedPart, whole = shiftedWhole)
     }
 }
 
