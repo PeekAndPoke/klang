@@ -252,6 +252,15 @@ Round 5, space and the wood's speed (2026-12-13):
   the near conifer rows (some 3000 stems and 3000 to 4000 conifers, a few hundred thousand triangles), their mist,
   faded tops and feet in their material; the depth test hides what stands behind and the eyes behind nearer stems;
   the far rows stay painted. The hard part is the wall: today the land is painted on it so it can open and close.
+- The toolbox (`Toolbox`): what the shaders read instead of working it out every frame, made once as the stage is
+  built (the maintainer, 2026-12-13: a shared tool box "computed once before the show starts to avoid stutters during
+  the show. We can add more precomputed things to the tool box over time"). First in it: the gas of space, drawn once
+  into a picture of the whole sky (2048 by 1024, half floats), one look per pixel instead of some 70 steps of noise,
+  twice a frame. Its drift is now a slow turn round the band's pole (the band stays, the gas flows along it). To
+  judge in the running show: whether the knots show facets where the picture is magnified (then only the knots live).
+  The plan for the wood round the stadium (the maintainer asked whether meshes play well with the gradients): the near
+  rows as instanced meshes with the same mist and light in their material, the far rows baked into the toolbox as a
+  picture all round, the painting behind the fence kept; dead stems first.
 
 Shot plans and pictures of each round: `tmp/scenery-r<n>/` (not in the repo). On the show's page `?t=` is not taken
 (only the picture test freezes the show) and `opening=night` keeps it dark until the song: shots use `opening=off`, a
@@ -315,3 +324,4 @@ fixed `world=`, and a wait after the click.
   round the band (`StageEdge`).
 - 2026-12-13: round 5: space as a land of its own (`?vista=space`); the dead wood skips each ring where it can show
   nothing (abe7eeb7e), after the maintainer saw 10 fps on the Mac mini; tree meshes noted as the next step.
+- 2026-12-13: the toolbox, made before the show starts; the gas of space baked into it.

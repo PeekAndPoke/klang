@@ -29,7 +29,6 @@ import io.peekandpoke.klang.workshop.threejs.createData3DTexture
 import io.peekandpoke.klang.workshop.threejs.createShaderMaterial
 import io.peekandpoke.klang.workshop.threejs.createWebGLRenderTarget
 import io.peekandpoke.klang.workshop.threejs.drawOrder
-import io.peekandpoke.klang.workshop.threejs.extensions
 import io.peekandpoke.klang.workshop.threejs.forceSinglePass
 import io.peekandpoke.klang.workshop.threejs.frustumCulled
 import io.peekandpoke.klang.workshop.threejs.getRenderTarget
@@ -403,11 +402,7 @@ class GroundFog(
      * Whether the graphics card can be drawn into in half-float numbers, which the maps need: the light they hold
      * is not capped at 1.
      */
-    private fun canHoldMaps(): Boolean {
-        val extensions = renderer.extensions
-
-        return extensions.has("EXT_color_buffer_float") || extensions.has("EXT_color_buffer_half_float")
-    }
+    private fun canHoldMaps(): Boolean = canDrawHalfFloats(renderer)
 
     /**
      * The fog as maps of the stage: one [picture] with a map for each sheet, side by side, and the one sheet that

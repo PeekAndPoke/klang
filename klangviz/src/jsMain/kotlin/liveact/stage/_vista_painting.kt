@@ -53,6 +53,7 @@ internal const val METEOR = 9.0
 internal val VISTA_GLSL = """
 uniform float uVista, uOpen, uVistaTime;
 uniform vec3 uVistaMist, uSkyLow, uSkyHigh;
+$TOOLBOX_GLSL
 // the eyes in the dead wood, a pair each: how far round, how high, how far off, how open (WoodEyes)
 uniform vec4 uWoodEyes[${WoodEyes.PAIRS}];
 
@@ -574,41 +575,8 @@ ${forestRings()}
 // the moon would be, a ringed planet low on the left, now and then a shooting star; the dome's dark ribs with cool
 // running lights rise from its rim and end in a ring of light short of the top, the crown open (the sky always seen, no
 // roof); inside it a dark deck, a ring of lights at the plateau's edge (VistaLook.Space)
-float vHash3(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
-float vNoise3(vec3 p) {
-  vec3 i = floor(p);
-  vec3 f = fract(p);
-  f = f * f * (3.0 - 2.0 * f);
-  float a = mix(vHash3(i), vHash3(i + vec3(1.0, 0.0, 0.0)), f.x);
-  float b = mix(vHash3(i + vec3(0.0, 1.0, 0.0)), vHash3(i + vec3(1.0, 1.0, 0.0)), f.x);
-  float c = mix(vHash3(i + vec3(0.0, 0.0, 1.0)), vHash3(i + vec3(1.0, 0.0, 1.0)), f.x);
-  float d = mix(vHash3(i + vec3(0.0, 1.0, 1.0)), vHash3(i + vec3(1.0, 1.0, 1.0)), f.x);
-  return mix(mix(a, b, f.y), mix(c, d, f.y), f.z);
-}
-float vFbm3(vec3 p) {
-  return 0.5 * vNoise3(p) + 0.27 * vNoise3(p * 2.03 + 3.1) + 0.15 * vNoise3(p * 4.1 + 7.7) + 0.08 * vNoise3(p * 8.3 + 1.3);
-}
-
-// the gas: a broad band of it across the sky, tilted, its edges frayed, blue where thin and magenta where thick, a
-// few bright knots where it is thickest, dark lanes of dust through it; it drifts too slowly to see but over a song
-vec3 vNebula(vec3 dir) {
-  vec3 p = dir * 2.2 + vec3(0.0, 0.0, uVistaTime * 0.002);
-  float n = vFbm3(p);
-  float m = vFbm3(p * 2.3 + 5.1);
-  // the band runs behind the stage, seen from the audience rising from low on the left to high on the right (its
-  // middle passes through the view over the drummer), frayed by the gas itself; squared by hand: pow is not defined
-  // for a base below 0
-  float across = (dot(dir, normalize(vec3(-0.6, 0.75, 0.3))) + (n - 0.5) * 0.35) * 2.2;
-  float band = exp(-across * across);
-  float gas = smoothstep(0.4, 0.8, n) * (0.08 + 0.92 * band);
-  vec3 c = vec3(0.002, 0.003, 0.012);
-  c += vec3(0.03, 0.05, 0.18) * gas;
-  c += vec3(0.30, 0.03, 0.20) * pow(gas, 1.8) * smoothstep(0.35, 0.7, m);
-  // (one octave only: the gas is worked out per pixel twice, on the band round the eye (PlaceBand) and the wall)
-  float knot = smoothstep(0.7, 0.85, vNoise3(p * 7.0 + 9.3)) * gas * band;
-  c += vec3(0.6, 0.18, 0.5) * knot * knot * 0.8;
-  return c * (1.0 - 0.75 * smoothstep(0.5, 0.75, m) * band);
-}
+// the gas, made once into the toolbox's picture (NEBULA_GLSL); the noise for the stars' random numbers
+$NOISE3_GLSL
 
 // a layer of stars: one at most in each cell of a grid [k] cells to the radian, [share] of the cells without one;
 // each a soft point a pixel or two wide, of its own brightness and colour (most white, some warm, some blue),
@@ -687,7 +655,7 @@ float vMeteor(vec3 dir) {
 }
 
 vec3 vSpaceLand(vec3 eye, vec3 dir, out float cover) {
-  vec3 c = vNebula(dir);
+  vec3 c = vNebulaAt(dir, uVistaTime);
   vec3 stars = vStarLayer(dir, 90.0, 0.93) + 0.5 * vStarLayer(dir, 220.0, 0.97) + 2.5 * vStarLayer(dir, 28.0, 0.985);
   c += (stars + vec3(0.9, 0.95, 1.0) * 1.5 * vMeteor(dir)) * (1.0 - 0.6 * clamp(length(c) * 3.0, 0.0, 1.0));
   // the white dwarf where the night's moon stands (Sky.MOON, where the flight's stop looks up): a hard white disc and

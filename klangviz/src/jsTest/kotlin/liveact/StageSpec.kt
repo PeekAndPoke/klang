@@ -70,12 +70,17 @@ private suspend fun withThree(block: suspend (ThreeJsAddon) -> Unit) {
 
 /**
  * A renderer that draws nothing: the test browser has no graphics card to draw on, and a stage only sets a few
- * things on its renderer. Its card offers no extensions, so the fog is worked out for every pixel.
+ * things on its renderer. Its card offers no extensions, so the fog is worked out for every pixel. It notes where it
+ * draws: `target`, the picture it draws into now (null: the screen), and `drawn`, every picture it drew into, in turn.
  */
 private fun standInRenderer(): WebGLRenderer {
     val renderer: dynamic = js(
         "({ shadowMap: {}, domElement: { height: 520 }, setPixelRatio: function () {}, getPixelRatio: function () { return 1; }, " +
-            "extensions: { has: function () { return false; } } })",
+            "extensions: { has: function () { return false; } }, " +
+            "target: null, drawn: [], " +
+            "getRenderTarget: function () { return this.target; }, " +
+            "setRenderTarget: function (t) { this.target = t; }, " +
+            "render: function () { this.drawn.push(this.target); } })",
     )
 
     return renderer.unsafeCast<WebGLRenderer>()
@@ -145,6 +150,33 @@ class StageSpec : StringSpec({
         }
     }
 
+    "a stage draws its toolbox once as it is built, into a picture, and leaves the renderer drawing where it did" {
+        withThree { three ->
+            Three.addon = three
+
+            val scene = three.createScene()
+            val camera = three.createPerspectiveCamera(fov = 75.0, aspect = 1.5, near = 1.0, far = 1000.0)
+            val renderer = standInRenderer()
+            val noted: dynamic = renderer
+
+            noted.target = "the screen"
+
+            val stage = Stage(show = Show(seed = 1), scene = scene, camera = camera, renderer = renderer, kick = KICK)
+
+            try {
+                val drawn = (noted.drawn as Array<dynamic>).toList()
+
+                // the gas of space, drawn once into its picture, never to the screen
+                drawn.size shouldBe 1
+                (drawn[0] !== "the screen") shouldBe true
+                // and the renderer set back to where it drew before
+                (noted.target === "the screen") shouldBe true
+            } finally {
+                stage.dispose()
+            }
+        }
+    }
+
     "a stage sets the camera's lens, the scene's haze and its six lamps, and its light step runs" {
         withThree { three ->
             Three.addon = three
@@ -205,10 +237,11 @@ class StageSpec : StringSpec({
             r.extensions = js("({ has: function (name) { return name === 'EXT_color_buffer_float' } })")
             r.getRenderTarget = { target }
             r.setRenderTarget = { to: dynamic -> target = to }
-            r.render = { _: dynamic, _: dynamic -> drawnInto.add(target) }
 
             val scene = three.createScene()
             val stage = Stage(show = Show(seed = 1), scene = scene, camera = camera, renderer = renderer, kick = KICK)
+            // noted from here on: the toolbox drew once as the stage was built (its own case)
+            r.render = { _: dynamic, _: dynamic -> drawnInto.add(target) }
             var freed = 0
 
             try {
@@ -235,13 +268,13 @@ class StageSpec : StringSpec({
 
             freed shouldBe 1
 
-            drawnInto.clear()
-
             // a card that cannot hold the maps: every sheet works the fog out for itself, and all eight are there
             r.extensions = js("({ has: function () { return false } })")
 
             val plain = three.createScene()
             val third = Stage(show = Show(seed = 1), scene = plain, camera = camera, renderer = renderer, kick = KICK)
+            // what the toolbox drew as this stage was built is not the fog's
+            drawnInto.clear()
 
             try {
                 third.light(t = 62.0, house = 1.0, waiting = false)
@@ -646,6 +679,10 @@ class StageSpec : StringSpec({
             r.shadowMap.autoUpdate = true
             r.getRenderTarget = { target }
             r.setRenderTarget = { to: dynamic -> target = to }
+
+            val show = Show(seed = 1, switches = Switches.parse("?floor=mirror"))
+            val stage = Stage(show = show, scene = scene, camera = camera, renderer = renderer, kick = KICK)
+            // noted from here on: the toolbox drew once as the stage was built (its own case)
             r.render = { what: dynamic, seenBy: dynamic ->
                 val floor: dynamic = scene.children.first()
                 val fog = sheetsOf(scene)
@@ -661,9 +698,6 @@ class StageSpec : StringSpec({
                     )
                 )
             }
-
-            val show = Show(seed = 1, switches = Switches.parse("?floor=mirror"))
-            val stage = Stage(show = show, scene = scene, camera = camera, renderer = renderer, kick = KICK)
 
             try {
                 val floor: dynamic = scene.children.first()

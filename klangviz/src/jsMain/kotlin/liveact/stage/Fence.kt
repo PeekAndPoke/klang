@@ -58,9 +58,10 @@ import kotlin.math.sqrt
  * the surface around them glows in its deep ([world]).
  *
  * Hidden and shown again with [show] (the look turned over to the wall and back while the show plays: kept, so the
- * turn back costs no new materials). Everything it makes is in the scene and is freed with it.
+ * turn back costs no new materials). Everything it makes is in the scene and is freed with it. What the land behind
+ * reads instead of working it out each frame comes from the stage's [toolbox], made before the show starts.
  */
-class Fence(scene: Scene) {
+class Fence internal constructor(scene: Scene, toolbox: Toolbox) {
     /** The wire mesh, the posts and the surface behind. */
     private val parts: List<Object3D>
 
@@ -225,6 +226,7 @@ class Fence(scene: Scene) {
             shader.uniforms["uVista"] = vistaKind
             shader.uniforms["uOpen"] = vistaOpen
             shader.uniforms["uVistaTime"] = vistaTime
+            toolbox.uniforms().forEach { (name, value) -> shader.uniforms[name] = value }
             shader.uniforms["uWoodEyes"] = woodEyesUniform
             shader.uniforms["uVistaMist"] = uniform(vistaMist)
             shader.uniforms["uSkyLow"] = uniform(skyLow)
@@ -302,6 +304,7 @@ class Fence(scene: Scene) {
                 "uSkyHigh" to uniform(skyHigh),
                 "uVistaLevel" to vistaLevel,
                 "uVeil" to vistaVeil,
+                *toolbox.uniforms().toTypedArray(),
             ),
         )
     }

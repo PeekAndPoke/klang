@@ -119,6 +119,12 @@ class Stage(
     /** The wall behind the band, once the look was the wall; hidden while the [fence] stands. */
     private var wall: BackWall? = null
 
+    /**
+     * What the shaders read instead of working it out each frame ([Toolbox]): made here, as the stage is built, before
+     * the show starts, so no frame of the show stutters for it.
+     */
+    private val toolbox = Toolbox(renderer)
+
     /** The wire-mesh fence in place of the wall, once the look was the fence; hidden while the wall stands. */
     private var fence: Fence? = null
 
@@ -341,7 +347,7 @@ class Stage(
             }
 
             StageLook.Mesh -> if (fence == null) {
-                fence = Fence(scene)
+                fence = Fence(scene = scene, toolbox = toolbox)
             }
         }
 
@@ -846,8 +852,8 @@ class Stage(
 
     /**
      * Stops what the stage listens for (the key f, which tries the front lamp's colours) and frees what the fog, the
-     * mirror and the surroundings hold (the floor has its own material again). The rest is in the scene and is freed
-     * with it.
+     * mirror, the surroundings and the [toolbox] hold (the floor has its own material again). The rest is in the scene
+     * and is freed with it.
      */
     fun dispose() {
         lights.dispose()
@@ -857,6 +863,7 @@ class Stage(
         mirror = null
         around?.dispose()
         around = null
+        toolbox.dispose()
         // the wall and the fence are in the scene, freed with it; the one hidden as well
     }
 
