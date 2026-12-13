@@ -148,4 +148,11 @@ data class CameraFilm(val cues: List<Cue>, val length: Int) {
 
     /** A number from 0 to 1 that belongs to the cue numbered [index] and a purpose [salt], under [seed]. */
     fun chance(seed: Int, index: Int, salt: Int): Double = hash01(index * 91.3 + salt * 37.9 + seed * 0.618 + 7.0)
+
+    /** Which of [size] choices (at least one) the cue numbered [index] shows under [seed] (a look, an angle, the hands). */
+    fun pick(seed: Int, index: Int, size: Int): Int {
+        require(size > 0) { "a cue picks from at least one choice" }
+
+        return floor(chance(seed = seed, index = index, salt = 5) * size).toInt().coerceIn(0, size - 1)
+    }
 }

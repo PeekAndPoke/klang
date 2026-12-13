@@ -87,8 +87,11 @@ class Rounds(
     val kinds: Map<RoundKind, Double> = CameraSheet.KIND_WEIGHTS,
     /** What the camera showed in the songs before ([CameraMemory]): the draws go on from it. */
     val memory: CameraMemory = CameraMemory.NONE,
-    /** Whether the song's camera is crafted (a film of its own, Kokon's): it passes the [memory] on ([memoryAt]). */
-    val crafted: Boolean = false,
+    /**
+     * The song's own film, where its camera is crafted (Kokon's): it is shown in place of the rounds, and what it
+     * shows counts for what comes after as the rounds' draws do ([memoryAt]).
+     */
+    val film: CameraFilm? = null,
     /** The close shots of each player's hands ([HandLook]); none for a player not named. */
     val hands: Map<Player, List<HandLook>> = emptyMap(),
     /** The chance that a look which follows a portrait shows the same player's hands ([CameraSheet.handsAfter]). */
@@ -291,12 +294,17 @@ class Rounds(
     /**
      * What the camera has shown by [t] (seconds on the show's clock), for the song that comes next ([memory]): the
      * kinds of the rounds begun by then, and the angles of the looks the seed made angles that began by then, each on
-     * top of what this song was given. How long ago counts in rounds for the kinds, in angle draws for the angles. A
-     * song whose camera is [crafted] shows what it is made to show: it passes on what it was given.
+     * top of what this song was given. How long ago counts in rounds for the kinds, in angle draws for the angles. Where
+     * the song has a [film], its shots count the same way (the maintainer, 2026-12-13: "i would also count it's
+     * shots... same rule everywhere", [filmMemoryAt]).
      */
     fun memoryAt(t: Double): CameraMemory {
+        if (film != null) {
+            return filmMemoryAt(film = film, t = t)
+        }
+
         // NaN-guard: no time, nothing begun (and no clock runs to infinity: the rounds are held to the draws')
-        val begun = if (!crafted && t >= start) {
+        val begun = if (t >= start) {
             min(DRAWN_ROUNDS.toDouble(), floor((t - start) / length) + 1.0).toInt()
         } else {
             0
@@ -327,6 +335,94 @@ class Rounds(
             when {
                 last != null -> a to shown - last
                 memory.angles[a] != null -> a to memory.angles.getValue(a) + shown
+                else -> null
+            }
+        }.toMap()
+
+        return CameraMemory(kinds = kinds, angles = angles)
+    }
+
+    /**
+     * What the song's [film] has shown by [t] ([memoryAt]): each cue on the stage from an angle counts as an angle drawn
+     * (the one the seed picks in it, as the camera does), each cue round a player as an arc, the reverse total and the
+     * crowd as theirs, in the round of the song it began in (the rounds counted from the song's start, as long as
+     * the rounds'); a round in which none of these began was one of looks (totals, portraits, hands), and counts as
+     * [RoundKind.Looks] (the maintainer, 2026-12-13: "same rule everywhere").
+     */
+    private fun filmMemoryAt(film: CameraFilm, t: Double): CameraMemory {
+        // NaN-guard: no time, nothing begun (and a clock run to infinity holds to the draws' rounds)
+        val until = if (t >= after) min(t, after + DRAWN_ROUNDS * length) else return memory
+
+        // (and a bar of no length, or none at all, would never get past the clock: nothing is counted)
+        if (!(bar > 0.0) || !bar.isFinite() || film.cues.isEmpty()) {
+            return memory
+        }
+
+        val begun = floor((until - after) / length).toInt() + 1
+        val kindsAt = mutableMapOf<RoundKind, Int>()
+        val moved = mutableSetOf<Int>()
+        val drawnAngles = mutableListOf<Int>()
+        var index = 0
+
+        while (true) {
+            val repeat = index / film.cues.size
+            val cue = film.cues[index % film.cues.size]
+            val at = after + (repeat * film.length + cue.bar) * bar
+
+            if (at > until) {
+                break
+            }
+
+            val round = floor((at - after) / length).toInt()
+
+            when (val shot = cue.shot) {
+                is CueShot.Angle -> {
+                    val a = ANGLES.indexOf(shot.choices[film.pick(seed = seed, index = index, size = shot.choices.size)])
+
+                    if (a >= 0) {
+                        drawnAngles.add(a)
+                    }
+                }
+
+                is CueShot.Round -> {
+                    kindsAt[RoundKind.Arc] = round
+                    moved.add(round)
+                }
+
+                CueShot.Reverse -> {
+                    kindsAt[RoundKind.Reverse] = round
+                    moved.add(round)
+                }
+
+                CueShot.Crowd -> {
+                    kindsAt[RoundKind.Crowd] = round
+                    moved.add(round)
+                }
+
+                CueShot.Total, is CueShot.Portrait, is CueShot.Hands, CueShot.DollyBack -> {}
+            }
+
+            index++
+        }
+
+        // the last round of only looks
+        (begun - 1 downTo 0).firstOrNull { it !in moved }?.let { kindsAt[RoundKind.Looks] = it }
+
+        val kinds = RoundKind.entries.mapNotNull { kind ->
+            val last = kindsAt[kind]
+
+            when {
+                last != null -> kind to begun - last
+                memory.kinds[kind] != null -> kind to memory.kinds.getValue(kind) + begun
+                else -> null
+            }
+        }.toMap()
+        val angles = ANGLES.indices.mapNotNull { a ->
+            val last = drawnAngles.lastIndexOf(a)
+
+            when {
+                last >= 0 -> a to drawnAngles.size - last
+                memory.angles[a] != null -> a to memory.angles.getValue(a) + drawnAngles.size
                 else -> null
             }
         }.toMap()

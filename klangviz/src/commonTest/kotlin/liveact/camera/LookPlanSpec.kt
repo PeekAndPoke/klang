@@ -349,8 +349,18 @@ class LookPlanSpec : StringSpec({
         }
     }
 
-    "a crafted camera (a film of its own) passes on what it was given, however far its song went" {
-        val given = CameraMemory(kinds = mapOf(RoundKind.Arc to 2), angles = mapOf(4 to 1))
+    "a crafted camera (a film of its own) counts its shots as the rounds do: its angles as drawn, its moves as kinds" {
+        val given = CameraMemory(kinds = mapOf(RoundKind.Arc to 2, RoundKind.Flight to 1), angles = mapOf(4 to 1, 3 to 5))
+        val film = CameraFilm(
+            cues = listOf(
+                Cue(bar = 0, shot = CueShot.Total),
+                Cue(bar = 2, shot = CueShot.Angle(choices = listOf(ANGLES[3]))),
+                Cue(bar = 4, shot = CueShot.Reverse),
+                Cue(bar = 8, shot = CueShot.Angle(choices = listOf(ANGLES[1]))),
+                Cue(bar = 10, shot = CueShot.Portrait(Player.Rune)),
+            ),
+            length = 12,
+        )
         val r = Rounds(
             seed = 1,
             bar = BAR,
@@ -358,11 +368,67 @@ class LookPlanSpec : StringSpec({
             seldom = SELDOM,
             strolls = Player.Sirene,
             memory = given,
-            crafted = true,
+            after = 100.0,
+            film = film,
         )
 
-        r.memoryAt(r.begins(n = 6, i = 2)) shouldBe given
-        rounds(seed = 1, memory = given).memoryAt(r.begins(n = 6, i = 2)) shouldNotBe given
+        // nine bars in: two angles drawn (3, then 1), the reverse total in the first round, which has begun
+        val memory = r.memoryAt(100.0 + 9 * BAR)
+
+        memory.angles shouldBe mapOf(1 to 1, 3 to 2, 4 to 3)
+        memory.kinds shouldBe mapOf(RoundKind.Reverse to 1, RoundKind.Arc to 3, RoundKind.Flight to 2)
+
+        // before the song, nothing of it
+        r.memoryAt(99.0) shouldBe given
+    }
+
+    "a film counted over its repeats and rounds: the seed's choice of angle, a later round's move, a round of only looks" {
+        val film = CameraFilm(
+            cues = listOf(
+                Cue(bar = 0, shot = CueShot.Angle(choices = listOf(ANGLES[5], ANGLES[7]))),
+                Cue(bar = 20, shot = CueShot.Reverse),
+            ),
+            length = 30,
+        )
+        val r = Rounds(
+            seed = 1,
+            bar = BAR,
+            looks = Player.entries.associateWith { looksOf(it) },
+            seldom = SELDOM,
+            strolls = Player.Sirene,
+            after = 100.0,
+            film = film,
+        )
+
+        // a hundred bars in, rounds 0 to 2 begun: the angle cues numbered 0, 2, 4 and 6 (bars 0, 30, 60, 90) pick by
+        // hash01(index * 91.3 + 5 * 37.9 + 0.618 + 7) = 0.63, 0.43, 0.05, 0.83 of two: 7, 5, 5, 7 (worked out by
+        // hand); the reverse totals at bars 20, 50 and 80, the last in round 1; round 2 (bars 96 on) is only looks
+        val memory = r.memoryAt(100.0 + 100 * BAR)
+
+        memory.angles shouldBe mapOf(7 to 1, 5 to 2)
+        memory.kinds shouldBe mapOf(RoundKind.Reverse to 2, RoundKind.Looks to 1)
+    }
+
+    "a film under a bar of no length counts nothing (and does not hang)" {
+        val given = CameraMemory(kinds = mapOf(RoundKind.Arc to 2), angles = mapOf(4 to 1))
+        val film = CameraFilm(cues = listOf(Cue(bar = 0, shot = CueShot.Reverse)), length = 4)
+
+        listOf(0.0, -1.0, Double.NaN).forEach { bar ->
+            val r = Rounds(
+                seed = 1,
+                bar = bar,
+                looks = Player.entries.associateWith { looksOf(it) },
+                seldom = SELDOM,
+                strolls = Player.Sirene,
+                memory = given,
+                after = 100.0,
+                film = film,
+            )
+
+            withClue("bar $bar") {
+                r.memoryAt(200.0) shouldBe given
+            }
+        }
     }
 
     "before the rounds begin nothing is shown: the memory goes on as it was given" {

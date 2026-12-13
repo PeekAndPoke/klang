@@ -85,8 +85,9 @@ already ends out there), and whether it is flown to or cut to.
   Decided (the maintainer, 2026-12-13): "I think it should carry over. But 'crafted' choreographies like in Kokon
   need to win still." So the memory goes on from one song to the next (the kinds and the angles the last song
   showed count for the next one, and every song does not replay the same order); where a song's choreography is
-  crafted (Kokon's), what it asks for is shown as it asks, and the memory it was given goes on past it
-  unchanged (its cues are its own and are not counted).
+  crafted (Kokon's), what it asks for is shown as it asks. Its shots count too (the maintainer, 2026-12-13: "i
+  would also count it's shots... same rule everywhere"): its angle cues as angles drawn, its round, reverse and
+  crowd cues as their kinds, a round of only looks as Looks.
 
 ## Acceptance
 
@@ -115,3 +116,6 @@ klangviz js green; the starting-places mutant killed; review CLEAN (reviewer-opu
 - 2026-12-13: step 3, the angles remember (drawn from the five that waited longest, in the order shown; a quiet
   passage never cuts from an angle to the same angle) and the memory goes on from song to song; a crafted song passes
   it on unchanged. LookPlanSpec; mutants killed; review CLEAN in round 2 (a fresh reviewer-opus-high, two phases).
+- 2026-12-13: a crafted song's shots count like the rounds' (the maintainer: "same rule everywhere"): its angles,
+  its moves and its rounds of only looks go into the memory the next song gets. LookPlanSpec; mutants killed;
+  review round 1 CLEAN (a fresh reviewer-opus-high), its MINORs applied.

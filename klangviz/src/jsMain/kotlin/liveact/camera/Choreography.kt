@@ -219,14 +219,11 @@ class Choreography(
         hands = hands,
         handsAfter = sheet.handsAfter,
         memory = memory,
-        crafted = film != null,
+        film = film,
     )
     private val round: Double = rounds.length
 
-    /**
-     * What the camera has shown by [t], for the song that comes next ([Rounds.memoryAt]; a song with a film of its
-     * own, Kokon's, passes on what it was given).
-     */
+    /** What the camera has shown by [t], for the song that comes next ([Rounds.memoryAt]; a film's shots count too). */
     fun memoryAt(t: Double): CameraMemory = rounds.memoryAt(t)
 
     /** The song starts after the count-in; the rounds begin up to twelve bars later, by the seed. */
@@ -840,7 +837,7 @@ class Choreography(
         fun <T> pick(list: List<T>): T? = if (list.isEmpty()) {
             null
         } else {
-            list[floor(film.chance(seed = seed, index = index, salt = 5) * list.size).toInt().coerceIn(0, list.size - 1)]
+            list[film.pick(seed = seed, index = index, size = list.size)]
         }
 
         val chosen = when (what) {
