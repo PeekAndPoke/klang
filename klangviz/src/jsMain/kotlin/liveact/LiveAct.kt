@@ -263,6 +263,9 @@ class LiveAct(ctx: Ctx<Props>) : Component<LiveAct.Props>(ctx) {
     private var fps = 0.0
     private var worst = 0.0
     private var worstShown = "-"
+    // what a frame costs on the processor and the card, the means of the same half second ([FrameCost])
+    private var cost: FrameCost? = null
+    private var costShown = "-"
     private var counted = 0
     private var since = window.performance.now()
     private var before = window.performance.now()
@@ -479,6 +482,8 @@ class LiveAct(ctx: Ctx<Props>) : Component<LiveAct.Props>(ctx) {
                 // what the scene holds on the graphics card
                 scene?.disposeTree()
                 scene = null
+                cost?.dispose()
+                cost = null
                 // (the context itself Kraft gives up when its component stops, since Ultra 0.119.0, ULTRA-00348)
                 renderer = null
             }
@@ -527,6 +532,7 @@ class LiveAct(ctx: Ctx<Props>) : Component<LiveAct.Props>(ctx) {
         val lens = ctx.camera.asPerspectiveCamera ?: error("The live act's camera is not a perspective camera")
 
         renderer = ctx.renderer
+        cost = FrameCost(gl = ctx.renderer.asDynamic().getContext())
         camera = lens
         // a frame is drawn in several goes (the fog's maps have their own): what was drawn is counted over all of them, and
         // set back to nothing in frame(), with every frame that is counted (after loading, a hidden page or a pause the
@@ -643,6 +649,8 @@ class LiveAct(ctx: Ctx<Props>) : Component<LiveAct.Props>(ctx) {
     /** One frame. The order matters: see the class. */
     private fun frame() {
         val now = running ?: return
+
+        cost?.begin()
         val show = props.show
         val t = now.clock.showTime()
         val energy = show.energyAt(t)
@@ -740,6 +748,10 @@ class LiveAct(ctx: Ctx<Props>) : Component<LiveAct.Props>(ctx) {
         if (nowMs - since >= 500) {
             fps = counted * 1000 / (nowMs - since)
             props.picture?.tellFps(fps)
+            cost?.read()?.let { (cpu, gpu) ->
+                props.picture?.tellCost(cpuMs = cpu, gpuMs = gpu)
+                costShown = frameCostWords(cpuMs = cpu, gpuMs = gpu)
+            }
             worstShown = worst.toFixed(0)
             counted = 0
             worst = 0.0
@@ -777,6 +789,7 @@ class LiveAct(ctx: Ctx<Props>) : Component<LiveAct.Props>(ctx) {
                 listOf(
                     "${fps.toFixed(0)} fps",
                     "slowest frame $worstShown ms",
+                    costShown,
                     "pixels ${pixels.toFixed(2)}x",
                     "${drawn?.calls ?: "-"} draws, ${drawn?.triangles ?: "-"} triangles",
                 ),
@@ -916,6 +929,7 @@ class LiveAct(ctx: Ctx<Props>) : Component<LiveAct.Props>(ctx) {
 
     /** Starts the counting of frames anew at [nowMs]: what was counted so far is not judged. */
     private fun recount(nowMs: Double) {
+        cost?.forget()
         since = nowMs
         before = nowMs
         counted = 0

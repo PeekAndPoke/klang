@@ -34,6 +34,7 @@ class Picture {
     private val shadowsSource = StreamSource(ShadowQuality.High)
     private val reflectionsSource = StreamSource(ReflectionQuality.Mid)
     private val fpsSource = StreamSource(0.0)
+    private val costSource = StreamSource(Double.NaN to Double.NaN)
     private val figuresSource = StreamSource(Figures(arrived = 0, of = 0, failed = false))
     private val lookSource = StreamSource(LookFlip.of(Switches()))
 
@@ -78,6 +79,12 @@ class Picture {
 
     /** The frames a second of the last half second counted; 0 until one tells. */
     val fps: Stream<Double> = fpsSource.readonly
+
+    /**
+     * What a frame of the last half second cost, in ms: on the processor and on the card ([FrameCost]), each NaN where
+     * none was measured (the card's where the browser has no clock for it); NaN until one tells.
+     */
+    val cost: Stream<Pair<Double, Double>> = costSource.readonly
 
     /** How far the band's figures have loaded; none of none until the live act begins to load them. */
     val figures: Stream<Figures> = figuresSource.readonly
@@ -215,6 +222,11 @@ class Picture {
     /** The live act tells the frame rate it counted. */
     internal fun tellFps(fps: Double) {
         fpsSource(fps)
+    }
+
+    /** The live act tells what a frame cost, on the processor and on the card, in ms. */
+    internal fun tellCost(cpuMs: Double, gpuMs: Double) {
+        costSource(cpuMs to gpuMs)
     }
 
     /** The live act tells how far the figures have loaded. */

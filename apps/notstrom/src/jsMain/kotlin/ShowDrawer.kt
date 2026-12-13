@@ -9,6 +9,7 @@ import io.peekandpoke.klang.apps.common.Song
 import io.peekandpoke.klang.viz.liveact.Oversampling
 import io.peekandpoke.klang.viz.liveact.Picture
 import io.peekandpoke.klang.viz.liveact.PicturePreset
+import io.peekandpoke.klang.viz.liveact.frameCostWords
 import io.peekandpoke.klang.viz.liveact.lights.ShadowQuality
 import io.peekandpoke.klang.viz.liveact.stage.FogQuality
 import io.peekandpoke.klang.viz.liveact.stage.LookFlip
@@ -153,6 +154,9 @@ class ShowDrawer(ctx: Ctx<Props>) : Component<ShowDrawer.Props>(ctx) {
     /** The frames a second, as last read (while the drawer is shown). */
     private var fps: Int by value(0)
 
+    /** What a frame cost on the processor and the card, in words, as last read with [fps]. */
+    private var cost: String by value("")
+
     /** Reads the frame rate once a second while the drawer is shown. */
     private var fpsTimer: Int? = null
 
@@ -279,6 +283,11 @@ class ShowDrawer(ctx: Ctx<Props>) : Component<ShowDrawer.Props>(ctx) {
 
         // NaN-guard: a rate that is no number shows as none
         fps = if (now == now) now.roundToInt() else 0
+
+        // the frame's cost beside the rate: how much room is left under it (the maintainer, 2026-12-13)
+        val (cpu, gpu) = props.picture.cost()
+
+        cost = frameCostWords(cpuMs = cpu, gpuMs = gpu)
     }
 
     /** The mouse pointer is shown with the drawer, and hidden over the stage without it. */
@@ -418,12 +427,12 @@ class ShowDrawer(ctx: Ctx<Props>) : Component<ShowDrawer.Props>(ctx) {
 
                 div {
                     css {
-                        put("width", "4.5em")
+                        put("min-width", "4.5em")
                         put("color", "#8a93a8")
                         put("font-variant-numeric", "tabular-nums")
                         put("white-space", "nowrap")
                     }
-                    +"$fps fps"
+                    +"$fps fps, $cost"
                 }
             }
 
