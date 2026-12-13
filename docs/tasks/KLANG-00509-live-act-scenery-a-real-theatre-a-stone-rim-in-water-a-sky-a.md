@@ -262,6 +262,17 @@ Round 5, space and the wood's speed (2026-12-13):
   rows as instanced meshes with the same mist and light in their material, the far rows baked into the toolbox as a
   picture all round, the painting behind the fence kept; dead stems first.
 
+For later (the maintainer, 2026-12-13), not built yet:
+
+- The band's shadows and the ghosts behind the fence "must never appear while a vista is still visible"; today they
+  sometimes come with the stroboscope while a land shows. So "a 'SceneryManager' or similar that is the central
+  authority of what is on and what is off and what can be turned on": one place that holds which of the looks behind
+  the fence (wall, land, shadows, ghosts, haze, the fence itself) may be on together, and that the strobe, the time
+  of day, the tour and the keys ask before they turn something on, instead of each switching on its own.
+- In space the fence fades out: as the camera turns, its fine lit lines look like aliasing. Open: how this fits the
+  manager (the fence as one of the things it turns on and off, per land; in every other land the fence stays, "an
+  anchor between the scenes").
+
 Shot plans and pictures of each round: `tmp/scenery-r<n>/` (not in the repo). On the show's page `?t=` is not taken
 (only the picture test freezes the show) and `opening=night` keeps it dark until the song: shots use `opening=off`, a
 fixed `world=`, and a wait after the click.
