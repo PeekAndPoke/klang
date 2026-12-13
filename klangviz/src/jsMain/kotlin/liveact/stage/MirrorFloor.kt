@@ -53,8 +53,8 @@ import kotlin.math.sqrt
  * reflection is crisp, nearly a mirror ([CONE]); a small blur stays at every level, and near the floor the reflection
  * is crisp. The stone is dark polished marble with soft veins.
  *
- * Only the stage mirrors ([StageEdge]: from the fence to an arc a few metres before the audience, fading out over the
- * last half metre); the floor among the audience is plain (the maintainer, 2026-11-20: "The reflection are drawn far
+ * Only the stage mirrors ([StageEdge]: a circle round the band that reaches the fence, fading out over the last half
+ * metre); the floor among the audience is plain (the maintainer, 2026-11-20: "The reflection are drawn far
  * into the audience ... reduce the size of what reflects by 1/4 on the whole area but increase the quality by 4x
  * instead").
  *
@@ -398,8 +398,8 @@ class MirrorFloor(
 
         // the four corners in the camera's view (x, y, z each)
         for (i in 0 until 4) {
-            val x = if (i == 1 || i == 2) StageEdge.HALF_X else -StageEdge.HALF_X
-            val z = if (i >= 2) StageEdge.HALF_Z else StageEdge.BACK
+            val x = if (i == 1 || i == 2) StageEdge.RADIUS else -StageEdge.RADIUS
+            val z = if (i >= 2) StageEdge.MIDDLE_Z + StageEdge.RADIUS else StageEdge.BACK
 
             for (k in 0 until 3) {
                 corners[i * 3 + k] = view[k] * x + view[8 + k] * z + view[12 + k]

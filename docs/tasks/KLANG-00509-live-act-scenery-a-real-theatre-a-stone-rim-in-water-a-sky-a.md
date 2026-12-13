@@ -193,6 +193,24 @@ it falls short. Then the night version of the dead wood (a dark sky, fires far o
 in the stadium total at its left edge, already in earlier rounds' shots; its source is not found yet. Frame cost not
 measured yet.
 
+Round 4, the eyes and the stage (2026-12-13):
+
+- The eyes in the dead wood (`WoodEyes`): the one pair, which the maintainer liked ("It even is behind the trees.
+  This is nice"), now moves now and then ("not too often"): a spell of some 40 s (16 to 64), it closes, and opens
+  again elsewhere among the dead stems. Now and then a second pair (nearer, 42 m) or a third (farther, 75 m) is there
+  as well ("another pair of eyes, or maybe sometimes even multiple"), each hidden by the stems nearer than it. Sirene's
+  eyes in her shadow do not wander ("Sirene eyes must not wander they must stay on her shadow").
+- The stage a circle round the band (`StageEdge`: 8.75 m round a middle 0.75 m before the stage's), which just
+  touches the fence's line behind; it was an oval cut straight at the back, the band in its back third ("this angle
+  looks like a toilet seat"). The middle sits forward so Sirene's walk up close to the total camera (to some 8 m)
+  keeps 1.1 m from the edge. The dark ground round it is still the oval the first row makes.
+
+Ideas the maintainer is thinking about, not to build yet (2026-12-13): the fence bent the other way, its middle toward
+the band and its ends sweeping back, with one more sector of audience on each side, so the stage, the aisles and the
+stands read as a shining sun, everything concentric round the circle; and the audience as an oscilloscope, each one
+lifted by the music's swell as it reaches them, later the farther they sit (sound at 343 m/s takes some 30 ms to the
+first row and 180 ms to the last), a ring running outward through the crowd on each beat.
+
 Shot plans and pictures of each round: `tmp/scenery-r<n>/` (not in the repo). On the show's page `?t=` is not taken
 (only the picture test freezes the show) and `opening=night` keeps it dark until the song: shots use `opening=off`, a
 fixed `world=`, and a wait after the click.
@@ -251,3 +269,5 @@ fixed `world=`, and a wait after the click.
   soft feet and tops for the stems, no haze while a land is open, the painted ring on the ground, the stands' ends
   stepping down. Shots now in software rendering at the lowest priority (the maintainer's rule of 2026-12-12). Three
   review rounds, the last clean.
+- 2026-12-13: round 4: the eyes in the dead wood move now and then and bring company (`WoodEyes`); the stage a circle
+  round the band (`StageEdge`).

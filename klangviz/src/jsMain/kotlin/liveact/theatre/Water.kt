@@ -7,6 +7,7 @@ package io.peekandpoke.klang.viz.liveact.theatre
 
 import io.peekandpoke.klang.viz.liveact.Three
 import io.peekandpoke.klang.viz.liveact.lights.SkyColors
+import io.peekandpoke.klang.viz.liveact.stage.Fence
 import io.peekandpoke.klang.viz.liveact.stage.STAGE_EDGE_GLSL
 import io.peekandpoke.klang.viz.liveact.stage.StageEdge
 import io.peekandpoke.klang.viz.liveact.toFixed
@@ -31,8 +32,8 @@ import kotlin.math.acos
 
 // The stage's stone rim and the ring of still black water round it (KLANG-00509; the maintainer, 2026-12-10, on the
 // concept art: "The stone rim is nice especially with the water circle surrounding it"). The rim is a band of
-// stone along the stage's front edge ([StageEdge]), lit by the stage's own lamps; the water fills the open ground
-// between it and the audience's first row, from the fence round the front to the fence again.
+// stone round the stage's edge ([StageEdge], a circle that touches the fence's line behind), lit by the stage's own
+// lamps; the water fills the open ground between it and the audience's first row, up to the fence or the wall.
 //
 // The water mirrors without a drawing of its own: it knows what is bright round it (the sky, the fires at the
 // aisles' ends, the crowd's lights along its bank) and works out, for each of its points, what the eye would see
@@ -48,6 +49,9 @@ class Water(group: Group, time: Uniform<Double>, level: Uniform<Double>) {
 
     private val horizon = uniform(vec(0.0, 0.0, 0.0))
     private val zenith = uniform(vec(0.0, 0.0, 0.0))
+
+    /** Whether what stands behind the band curves toward the audience to its ends (the fence: 1) or is flat (the wall: 0). */
+    private val curved = uniform(1.0)
 
     init {
         val water = Three.addon.createMesh(
@@ -68,6 +72,7 @@ class Water(group: Group, time: Uniform<Double>, level: Uniform<Double>) {
                     "uLevel" to level,
                     "uHorizon" to horizon,
                     "uZenith" to zenith,
+                    "uCurved" to curved,
                 )
                 vertexShader = VERTEX
                 fragmentShader = FRAGMENT
@@ -79,7 +84,7 @@ class Water(group: Group, time: Uniform<Double>, level: Uniform<Double>) {
         water.frustumCulled = false
         group.add(water)
 
-        // the rim: an outer face, an inner face and a top, round the stage's front edge (an oval, its ends at the back),
+        // the rim: an outer face, an inner face and a top, round the stage's edge (a circle, which only touches the back),
         // each with the line of light along it (see LINE)
         fun stone(line: String): Material {
             val material = Three.addon.createMeshStandardMaterial(jsObject {
@@ -102,10 +107,11 @@ class Water(group: Group, time: Uniform<Double>, level: Uniform<Double>) {
 
             return material
         }
-        // where the oval meets the back, as an angle round it from straight ahead
-        val end = acos(StageEdge.BACK / StageEdge.HALF_Z)
+        // where the circle meets the back, as an angle round it from straight ahead: it only touches it, so the ring
+        // goes all the way round
+        val end = acos(((StageEdge.BACK - StageEdge.MIDDLE_Z) / StageEdge.RADIUS).coerceIn(-1.0, 1.0))
 
-        // a ring part from [bottom] (its radius at its foot) to [top] (at its top), [high] tall; the oval's scale makes
+        // a ring part from [bottom] (its radius at its foot) to [top] (at its top), [high] tall; the stage's radius makes
         // it the stage's shape
         fun part(top: Double, bottom: Double, high: Double, y: Double, material: Material) {
             val mesh = Three.addon.createMesh(
@@ -122,9 +128,9 @@ class Water(group: Group, time: Uniform<Double>, level: Uniform<Double>) {
                 material,
             )
 
-            // the oval: a circle of 1 m, drawn wide to the stage's edge each way
-            mesh.scale.set(StageEdge.HALF_X, 1.0, StageEdge.HALF_Z)
-            mesh.position.y = y
+            // a circle of 1 m, drawn out to the stage's edge
+            mesh.scale.set(StageEdge.RADIUS, 1.0, StageEdge.RADIUS)
+            mesh.position.set(0.0, y, StageEdge.MIDDLE_Z)
             mesh.receiveShadow = true
             mesh.frustumCulled = false
             group.add(mesh)
@@ -143,6 +149,14 @@ class Water(group: Group, time: Uniform<Double>, level: Uniform<Double>) {
         // the top: wider at its foot than at its top, so its faces look up, and a hair tall, so three.js finds its
         // normals (at no height they come out as NaN), which point almost straight up
         part(top = 1.0 - WIDE, bottom = 1.0, high = 0.001, y = RIM, material = stone(line = "rimTop()"))
+    }
+
+    /**
+     * What stands behind the band: the fence, which curves toward the audience to its ends ([curved]), or the flat
+     * wall; the water reaches up to it, and not behind it.
+     */
+    fun behind(curved: Boolean) {
+        this.curved.value = if (curved) 1.0 else 0.0
     }
 
     /** The sky the water mirrors at this time of day ([SkyColors]; none: no sky's light, as the night sky as made). */
@@ -164,14 +178,13 @@ class Water(group: Group, time: Uniform<Double>, level: Uniform<Double>) {
         const val RIM = 0.03
 
         /**
-         * The rim's width, as a share of the oval's size (some 0.2 m to the sides, 0.3 m ahead): narrow, as it hides
-         * the mirror floor where it lies (0.06 until 2026-12-11; the maintainer: "maybe the non-reflective ring is to
-         * wide").
+         * The rim's width, as a share of the stage's radius (some 0.18 m): narrow, as it hides the mirror floor where
+         * it lies (0.06 until 2026-12-11; the maintainer: "maybe the non-reflective ring is to wide").
          */
         const val WIDE = 0.022
 
         /**
-         * Where the light on the rim's top lies across it, as shares of the oval's size in from its edge: a line near
+         * Where the light on the rim's top lies across it, as shares of the stage's radius in from its edge: a line near
          * its outer edge.
          */
         const val LINE_OUT = 0.005
@@ -193,7 +206,7 @@ float rimLine(float v, float at, float hw) {
   return (hw / w) * (1.0 - smoothstep(w - px * 0.5, w + px * 0.5, abs(v - at)));
 }
 vec3 rimTop() {
-  float q = length(vWorld.xz / vec2(${StageEdge.HALF_X.toFixed(3)}, ${StageEdge.HALF_Z.toFixed(3)}));
+  float q = length(vWorld.xz - vec2(0.0, ${StageEdge.MIDDLE_Z.toFixed(3)})) / ${StageEdge.RADIUS.toFixed(3)};
   return $WARM * 0.8 * uLevel * rimLine(q, ${(1.0 - (LINE_OUT + LINE_IN) / 2).toFixed(4)}, ${((LINE_IN - LINE_OUT) / 2).toFixed(4)});
 }"""
 
@@ -206,7 +219,7 @@ vec3 rimTop() {
   }"""
 
         val FRAGMENT = """
-  uniform float uTime, uLevel;
+  uniform float uTime, uLevel, uCurved;
   uniform vec3 uHorizon, uZenith;
   varying vec3 vWorld;
   $STAGE_EDGE_GLSL
@@ -220,10 +233,14 @@ vec3 rimTop() {
   float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
   void main() {
     vec2 p = vWorld.xz;
-    // the water lies between the stage's rim and the first row, and not behind the fence's line
+    // the water lies between the stage's rim and the first row, and not behind what stands behind the band: the
+    // fence, which curves toward the audience to its ends (Fence: its mesh on a circle of CURVE round
+    // CURVE_MIDDLE_Z), or the flat wall at the back
     vec2 oval = p / vec2(OPEN_SIDE, FRONT);
     float inside = stageEdge(p);
-    if (dot(oval, oval) >= 1.0 || inside > 0.0 || p.y < ${StageEdge.BACK.toFixed(3)}) {
+    float fence = ${Fence.CURVE_MIDDLE_Z.toFixed(3)} - sqrt(max(${(Fence.CURVE * Fence.CURVE).toFixed(3)} - p.x * p.x, 0.0));
+    float back = mix(${StageEdge.BACK.toFixed(3)}, fence, uCurved);
+    if (dot(oval, oval) >= 1.0 || inside > 0.0 || p.y < back) {
       discard;
     }
     // a slowly moving surface: long low swells and a fine shiver over them

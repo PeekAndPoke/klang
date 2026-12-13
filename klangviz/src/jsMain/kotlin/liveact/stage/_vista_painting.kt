@@ -33,6 +33,8 @@ internal const val PLATEAU = 90.0
 internal val VISTA_GLSL = """
 uniform float uVista, uOpen, uVistaTime;
 uniform vec3 uVistaMist, uSkyLow, uSkyHigh;
+// the eyes in the dead wood, a pair each: how far round, how high, how far off, how open (WoodEyes)
+uniform vec4 uWoodEyes[${WoodEyes.PAIRS}];
 
 float vHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float vNoise(vec2 p) {
@@ -508,6 +510,7 @@ vec3 vForestLand(vec3 eye, vec3 dir, vec3 sun, out float cover) {
   float k;
   vec3 c;
   float near = 0.0;
+  float nearer = 0.0;
   // the stems' rings and the firs' (behind the audience, row behind row, the farther ones taller and paler) in one
   // order from far to near, so a far stem never stands before a nearer fir where the two mix at the sides: before each
   // stem ring the fir rings farther than it
@@ -526,14 +529,22 @@ ${forestRings()}
   shaft *= smoothstep(0.6, 0.0, abs(round_.y)) * smoothstep(-2.0, 10.0, at.y);
   land += (vFog() * 0.5 + uSunGlow * 0.35) * shaft;
   a = max(a, min(shaft, 1.0));
-  // eyes low between the stems on the right, some 56 m off: a pair, blinking now and then, hidden where a stem of
-  // that rank stands before them
-  vec3 low = vRing(eye, dir, 56.0);
-  vec2 eye_ = vec2(vRound(low, 56.0).x - 0.62 * 56.0, low.y - 1.2);
-  float shine = smoothstep(0.14, 0.03, length(eye_ - vec2(-0.2, 0.0))) + smoothstep(0.14, 0.03, length(eye_ - vec2(0.2, 0.0)));
-  shine *= step(0.04, fract(uVistaTime * 0.11)) * (1.0 - near);
-  land += vec3(1.0, 0.78, 0.2) * shine * 1.6;
-  a = max(a, min(shine, 1.0));
+  // eyes low between the stems, a pair or a few (WoodEyes: where each is now and how open), each blinking now and
+  // then on its own, hidden where a stem nearer than they are stands before them
+  for (int p = 0; p < ${WoodEyes.PAIRS}; p++) {
+    vec4 w = uWoodEyes[p];
+    if (w.w <= 0.0) {
+      continue;
+    }
+    float fp = float(p);
+    vec3 low = vRing(eye, dir, w.z);
+    vec2 eye_ = vec2((vRound(low, w.z).y - w.x) * w.z, low.y - w.y);
+    float shine = smoothstep(0.14, 0.03, length(eye_ - vec2(-0.2, 0.0))) + smoothstep(0.14, 0.03, length(eye_ - vec2(0.2, 0.0)));
+    float before = w.z < ${WoodEyes.NEARER.toFixed(3)} ? nearer : near;
+    shine *= w.w * step(0.04, fract(uVistaTime * (0.11 + 0.017 * fp) + 0.37 * fp)) * (1.0 - before);
+    land += vec3(1.0, 0.78 - 0.08 * fp, 0.2) * shine * 1.6;
+    a = max(a, min(shine, 1.0));
+  }
   cover = a;
   return land;
 }
@@ -611,12 +622,19 @@ vec3 vista(vec3 world) {
 /**
  * The forest's rings for [VISTA_GLSL], far to near: the stems' eight (22 m times 1.6 to the i-th) and the conifers'
  * fourteen (90 m times 1.21 to the j-th, [vFirs]), one order by distance, each drawn over what is behind it; the three
- * nearest stem rings also count toward what stands before the eyes.
+ * nearest stem rings also count toward what stands before the eyes ([WoodEyes]): all three before the eyes behind
+ * the third ([WoodEyes.NEARER]), the two nearest before the others.
  */
 private fun forestRings(): String {
     val stems = (0..7).map { i ->
-        val r = 22.0 * 1.6.pow(i)
-        val eyes = if (i <= 2) "\n  near = near + k - near * k;" else ""
+        val r = WoodEyes.stemRank(i)
+        // the stems before the eyes: the ranks up to the third before those behind it, the ranks before the third
+        // before the others ([WoodEyes.NEARER])
+        val eyes = when {
+            r < WoodEyes.NEARER -> "\n  near = near + k - near * k;\n  nearer = nearer + k - nearer * k;"
+            r <= WoodEyes.NEARER -> "\n  near = near + k - near * k;"
+            else -> ""
+        }
 
         r to "c = vStems(eye, dir, ${r.toFixed(3)}, ${i.toDouble().toFixed(1)}, far_, k);$eyes"
     }

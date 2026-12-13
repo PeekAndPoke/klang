@@ -129,6 +129,11 @@ class StoneTheatre(scene: Scene, time: Uniform<Double>, level: Uniform<Double>, 
         water.sky(light)
     }
 
+    /** What stands behind the band, for the water that reaches up to it: the curved fence ([curved]) or the flat wall. */
+    fun behind(curved: Boolean) {
+        water.behind(curved)
+    }
+
     /** Shows the theatre of stone ([visible]) or hides it. */
     fun show(visible: Boolean) {
         group.visible = visible

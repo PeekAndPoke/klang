@@ -309,6 +309,7 @@ class Stage(
         riser = Riser(scene)
 
         crowd = Crowd(scene = scene, look = variants.theatre)
+        crowd.behind(curved = variants.stage == StageLook.Mesh)
         sky = if (show.switches.has(Switch.NoSky)) null else NightSky(scene)
         fogAsChosen()
         mirrorAsChosen()
@@ -377,6 +378,7 @@ class Stage(
 
         variants = variants.copy(stage = to)
         buildBack()
+        crowd.behind(curved = variants.stage == StageLook.Mesh)
         fogAsChosen()
     }
 

@@ -16,12 +16,5 @@ internal fun glsl(value: Double): String = value.toString().let { if ('.' in it 
  */
 internal val STAGE_EDGE_GLSL = """
 float stageEdge(vec2 p) {
-  float back = p.y - ${glsl(StageEdge.BACK)};
-  vec2 axes = vec2(${glsl(StageEdge.HALF_X)}, ${glsl(StageEdge.HALF_Z)});
-  vec2 q = p / axes;
-  vec2 g = p / (axes * axes);
-  float slope = 2.0 * length(g);
-  // at the very middle the oval has no slope: as far inside as it gets (no division by nought)
-  float arc = slope > 1e-9 ? min((1.0 - dot(q, q)) / slope, axes.x) : axes.x;
-  return min(back, arc);
+  return ${glsl(StageEdge.RADIUS)} - length(p - vec2(0.0, ${glsl(StageEdge.MIDDLE_Z)}));
 }"""

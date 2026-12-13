@@ -862,7 +862,7 @@ class StrollRoute(
         /**
          * How far the edge's loop bulges toward the audience in its middle (since 2026-11-21, see [EDGE_LEFT]: it was
          * 0.08): she comes to some 4.75 m before the stage's middle, as the maintainer drew it, where the total's
-         * picture still has her feet, and some 8.7 m short of the stage's front edge (`StageEdge`, 13.5 m before it).
+         * picture still has her feet, and some 4.75 m short of the stage's front edge (`StageEdge`, 9.5 m before it).
          */
         internal const val BULGE = 1.4
 

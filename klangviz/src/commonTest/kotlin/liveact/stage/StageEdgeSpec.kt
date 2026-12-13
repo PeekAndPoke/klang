@@ -11,41 +11,44 @@ import io.kotest.matchers.doubles.shouldBeGreaterThan
 import io.kotest.matchers.doubles.shouldBeLessThan
 import io.kotest.matchers.shouldBe
 import io.peekandpoke.klang.viz.liveact.theatre.CrowdPlaces
+import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
-import kotlin.math.sqrt
 
 class StageEdgeSpec : StringSpec({
 
-    "the front arc runs 2.5 m before the audience's first row, straight ahead and to the sides" {
-        StageEdge.HALF_X shouldBe CrowdPlaces.OPEN_SIDE - 2.5
-        StageEdge.distance(x = 0.0, z = StageEdge.HALF_Z) shouldBe (0.0 plusOrMinus 1e-9)
-        StageEdge.distance(x = StageEdge.HALF_X, z = 0.0) shouldBe (0.0 plusOrMinus 1e-9)
+    "a circle round the stage's middle that just reaches the back: the band in its middle, nothing cut off" {
+        // it reaches the back's line in the middle and no farther
+        StageEdge.distance(x = 0.0, z = StageEdge.BACK) shouldBe (0.0 plusOrMinus 1e-9)
+        StageEdge.distance(x = 0.0, z = StageEdge.BACK + 0.1) shouldBeGreaterThan 0.0
+        // on the circle all round, the back included (where the line behind only touches it)
+        for (i in 0 until 36) {
+            val a = i * PI / 18
+
+            val x = StageEdge.RADIUS * sin(a)
+            val z = StageEdge.MIDDLE_Z + StageEdge.RADIUS * cos(a)
+
+            StageEdge.distance(x = x, z = z) shouldBe (0.0 plusOrMinus 1e-9)
+        }
+        // as far in front as to the sides, and as far behind, from the circle's middle
+        val m = StageEdge.MIDDLE_Z
+
+        StageEdge.distance(x = 0.0, z = m + 6.0) shouldBe (StageEdge.distance(x = 6.0, z = m) plusOrMinus 1e-9)
+        StageEdge.distance(x = 0.0, z = m - 6.0) shouldBe (StageEdge.distance(x = 6.0, z = m) plusOrMinus 1e-9)
+        // the band in the middle: the circle's middle between the drummer's place and the guitarists'
+        (m > -2.1 && m < 1.7) shouldBe true
     }
 
-    "inside above 0, outside below, in metres: exact to the back and along the arc's axes" {
-        StageEdge.distance(x = 0.0, z = StageEdge.BACK + 1.0) shouldBe (1.0 plusOrMinus 1e-9)
+    "inside above 0, outside below, in metres, exactly; the radius at the circle's middle" {
+        val m = StageEdge.MIDDLE_Z
+
+        StageEdge.distance(x = 0.0, z = m) shouldBe (StageEdge.RADIUS plusOrMinus 1e-9)
+        StageEdge.distance(x = 0.0, z = m + StageEdge.RADIUS - 0.3) shouldBe (0.3 plusOrMinus 1e-9)
+        StageEdge.distance(x = StageEdge.RADIUS + 0.4, z = m) shouldBe (-0.4 plusOrMinus 1e-9)
+        // on a slant, along the radius
+        StageEdge.distance(x = 3.0, z = m + 4.0) shouldBe ((StageEdge.RADIUS - 5.0) plusOrMinus 1e-9)
+        // behind the fence's line it is off the stage
         StageEdge.distance(x = 0.0, z = StageEdge.BACK - 0.5) shouldBe (-0.5 plusOrMinus 1e-9)
-        StageEdge.distance(x = 0.0, z = StageEdge.HALF_Z - 0.3) shouldBe (0.3 plusOrMinus 0.01)
-        StageEdge.distance(x = StageEdge.HALF_X + 0.4, z = 0.0) shouldBe (-0.4 plusOrMinus 0.02)
-    }
-
-    "at the very middle, without a division by nought: the back is the nearest edge there, 8 m off" {
-        StageEdge.distance(x = 0.0, z = 0.0) shouldBe (-StageEdge.BACK plusOrMinus 1e-9)
-        StageEdge.distance(x = 0.0, z = 6.0).isFinite() shouldBe true
-    }
-
-    "on a slant the estimate is close near the edge: a point on the arc is about 0, one 0.3 m inward about 0.3" {
-        val angle = 0.7
-        val x = StageEdge.HALF_X * sin(angle)
-        val z = StageEdge.HALF_Z * cos(angle)
-        // the oval's inward normal there
-        val nx = x / (StageEdge.HALF_X * StageEdge.HALF_X)
-        val nz = z / (StageEdge.HALF_Z * StageEdge.HALF_Z)
-        val n = sqrt(nx * nx + nz * nz)
-
-        StageEdge.distance(x = x, z = z) shouldBe (0.0 plusOrMinus 1e-9)
-        StageEdge.distance(x = x - 0.3 * nx / n, z = z - 0.3 * nz / n) shouldBe (0.3 plusOrMinus 0.02)
     }
 
     "the band stands on the stage, the audience off it" {
