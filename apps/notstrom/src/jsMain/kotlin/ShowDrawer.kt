@@ -306,9 +306,8 @@ class ShowDrawer(ctx: Ctx<Props>) : Component<ShowDrawer.Props>(ctx) {
                 put("display", "flex")
                 put("flex-direction", "column")
                 put("align-items", "center")
-                put("gap", "10px")
-                put("padding", "12px 16px")
-                put("background", "rgba(2, 3, 8, 0.82)")
+                put("padding", "0 16px 4px")
+                put("background", "rgba(2, 3, 8, 0.86)")
                 put("border-top", "1px solid #1b2030")
                 put("color", "#c8cfdc")
                 put("font-size", "15px")
@@ -340,9 +339,11 @@ class ShowDrawer(ctx: Ctx<Props>) : Component<ShowDrawer.Props>(ctx) {
                 }
             }
 
-            // the song: the one before, what plays, the one after
-            row {
-                plainButton(text = "Previous song", primary = false) { props.onPrevious() }
+            // three sections, a thin line between them (the maintainer, 2026-12-13: "divide it into horizontal
+            // sections", the options denser): the song; the picture; the way back, the window and the sound
+            section(first = true) {
+                // the song: the one before, what plays, the one after
+                smallButton(text = "‹ Previous") { props.onPrevious() }
 
                 span {
                     css {
@@ -355,92 +356,71 @@ class ShowDrawer(ctx: Ctx<Props>) : Component<ShowDrawer.Props>(ctx) {
                 span {
                     css {
                         put("color", "#8a93a8")
+                        put("font-size", "13px")
                         put("font-variant-numeric", "tabular-nums")
                         put("white-space", "nowrap")
                     }
                     +tempoLine(props.song)
                 }
 
-                plainButton(text = "Next song", primary = false) { props.onNext() }
+                smallButton(text = "Next ›") { props.onNext() }
             }
 
-            // the picture's detail: a preset, or custom where the fog, shadows and reflections below are none of them
-            row {
-                group {
-                    +"Quality"
+            section {
+                // the picture's detail: a preset, or custom where the fog, shadows and reflections are none of them
+                val preset = PicturePreset.matching(fog = fog, shadows = shadows, reflections = reflections)
 
-                    val preset = PicturePreset.matching(fog = fog, shadows = shadows, reflections = reflections)
+                field(label = "Quality", key = null) {
+                    segmented(
+                        options = PicturePreset.entries.map { presetLabel(it) to (it == preset) } + ("Custom" to (preset == null)),
+                        // custom is not chosen: it is what the settings beside make where they are no preset
+                        fixed = setOf(PicturePreset.entries.size),
+                    ) { i -> props.picture.choosePreset(PicturePreset.entries[i]) }
+                }
 
-                    for (each in PicturePreset.entries) {
-                        plainButton(text = presetLabel(each), primary = each == preset) { props.picture.choosePreset(each) }
+                field(label = "Oversampling", key = "o") {
+                    segmented(options = Picture.STEPS.map { Oversampling.label(it) to (it == samples) }) { i ->
+                        props.picture.choose(Picture.STEPS[i])
                     }
+                }
 
-                    // custom is not chosen: it is what the settings below make where they are no preset
-                    span {
+                field(label = "Fog", key = "g") {
+                    segmented(options = FogQuality.entries.map { fogLabel(it) to (it == fog) }) { i ->
+                        props.picture.chooseFog(FogQuality.entries[i])
+                    }
+                }
+
+                field(label = "Shadows", key = null) {
+                    segmented(options = ShadowQuality.entries.map { shadowsLabel(it) to (it == shadows) }) { i ->
+                        props.picture.chooseShadows(ShadowQuality.entries[i])
+                    }
+                }
+
+                field(label = "Reflections", key = null) {
+                    segmented(options = ReflectionQuality.entries.map { reflectionsLabel(it) to (it == reflections) }) { i ->
+                        props.picture.chooseReflections(ReflectionQuality.entries[i])
+                    }
+                }
+
+                field(label = "Frame", key = null) {
+                    div {
                         css {
-                            put("padding", "0 0.5em")
+                            put("padding", "3px 0")
+                            put("color", "#8a93a8")
+                            put("font-size", "13px")
+                            put("font-variant-numeric", "tabular-nums")
                             put("white-space", "nowrap")
-                            put("color", if (preset == null) "#d7dbe6" else "#5c6478")
                         }
-                        +"Custom"
+                        +"$fps fps, $cost"
                     }
                 }
             }
 
-            // the picture
-            row {
-                group {
-                    keyed(label = "Oversampling", key = "o")
+            section {
+                // the way back, the window and the sound
+                smallButton(text = "Back to start") { props.onBack() }
 
-                    for (step in Picture.STEPS) {
-                        plainButton(text = Oversampling.label(step), primary = step == samples) { props.picture.choose(step) }
-                    }
-                }
-
-                group {
-                    keyed(label = "Fog", key = "g")
-
-                    for (quality in FogQuality.entries) {
-                        plainButton(text = fogLabel(quality), primary = quality == fog) { props.picture.chooseFog(quality) }
-                    }
-                }
-
-                group {
-                    +"Shadows"
-
-                    for (quality in ShadowQuality.entries) {
-                        plainButton(text = shadowsLabel(quality), primary = quality == shadows) {
-                            props.picture.chooseShadows(quality)
-                        }
-                    }
-                }
-
-                group {
-                    +"Reflections"
-
-                    for (quality in ReflectionQuality.entries) {
-                        plainButton(text = reflectionsLabel(quality), primary = quality == reflections) {
-                            props.picture.chooseReflections(quality)
-                        }
-                    }
-                }
-
-                div {
-                    css {
-                        put("min-width", "4.5em")
-                        put("color", "#8a93a8")
-                        put("font-variant-numeric", "tabular-nums")
-                        put("white-space", "nowrap")
-                    }
-                    +"$fps fps, $cost"
-                }
-            }
-
-            // the way back, the window and the sound
-            row {
-                plainButton(text = "Back to start", primary = false) { props.onBack() }
-
-                plainButton(text = if (fullscreen) "Leave fullscreen" else "Enter fullscreen", primary = false) {
+                smallButton(text = if (fullscreen) "Leave fullscreen" else "Enter fullscreen") {
                     if (fullscreen) {
                         leaveFullscreen()
                     } else {
@@ -453,6 +433,7 @@ class ShowDrawer(ctx: Ctx<Props>) : Component<ShowDrawer.Props>(ctx) {
                         put("display", "flex")
                         put("align-items", "center")
                         put("gap", "10px")
+                        put("font-size", "13px")
                     }
 
                     +"Volume"
@@ -463,7 +444,7 @@ class ShowDrawer(ctx: Ctx<Props>) : Component<ShowDrawer.Props>(ctx) {
                         attributes["step"] = "1"
                         value = "$volume"
                         css {
-                            put("width", "160px")
+                            put("width", "140px")
                             put("max-width", "40vw")
                         }
                         onInput { event ->
@@ -478,7 +459,7 @@ class ShowDrawer(ctx: Ctx<Props>) : Component<ShowDrawer.Props>(ctx) {
 
                     div {
                         css {
-                            put("width", "3.5em")
+                            put("width", "3em")
                             put("white-space", "nowrap")
                             put("font-variant-numeric", "tabular-nums")
                         }
@@ -488,9 +469,8 @@ class ShowDrawer(ctx: Ctx<Props>) : Component<ShowDrawer.Props>(ctx) {
 
                 div {
                     css {
-                        put("margin-left", "12px")
                         put("color", "#6b7385")
-                        put("font-size", "13px")
+                        put("font-size", "12px")
                         put("white-space", "nowrap")
                     }
                     +props.release
@@ -516,63 +496,35 @@ class ShowDrawer(ctx: Ctx<Props>) : Component<ShowDrawer.Props>(ctx) {
                 put("flex-wrap", "wrap")
                 put("justify-content", "center")
                 put("align-items", "center")
-                put("gap", "6px 20px")
-                put("max-width", "100%")
-                put("padding-top", "8px")
+                put("gap", "8px 22px")
+                put("align-self", "stretch")
+                put("padding", "10px 0")
                 put("border-top", "1px solid #1b2030")
-                put("font-size", "13px")
             }
 
             for (variant in LookGroup.all(look = look, fog = fog, reflections = reflections)) {
-                div {
-                    css {
-                        put("display", "flex")
-                        put("flex-wrap", "wrap")
-                        put("justify-content", "center")
-                        put("align-items", "center")
-                        put("gap", "4px")
-                    }
-                    variant.held?.let { title = "Does nothing now: $it" }
+                field(label = variant.label, key = variant.key, note = variant.held) {
+                    segmented(
+                        options = variant.options.map { it.label to it.marked },
+                        dimmed = variant.held != null,
+                    ) { i ->
+                        val option = variant.options[i]
 
-                    keyed(label = variant.label, key = variant.key)
-
-                    for (option in variant.options) {
-                        lookButton(text = option.label, marked = option.marked, dimmed = variant.held != null) {
-                            if (option.flips) {
-                                props.picture.flipLook()
-                            } else {
-                                props.picture.chooseLook(option.to)
-                            }
-                        }
-                    }
-
-                    variant.held?.let { reason ->
-                        span {
-                            css {
-                                put("color", "#6b7385")
-                                put("font-style", "italic")
-                            }
-                            +reason
+                        if (option.flips) {
+                            props.picture.flipLook()
+                        } else {
+                            props.picture.chooseLook(option.to)
                         }
                     }
                 }
             }
-        }
 
-        div {
-            css {
-                put("display", "flex")
-                put("justify-content", "center")
-                put("align-items", "center")
-                put("gap", "4px")
-                put("font-size", "13px")
-            }
-            title = FRONT_HINT
+            div {
+                title = FRONT_HINT
 
-            keyed(label = "Front lamp", key = "f")
-
-            lookButton(text = "Next", marked = false, dimmed = false) {
-                props.picture.tryFront()
+                field(label = "Front lamp", key = "f") {
+                    smallButton(text = "Next") { props.picture.tryFront() }
+                }
             }
         }
 
@@ -623,41 +575,12 @@ class ShowDrawer(ctx: Ctx<Props>) : Component<ShowDrawer.Props>(ctx) {
             span {
                 css {
                     put("color", "#6b7385")
-                    put("font-size", "12px")
-                    put("margin-left", "-2px")
+                    put("margin-left", "4px")
+                    put("text-transform", "none")
+                    put("letter-spacing", "0")
                 }
                 +"($key)"
             }
-        }
-    }
-
-    /**
-     * A small button of the look's: [marked] filled as the oversampling's in use is, [dimmed] faint where its variant
-     * does nothing now (it can still be chosen).
-     */
-    private fun FlowContent.lookButton(text: String, marked: Boolean, dimmed: Boolean, onClick: () -> Unit) {
-        button {
-            css {
-                put("padding", "3px 10px")
-                put("font", "inherit")
-                put("font-size", "13px")
-                put("border-radius", "5px")
-                put("cursor", "pointer")
-                put("opacity", if (dimmed) "0.45" else "1")
-
-                if (marked) {
-                    put("color", "#020308")
-                    put("background", "#e8ecf4")
-                    put("border", "1px solid #e8ecf4")
-                } else {
-                    put("color", "#e8ecf4")
-                    put("background", "transparent")
-                    put("border", "1px solid #6b7385")
-                }
-            }
-            onClick { onClick() }
-
-            +text
         }
     }
 
@@ -668,34 +591,153 @@ class ShowDrawer(ctx: Ctx<Props>) : Component<ShowDrawer.Props>(ctx) {
     private fun passes(event: KeyboardEvent): Boolean =
         props.dev && DrawerShowing.passesKey(key = event.key, modified = event.ctrlKey || event.altKey || event.metaKey)
 
-    /** A row of the drawer: its parts side by side, centred, wrapping within the row where the window is narrow. */
-    private fun FlowContent.row(content: FlowContent.() -> Unit) {
+    /**
+     * A section of the drawer: its parts side by side, centred, wrapping where the window is narrow; a thin line above
+     * it but the [first].
+     */
+    private fun FlowContent.section(first: Boolean = false, content: FlowContent.() -> Unit) {
         div {
             css {
                 put("display", "flex")
                 put("flex-wrap", "wrap")
                 put("justify-content", "center")
                 put("align-items", "center")
-                put("gap", "10px 24px")
-                put("max-width", "100%")
+                put("gap", "8px 22px")
+                put("align-self", "stretch")
+                put("padding", "10px 0")
+
+                if (!first) {
+                    put("border-top", "1px solid #1b2030")
+                }
             }
 
             content()
         }
     }
 
-    /** A label and its buttons, side by side, wrapping where the window is narrow. */
-    private fun FlowContent.group(content: FlowContent.() -> Unit) {
+    /**
+     * One setting: its [label] in small capitals (and with `?dev` its [key]) above its control; a [note] quietly beside
+     * the label, as why a look's variant does nothing now (also its tooltip).
+     */
+    private fun FlowContent.field(label: String, key: String?, note: String? = null, content: FlowContent.() -> Unit) {
         div {
             css {
                 put("display", "flex")
-                put("flex-wrap", "wrap")
-                put("justify-content", "center")
-                put("align-items", "center")
-                put("gap", "8px")
+                put("flex-direction", "column")
+                put("align-items", "flex-start")
+                put("gap", "4px")
+            }
+            note?.let { title = "Does nothing now: $it" }
+
+            div {
+                css {
+                    put("font-size", "10px")
+                    put("letter-spacing", "0.14em")
+                    put("text-transform", "uppercase")
+                    put("color", "#8a93a8")
+                }
+                keyed(label = label, key = key)
+
+                note?.let {
+                    span {
+                        css {
+                            put("margin-left", "8px")
+                            put("color", "#6b7385")
+                            put("font-style", "italic")
+                            put("text-transform", "none")
+                            put("letter-spacing", "0")
+                        }
+                        +it
+                    }
+                }
             }
 
             content()
+        }
+    }
+
+    /**
+     * The choices of one setting as one strip of small buttons joined, the chosen one (the second of each pair) filled;
+     * those at the places in [fixed] only show (not chosen by hand, as custom); [dimmed] faint where it does nothing now
+     * (it can still be chosen). [onChoose] with a choice's place.
+     */
+    private fun FlowContent.segmented(
+        options: List<Pair<String, Boolean>>,
+        fixed: Set<Int> = emptySet(),
+        dimmed: Boolean = false,
+        onChoose: (Int) -> Unit,
+    ) {
+        div {
+            css {
+                put("display", "inline-flex")
+                put("opacity", if (dimmed) "0.45" else "1")
+                put("border", "1px solid #3a4152")
+                put("border-radius", "6px")
+                put("overflow", "hidden")
+            }
+
+            options.forEachIndexed { i, (text, chosen) ->
+                val shows = i in fixed
+
+                button {
+                    css {
+                        put("padding", "3px 10px")
+                        put("font", "inherit")
+                        put("font-size", "13px")
+                        put("border", "0")
+                        put("cursor", if (shows) "default" else "pointer")
+
+                        if (i > 0) {
+                            put("border-left", "1px solid #3a4152")
+                        }
+
+                        when {
+                            chosen -> {
+                                put("color", "#020308")
+                                put("background", "#e8ecf4")
+                            }
+
+                            shows -> {
+                                put("color", "#5c6478")
+                                put("background", "transparent")
+                            }
+
+                            else -> {
+                                put("color", "#c8cfdc")
+                                put("background", "transparent")
+                            }
+                        }
+                    }
+
+                    if (shows) {
+                        disabled = true
+                    } else {
+                        onClick { onChoose(i) }
+                    }
+
+                    +text
+                }
+            }
+        }
+    }
+
+    /** A small quiet button of the drawer's (the song, the way back, the window). */
+    private fun FlowContent.smallButton(text: String, onClick: () -> Unit) {
+        button {
+            css {
+                put("padding", "4px 12px")
+                put("font", "inherit")
+                put("font-size", "13px")
+                put("color", "#e8ecf4")
+                put("background", "transparent")
+                put("border", "1px solid #3a4152")
+                put("border-radius", "6px")
+                put("cursor", "pointer")
+                put("white-space", "nowrap")
+            }
+            onClick { onClick() }
+
+            +text
         }
     }
 
