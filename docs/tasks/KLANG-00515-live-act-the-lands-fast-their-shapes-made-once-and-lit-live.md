@@ -109,3 +109,7 @@ ghosts, and over the audience; the lands looking as before (shots before and aft
   pixel), no work behind the fog.
 - 2026-12-13: step 5 brought forward: one program per land (and none for the closed wall), compiled ahead; why in
   "Notes on the order".
+- 2026-12-13: the band's windows and ghosts read a silhouette made once a frame (`stage/ShadowSilhouette.kt`): the
+  front lamp's shadow on the surface in the lamp's own view (1024 square, one channel), softened for the ghosts only
+  while they show; before, each pixel read the lamp's map 5 times for a window and 32 for a ghost. Stills before and
+  after alike. Two review rounds, clean. The forest (9 fps on the Mac mini) goes on in KLANG-00516.

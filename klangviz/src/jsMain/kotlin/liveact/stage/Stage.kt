@@ -901,7 +901,9 @@ class Stage(
         around?.dispose()
         around = null
         toolbox.dispose()
-        // the wall and the fence are in the scene, freed with it; the one hidden as well
+        fence?.dispose()
+        // the wall and the fence are in the scene, freed with it; the one hidden as well (the fence's silhouette's
+        // pictures above)
     }
 
     companion object {

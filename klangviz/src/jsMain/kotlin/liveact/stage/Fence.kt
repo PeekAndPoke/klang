@@ -124,12 +124,19 @@ class Fence internal constructor(scene: Scene, toolbox: Toolbox) {
     private val sunAt = Three.addon.createVector2(x = SUN_X, y = SUN_Y)
     private val sunSize = uniform(1.0)
 
-    // The cold world through the band's shadows (see beyond): the front lamp's map of what it lights, where a place of
-    // the world lands on it, where the lamp stands, and how much of the cold world shows (0: none, the surface as made)
-    private val frontShadow: Uniform<dynamic> = uniform(null)
+    // The cold world through the band's shadows (see beyond): where a place of the world lands on the front lamp's map
+    // (and so on the silhouette's pictures), and how much of the cold world shows (0: none, the surface as made)
     private val frontShadowMatrix: Uniform<dynamic> = uniform(mat4())
-    private val frontLamp = vec()
     private val beyondShare = uniform(0.0)
+
+    /** The band's shadow from the front lamp, made soft once a frame for the windows and the ghosts to read. */
+    private val silhouette = ShadowSilhouette(radius = CURVE + MESH_Z - BACK_Z, middleZ = CURVE_MIDDLE_Z, gap = BAND_GAP)
+
+    /** The front lamp whose map the silhouette is made from this frame ([beyond]); none where it has no map yet. */
+    private var silhouetteFrom: Lamp? = null
+
+    /** Where that lamp stands in the world, as its map's camera takes it. */
+    private val lampAt = vec()
 
     // What lies behind where the wall opens ([vista]): which land, how far the wall is open, the time its water and
     // mist move by, the mist's colour, the sky's own colours low and high, and whether the front lamp's map is there
@@ -262,9 +269,10 @@ class Fence internal constructor(scene: Scene, toolbox: Toolbox) {
             shader.uniforms["uSunGlow"] = glowUniform
             shader.uniforms["uSunAt"] = sunAtUniform
             shader.uniforms["uSunSize"] = sunSize
-            shader.uniforms["uFrontShadow"] = frontShadow
             shader.uniforms["uFrontShadowMatrix"] = frontShadowMatrix
-            shader.uniforms["uFrontLamp"] = uniform(frontLamp)
+            shader.uniforms["uSilHeld"] = silhouette.held
+            shader.uniforms["uSilBody"] = silhouette.body
+            shader.uniforms["uSilAura"] = silhouette.aura
             shader.uniforms["uBeyond"] = beyondShare
             shader.uniforms["uGhost"] = ghostShare
             shader.uniforms["uGhostPale"] = uniform(ghostPale)
@@ -344,6 +352,9 @@ class Fence internal constructor(scene: Scene, toolbox: Toolbox) {
 
         back = Three.addon.createMesh(arc(radius = CURVE + MESH_Z - BACK_Z, high = BACK_HIGH), backMaterial)
         back.position.set(0.0, BACK_HIGH / 2, CURVE_MIDDLE_Z)
+        // the silhouette just before the surface is drawn, as the mirror floor draws its picture (three.js's
+        // `onBeforeRender`): the lamps' maps are this frame's then. Once a frame: the mirror draws the surface as well
+        back.asDynamic().onBeforeRender = { renderer: WebGLRenderer, _: dynamic, _: dynamic -> makeSilhouette(renderer) }
         back.receiveShadow = true
         scene.add(back)
 
@@ -435,7 +446,7 @@ class Fence internal constructor(scene: Scene, toolbox: Toolbox) {
      */
     private fun compileAhead(renderer: WebGLRenderer, camera: PerspectiveCamera, scene: Scene, shapesToo: Boolean) {
         val shapesPromises = if (shapesToo) {
-            shapes.compileAsync(renderer = renderer, camera = camera, scene = scene)
+            shapes.compileAsync(renderer = renderer, camera = camera, scene = scene) + silhouette.compileAsync(renderer)
         } else {
             emptyList()
         }
@@ -533,29 +544,59 @@ class Fence internal constructor(scene: Scene, toolbox: Toolbox) {
 
     /**
      * How much of the cold world shows through the band's shadows this frame: [share] from 0 (none, the surface as
-     * made) to 1, where the front lamp [front] throws them, by its shadow map as the frame before drew it. None where
-     * the lamp has no map yet (it is made at the first frame it casts).
+     * made) to 1, where the front lamp [front] throws them, by its shadow map as this frame draws it (made soft just
+     * before the surface is drawn, [ShadowSilhouette]). None where the lamp has no map yet (it is made at the first
+     * frame it casts).
      */
     fun beyond(front: Lamp, share: Double) {
         val shadow: dynamic = front.light.asDynamic().shadow
         val depth: dynamic = shadow?.map?.depthTexture
 
         if (depth == null) {
-            // as the haze does (GroundFog.clearings): no freed map is kept, and the cold world waits for the new one
-            frontShadow.value = null
+            // as the haze does (GroundFog.clearings): the cold world waits for the new map
             beyondShare.value = 0.0
             shadowReady.value = 0.0
+            silhouetteFrom = null
 
             return
         }
 
-        // the lamp's map is handed on whether the cold world shows or not: an empty shadow sampler disturbed the
-        // lamp's own map in the haze (GroundFog.clearings), so it is empty for a frame at most here too
-        frontShadow.value = depth
         shadowReady.value = 1.0
         frontShadowMatrix.value = shadow.matrix
-        frontLamp.copy(front.light.position)
         beyondShare.value = if (share > 0.0) share else 0.0
+        silhouetteFrom = front
+    }
+
+    /**
+     * Makes the silhouette for this frame, once, where the surface reads it: the cold world's windows or the ghosts
+     * show, or a land's shading by the band's shadows.
+     */
+    private fun makeSilhouette(renderer: WebGLRenderer) {
+        val front = silhouetteFrom ?: return
+        val shades = vistaOpen.value > 0.0 && vistaKind.value > 0.5 && vistaShade.value > 0.0
+
+        silhouetteFrom = null
+
+        if (beyondShare.value <= 0.0 && !shades) {
+            return
+        }
+
+        // where the lamp stands in the world, as its map's camera takes it
+        lampAt.asDynamic().setFromMatrixPosition(front.light.asDynamic().matrixWorld)
+
+        silhouette.draw(
+            renderer = renderer,
+            shadow = front.light.asDynamic().shadow,
+            at = lampAt,
+            far = lampAt.z - BACK_Z,
+            angle = front.light.angle,
+            ghosts = beyondShare.value > 0.0 && ghostShare.value > 0.0,
+        )
+    }
+
+    /** Frees what the fence holds on the card beyond its scene's meshes: the silhouette's pictures. */
+    fun dispose() {
+        silhouette.dispose()
     }
 
     /** Puts the land all round the theatre round [camera], where this frame is seen from ([PlaceBand.follow]). */
@@ -671,27 +712,6 @@ class Fence internal constructor(scene: Scene, toolbox: Toolbox) {
          * the fence's posts (some 2.5 m before the surface), short of the riser's back and the band (7 m and more).
          */
         private const val BAND_GAP = 4.0
-
-        /** How far around that place the band's shadow is read as well, in metres: the window's soft edge. */
-        private const val WINDOW_EDGE = 0.05
-
-        /**
-         * How many readings of the front lamp's map each ring of a ghost takes ([GHOST]): its body and its aura, each
-         * this many.
-         */
-        private const val GHOST_TAPS = 16
-
-        /**
-         * How far around the place the ghost's body is read, in metres at the place the map is read ([BAND_GAP] toward
-         * the lamp; on the surface some 1.3 times as far): its edge, soft over a few centimetres.
-         */
-        private const val GHOST_BODY = 0.035
-
-        /**
-         * How far around the place the ghost's aura is read, in metres as [GHOST_BODY]: how far inside a ghost is
-         * brightest (its thick parts more than its thin arms) and how far its glow reaches out into the haze.
-         */
-        private const val GHOST_AURA = 0.32
 
         /** The mesh and the surface: as wide as the wall was, and as high. */
         private const val WIDE = 60.0
@@ -849,39 +869,38 @@ void chainLink(vec2 p, out float cover, out vec3 n, out float rim, out float sha
 
         /**
          * The cold world beyond the surface, for a place of it (in the world): `windowAt` is how much the place lies in
-         * the band's shadow from the front lamp, 0 to 1, read from the lamp's map [BAND_GAP] m toward the lamp (so the
-         * fence's posts open no window) and [WINDOW_EDGE] m around (a soft edge of a few millimetres on the surface);
-         * six readings of the map, only where the cold world shows at all (the ghosts read it their own way, [GHOST]).
+         * the band's shadow from the front lamp, 0 to 1: one reading of the silhouette as the map holds it
+         * ([ShadowSilhouette], tested [BAND_GAP] m toward the lamp, so the fence's posts open no window), crisp.
          * `beyond` is what the window shows, the light it sends: a night sky, silver blue at the horizon and deep blue higher up, with the glow of a moon high
          * to the left; far hills, 60 m behind the surface, dark blue, their ridges caught by the moon, mist lying in
          * the valley before them; nearer hills with a few bare trees, 18 m behind, nearly black. Where the ray from the camera through the place
          * meets each layer gives the depth: the land moves against the surface as the camera moves.
          */
         private val BEYOND = """
-uniform highp sampler2DShadow uFrontShadow;
 uniform mat4 uFrontShadowMatrix;
-uniform vec3 uFrontLamp;
+uniform sampler2D uSilHeld;
+uniform sampler2D uSilBody;
+uniform sampler2D uSilAura;
 uniform float uBeyond;
 uniform float uGhost;
 uniform vec3 uGhostPale;
 uniform vec3 uGhostDepth;
 
-float lampHeldBack(vec3 at) {
-  vec4 c = uFrontShadowMatrix * vec4(at, 1.0);
-  if (c.w <= 0.0) return 0.0;
-  c.xyz /= c.w;
-  if (c.x < 0.0 || c.x > 1.0 || c.y < 0.0 || c.y > 1.0 || c.z > 1.0) return 0.0;
-  return 1.0 - texture(uFrontShadow, c.xyz);
+// where a place of the surface lies on the front lamp's map, as the silhouette's pictures are laid (the place the
+// band is tested at, nearer the lamp, lies on the same ray from it); off the map: no place
+vec2 silhouetteAt(vec3 world) {
+  vec4 c = uFrontShadowMatrix * vec4(world, 1.0);
+  return c.w > 0.0 ? c.xy / c.w : vec2(-1.0);
+}
+
+// one of the silhouette's pictures at a place of the map; none off the map
+float silhouetteRead(sampler2D picture, vec2 at) {
+  if (at.x < 0.0 || at.x > 1.0 || at.y < 0.0 || at.y > 1.0) return 0.0;
+  return texture(picture, at).r;
 }
 
 float windowAt(vec3 world) {
-  vec3 toLamp = normalize(uFrontLamp - world);
-  vec3 near = world + toLamp * ${BAND_GAP.toFixed(3)};
-  vec3 across = normalize(cross(toLamp, vec3(0.0, 1.0, 0.0))) * ${WINDOW_EDGE.toFixed(3)};
-  vec3 up = normalize(cross(across, toLamp)) * ${WINDOW_EDGE.toFixed(3)};
-  float held = 2.0 * lampHeldBack(near) + lampHeldBack(near + across) + lampHeldBack(near - across) +
-    lampHeldBack(near + up) + lampHeldBack(near - up);
-  return smoothstep(0.15, 0.85, held / 6.0);
+  return smoothstep(0.15, 0.85, silhouetteRead(uSilHeld, silhouetteAt(world)));
 }
 
 // a ridge of hills along x: its height at x, in metres
@@ -923,39 +942,21 @@ vec3 beyond(vec3 world) {
 
         /**
          * The ghosts ([WorldLight.ghostShare]), for a place of the surface behind and its stain: `ghostAt` is the light
-         * the band's shadow sends there, as a figure of pale light standing in the haze. It reads the front lamp's map
-         * as [BEYOND] does ([BAND_GAP] m toward the lamp), but in two discs of [GHOST_TAPS] readings each, spread evenly
-         * (each turned on from the one before by the golden angle) and turned as a whole by a turn of its own for each
-         * pixel: the body, [GHOST_BODY] m around, gives the figure and its soft edge; the aura, [GHOST_AURA] m around,
-         * makes the thick parts brighter than the thin ones and glows out a little beyond the edge. Lower down the
-         * figure dims into the haze on the floor, and the surface's stains show through it.
+         * the band's shadow sends there, as a figure of pale light standing in the haze. It reads the silhouette's two
+         * pictures ([ShadowSilhouette]) once each: the body, softened over a few centimetres, gives the figure and its
+         * soft edge; the aura, softened over some 30 cm, makes the thick parts brighter than the thin ones and glows out
+         * a little beyond the edge. Lower down the figure dims into the haze on the floor, and the surface's stains show
+         * through it.
          *
-         * Why so many readings (the maintainer, 2026-11-21, "heavy aliasing around the bodies"): the windows' five
-         * readings in a cross, made wider for the ghosts, laid five copies of each figure over one another, a short
-         * way apart; each copy's edge was the map's own, hard at its points, and the light rose in steps of a sixth
-         * from one copy to the next. Sixteen readings over a disc rise in sixteenths, and the turn for each pixel breaks
-         * what is left of the copies into a fine grain.
+         * Smooth by how it is made (the maintainer, 2026-11-21, "heavy aliasing around the bodies"): the softening is a
+         * bell over the whole silhouette, made once a frame, where before each pixel read the map 32 times over two
+         * discs, turned for each pixel to break the copies of the figure into a fine grain (2026-12-13).
          */
         private val GHOST = """
 vec3 ghostAt(vec3 world, float stain) {
-  vec3 toLamp = normalize(uFrontLamp - world);
-  vec3 near = world + toLamp * ${BAND_GAP.toFixed(3)};
-  vec3 across = normalize(cross(toLamp, vec3(0.0, 1.0, 0.0)));
-  vec3 up = normalize(cross(across, toLamp));
-  // the turn for this pixel (interleaved gradient noise), and the golden angle the readings turn on by
-  float turn = 6.2831853 * fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
-  vec2 dir = vec2(cos(turn), sin(turn));
-  mat2 golden = mat2(-0.7373688, 0.6754903, -0.6754903, -0.7373688);
-  float body = 0.0;
-  float aura = 0.0;
-  for (int i = 0; i < $GHOST_TAPS; i++) {
-    float r = sqrt((float(i) + 0.5) / ${GHOST_TAPS}.0);
-    body += lampHeldBack(near + (across * dir.x + up * dir.y) * (r * ${GHOST_BODY.toFixed(3)}));
-    aura += lampHeldBack(near + (across * dir.y - up * dir.x) * (r * ${GHOST_AURA.toFixed(3)}));
-    dir = golden * dir;
-  }
-  body /= ${GHOST_TAPS}.0;
-  aura /= ${GHOST_TAPS}.0;
+  vec2 at = silhouetteAt(world);
+  float body = silhouetteRead(uSilBody, at);
+  float aura = silhouetteRead(uSilAura, at);
   float shape = smoothstep(0.1, 0.9, body);
   float inside = smoothstep(0.2, 0.9, aura);
   float rise = 0.5 + 0.5 * smoothstep(0.2, 3.0, world.y);

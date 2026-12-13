@@ -29,13 +29,18 @@ gates the band's shadows).
   `stage/_vista_painting.kt`), drawn on the opened back wall (`stage/Fence.kt`) and round the audience
   (`stage/PlaceBand.kt`). They are the dearest thing on the screen. KLANG-00515 makes them fast: no land work where
   the fog hides it whole (step 1); one shader program per land, chosen by a `VISTA` define, none for the closed
-  wall, all compiled ahead before the show (`Fence.warm`, step 5, brought forward). Next, by the Mac mini's
-  measurement: a material panorama for the far rings, geometry for the near ones.
-- **Speed**: a Mac mini ran nearly 60 fps before the lands and 7 to 15 fps with them, facing the fence (2026-12-13).
-  Per pixel cost, not geometry. KLANG-00515 has the measurements.
+  wall, all compiled ahead before the show (`Fence.warm`, step 5, brought forward). Next, KLANG-00516: every land
+  drawn first by a far scene with a camera of its own (beyond a kilometre), the forest's trees as geometry.
+- **Speed**: on the Mac mini every land runs 60 fps since the per-land programs, except the forest (9 fps; its
+  program holds some 1,900 sin hashes in 22 written-out rings). The band's windows and ghosts read a silhouette
+  made once a frame (`stage/ShadowSilhouette.kt`). The show's drawer shows "fps, cpu"; the card's own clock only
+  with `?dev`, and on the Mac it tells nonsense (275 ms for a frame of 110).
 
 ## Decisions in force
 
+- **The Mac mini is the baseline: everything runs at 60 fps there** (the maintainer, 2026-12-13).
+- Every land is drawn first by a camera of its own that reaches beyond a kilometre; the forest's trees become
+  geometry, the far ones fading into the mist (2026-12-13, KLANG-00516).
 - The camera's memory carries over between songs; crafted choreographies still win (the maintainer, 2026-12-13: "I
   think it should carry over. But 'crafted' choreographies like in Kokon need to win still."). Their shots count too:
   "same rule everywhere".
@@ -74,7 +79,8 @@ gates the band's shadows).
 
 ## Open threads
 
-- KLANG-00515: the lands fast (step 2, the material panorama, then a Mac mini measurement).
+- KLANG-00516: the far scene (step 1), then the forest's trees as geometry. KLANG-00515's steps 2 and 3 are taken
+  over by it.
 - KLANG-00489: the flight before her does not carry over to the next song yet.
 - KLANG-00446: Wucht's arm snapping.
 - New lands from the concept art (the palace looks the strongest), built the KLANG-00515 way.
@@ -83,5 +89,6 @@ gates the band's shadows).
 
 ## History
 
+- 2026-12-13: the Mac mini set as the baseline; the far scene planned (KLANG-00516); the silhouette.
 - 2026-12-13: one program per land, compiled ahead (KLANG-00515).
 - 2026-12-13: memory set up (the maintainer: keep the live act's knowledge where it can move to its own repo).

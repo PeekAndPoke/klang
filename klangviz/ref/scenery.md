@@ -38,6 +38,9 @@ Everything the band casts on the back: the lit windows, the ghosts, the band's s
   closed wall, no land code at all), so each program holds only its land's code. `Fence.programFor` switches the
   wall's and the band's material when the land shown changes; `Fence.warm` compiles all of them ahead, one a frame,
   from `Stage.prepare`, in the scene's lamps and fog and, with a mirror, into a picture as the mirror draws.
+- `stage/ShadowSilhouette.kt`: the band's shadow by the front lamp on the surface, made once a frame in the lamp's
+  view before the surface draws (`Fence`'s `onBeforeRender`): crisp for the windows and the land's shade, softened
+  (edge and aura) only while the ghosts show. The surface reads it with one look each.
 - `stage/VistaLook.kt`: the lands (`VistaLook`), what each offers, the fog (`VistaVeil`), the timings (`Vista`).
 
 ## What it costs

@@ -14,7 +14,10 @@ import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.peekandpoke.klang.viz.liveact.lights.FrontLight
+import io.peekandpoke.klang.viz.liveact.lights.Lamp
+import io.peekandpoke.klang.viz.liveact.lights.LampGroup
 import io.peekandpoke.klang.viz.liveact.lights.ShadowQuality
+import io.peekandpoke.klang.viz.liveact.lights.WorldTime
 import io.peekandpoke.klang.viz.liveact.stage.AroundLook
 import io.peekandpoke.klang.viz.liveact.stage.BackWall
 import io.peekandpoke.klang.viz.liveact.stage.Fence
@@ -190,6 +193,115 @@ class StageSpec : StringSpec({
             } finally {
                 stage.dispose()
             }
+        }
+    }
+
+    "the band's silhouette is made once a frame just before the surface behind is drawn, and only where it is read" {
+        withThree { three ->
+            Three.addon = three
+
+            val scene = three.createScene()
+            val renderer = standInRenderer()
+            val noted: dynamic = renderer
+            // each pass: where it draws to, the picture it reads (by the target that holds it), the way it steps
+            val passes = mutableListOf<Triple<dynamic, dynamic, String>>()
+
+            noted.compileAsync = { _: dynamic, _: dynamic, _: dynamic -> Promise.resolve(Unit) }
+            noted.render = { drawn: dynamic, _: dynamic ->
+                val u: dynamic = drawn.children[0].material.uniforms
+                val step: dynamic = u.uStep?.value
+                val way = when {
+                    step == null -> "map"
+                    step.x > 0.0 && step.y > 0.0 -> "both"
+                    step.x > 0.0 -> "across"
+                    else -> "up"
+                }
+
+                passes.add(Triple(noted.target, u.uSource?.value, way))
+            }
+
+            val fence = Fence(scene = scene, toolbox = Toolbox(renderer))
+            val back: dynamic = scene.children.single { child ->
+                val m: dynamic = child.asDynamic().material
+
+                m != null && jsTypeOf(m.customProgramCacheKey) == "function" &&
+                    m.customProgramCacheKey().unsafeCast<String>() == "fence-back-stains-sun-beyond"
+            }
+            val light = three.createSpotLight(color = 0xffffff, intensity = 1.0, distance = 40.0, angle = 0.62, penumbra = 0.5, decay = 1.0)
+            val front = Lamp(light = light, base = 1.0, seed = 0.0, group = LampGroup.FRONT)
+            val ghosts = WorldTime(on = 1.0, night = 1.0, ember = 0.0, ghosts = 1.0)
+
+            // the surface drawn twice a frame, on the screen and in the mirror's picture: the passes made, as
+            // (where to, read from which pass's picture: its place, or -1 for the lamp's map, the way)
+            fun frame(): List<Triple<Int, Int, String>> {
+                passes.clear()
+                noted.target = "the screen"
+                back.onBeforeRender(renderer, scene, null)
+                back.onBeforeRender(renderer, scene, null)
+                (noted.target === "the screen") shouldBe true
+
+                val targets = passes.map { it.first }
+
+                targets.none { it == "the screen" || it == null } shouldBe true
+                targets.distinct().size shouldBe targets.size
+
+                return passes.mapIndexed { i, (_, source, way) ->
+                    Triple(i, targets.indexOfFirst { it.texture === source }, way)
+                }
+            }
+
+            // the shadow read for the windows; for the ghosts softened across and up for the edge, and shrunk and
+            // softened across and up for the aura, each from the one before
+            val windows = listOf(Triple(0, -1, "map"))
+            val withGhosts = windows + listOf(
+                Triple(1, 0, "across"), Triple(2, 1, "up"),
+                Triple(3, 0, "both"), Triple(4, 3, "across"), Triple(5, 4, "up"),
+            )
+
+            // no map yet (the lamp has not cast): nothing to make
+            fence.beyond(front = front, share = 1.0)
+            frame() shouldBe emptyList()
+
+            light.asDynamic().shadow.map = js("({ depthTexture: {} })")
+
+            // the windows show: the shadow only, once though the surface is drawn twice
+            fence.beyond(front = front, share = 1.0)
+            frame() shouldBe windows
+
+            // the ghosts show: the softened pictures too, the next frame anew
+            fence.world(ghosts)
+            fence.beyond(front = front, share = 0.5)
+            frame() shouldBe withGhosts
+
+            // nothing shows through the shadows, the wall closed: nothing made
+            fence.beyond(front = front, share = 0.0)
+            frame() shouldBe emptyList()
+
+            // a land open, darkened by the band's shadows: the shadow made, though no window shows
+            fence.world(WorldTime.OFF)
+            fence.vista(look = VistaLook.Sea, open = 1.0, shade = 1.0, t = 0.0, sky = null, veil = 0.0)
+            fence.beyond(front = front, share = 0.0)
+            frame() shouldBe windows
+
+            // darkened, but the wall not open, or no land behind it: nothing made
+            fence.vista(look = VistaLook.Sea, open = 0.0, shade = 1.0, t = 0.0, sky = null, veil = 0.0)
+            fence.beyond(front = front, share = 0.0)
+            frame() shouldBe emptyList()
+            fence.vista(look = VistaLook.Wall, open = 1.0, shade = 1.0, t = 0.0, sky = null, veil = 0.0)
+            fence.beyond(front = front, share = 0.0)
+            frame() shouldBe emptyList()
+
+            // a land open but not darkened by them: nothing made
+            fence.vista(look = VistaLook.Sea, open = 1.0, shade = 0.0, t = 0.0, sky = null, veil = 0.0)
+            fence.beyond(front = front, share = 0.0)
+            frame() shouldBe emptyList()
+
+            // a shaded land open, then the map gone before the surface was drawn: nothing made from the old one
+            fence.vista(look = VistaLook.Sea, open = 1.0, shade = 1.0, t = 0.0, sky = null, veil = 0.0)
+            fence.beyond(front = front, share = 1.0)
+            light.asDynamic().shadow.map = null
+            fence.beyond(front = front, share = 1.0)
+            frame() shouldBe emptyList()
         }
     }
 
