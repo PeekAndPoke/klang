@@ -86,3 +86,6 @@ ghosts, and over the audience; the lands looking as before (shots before and aft
 ## History
 
 - 2026-12-13: created from the maintainer's measurements and the agreed approach.
+- 2026-12-13: step 1, the quick fix: where the fog hides the land whole (the veil at the scenery's HIDDEN_FROM), the
+  wall's back and the wood round the audience skip the land altogether; the same picture (a fresh review: pixel for
+  pixel), no work behind the fog.

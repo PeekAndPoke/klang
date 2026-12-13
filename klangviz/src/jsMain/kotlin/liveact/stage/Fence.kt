@@ -302,7 +302,9 @@ class Fence internal constructor(scene: Scene, toolbox: Toolbox) {
                         "totalEmissiveRadiance += uSunGlow * sunGlow(vSurf) * (0.8 + 0.4 * stain) * screen;\n" +
                         // (branched on the uniforms, not on `opened`, which differs from pixel to pixel: the land's
                         // edges are worked out from how it changes between neighbouring pixels)
-                        "if (uOpen > 0.0 && uVista > 0.5) {\n" +
+                        // (and not where the fog hides it whole: its share there is none, and working it out is the
+                        // dearest thing on the screen, KLANG-00515)
+                        "if (uOpen > 0.0 && uVista > 0.5 && uVeil < ${SceneryManager.HIDDEN_FROM.toFixed(2)}) {\n" +
                         "  float held = uShadowReady > 0.5 && uVistaShade > 0.0 ? windowAt(vWorld) * uVistaShade : 0.0;\n" +
                         "  totalEmissiveRadiance += uVistaLevel * opened * vista(vWorld) * (1.0 - 0.75 * held) * (1.0 - clamp(uVeil / ${SceneryManager.HIDDEN_FROM.toFixed(2)}, 0.0, 1.0));\n" +
                         "}\n" +

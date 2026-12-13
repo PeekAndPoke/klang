@@ -92,6 +92,18 @@ varying vec3 vWorld;
 void main() {
   vec3 dir = normalize(vWorld - cameraPosition);
   vec3 sun = vSun();
+  float hidden = clamp(uVeil / ${SceneryManager.HIDDEN_FROM.toFixed(2)}, 0.0, 1.0);
+  // the wood covers the whole sky: where the fog hides it whole, only its mist is left, and the land need not be
+  // worked out at all (the dearest thing on the screen, KLANG-00515)
+  if (uVeil >= ${SceneryManager.HIDDEN_FROM.toFixed(2)} && uVista > 2.5 && uVista < 3.5) {
+    gl_FragColor = vec4(uVistaMist * 0.3 * uVistaLevel, uBandShow);
+    if (uBandShow <= 0.002) {
+      discard;
+    }
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+    return;
+  }
   float cover;
   vec3 land = vLand(cameraPosition, dir, sun, cover);
   // the wood's sky stands all round, over the night's: one sky for the land behind the fence and round the stadium,
@@ -113,7 +125,6 @@ void main() {
   if (a <= 0.002) {
     discard;
   }
-  float hidden = clamp(uVeil / ${SceneryManager.HIDDEN_FROM.toFixed(2)}, 0.0, 1.0);
   vec3 c = mix(land / max(cover, 1e-4), uVistaMist * 0.3, hidden);
   gl_FragColor = vec4(c * uVistaLevel, a);
   #include <tonemapping_fragment>
