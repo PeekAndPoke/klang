@@ -109,5 +109,7 @@ class EyesInShadowSpec : StringSpec({
         EyesInShadow.shown(on = 1.0, ghosts = 0.0, dark = 0.0, screen = 0.0) shouldBe 0.0
         EyesInShadow.shown(on = 0.0, ghosts = 1.0, dark = 0.0, screen = 0.0) shouldBe 0.0
         EyesInShadow.shown(on = 1.0, ghosts = 0.0, dark = 0.0, screen = 0.5) shouldBe 0.5
+        // a screen of no number lets them nowhere
+        EyesInShadow.shown(on = 1.0, ghosts = 0.0, dark = 0.0, screen = Double.NaN) shouldBe 0.0
     }
 })

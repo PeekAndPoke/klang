@@ -134,8 +134,8 @@ class SceneryManager {
     companion object {
         /**
          * How far the land must be hidden (behind the fog, or the wall closed over it) before the shadows and the
-         * ghosts begin to show; all of them once it is hidden whole. As the land itself goes in the fog's last tenth
-         * (the fence's shader).
+         * ghosts begin to show; all of them once it is hidden whole. The land is gone behind the fog by then (the
+         * fence's and the band's shaders hide it by this much fog), so the shadows never fall on a land still seen.
          */
         const val HIDDEN_FROM = 0.9
 

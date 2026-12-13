@@ -11,6 +11,7 @@ import io.kotest.matchers.doubles.plusOrMinus
 import io.kotest.matchers.doubles.shouldBeGreaterThan
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldContain
 import io.peekandpoke.klang.viz.liveact.lights.FrontLight
 import io.peekandpoke.klang.viz.liveact.lights.ShadowQuality
 import io.peekandpoke.klang.viz.liveact.stage.AroundLook
@@ -1262,6 +1263,43 @@ class StageSpec : StringSpec({
                     front.shadow.map = null
                     stage.dispose()
                 }
+            }
+        }
+    }
+
+    "the lamps' shadows on the opened wall go by the scenery: three's own lookup, wrapped where the lights are worked out" {
+        withThree { three ->
+            Three.addon = three
+
+            // the wrap takes three's lookup as it is (r186): six arguments, called so in the spot lamps' loop; another
+            // three.js that changes it must change the wrap with it
+            val lights = three.raw.ShaderChunk.lights_fragment_begin.unsafeCast<String>()
+
+            lights shouldContain "getShadow( spotShadowMap[ i ], spotLightShadow.shadowMapSize, spotLightShadow.shadowIntensity, " +
+                "spotLightShadow.shadowBias, spotLightShadow.shadowRadius, vSpotLightCoord[ i ] )"
+
+            val camera = three.createPerspectiveCamera(fov = 35.0, aspect = 1.6, near = 0.1, far = 110.0)
+            val scene = three.createScene()
+            val show = Show(seed = 1, switches = Switches.parse("?stage=mesh"))
+            val stage = Stage(show = show, scene = scene, camera = camera, renderer = standInRenderer(), kick = KICK)
+
+            try {
+                val back: dynamic = scene.children.map { it.asDynamic().material }.single { m ->
+                    m != null && m.customProgramCacheKey().unsafeCast<String>() == "fence-back-stains-sun-beyond"
+                }
+                val lib: dynamic = three.raw.ShaderLib.standard
+                val shader: dynamic = js("({})")
+
+                shader.vertexShader = lib.vertexShader
+                shader.fragmentShader = lib.fragmentShader
+                shader.uniforms = js("({})")
+                back.onBeforeCompile(shader)
+
+                shader.fragmentShader.unsafeCast<String>() shouldContain "#define getShadow(m, s, i, b, r, c) " +
+                    "mix(1.0, getShadow(m, s, i, b, r, c), shadowKeep)\n#include <lights_fragment_begin>\n#undef getShadow"
+                (shader.uniforms.uScreen != null) shouldBe true
+            } finally {
+                stage.dispose()
             }
         }
     }

@@ -113,7 +113,7 @@ void main() {
   if (a <= 0.002) {
     discard;
   }
-  float hidden = 0.85 * uVeil + 0.15 * smoothstep(0.9, 1.0, uVeil);
+  float hidden = clamp(uVeil / ${SceneryManager.HIDDEN_FROM.toFixed(2)}, 0.0, 1.0);
   vec3 c = mix(land / max(cover, 1e-4), uVistaMist * 0.3, hidden);
   gl_FragColor = vec4(c * uVistaLevel, a);
   #include <tonemapping_fragment>

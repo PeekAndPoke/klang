@@ -181,9 +181,9 @@ class VistaOpening {
 
 /**
  * The fog before the land: thick while the band's shadows or the ghosts are shown, so they have something to fall on
- * (in the open air they would be lost), and thinning when they have gone, so the land shows (the maintainer,
- * 2026-12-11: "The fog can be dense when the shadow / ghosts are shown, otherwise it might thin out to give way to
- * the look into the landscape").
+ * (in the open air they would be lost), and while a land changes behind it ([SceneryManager]); thinning when they
+ * have gone, so the land shows (the maintainer, 2026-12-11: "The fog can be dense when the shadow / ghosts are shown,
+ * otherwise it might thin out to give way to the look into the landscape").
  */
 class VistaVeil {
     /** How thick the fog is, 0 (thin, the land shows) to 1 (a screen); below 0 before the first frame. */

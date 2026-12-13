@@ -355,3 +355,5 @@ fixed `world=`, and a wait after the click.
   nothing (abe7eeb7e), after the maintainer saw 10 fps on the Mac mini; tree meshes noted as the next step.
 - 2026-12-13: the toolbox, made before the show starts; the gas of space baked into it.
 - 2026-12-13: the scenery manager; the wood's eyes dimmer; the toolbox made a band a frame.
+- 2026-12-13: a fresh review of the manager: the band's real shadows from the lamps (not only the windows and the
+  ghosts) now go with its screen on the opened wall, and the land is wholly hidden by the fog before they show.

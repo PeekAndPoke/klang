@@ -254,7 +254,9 @@ class ShadowEyes private constructor(
 
         val shown = EyesInShadow.shown(on = FrontFade.on(front), ghosts = ghosts, dark = dark, screen = screen)
         val share = crossing.follow(target = if (facing) shown else 0.0, dt = dt)
-        val onWall = EyesInShadow.wall(share)
+        // and on the plane only as far as the scenery lets the band's shadows show: they go at once with it
+        // (NaN-guard: a screen of no number lets them nowhere)
+        val onWall = EyesInShadow.wall(share) * (if (screen > 0.0) minOf(screen, 1.0) else 0.0)
 
         // her eyes' light as it is set this frame, before it leaves her face
         val ghostly = ghosts.coerceIn(0.0, 1.0)

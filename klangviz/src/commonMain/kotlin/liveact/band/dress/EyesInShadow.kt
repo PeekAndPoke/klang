@@ -97,7 +97,10 @@ object EyesInShadow {
         // where the stage has gone dark for the glow there is no shadow to be in: the eyes stay in her face
         val lit = if (dark >= 0.5) 0.0 else 1.0
 
-        return maxOf(on, inGhost) * lit * screen.coerceIn(0.0, 1.0)
+        // NaN-guard: a screen of no number lets them nowhere
+        val allowed = if (screen > 0.0) screen.coerceAtMost(1.0) else 0.0
+
+        return maxOf(on, inGhost) * lit * allowed
     }
 
     /** How brightly her eyes shine in her shadow at [share] of the crossing: not at all up to 1 - [CROSS], fully at 1. */

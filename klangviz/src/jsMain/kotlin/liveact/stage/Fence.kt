@@ -122,6 +122,12 @@ class Fence internal constructor(scene: Scene, toolbox: Toolbox) {
     private val skyHigh = vec()
     private val shadowReady = uniform(0.0)
     private val vistaShade = uniform(0.0)
+
+    /**
+     * How far the band's shadows may fall on the opened wall ([SceneryManager]'s screen, 0 to 1): the lamps' shadows
+     * there go with it, as the windows and the ghosts do (on the closed wall they always fall).
+     */
+    private val screenShare = uniform(1.0)
     private val vistaVeil = uniform(0.0)
 
     // the eyes in the dead wood, four numbers a pair ([WoodEyes], the shader's uWoodEyes)
@@ -254,10 +260,11 @@ class Fence internal constructor(scene: Scene, toolbox: Toolbox) {
             shader.uniforms["uVistaShade"] = vistaShade
             shader.uniforms["uVeil"] = vistaVeil
             shader.uniforms["uVistaLevel"] = vistaLevel
+            shader.uniforms["uScreen"] = screenShare
             shader.vertexShader = shader.vertexShader.withWorld()
             backLean.into(shader)
             shader.fragmentShader = shader.fragmentShader
-                .replaceFirst("#include <common>", "#include <common>\nvarying vec3 vWorld;\nvarying vec2 vSurf;\n$SUN_GLOW\n$STAINS\n$BEYOND\n$GHOST\n$VISTA_GLSL\nuniform float uShadowReady, uVistaShade, uVeil, uVistaLevel;")
+                .replaceFirst("#include <common>", "#include <common>\nvarying vec3 vWorld;\nvarying vec2 vSurf;\n$SUN_GLOW\n$STAINS\n$BEYOND\n$GHOST\n$VISTA_GLSL\nuniform float uShadowReady, uVistaShade, uVeil, uVistaLevel, uScreen;")
                 .replaceFirst(
                     "#include <color_fragment>",
                     // where the wall has opened only the mist is left of it, lying low: it takes the lamps' light
@@ -265,6 +272,10 @@ class Fence internal constructor(scene: Scene, toolbox: Toolbox) {
                     // all the way up, pale and drifting, and takes the lamps' light as the wall did, the band's
                     // shadows falling on it
                     "#include <color_fragment>\nfloat stain = stains(vSurf);\nfloat opened = vistaOpen(vec3(vSurf, vWorld.z));\n" +
+                        // how much of the lamps' shadows falls here: all on the wall, on the opened part only as far
+                        // as the scenery lets the band's shadows show and the fog hides the land there (read in the
+                        // lights, below)
+                        "float shadowKeep = mix(1.0, uScreen * smoothstep(${SceneryManager.HIDDEN_FROM.toFixed(2)}, 1.0, uVeil), opened);\n" +
                         "float drift = 0.0;\n" +
                         "if (uVeil > 0.0) {\n" +
                         "  drift = vFbm(vSurf * vec2(0.16, 0.3) + vec2(uVistaTime * 0.05, uVistaTime * 0.012));\n" +
@@ -273,6 +284,13 @@ class Fence internal constructor(scene: Scene, toolbox: Toolbox) {
                         "diffuseColor.rgb *= mix(0.55 + 0.6 * stain, fog, opened);\n" +
                         // above where the surface stood before it rose for the land, it is there only where open
                         "if (vWorld.y > ${CLOSED_HIGH.toFixed(1)} && opened <= 0.0) discard;",
+                )
+                .replaceFirst(
+                    "#include <lights_fragment_begin>",
+                    // the lamps' shadows as far as they may fall here ([screenShare]): three.js's own lookup, wrapped
+                    // for the lights only (a macro does not call itself, so the inner name is the function)
+                    "#define getShadow(m, s, i, b, r, c) mix(1.0, getShadow(m, s, i, b, r, c), shadowKeep)\n" +
+                        "#include <lights_fragment_begin>\n#undef getShadow",
                 )
                 .replaceFirst(
                     "#include <emissivemap_fragment>",
@@ -286,7 +304,7 @@ class Fence internal constructor(scene: Scene, toolbox: Toolbox) {
                         // edges are worked out from how it changes between neighbouring pixels)
                         "if (uOpen > 0.0 && uVista > 0.5) {\n" +
                         "  float held = uShadowReady > 0.5 && uVistaShade > 0.0 ? windowAt(vWorld) * uVistaShade : 0.0;\n" +
-                        "  totalEmissiveRadiance += uVistaLevel * opened * vista(vWorld) * (1.0 - 0.75 * held) * (1.0 - ${FOG_HIDES.toFixed(2)} * uVeil - ${(1.0 - FOG_HIDES).toFixed(2)} * smoothstep(0.9, 1.0, uVeil));\n" +
+                        "  totalEmissiveRadiance += uVistaLevel * opened * vista(vWorld) * (1.0 - 0.75 * held) * (1.0 - clamp(uVeil / ${SceneryManager.HIDDEN_FROM.toFixed(2)}, 0.0, 1.0));\n" +
                         "}\n" +
                         "totalEmissiveRadiance += uGhostDepth * (0.7 + 0.6 * stain);\n" +
                         "if (uBeyond > 0.0) {\n" +
@@ -348,7 +366,8 @@ class Fence internal constructor(scene: Scene, toolbox: Toolbox) {
      * aliasing as the camera turned, the maintainer, 2026-12-13); the surface behind stays.
      */
     fun presence(share: Double) {
-        standing = share.coerceIn(0.0, 1.0)
+        // NaN-guard: a share of no number keeps the fence standing
+        standing = if (share.isNaN()) 1.0 else share.coerceIn(0.0, 1.0)
 
         for (material in wireMaterials) {
             material.opacity = standing
@@ -356,6 +375,9 @@ class Fence internal constructor(scene: Scene, toolbox: Toolbox) {
             material.depthWrite = standing >= 1.0
         }
 
+        // (three.js draws a shadow whole or not at all: the posts' shadows go in one step half way through the fade;
+        // on the opened wall they have gone with the screen before, so the step shows on the part of the wall still
+        // closed, as it opens or closes)
         postsMesh.castShadow = standing >= 0.5
 
         for (wire in wires) {
@@ -371,6 +393,8 @@ class Fence internal constructor(scene: Scene, toolbox: Toolbox) {
      * [beyond]), and as far as the scenery lets the ghosts show ([screen], [SceneryFrame.screen]).
      */
     fun world(world: WorldTime, level: Double = 1.0, screen: Double = 1.0) {
+        // NaN-guard: a screen of no number lets nothing show
+        screenShare.value = if (screen > 0.0) screen.coerceAtMost(1.0) else 0.0
         backLean.world(world)
         wireLean.world(world = world, share = WIRE_LEAN)
         ghostShare.value = WorldLight.ghostShare(world)
@@ -522,12 +546,6 @@ class Fence internal constructor(scene: Scene, toolbox: Toolbox) {
 
         /** How pale the fog is where it stands thick, as the wall's stone is at 1 (it takes the lamps' light). */
         private const val FOG_PALE = 0.75
-
-        /**
-         * How much of the land the thick fog hides, the land glimmering through; all of it as the fog stands thick
-         * all the way, where the tour changes the land behind it ([VistaOpening]).
-         */
-        private const val FOG_HIDES = 0.85
 
         /** How bright the sun glows on the surface at its middle, at its full brightness. */
         private const val GLOW = 0.5
