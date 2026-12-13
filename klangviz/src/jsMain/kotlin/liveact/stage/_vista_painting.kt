@@ -326,8 +326,7 @@ vec3 vWoodGround(float t, vec3 far_) {
 // theatre (nearer than its rim, away from the fence), none. Tall, their tops out of every camera's sight, so only the
 // stems are seen, as standing before a forest (the maintainer, 2026-12-12: "much taller ... and a bit denser ... you
 // only see the stems not the crowns ... some more branches, not a lot, some")
-vec3 vStems(vec3 eye, vec3 dir, float r, float i, vec3 far_, out float k) {
-  vec3 at = vRing(eye, dir, r);
+vec3 vStems(vec3 eye, vec3 dir, vec3 at, float px, float r, float i, vec3 far_, out float k) {
   float ang = atan(at.x, -at.z);
   // a whole number of cells round the ring, so it closes without a seam behind the audience
   float n = floor(6.2831853 * r / 3.5);
@@ -376,7 +375,7 @@ vec3 vStems(vec3 eye, vec3 dir, float r, float i, vec3 far_, out float k) {
   float fadeAt = 8.0 + 8.0 * vNoise(vec2(atan(at.x, -at.z) * r * 0.08, i * 5.0));
   // softened by the pixel's size up the ring, not by vCover's change of the distance, which jumps where the nearest
   // stem changes cells (as in [vFirs]: hairlines)
-  k = clamp(0.5 - d / (fwidth(at.y) + 1e-4), 0.0, 1.0) * step(0.0, at.y)
+  k = clamp(0.5 - d / (px + 1e-4), 0.0, 1.0) * step(0.0, at.y)
     * (1.0 - smoothstep(fadeAt, fadeAt + 8.0 + 0.04 * r, at.y));
   vec3 c = mix(uVistaMist * 0.05, far_, vMisty(r, WOOD_MIST));
   // their feet go into the ground they stand on, its colour at their distance, not the far mist's (the maintainer,
@@ -453,8 +452,7 @@ float vFir(float x, float y, float h, vec2 id, float cell) {
 // the audience and mixing in at the sides ([vFirShare]). The maintainer, 2026-12-12, from the stage toward the
 // audience: "it would be fine to see full trees ... the conifers ... in different rows and some taller behind the
 // first row ... fake depth ... trees further away and fading into grey"
-vec3 vFirs(vec3 eye, vec3 dir, float r, float i, float high, vec3 far_, out float k) {
-  vec3 at = vRing(eye, dir, r);
+vec3 vFirs(vec3 eye, vec3 dir, vec3 at, float px, float r, float i, float high, vec3 far_, out float k) {
   // measured from straight behind the audience, so the angle's jump from one side to the other lies toward the stage,
   // where no conifer stands: behind the audience it drew a hairline down the sky
   float ang = atan(-at.x, at.z);
@@ -489,7 +487,7 @@ vec3 vFirs(vec3 eye, vec3 dir, float r, float i, float high, vec3 far_, out floa
   }
   // the edge's softness from the pixel's size in metres up the ring, which runs on smoothly, not from the distance's
   // own change, which jumps where the nearest tree changes from one cell to the next and drew hairlines down the sky
-  k = clamp(0.5 - d / (fwidth(at.y) + 1e-4), 0.0, 1.0);
+  k = clamp(0.5 - d / (px + 1e-4), 0.0, 1.0);
   // a gentler mist than the stems': each row a clear step paler than the one before it
   // fading into the sky right behind it, not the horizon's brighter one: the far rows melt into the sky over them
   // instead of standing lighter than it
@@ -509,6 +507,9 @@ vec3 vForestLand(vec3 eye, vec3 dir, vec3 sun, out float cover) {
   }
   float k;
   vec3 c;
+  vec3 at;
+  float px;
+  float side;
   float near = 0.0;
   float nearer = 0.0;
   // the stems' rings and the firs' (behind the audience, row behind row, the farther ones taller and paler) in one
@@ -522,7 +523,7 @@ vec3 vForestLand(vec3 eye, vec3 dir, vec3 sun, out float cover) {
   // (the order is fixed, so it is written out here once, not found per pixel: [forestRings])
 ${forestRings()}
   // shafts of light behind the drummer, slanting, drifting slowly, falling through the stems into the fog
-  vec3 at = vRing(eye, dir, 60.0);
+  at = vRing(eye, dir, 60.0);
   vec2 round_ = vRound(at, 60.0);
   float shaft = pow(vNoise(vec2((round_.x + at.y * 0.35) * 0.3 + uVistaTime * 0.03, 0.5)), 4.0);
   // light in the air: it covers as much as it shines, as the eyes and the lighthouse do, so the band and the wall agree
@@ -631,20 +632,56 @@ private fun forestRings(): String {
         // the stems before the eyes: the ranks up to the third before those behind it, the ranks before the third
         // before the others ([WoodEyes.NEARER])
         val eyes = when {
-            r < WoodEyes.NEARER -> "\n  near = near + k - near * k;\n  nearer = nearer + k - nearer * k;"
-            r <= WoodEyes.NEARER -> "\n  near = near + k - near * k;"
+            r < WoodEyes.NEARER -> "\n    near = near + k - near * k;\n    nearer = nearer + k - nearer * k;"
+            r <= WoodEyes.NEARER -> "\n    near = near + k - near * k;"
             else -> ""
         }
+        // where a stem may stand: toward the stage, the ranks on the plateau only before it ([vStems]' `there`)
+        val within = (if (r < PLATEAU) STEMS_INSIDE else STEMS_WIDE) + STEM_REACH / r
+        val where = "at.y < ${(STEM_TOP + 0.04 * r).toFixed(1)} + px && side < ${within.toFixed(3)}"
 
-        r to "c = vStems(eye, dir, ${r.toFixed(3)}, ${i.toDouble().toFixed(1)}, far_, k);$eyes"
+        r to Ring(where, "c = vStems(eye, dir, at, px, ${r.toFixed(3)}, ${i.toDouble().toFixed(1)}, far_, k);$eyes")
     }
     val firs = (0..13).map { j ->
         val r = 90.0 * 1.21.pow(j)
+        val high = 22.0 + 5.5 * j
+        // where a conifer may stand: behind the audience and at the sides ([vFirShare]), no higher than its tallest
+        val where = "at.y < ${(high * FIR_TOP).toFixed(1)} + px && side > ${(FIRS_FROM - FIR_REACH).toFixed(3)}"
 
-        r to "c = vFirs(eye, dir, ${r.toFixed(3)}, ${j.toDouble().toFixed(1)}, ${(22.0 + 5.5 * j).toFixed(1)}, far_, k);"
+        r to Ring(where, "c = vFirs(eye, dir, at, px, ${r.toFixed(3)}, ${j.toDouble().toFixed(1)}, ${high.toFixed(1)}, far_, k);")
     }
 
-    return (stems + firs).sortedByDescending { it.first }.joinToString("\n") { (_, draw) ->
-        "  $draw\n  land = land * (1.0 - k) + c * k;\n  a = a * (1.0 - k) + k;"
+    // each ring only where it can show at all: a ray meeting it above anything on it, below the ground, or where
+    // nothing of its kind stands, skips its trees (the maintainer, 2026-12-13: on the Mac mini the wood took the frame
+    // rate "from 60fps straight to 10 or so"); the pixel's size up the ring is taken before the skip, outside it, as
+    // a derivative in a branch is not defined
+    return (stems + firs).sortedByDescending { it.first }.joinToString("\n") { (r, ring) ->
+        "  at = vRing(eye, dir, ${r.toFixed(3)});\n" +
+            "  px = fwidth(at.y);\n" +
+            "  side = abs(atan(at.x, -at.z));\n" +
+            "  if (at.y > -px && ${ring.where}) {\n" +
+            "    ${ring.draw}\n" +
+            "    land = land * (1.0 - k) + c * k;\n" +
+            "    a = a * (1.0 - k) + k;\n" +
+            "  }"
     }
 }
+
+/** One ring of [forestRings]: where on it anything can show ([where], GLSL), and how it is drawn there ([draw]). */
+private data class Ring(val where: String, val draw: String)
+
+/**
+ * The bounds [forestRings] skips a ring by, kept a little wider than what the trees reach, so a skip never cuts one:
+ * how far round from straight behind the stage the stems stand (radians: on the plateau, and beyond it, [vStems]'
+ * `there`), and how far a stem reaches past its cell's middle (metres: a cell and a half and its longest bough);
+ * from how far round the conifers stand ([vFirShare]), and how far they reach across (radians); how high above the
+ * ground a stem shows at most (metres, plus 0.04 of its ring's radius: [vStems]' fade), and a conifer (times its
+ * ring's height: the tallest tree and its top tier).
+ */
+private const val STEMS_INSIDE = 1.1
+private const val STEMS_WIDE = 1.9
+private const val STEM_REACH = 9.0
+private const val FIRS_FROM = 1.1
+private const val FIR_REACH = 0.2
+private const val STEM_TOP = 25.0
+private const val FIR_TOP = 1.45
