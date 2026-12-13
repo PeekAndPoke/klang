@@ -2,6 +2,9 @@
 
 > **Status (2026-12-11): IDEA.** From KLANG-00508; a decision about meaning for the maintainer.
 
+**Note (2026-12-13):** KLANG-00508 was parked, not merged (branch `exp/onset-flag`). Where this ticket speaks of
+KLANG-00508's code, it means that branch; main still decides isOnset by comparing the whole and the part.
+
 ## Why this exists
 
 Klang's `_bindSqueeze` (so `ply`, `press`, `pressBy` and every squeeze bind), `PickSqueeze` (`pickSqueeze`,

@@ -2,6 +2,9 @@
 
 > **Status (2026-12-11): IDEA.** Follow-up of KLANG-00508 review round 5
 
+**Note (2026-12-13):** KLANG-00508 was parked, not merged (branch `exp/onset-flag`). Where this ticket speaks of
+KLANG-00508's code, it means that branch; main still decides isOnset by comparing the whole and the part.
+
 ## Why this exists
 
 `swingBy` (SwingPattern, both branches) and `stretchBy` (lang_tempo_speed, applyStretchBy) scale each piece's
