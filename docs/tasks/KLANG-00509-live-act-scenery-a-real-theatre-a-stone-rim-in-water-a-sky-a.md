@@ -220,6 +220,14 @@ huge. And something that shows the wind blowing sand about (the maintainer, 2026
 the ground racing past, thicker near and thinning with distance, now and then a gust that lifts a brighter veil
 across the view; perhaps a few grains drifting through the theatre itself, so the wind reaches the audience too.
 
+A land for later, the palace (the maintainer, 2026-12-13): tall trees planted in an alley, swaying slightly in the
+wind, the trees that wave in the wind from the Trees-Main-Dev session's project; the alley points toward a giant
+palace far off, a landscape between. Thoughts for when it comes: the alley is what gives the depth, its two rows of
+trees running together toward the palace, which sits at their vanishing point behind the band, so the stage, the
+alley and the palace lie on one line; the landscape between in a few soft planes in the haze, the palace pale and
+large, its windows perhaps lit at night. Before taking the trees over: ask Trees-Main-Dev how they are made and
+under which licence their project's code is (Klang is AGPL), and credit them.
+
 Shot plans and pictures of each round: `tmp/scenery-r<n>/` (not in the repo). On the show's page `?t=` is not taken
 (only the picture test freezes the show) and `opening=night` keeps it dark until the song: shots use `opening=off`, a
 fixed `world=`, and a wait after the click.
