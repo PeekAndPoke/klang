@@ -96,7 +96,9 @@
         .ns-torch-r .ns-flame-moving { animation-duration: 1.13s; animation-delay: -0.4s; }
         @keyframes ns-flame { 0% { transform: scale(1, 1) skewX(0deg) } 30% { transform: scale(0.94, 1.07) skewX(2deg) }
             65% { transform: scale(1.04, 0.95) skewX(-1.5deg) } 100% { transform: scale(0.97, 1.04) skewX(1deg) } }
-        @media (max-width: 700px) { .ns-torch { display: none; } }
+        /* the room between the torches, clear of their cups, for what stands between them (the machine test's numbers) */
+        :root { --ns-between-torches: calc(48vw - 12vh); }
+        @media (max-width: 700px) { .ns-torch { display: none; } :root { --ns-between-torches: 92vw; } }
         @media (prefers-reduced-motion: reduce) { .ns-flicker, .ns-breathe, .ns-flame-moving { animation: none; } }
     </style>
     <script>window.__APP_VERSION__ = <%= JSON.stringify(appVersion) %>;</script>

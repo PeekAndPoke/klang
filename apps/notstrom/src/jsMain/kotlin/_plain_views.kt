@@ -685,8 +685,12 @@ private fun FlowContent.resultBody(voices: Int, frames: FrameStats, score: Machi
         css {
             put("margin-top", "calc(20 * var(--u))")
             put("display", "grid")
-            put("grid-template-columns", "repeat(3, minmax(0, 1fr))")
-            put("width", "min(900px, 92vw)")
+            // the score's column only as wide as it needs, the outer two sharing the rest alike (so the score stays in
+            // the middle and the details keep to one line where the room allows)
+            put("grid-template-columns", "minmax(0, 1fr) auto minmax(0, 1fr)")
+            // between the torches (a quarter of the width out from the middle, `ns-torch`), clear of their cups and
+            // a little more: the outer numbers ran into them (the maintainer, 2026-12-13)
+            put("width", "min(900px, 92vw, var(--ns-between-torches))")
             // four rows the columns share (subgrid): the labels, the numbers (centred in theirs), the diamonds and the
             // details each on one line across the three (the maintainer, 2026-12-11), though the score's number is the
             // bigger
@@ -699,7 +703,7 @@ private fun FlowContent.resultBody(voices: Int, frames: FrameStats, score: Machi
             attributes["aria-label"] = it
         }
 
-        resultColumn(label = "Sound", value = score.sound.roundToInt(), detail = "$voices PS, the engine's power")
+        resultColumn(label = "Sound", value = score.sound.roundToInt(), detail = "$voices PS")
         // the score's tier in place of "of 100" (the maintainer, 2026-12-11)
         resultColumn(label = "Score", value = score.combined, detail = score.tier, main = true)
         // the picture's detail with the picture the show starts with (trimmed by the maintainer, 2026-12-11)
@@ -722,7 +726,8 @@ private fun FlowContent.resultColumn(label: String, value: Int, detail: String, 
             put("grid-template-rows", "subgrid")
             put("justify-items", "center")
             put("align-items", "start")
-            put("padding", "calc(14 * var(--u)) calc(12 * var(--u))")
+            // little at the sides: the room between the torches goes to the details, on one line where it can
+            put("padding", "calc(14 * var(--u)) calc(4 * var(--u))")
             put("font-variant-numeric", "tabular-nums")
         }
 
