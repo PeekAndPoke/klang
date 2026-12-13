@@ -57,6 +57,8 @@ __pycache__/
 .claude/worktrees/
 # Runtime holder record for console/with-build-lock.sh — the flock itself is per-process.
 .claude/build.lock
+# a review round's diffs (review-pack): working copies for the reviewer, read by no one after the round
+.claude/reviews/
 
 ### Per-user build outputs (MC-00031): user claude builds into these, the IDE keeps build/ ###
 .build-claude/
