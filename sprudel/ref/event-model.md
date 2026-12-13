@@ -14,6 +14,8 @@ data class SprudelPatternEvent(
 
 `queryArc()` returns all events including non-onsets. Playback filters by `isOnset`.
 
+The comparison is on rounded ticks, and a chain of maps can break it: `timing-limits.md` lists the known cases.
+
 ## Pattern Operation Categories
 
 | Type           | Examples                              | Part rule       | Whole rule               |

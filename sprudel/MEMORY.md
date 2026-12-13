@@ -149,6 +149,8 @@ setter semantics) and `/dsl-design`. What they produce today:
   (source cycle `floor(c / n)`). `extend(n)` is `fast(n)`. `iter(n)` is a slowcat of `early(i / n)` copies,
   not a pattern class of its own. `whole` is never null (`ref/event-model.md`).
 - **Test across 12 cycles and filter by `isOnset`**: `ref/testing.md`.
+- **Timing has known limits**: a chain of maps can lose, double or invent a strike, since every map rounds
+  the whole and the part on their own. No current song hits one. The list, with repros: `ref/timing-limits.md`.
 - **The mini-notation's `?`**: the number after it is the probability of being PLAYED (a bare `?` is 0.5; it
   must touch the mark), unlike `degradeBy(x)`, which drops the share x. Every mark of one notation string has
   its own dice, told by the seed, the time and the mark's place in the string (`QuestionMarks` in
@@ -282,3 +284,5 @@ One line per step; the narrative is in the linked record or in `ref/memory-histo
 - 2026-12-10: a stretch snaps an event as a unit and drops the sliver a query edge cuts, so press, ply and struct no
   longer make an extra note of it; a point sample at a note's begin finds it; `zoom` strikes a note when its start
   lies in the window, a departure from Strudel the maintainer decided (KLANG-00507).
+- 2026-12-13: KLANG-00508 (the onset decided where a piece is cut) parked on its branch, not merged; main's timing
+  limits written down in `ref/timing-limits.md`.
