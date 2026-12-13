@@ -527,7 +527,7 @@ export guitar23 = stack(
 
 // One take of the rhythm guitar: `s` gives the take its own feel (2 and 3, the two guitars' before), `side` its place
 export guitar23_take = (s, side) => guitar23.pregain(guitarDyna(s).fast(2))
-  .sound(guitar).adsrOff().unison(voices = 21, spread = 0.07)
+  .sound(guitar).adsrOff().unison(voices = 21, spread = 0.08)
   .accelerate(rand(-0.00, 0.03).seed(s))
   .ignp("attack", perlin(0.003, 0.004).seed(s))
   .ignp("decay", guitarDecay(s))
@@ -584,7 +584,7 @@ export trumpet = n(trumpet_pat).apply(trumpet2_shape).tag("trommel") // trumpet_
 // Drums  -----------------------------------------------------------------------------------------------------------------------------------------------------
 
 export kick_pat = `<[bd!2]!2 [bd!4]!2 [bd!8]!2 [bd!16] [bd!24] [bd  ~ bd  ~]!32 [bd!4]!16 [bd ~ bd [~ bd]]!15 [bd!16]!1>`
-export kick_shape = x => x.sound(metalKickDeep).adsrOff().note("e1").transpose(transposition).gain(0.39).velocity("0.98 0.94 0.96 0.94").pan(0.5)
+export kick_shape = x => x.sound(metalKickDeep).adsrOff().note("e1").transpose(transposition).gain(0.42).velocity("0.98 0.94 0.96 0.94").pan(0.5)
 export kick_arrange = x => x.cylinder(6).mute("<0!160 1!32>").late(berlin(0.0000, 0.0005).mul(drunk).seg(4)) // .mute()
 export kick = sound(kick_pat).apply(kick_shape).tag("kick")  // . solo()
 

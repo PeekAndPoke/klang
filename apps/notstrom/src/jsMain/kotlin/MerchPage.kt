@@ -49,7 +49,7 @@ class MerchPage(ctx: NoProps) : PureComponent(ctx) {
 
         if (shirt == null) {
             // not a held key's repeat: the Escape that closed the pictures does not also leave the page
-            if (key == "Escape" && !(event as KeyboardEvent).repeat) {
+            if (key == "Escape" && !event.repeat) {
                 back()
             }
         } else {

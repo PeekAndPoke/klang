@@ -76,16 +76,16 @@ data class Cast(
     /** The song's tags [player] is seen to play by (the camera and the eyes go by them); none where they have no seat. */
     fun tagsOf(player: Player): List<String> = when (player) {
         drums.player -> drums.kit.beat
-        marimba?.player -> listOfNotNull(marimba?.tag)
-        trumpet?.player -> listOfNotNull(trumpet?.tag)
+        marimba?.player -> listOfNotNull(marimba.tag)
+        trumpet?.player -> listOfNotNull(trumpet.tag)
         else -> strings.firstOrNull { it.player == player }?.tags.orEmpty()
     }
 
     /** What [player] plays, in words (the page "Meet the band" says it); null where they have no seat. */
     fun playsOf(player: Player): String? = when (player) {
         drums.player -> drums.plays
-        marimba?.player -> marimba?.plays
-        trumpet?.player -> trumpet?.plays
+        marimba?.player -> marimba.plays
+        trumpet?.player -> trumpet.plays
         else -> strings.firstOrNull { it.player == player }?.plays
     }
 }
