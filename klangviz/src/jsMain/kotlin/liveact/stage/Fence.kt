@@ -404,6 +404,9 @@ class Fence(scene: Scene) {
             // the wood has no edge: its floor goes into the sky's own colour at the horizon, as the wood does
             // (`vWoodFar`: the low sky and the mist)
             ground.asDynamic().setRGB(made.horizon.first + mr, made.horizon.second + mg, made.horizon.third + mb)
+        } else if (look == VistaLook.Space) {
+            // afloat in space: the plateau a dark deck, no mist's colour on it
+            ground.asDynamic().setRGB(SPACE_DECK, SPACE_DECK, SPACE_DECK * 1.6)
         } else {
             ground.asDynamic().setRGB(mr * GROUND, mg * GROUND, mb * GROUND)
         }

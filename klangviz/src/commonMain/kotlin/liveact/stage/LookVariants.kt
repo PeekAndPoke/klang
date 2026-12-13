@@ -56,8 +56,8 @@ data class LookVariants(
     fun nextWorld(): LookVariants = copy(world = WorldLook.entries[(world.ordinal + 1) % WorldLook.entries.size])
 
     /**
-     * The next land behind the fence (the wall, the sea, the peaks, the forest, the abbey, the tour), after the tour the
-     * wall again (the maintainer, 2026-12-12: "a hotkey to toggle the scenery").
+     * The next land behind the fence (the wall, the sea, the peaks, the forest, the abbey, space, the tour), after the
+     * tour the wall again (the maintainer, 2026-12-12: "a hotkey to toggle the scenery").
      */
     fun nextVista(): LookVariants = copy(vista = VistaLook.entries[(vista.ordinal + 1) % VistaLook.entries.size])
 

@@ -25,8 +25,8 @@ import io.peekandpoke.kraft.utils.jsObject
  * sky is ([NightSky]), just inside it and drawn just after it, showing the land where the eye's ray meets it and the
  * sky through it everywhere else. The land is the one the wall behind the fence opens onto ([VISTA_GLSL], worked out
  * the same way for the same ray), so the two meet without a seam; the wall's surface stays where it is, for the band's
- * shadows. The sea, the peaks and the forest are drawn all round so far ([VistaLook.ALL_ROUND]); for the abbey the
- * band shows nothing.
+ * shadows. The sea, the peaks, the forest and space are drawn all round so far ([VistaLook.ALL_ROUND]); for the
+ * abbey the band shows nothing.
  *
  * Its light is the land's on the wall: the same uniforms, handed in as [uniforms] (the sun, the mist, the land's level
  * and how far the fog before it hides it), and how far it shows ([show], 0 to 1).

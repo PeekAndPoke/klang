@@ -228,6 +228,31 @@ alley and the palace lie on one line; the landscape between in a few soft planes
 large, its windows perhaps lit at night. Before taking the trees over: ask Trees-Main-Dev how they are made and
 under which licence their project's code is (Klang is AGPL), and credit them.
 
+Round 5, space and the wood's speed (2026-12-13):
+
+- A land of its own, space (`?vista=space`, `VistaLook.Space`, not in the tour), from the concept art "the void
+  cathedral" (`klang-ai/notstrom/concept-art/_spaceship`). The maintainer first: "the idea stands. I do not like the
+  architecture of the 'spaceship'"; then: "the architecture is not too bad ... maybe we start from there". Kept from it:
+  a nebula of magenta and deep blue in a band behind the stage, rising from left to right; stars; the white dwarf where
+  the night's moon stands, so the flight's stop still looks at it; a dome of dark ribs with cool running lights, ending
+  in a ring of light short of the top, the crown open (the sky boundary: no roof); a dark deck inside it, a ring of
+  lights where the plateau ends. Nothing grows round the audience there. Then the outer space only (the maintainer:
+  "leave the interior as is and focus on the outer space instead"): the gas frayed, with bright knots; stars of their
+  own colours, a few bright ones; a ringed planet low behind the stage on the left, lit from the side (from the right),
+  so half of it lies in its own night; now and then a shooting star, mostly over the stage's side. The fence stays as it
+  is in every land ("the fence is somehow an anchor between the scenes"), so no containment field. Left for later: the
+  ship's slow roll (the dwarf drifting over a song).
+- The dead wood was a frame rate killer on the Mac mini, "from 60fps straight to 10 or so" (the maintainer). Every
+  pixel worked through all 22 rings of trees, on the band round the eye and again on the wall; each ring is now
+  skipped where it can show nothing. Most stray conifers toward the stage went with it (a 32-bit rounding in the
+  hash let about one cell in 500 have a tree where its share is 0; those between some 0.8 and 1.1 radians round
+  from behind the stage still stand), and the lowest drooping tier of an old conifer no longer shows below the
+  ground. If the wood is still too slow, the next step
+  (the maintainer asked, 2026-12-13: "could we make the tree meshes instead?"): instanced meshes for the stems and
+  the near conifer rows (some 3000 stems and 3000 to 4000 conifers, a few hundred thousand triangles), their mist,
+  faded tops and feet in their material; the depth test hides what stands behind and the eyes behind nearer stems;
+  the far rows stay painted. The hard part is the wall: today the land is painted on it so it can open and close.
+
 Shot plans and pictures of each round: `tmp/scenery-r<n>/` (not in the repo). On the show's page `?t=` is not taken
 (only the picture test freezes the show) and `opening=night` keeps it dark until the song: shots use `opening=off`, a
 fixed `world=`, and a wait after the click.
@@ -288,3 +313,5 @@ fixed `world=`, and a wait after the click.
   review rounds, the last clean.
 - 2026-12-13: round 4: the eyes in the dead wood move now and then and bring company (`WoodEyes`); the stage a circle
   round the band (`StageEdge`).
+- 2026-12-13: round 5: space as a land of its own (`?vista=space`); the dead wood skips each ring where it can show
+  nothing (abe7eeb7e), after the maintainer saw 10 fps on the Mac mini; tree meshes noted as the next step.

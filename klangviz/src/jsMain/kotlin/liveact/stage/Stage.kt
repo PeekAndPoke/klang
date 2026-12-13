@@ -752,10 +752,13 @@ class Stage(
             landsAround = false
         }
 
+        // afloat in space nothing grows round the audience: the surrounding goes as the wall opens onto it
+        val bare = if (vista.shown == VistaLook.Space) landOpen.coerceIn(0.0, 1.0) else 0.0
+
         around?.let {
             it.sides(variants.stage == StageLook.Mesh)
             it.light(
-                moment = course.copy(surrounding = aroundSwap.shown, presence = course.presence * aroundSwap.share),
+                moment = course.copy(surrounding = aroundSwap.shown, presence = course.presence * aroundSwap.share * (1.0 - bare)),
                 world = world,
                 level = glow,
             )

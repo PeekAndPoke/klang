@@ -25,14 +25,20 @@ class VistaSpec : StringSpec({
         VistaLook.of(Switches.parse("?vista=tour")) shouldBe VistaLook.Tour
     }
 
-    "the shader's numbers: the wall 0, the lands 1 to 4, each its own; the tour none (-1)" {
-        VistaLook.entries.map { it.kind } shouldBe listOf(0, 1, 2, 3, 4, -1)
+    "the shader's numbers: the wall 0, the lands 1 to 5, each its own; the tour none (-1)" {
+        VistaLook.entries.map { it.kind } shouldBe listOf(0, 1, 2, 3, 4, 5, -1)
         VistaLook.Wall.kind shouldBe 0
     }
 
-    "the lands drawn all round are the shader's first three (it draws kinds 1 to 3 all round, paints the others)" {
-        VistaLook.ALL_ROUND.map { it.kind }.sorted() shouldBe listOf(1, 2, 3)
-        VistaLook.LANDS.filter { it !in VistaLook.ALL_ROUND }.all { it.kind > 3 } shouldBe true
+    "the lands drawn all round are the shader's 1 to 3 and space (5); the abbey (4) is painted behind the fence only" {
+        VistaLook.ALL_ROUND.map { it.kind }.sorted() shouldBe listOf(1, 2, 3, 5)
+        VistaLook.entries.filter { it.kind > 0 && it !in VistaLook.ALL_ROUND } shouldBe listOf(VistaLook.Abbey)
+    }
+
+    "space is another world, not a land on this one: the tour leaves it out, and it has no surrounding of its own" {
+        VistaLook.of(Switches.parse("?vista=space")) shouldBe VistaLook.Space
+        (VistaLook.Space in VistaLook.LANDS) shouldBe false
+        VistaLook.Space.around shouldBe null
     }
 
     "the wall opens evenly in six seconds and closes as evenly, never past open or closed" {

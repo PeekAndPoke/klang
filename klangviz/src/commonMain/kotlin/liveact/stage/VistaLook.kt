@@ -12,11 +12,12 @@ import io.peekandpoke.klang.viz.liveact.lights.SkyColors
 /**
  * What lies behind the fence (`?vista=sea`, [Switch.Vista], KLANG-00509): the dark surface behind the band as made
  * ([Wall]), or the surface opened into a land seen in depth, in mist ([Sea], [Peaks], [Forest], [Abbey]; the
- * maintainer, 2026-12-11: "The 'wall' behind the fence could turn transparent to show the scenery"), or each land in
- * turn ([Tour], the new look's). [word] is its name in the address, [kind] its number in the shader (0 the wall; the
- * tour has none, it shows one land at a time). [around]: the surrounding round the audience that belongs to the land
- * (the maintainer, 2026-12-11: "the surroundings left and right needing to become one with the vista"): its trees for
- * the forest, its ruins for the abbey, standing stones on the cliffs and the heights; none for the wall and the tour.
+ * maintainer, 2026-12-11: "The 'wall' behind the fence could turn transparent to show the scenery"), or into [Space],
+ * or each land in turn ([Tour], the new look's). [word] is its name in the address, [kind] its number in the shader (0
+ * the wall; the tour has none, it shows one land at a time). [around]: the surrounding round the audience that belongs
+ * to the land (the maintainer, 2026-12-11: "the surroundings left and right needing to become one with the vista"): its
+ * trees for the forest, its ruins for the abbey, standing stones on the cliffs and the heights; none for the wall,
+ * space and the tour.
  */
 enum class VistaLook(val word: String, val kind: Int, val around: Surrounding?) {
     /** The dark surface as made. */
@@ -35,6 +36,16 @@ enum class VistaLook(val word: String, val kind: Int, val around: Surrounding?) 
     Abbey("abbey", 4, Surrounding.Ruins),
 
     /**
+     * Space all round, through the glass of a dome: a nebula of magenta and deep blue, stars, a white dwarf where the
+     * night's moon stands, a ringed planet low on the left, now and then a shooting star; the dome's dark ribs with
+     * running lights end in a ring short of the top, the crown open; inside it a dark deck, a ring of lights where the
+     * plateau ends (the maintainer, 2026-12-13, after the concept art "the void cathedral": "the idea stands", and of
+     * its architecture: "not too bad ... maybe we start from there"). Not in the [Tour]: it is another world, not a
+     * land on this one; nothing grows round the audience there.
+     */
+    Space("space", 5, null),
+
+    /**
      * Each land in turn ([LANDS]), the next whenever the fog stands thick before it, so it changes unseen (the
      * maintainer, 2026-12-11: "Can we fade between them or swap them when the stage backdrop turn opaque?").
      */
@@ -48,7 +59,7 @@ enum class VistaLook(val word: String, val kind: Int, val around: Surrounding?) 
          * The lands drawn all round the theatre (KLANG-00509's rounds: the land on rings round it, its near shapes at
          * the fence's ends); the others are painted behind the fence only.
          */
-        val ALL_ROUND = setOf(Sea, Peaks, Forest)
+        val ALL_ROUND = setOf(Sea, Peaks, Forest, Space)
 
         /** What the address asks for: `?vista=` one of the words; any other value, or none, [Wall]. */
         fun of(switches: Switches): VistaLook = entries.firstOrNull { it.word == switches[Switch.Vista] } ?: Wall
