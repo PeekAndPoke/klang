@@ -1,0 +1,45 @@
+/*
+ * Copyright (C) 2025-2026 The Klangmotor Authors (see AUTHORS.MD)
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+
+package io.peekandpoke.klang.studio
+
+import io.kotest.core.spec.style.StringSpec
+import io.peekandpoke.klang.apps.common.BuiltInSongs
+import io.peekandpoke.klang.apps.common.registerBuiltInSongsAsModules
+import io.peekandpoke.klang.script.klangScript
+import io.peekandpoke.klang.sprudel.SprudelPattern
+import io.peekandpoke.klang.sprudel.lang.sprudelLib
+import io.peekandpoke.klang.sprudel.SprudelPattern.QueryContext
+import io.peekandpoke.ultra.datetime.Kronos
+import io.peekandpoke.ultra.datetime.MpInstant
+import java.io.File
+
+/** Scratch probe for KLANG-00506 (never committed): every onset of every built-in song, 64 cycles, cycle by cycle. */
+class SongOnsetProbeSpec : StringSpec({
+    "songs" {
+        val out = File("/opt/dev/peekandpoke/klang-exp-finer-t/tmp/ft/songs-run.txt").bufferedWriter()
+        for (song in BuiltInSongs.songs) {
+            val engine = klangScript {
+                registerLibrary(sprudelLib)
+                registerBuiltInSongsAsModules()
+            }
+            val ungated = Regex("""\.mute\("<[^"]*>"\)""").replace(song.code, "")
+            val pattern = SprudelPattern.compile(engine, ungated)
+            if (pattern == null) { out.write("SONG ${song.id} COMPILE-FAILED\n"); continue }
+            val lines = mutableListOf<String>()
+            for (c in 0 until 64) {
+                val ctx = QueryContext { set(QueryContext.kronosKey, Kronos.fixed(MpInstant.fromEpochMillis(1704067200000L))) }
+                for (e in pattern.queryArcContextual(c.toDouble(), c + 1.0, ctx)) {
+                    if (!e.isOnset) continue
+                    lines += "${song.id} ${e.whole.begin.ticks.toLong()} ${(e.whole.end.ticks - e.whole.begin.ticks).toLong()} ${e.data.note}|${e.data.sound?.toString()?.hashCode()}|${e.data.value?.toString()?.take(40)}"
+                }
+            }
+            out.write("SONG ${song.id} ${lines.size}\n")
+            lines.forEach { out.write(it); out.write("\n") }
+            out.flush()
+        }
+        out.close()
+    }
+})

@@ -1,0 +1,268 @@
+package io.peekandpoke.klang.sprudel
+
+import io.kotest.core.spec.style.StringSpec
+import io.peekandpoke.klang.common.math.CycleTime
+import io.peekandpoke.klang.sprudel.lang.*
+import java.io.File
+
+/** Scratch probe for KLANG-00508 step 3 (never committed). Writes tmp/k508/probe-run.txt. */
+class ProbeSpec : StringSpec({
+    "probe" {
+        val T = CycleTime.T
+        val tick = 1.0 / 691891200.0
+        val out = StringBuilder()
+        fun steps(n: Int) = seq((0 until n).joinToString(" "))
+
+        fun line(cat: String, id: String, p: SprudelPattern, cycles: Int, from: Int = 0) {
+            val evs = (from until cycles).flatMap { c -> p.queryArc(c.toDouble(), c + 1.0) }
+            val outside = evs.count { it.part.begin < it.whole.begin || it.part.end > it.whole.end }
+            val ons = evs.filter { it.isOnset }.sortedWith(compareBy({ it.whole.begin.ticks }, { it.data.value?.asDouble ?: -1.0 }))
+            val key = ons.joinToString(",") { "%.6f:%s".format(it.whole.begin.ticks / T, it.data.value?.asDouble?.toInt()) }
+            out.append("$cat|$id|${ons.size}|$outside|$key\n")
+        }
+
+        // A: the composition sweep, 3 sources x 6 shifts x 17 sites x 14 consumers, whole-cycle queries, cycles 0 to 33
+        val sources = listOf("x17" to steps(17), "x19" to steps(19), "x34" to steps(34))
+        val shifts: List<Pair<String, (SprudelPattern) -> SprudelPattern>> = listOf(
+            "none" to { p -> p }, "l1/17" to { p -> p.late(1.0 / 17) }, "l2/17" to { p -> p.late(2.0 / 17) },
+            "e1/17" to { p -> p.early(1.0 / 17) }, "l1t" to { p -> p.late(tick) }, "e1t" to { p -> p.early(tick) },
+        )
+        val outer = seq("0").slow(17.0)
+        val sites: List<Pair<String, (SprudelPattern) -> SprudelPattern>> = listOf(
+            "slow" to { p -> p.slow(17.0) }, "fast" to { p -> p.fast(1.0 / 17) }, "focus" to { p -> p.focus(0.0, 17.0) },
+            "bite" to { p -> p.bite(1, outer) }, "sqz" to { p -> outer._fmap { p }._squeezeJoin() },
+            "poly" to { p -> seq("0")._bindPoly { p } }, "slowrev" to { p -> p.slow(17.0).rev(17) }, "rev" to { p -> p.rev(17) },
+            "gap" to { p -> p.fastGap(1.0 / 17) },
+            "tweaks" to { p -> seq("0").tweak("x").slow(17.0).tweaks(mapOf<String, (SprudelPattern) -> SprudelPattern>("x" to { _ -> p })) },
+            "squeeze" to { p -> seq("0").stretchBy(17.0).squeeze(listOf(p)) }, "bsq" to { p -> seq("0").stretchBy(17.0)._bindSqueeze { p } },
+            "take2" to { p -> p.take(2) }, "drop" to { p -> p.drop(15) }, "dropneg" to { p -> p.drop(-15) },
+            "zoom" to { p -> p.zoom(0.0, 2.0 / 17) }, "linger" to { p -> p.linger(2.0 / 17) },
+        )
+        val consumers: List<Pair<String, (SprudelPattern) -> SprudelPattern>> = listOf(
+            "none" to { p -> p }, "press" to { p -> p.press() }, "pressBy0.5" to { p -> p.pressBy(0.5) }, "pressBy0" to { p -> p.pressBy(0) },
+            "ply2" to { p -> p.ply(2) }, "euclid38" to { p -> p.euclid(3, 8) }, "struct4" to { p -> p.struct("1 1 1 1") },
+            "struct13" to { p -> p.struct((0 until 13).joinToString(" ") { "1" }) },
+            "struct17" to { p -> p.struct((0 until 17).joinToString(" ") { "1" }) }, "seg4" to { p -> p.segment(4) },
+            "seg17" to { p -> p.segment(17) }, "every2" to { p -> p.every(2, { q -> q.fast(2.0) }) },
+            "off" to { p -> p.off(0.25, { q -> q }) }, "jux" to { p -> p.jux({ q -> q.rev() }) },
+        )
+        for ((xn, x) in sources) for ((hn, h) in shifts) for ((sn, s) in sites) for ((cn, c) in consumers) {
+            val pat = c(s(h(x)))
+            line("A", "$xn|$hn|$sn|$cn", pat, 34)
+            // H: split queries against whole cycles, onsets whose start lies in [1, 33): halves, thirds, windows one tick on
+            fun keyOf(queries: List<Pair<Double, Double>>): List<String> = queries.flatMap { (a, b) -> pat.queryArc(a, b) }
+                .filter { it.isOnset && it.whole.begin.ticks >= T && it.whole.begin.ticks < 33 * T }
+                .map { "%.6f:%s".format(it.whole.begin.ticks / T, it.data.value?.asDouble?.toInt()) }.sorted()
+            val whole = keyOf((0 until 34).map { it.toDouble() to it + 1.0 })
+            val halves = keyOf((0 until 68).map { it / 2.0 to (it + 1) / 2.0 })
+            val thirds = keyOf((0 until 102).map { it / 3.0 to (it + 1) / 3.0 })
+            val shifted = keyOf((-1 until 34).map { it + tick to it + 1 + tick })
+            out.append("H|$xn|$hn|$sn|$cn|${if (halves == whole) 1 else 0}|${if (thirds == whole) 1 else 0}|${if (shifted == whole) 1 else 0}\n")
+            if (cn == "none") {
+                val ws = (0 until 34).flatMap { cc -> pat.queryArc(cc.toDouble(), cc + 1.0) }.filter { it.isOnset }.sortedBy { it.whole.begin.ticks }
+                out.append("W|$xn|$hn|$sn|" + ws.joinToString(",") { "%.9f:%.9f:%s".format(it.whole.begin.ticks / T, it.whole.end.ticks / T, it.data.value?.asDouble?.toInt()) } + "\n")
+            }
+        }
+
+        // M: the round 2 MAJOR cases and round 1's two cases (judged at the normal T against what is due)
+        val x17 = steps(17)
+        line("M", "major1.zoom.fast.late7t (due 0)", seq("0 1 2 3").slow(4.0).zoom(0.25, 0.75).fast(0.5).late(7 * tick), 34)
+        line("M", "major2.l1t.gap.fast2 (due 12)", x17.late(tick).fastGap(1.0 / 17).fast(2.0), 4)
+        line("M", "major3.slow17.ply2.l1t (due 68)", x17.slow(17.0).ply(2).late(tick), 34)
+        line("M", "major5.slowrev.struct13 (due 442)", x17.slow(17.0).rev(17).struct((0 until 13).joinToString(" ") { "1" }), 34)
+        run {
+            val g = x17.late(1.0 / 17).slow(17.0).rev(17).gain(saw.slow(11.0))
+            val ons = (0 until 68).flatMap { c -> g.queryArc(c.toDouble(), c + 1.0) }.filter { it.isOnset }
+            val at11 = ons.filter { it.whole.begin.ticks / T >= 10.99 && it.whole.begin.ticks / T < 11.01 }.map { it.data.gain }
+            out.append("M|major4.saw.read-early at 11 (due 0.0)|${at11.size}|0|$at11\n")
+            val g2 = seq("0 1 2 3").late(tick).gain(saw.slow(4.0))
+            val at4 = (4 until 5).flatMap { c -> g2.queryArc(c.toDouble(), c + 1.0) }.filter { it.isOnset }.map { it.data.gain }
+            out.append("M|major4b.l1t.saw.slow4 cycle 4 first (due 0.0)|${at4.size}|0|${at4.firstOrNull()}\n")
+            val g3 = seq("0 1 2 3").late(12 * tick).gain(seq("1 2 3 4").late(0.25).slow(4.0))
+            val gg = (0 until 2).flatMap { c -> g3.queryArc(c.toDouble(), c + 1.0) }.filter { it.isOnset }.map { it.data.gain }
+            out.append("M|major6.l12t.gain (due 4,4,4,4,1,1,1,1)|${gg.size}|0|$gg\n")
+            val p6 = seq("0 1 2 3").late(3 * tick).slow(4.0)
+            val pts = (0 until 34).flatMap { c -> p6.queryArc(c.toDouble(), c + 1.0) }.filter { it.isOnset }
+                .map { "${it.whole.begin.ticks / T}=${p6.sampleAt(it.whole.begin.ticks / T, SprudelPattern.QueryContext.empty)?.data?.value?.asDouble?.toInt()}" }
+            out.append("M|r1.l3t.slow4 sampled at own begin (due c%4)|${pts.size}|0|$pts\n")
+            val g7 = seq("0 1 2 3").gain(seq("1 2 3 4").late(0.25).slow(4.0))
+            val none = (0 until 16).flatMap { c -> g7.queryArc(c.toDouble(), c + 1.0) }.filter { it.isOnset }.count { it.data.gain == null }
+            out.append("M|r1.gain late.slow4 notes without gain (due 0)|$none|0|\n")
+        }
+
+        run {
+        // R: the reviewer's rows of KLANG-00508 round 1 (counts; judged against the exact reference)
+        run {
+            fun cnt(id: String, p: SprudelPattern, cycles: Int, half: Boolean = false) {
+                val evs = (0 until cycles).flatMap { c ->
+                    if (half) p.queryArc(c.toDouble(), c + 0.5) + p.queryArc(c + 0.5, c + 1.0) else p.queryArc(c.toDouble(), c + 1.0)
+                }
+                val ons = evs.filter { it.isOnset }.sortedBy { it.whole.begin.ticks }
+                out.append("R|$id|${ons.size}|0|" + ons.joinToString(",") { "%.6f".format(it.whole.begin.ticks / T) } + "\n")
+            }
+            val sel = seq("0").slow(17.0)
+            val inners = listOf("x4" to steps(4), "x17" to steps(17), "x17L" to steps(17).late(1.0 / 17), "x19" to steps(19))
+            for ((n, x) in inners) {
+                cnt("pick.$n", sel.pick(listOf(x.early(tick))).late(tick), 34)
+                cnt("pickReset.$n", sel.pickReset(listOf(x.early(tick))).late(tick), 34)
+                cnt("pickRestart.$n", sel.pickRestart(listOf(x.early(tick))).late(tick), 34)
+                cnt("pickOut.$n", sel.pickOut(listOf(x.early(tick))).late(tick), 34)
+            }
+            val x4 = steps(4)
+            val f1 = seq(x4.early(tick), x4)
+            val f2 = steps(17).early(tick).fastGap(2.0)
+            cnt("flag.seq(x4e,x4)", f1, 8)
+            cnt("flag.seq(x4,x4e)", seq(x4, x4.early(tick)), 8)
+            cnt("flag.seq(x4e,x4).stretchBy2", f1.stretchBy(2.0), 8)
+            cnt("flag.x17e.fastGap2", f2, 8)
+            cnt("flag.x17e.fastGap2.stretchBy2", f2.stretchBy(2.0), 8)
+            cnt("flag.x17e.fastGap2.half", f2, 8, half = true)
+            cnt("flag.seq(x4e,x4).half", f1, 8, half = true)
+            cnt("minor7.zoom", steps(17).late(1.0 / 17).early(tick).zoom(0.0, 2.0 / 17), 34)
+            cnt("rev.slow2", seq("0").slow(2.0).rev(), 4)
+            cnt("revv.slow2", seq("0").slow(2.0).revv(), 4)
+            cnt("ply.carrier", seq("0").slow(17.0).late(tick).ply(2), 34)
+            cnt("press.carrier", seq("0").slow(17.0).late(tick).press(), 34)
+            cnt("seq2.slow17.late1.ply2", seq("0 1").slow(17.0).late(tick).ply(2), 34)
+            cnt("seq2.slow17.late1.struct4", seq("0 1").slow(17.0).late(tick).struct("1 1 1 1"), 34)
+            cnt("pick2.x4", seq("0 0").slow(17.0).pick(listOf(x4.early(tick))).late(tick), 34)
+        }
+
+        // G and P: the reviewer's 1012 family (a control under a stretch or a cut), gains of onsets and point samples
+        val bases = listOf("s4" to seq("1 2 3 4"), "s8" to seq("1 2 3 4 5 6 7 8"), "s3" to seq("1 2 3"))
+        val ctrlT: List<Pair<String, (SprudelPattern) -> SprudelPattern>> = listOf(
+            "id" to { p -> p }, "late1/8" to { p -> p.late(0.125) }, "late1/4" to { p -> p.late(0.25) },
+            "late3/8" to { p -> p.late(0.375) }, "early1/8" to { p -> p.early(0.125) }, "early1/4" to { p -> p.early(0.25) },
+            "iter4" to { p -> p.iter(4) }, "rev" to { p -> p.rev() }, "ply2" to { p -> p.ply(2) }, "fast2" to { p -> p.fast(2.0) },
+            "slow2" to { p -> p.slow(2.0) }, "late1/3" to { p -> p.late(1.0 / 3) }, "early1/3" to { p -> p.early(1.0 / 3) },
+            "late1/17" to { p -> p.late(1.0 / 17) },
+        )
+        val controls = bases.flatMap { (bn, b) -> ctrlT.map { (tn, t) -> "$bn.$tn" to t(b) } } +
+            listOf("x17" to steps(17), "x17.late1/17" to steps(17).late(1.0 / 17))
+        val sites: List<Pair<String, (SprudelPattern) -> SprudelPattern>> = listOf(
+            "slow2" to { p -> p.slow(2.0) }, "slow3" to { p -> p.slow(3.0) }, "slow4" to { p -> p.slow(4.0) },
+            "slow17" to { p -> p.slow(17.0) }, "fast1/4" to { p -> p.fast(0.25) }, "fast1/3" to { p -> p.fast(1.0 / 3) },
+            "focus04" to { p -> p.focus(0.0, 4.0) }, "focus.25-2.5" to { p -> p.focus(0.25, 2.5) },
+            "bite" to { p -> p.bite(1, seq("0").slow(4.0)) }, "slow4.rev4" to { p -> p.slow(4.0).rev(4) },
+            "sqjoin4" to { p -> seq("0").slow(4.0)._fmap { p }._squeezeJoin() }, "bindPoly" to { p -> seq("0")._bindPoly { p } },
+            "fastGap1/4" to { p -> p.fastGap(0.25) }, "take2" to { p -> p.take(2) }, "drop1" to { p -> p.drop(1) },
+            "drop-1" to { p -> p.drop(-1) }, "zoom0.5" to { p -> p.zoom(0.0, 0.5) }, "zoom.25-.75" to { p -> p.zoom(0.25, 0.75) },
+            "zoom1/3" to { p -> p.zoom(0.0, 1.0 / 3) }, "linger0.5" to { p -> p.linger(0.5) }, "linger0.25" to { p -> p.linger(0.25) },
+            "slow4.early1/8" to { p -> p.slow(4.0).early(0.125) }, "slow17.rev17" to { p -> p.slow(17.0).rev(17) },
+        )
+        for ((cn, ctl) in controls) {
+            for ((sn, site) in sites) {
+                val st = site(ctl)
+                val g = seq("0 1 2 3").gain(st)
+                val ons = (0 until 16).flatMap { c -> g.queryArc(c.toDouble(), c + 1.0) }.filter { it.isOnset }.sortedBy { it.whole.begin.ticks }
+                out.append("G|$cn.$sn|${ons.size}|0|" + ons.joinToString(",") { "${it.data.gain?.toDouble()}" } + "\n")
+                val notes = (0 until 16).flatMap { c -> st.queryArc(c.toDouble(), c + 1.0) }
+                val law = (0 until 64).map { q ->
+                    val t = CycleTime(q * T / 4)
+                    notes.firstOrNull { it.part.begin <= t && t < it.part.end }?.data?.value?.asDouble
+                }
+                out.append("Q|$cn.$sn|64|0|" + law.joinToString(",") + "\n")
+                val samples = (0 until 64).map { q -> st.sampleAt(q / 4.0, SprudelPattern.QueryContext.empty)?.data?.value?.asDouble }
+                out.append("P|$cn.$sn|64|0|" + samples.joinToString(",") + "\n")
+            }
+        }
+        }
+        run {
+            // Round 2 of KLANG-00508. SEL: the selector table, every spelling of a 17-cycle stretch
+            fun cnt(id: String, p: SprudelPattern, cycles: Int) {
+                val ons = (0 until cycles).flatMap { c -> p.queryArc(c.toDouble(), c + 1.0) }.filter { it.isOnset }.sortedBy { it.whole.begin.ticks }
+                out.append("R|$id|${ons.size}|0|" + ons.joinToString(",") { "%.6f".format(it.whole.begin.ticks / T) } + "\n")
+            }
+            val inner = steps(4).early(tick)
+            val spellings = listOf(
+                "slow" to seq("0").slow(17.0), "fast" to seq("0").fast(1.0 / 17), "focus" to seq("0").focus(0.0, 17.0),
+                "bite" to seq("0").bite(1, seq("0").slow(17.0)), "slowrev" to seq("0").slow(17.0).rev(17),
+            )
+            for ((sn, sel) in spellings) {
+                cnt("sel.$sn.pick", sel.pick(listOf(inner)).late(tick), 34)
+                cnt("sel.$sn.pickReset", sel.pickReset(listOf(inner)).late(tick), 34)
+                cnt("sel.$sn.pickRestart", sel.pickRestart(listOf(inner)).late(tick), 34)
+                cnt("sel.$sn.inhabit", sel.inhabit(listOf(inner)).late(tick), 34)
+            }
+            cnt("pickRestart.doubt", seq("0").slow(2.0).pickRestart(listOf(seq("0").late(0.5))), 4)
+            cnt("pickRestart.shifted", seq("0").slow(2.0).late(0.5).pickRestart(listOf(seq("0"))), 4)
+            cnt("pickRestart.restart2", seq("0").slow(2.0).pickRestart(listOf(seq("0 1").slow(2.0))), 4)
+            cnt("euclid.rest35", seq("0 ~ 1 ~").euclid(3, 5), 2)
+            cnt("struct.rest35", seq("0 ~ 1 ~").struct("1(3,5)"), 2)
+            cnt("nudge.slow3.e1", seq("0 1").slow(3.0).early(tick), 13)
+            cnt("nudge.slow3.e3", seq("0 1").slow(3.0).early(3 * tick), 13)
+            cnt("nudge.late.slow3.e3", seq("0 1").late(0.5).slow(3.0).early(3 * tick), 13)
+
+            // V: MAJOR 4, a carried flag under consumers, with values
+            val x4 = steps(4)
+            val carried = listOf("seq" to seq(x4.early(tick), x4), "gap" to x4.early(tick).fastGap(2.0))
+            val m4: List<Pair<String, (SprudelPattern) -> SprudelPattern>> = listOf(
+                "none" to { p -> p }, "add1" to { p -> p.add(1) }, "late.25" to { p -> p.late(0.25) }, "early1/8" to { p -> p.early(0.125) },
+                "fast2" to { p -> p.fast(2.0) }, "slow2" to { p -> p.slow(2.0) }, "off.25" to { p -> p.off(0.25, { q -> q }) },
+                "every2" to { p -> p.every(2, { q -> q.fast(2.0) }) }, "ply2" to { p -> p.ply(2) }, "press" to { p -> p.press() },
+                "struct4" to { p -> p.struct("1 1 1 1") }, "seg4" to { p -> p.segment(4) }, "euclid38" to { p -> p.euclid(3, 8) },
+            )
+            for ((pn, p) in carried) for ((cn, c) in m4) line("V", "$pn.$cn", c(p), 34)
+
+            // U: nudges around stretch sites; the un-nudged row is .0
+            val usrc = listOf("x2" to seq("0 1"), "x4" to steps(4), "x3" to seq("0 1 2"), "x2L" to seq("0 1").late(0.5), "x17" to steps(17))
+            val usites: List<Pair<String, (SprudelPattern) -> SprudelPattern>> = listOf(
+                "slow3" to { p -> p.slow(3.0) }, "slow1.5" to { p -> p.slow(1.5) }, "fast1/3" to { p -> p.fast(1.0 / 3) },
+                "focus03" to { p -> p.focus(0.0, 3.0) }, "slow17" to { p -> p.slow(17.0) },
+                "sqz3" to { p -> seq("0").slow(3.0)._fmap { p }._squeezeJoin() }, "slow9" to { p -> p.slow(9.0) },
+            )
+            val nudges = listOf(0, -1, -3, -18, 1, 3, 18)
+            for ((un, u) in usrc) for ((sn, site) in usites) for (n in nudges) {
+                val shift: (SprudelPattern) -> SprudelPattern = { p -> if (n == 0) p else p.late(n * tick) }
+                line("U", "$un.$sn.post.$n", shift(site(u)), 13)
+                line("U", "$un.$sn.pre.$n", site(shift(u)), 13)
+            }
+        }
+        // R: review round 3's rows (probe 5 and 6 style); whole cycles, and halves / thirds as "h" and "t"
+        run {
+            fun split(cat: String, id: String, p: SprudelPattern, cycles: Int, k: Int) {
+                val evs = (0 until cycles).flatMap { c -> (0 until k).flatMap { j -> p.queryArc(c + j.toDouble() / k, c + (j + 1.0) / k) } }
+                val ons = evs.filter { it.isOnset }.sortedWith(compareBy({ it.whole.begin.ticks }, { it.data.value?.asDouble ?: -1.0 }))
+                val empty = evs.count { it.part.begin == it.part.end }
+                val key = ons.joinToString(",") { "%.0f:%s".format(it.whole.begin.ticks, it.data.value?.asDouble?.toInt()) }
+                out.append("$cat|$id|$k|${ons.size}|$empty|$key\n")
+            }
+            val x4 = seq("0 1 2 3")
+            val p = seq(x4.early(tick), x4)
+            val q = seq(x4.late(tick), x4)
+            val z5 = seq(seq("0 1 2").late(tick), seq("3 4"))
+            val z6 = seq(seq("0 1 2 3").early(3 * tick), seq("4 5 6 7")).fast(3.0)
+            val p3 = seq(x4.early(tick), x4, x4)
+            val one = seq("9").compress(0.0, tick)
+            val x19 = steps(19)
+            val srcs = listOf("x4" to x4, "p" to p, "q" to q, "z5" to z5, "z6" to z6, "p3" to p3)
+            val ops: List<Pair<String, (SprudelPattern) -> SprudelPattern>> = listOf(
+                "id" to { a -> a }, "late00" to { a -> a.late("0 0") }, "slow11" to { a -> a.slow("1 1") },
+                "fast11" to { a -> a.fast("1 1") }, "fast12" to { a -> a.fast("1 2") }, "slow111" to { a -> a.slow("1 1 1") },
+                "iter2" to { a -> a.iter(2) }, "iter4" to { a -> a.iter(4) }, "iter8" to { a -> a.iter(8) },
+                "off.5" to { a -> a.off(0.5, { b -> b }) }, "off.25" to { a -> a.off(0.25, { b -> b }) },
+                "late.25" to { a -> a.late(0.25) }, "early.125" to { a -> a.early(0.125) }, "late0.25" to { a -> a.late("0 0.25") },
+                "late8x0" to { a -> a.late("0 0 0 0 0 0 0 0") }, "slow2" to { a -> a.slow(2.0) }, "linger.5" to { a -> a.linger(0.5) },
+                "zoom0.5" to { a -> a.zoom(0.0, 0.5) }, "ply2" to { a -> a.ply(2) }, "rev" to { a -> a.rev() },
+                "inrev" to { a -> a.inside(2, { b -> b.rev() }) }, "jux" to { a -> a.jux({ b -> b.rev() }) },
+                "slow2rev" to { a -> a.slow(2.0).rev() }, "slow2revv" to { a -> a.slow(2.0).revv() }, "add1" to { a -> a.add(1) },
+                "fast2" to { a -> a.fast(2.0) }, "swing" to { a -> a.swingBy(0.75, 4) }, "struct4" to { a -> a.struct("1 1 1 1") },
+                "fastGap2" to { a -> a.fastGap(2.0) }, "press" to { a -> a.press() },
+            )
+            for ((sn, src) in srcs) for ((on, op) in ops) for (k in listOf(1, 2, 3)) split("R", "$sn.$on", op(src), 34, k)
+            val extra: List<Pair<String, SprudelPattern>> = listOf(
+                "x4l.slow2.rev" to x4.late(tick).slow(2.0).rev(), "x4l.slow3.rev" to x4.late(tick).slow(3.0).rev(),
+                "x4l.slow17.rev" to x4.late(tick).slow(17.0).rev(), "x4l.inrev" to x4.late(tick).inside(2, { b -> b.rev() }),
+                "x4l.slow2.jux" to x4.late(tick).slow(2.0).jux({ b -> b.rev() }), "x19l.slow2.rev" to x19.late(tick).slow(2.0).rev(),
+                "x4l.slow2.revv" to x4.late(tick).slow(2.0).revv(), "x19l.slow3.revv" to x19.late(tick).slow(3.0).revv(),
+                "one.fast3" to one.fast(3.0), "one" to one, "seq.one.x4.x4" to seq(one, x4, x4), "seq.x4.one.x4" to seq(x4, one, x4),
+                "one.swing" to seq(one, one).swingBy(0.75, 1), "one.ply2" to one.ply(2), "one.fast3.late.1" to one.fast(3.0).late(0.1),
+                "zero.weight" to seq("0@0 1"), "zero.compress" to seq("0").compress(0.5, 0.5), "zero.rest" to seq("0 ~@0 1"),
+                "gap.struct4" to x4.early(tick).fastGap(2.0).struct("1 1 1 1"), "gap.seg4" to x4.early(tick).fastGap(2.0).segment(4),
+                "x19.slow17.rev17" to x19.slow(17.0).rev(17), "x19.slow17.rev17.jux" to x19.slow(17.0).rev(17).jux({ b -> b.rev() }),
+            )
+            for ((en, e) in extra) for (k in listOf(1, 2, 3)) split("R", en, e, 34, k)
+        }
+        File("/opt/dev/peekandpoke/klang-exp-finer-t/tmp/ft/probe-run.txt").writeText(out.toString())
+    }
+})
