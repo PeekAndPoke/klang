@@ -12,7 +12,8 @@ plan:
    "width": 1600, "height": 1000,
    "scale": 1,                      deviceScaleFactor; 2 shows what a fine display shows
    "webgl": false,                  true: a software WebGL context (swiftshader) under xvfb-run;
-                                    "gpu": refused on this machine (the maintainer's rule, 2026-12-12, below)
+                                    "gpu": WebGL on the machine's graphics card (ANGLE on EGL), under the
+                                    machine-wide GPU lock of Mission Control (below)
    "shots": [{"url": "http://127.0.0.1:18731/", "out": "<file>.png", "wait": 6,
               "steps": [{"js": "..."}, {"click": "css selector"}, {"wait": 2}]}]}
 
@@ -24,9 +25,10 @@ Traps it guards against (2026-10-28 to 30, the dev history screenshots and Klang
   set, or ANGLE tries the X server and the page gets no WebGL; no xvfb. The user needs the render group
   (/dev/dri/renderD*). ANGLE on Vulkan gave no WebGL there. It runs under nice 19, and one browser at a time: the
   card is the desktop's own.
-- REFUSED since 2026-12-12 (maintainer, relayed by Mission Control): "As long as we are here on the lenovo z16 use
-  software rendering. DO NOT use GPU rendering, it crashes the system it looks like." The machine crashed several
-  times on Dec 10 and 12. Use "webgl": true (swiftshader). The gpu branch stays for another machine.
+- One GPU render at a time across the machine (maintainer, 2026-12-13, refining the refusal of 2026-12-12): the
+  machine crashed only when a GPU still ran while the maintainer had heavy 3D pages open in Chrome. A gpu plan
+  re-runs this tool under Mission Control's lock (GPU_LOCK below), which waits for the GPU, holds it for the whole
+  plan and is released on exit, kill or crash. Exit 75: the lock was not free in time (the maintainer may hold it).
 - Every browser runs at the lowest priority, `nice -n 19 ionice -c3` (maintainer, 2026-12-12: "they have to run the
   browser process on the lowest priority to not stall the rest of the system"), pinned to at most half the cores
   ("max 50% of them if possible"); its children inherit both.
@@ -121,6 +123,9 @@ def serve(folder, port):
     return server
 
 
+# Mission Control's machine-wide GPU lock, called in place (maintainer, 2026-12-13)
+GPU_LOCK = "/opt/dev/peekandpoke/missioncontrol/ops/gpu-lock/with-gpu-lock.sh"
+
 # the lowest CPU and disk priority, on at most half the cores, for the browser and every child (maintainer,
 # 2026-12-12: "do NOT use all cores, max 50% of them if possible")
 LOWEST = ["taskset", "-c", f"0-{max(1, (os.cpu_count() or 2) // 2) - 1}", "nice", "-n", "19", "ionice", "-c3"]
@@ -152,9 +157,12 @@ def check_local(url):
 
 def main():
     plan = json.load(open(sys.argv[1]))
-    if plan.get("webgl") == "gpu":
-        sys.exit('app-shot: refusing "webgl": "gpu": GPU rendering crashes this machine (maintainer, 2026-12-12); '
-                 'use "webgl": true (software, swiftshader)')
+    if plan.get("webgl") == "gpu" and os.environ.get("APP_SHOT_GPU_LOCKED") != "1":
+        if not os.access(GPU_LOCK, os.X_OK):
+            sys.exit(f"app-shot: refusing \"webgl\": \"gpu\": the GPU lock {GPU_LOCK} is missing")
+
+        # the whole plan under the machine-wide GPU lock; the lock's exit code (75: not free in time) passes through
+        os.execv(GPU_LOCK, [GPU_LOCK, "env", "APP_SHOT_GPU_LOCKED=1", sys.executable, *sys.argv])
 
     for shot in plan["shots"]:
         check_local(shot["url"])
