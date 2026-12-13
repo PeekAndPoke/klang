@@ -220,7 +220,8 @@ class ShadowEyes private constructor(
      * 2026-11-21: "the eyes appear in the shadows / ghosts"). [dark]: how far the stage has gone dark for the glow (0
      * to 1, `WorldLight.glowShare`): there the front lamp gives no light and throws no shadow that is seen, so the
      * eyes stay in her face, or come back to it (the maintainer, 2026-11-29: "Sirene must keep her 'real' eyes in
-     * glow mode").
+     * glow mode"). [screen]: how far the scenery behind lets the band's shadows show (0 to 1, the stage's
+     * `screen`): the eyes cross onto the surface only that far, never onto a land still seen or into space.
      * Call it after her eyes' glow is set for the frame: it takes their light from her face as far as they have
      * crossed.
      */
@@ -230,6 +231,7 @@ class ShadowEyes private constructor(
         planeZ: Double,
         ghosts: Double = 0.0,
         dark: Double = 0.0,
+        screen: Double = 1.0,
         bend: (x: Double) -> Double = { 0.0 },
     ) {
         val eyes = rig.eyes ?: return
@@ -250,10 +252,7 @@ class ShadowEyes private constructor(
             toZ = axisNow.z - planeZ,
         )
 
-        val inGhost = if (ghosts >= 0.5) 1.0 else 0.0
-        // where the stage has gone dark for the glow there is no shadow to be in: the eyes stay in her face
-        val lit = if (dark >= 0.5) 0.0 else 1.0
-        val shown = max(FrontFade.on(front), inGhost) * lit
+        val shown = EyesInShadow.shown(on = FrontFade.on(front), ghosts = ghosts, dark = dark, screen = screen)
         val share = crossing.follow(target = if (facing) shown else 0.0, dt = dt)
         val onWall = EyesInShadow.wall(share)
 

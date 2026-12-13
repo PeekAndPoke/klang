@@ -25,6 +25,7 @@ import io.peekandpoke.klang.viz.liveact.stage.ReflectionQuality
 import io.peekandpoke.klang.viz.liveact.stage.Stage
 import io.peekandpoke.klang.viz.liveact.stage.StageEdge
 import io.peekandpoke.klang.viz.liveact.stage.StageLook
+import io.peekandpoke.klang.viz.liveact.stage.Toolbox
 import io.peekandpoke.klang.viz.liveact.stage.UnderworldLook
 import io.peekandpoke.klang.viz.liveact.theatre.CrowdPlaces
 import io.peekandpoke.klang.workshop.threejs.fog
@@ -150,7 +151,7 @@ class StageSpec : StringSpec({
         }
     }
 
-    "a stage draws its toolbox once as it is built, into a picture, and leaves the renderer drawing where it did" {
+    "a stage makes its toolbox a band a frame before the show, into a picture, and leaves the renderer where it was" {
         withThree { three ->
             Three.addon = three
 
@@ -164,13 +165,24 @@ class StageSpec : StringSpec({
             val stage = Stage(show = Show(seed = 1), scene = scene, camera = camera, renderer = renderer, kick = KICK)
 
             try {
+                // nothing drawn as the stage is built: that held up the page
+                (noted.drawn as Array<dynamic>).size shouldBe 0
+
+                // one band a frame, every one into the gas's picture, the renderer set back each time
+                for (band in 1..Toolbox.BANDS) {
+                    stage.prepare() shouldBe (band == Toolbox.BANDS)
+                    (noted.drawn as Array<dynamic>).size shouldBe band
+                    (noted.target === "the screen") shouldBe true
+                }
+
                 val drawn = (noted.drawn as Array<dynamic>).toList()
 
-                // the gas of space, drawn once into its picture, never to the screen
-                drawn.size shouldBe 1
                 (drawn[0] !== "the screen") shouldBe true
-                // and the renderer set back to where it drew before
-                (noted.target === "the screen") shouldBe true
+                drawn.all { it === drawn[0] } shouldBe true
+
+                // made: nothing more to draw
+                stage.prepare() shouldBe true
+                (noted.drawn as Array<dynamic>).size shouldBe Toolbox.BANDS
             } finally {
                 stage.dispose()
             }
@@ -240,7 +252,6 @@ class StageSpec : StringSpec({
 
             val scene = three.createScene()
             val stage = Stage(show = Show(seed = 1), scene = scene, camera = camera, renderer = renderer, kick = KICK)
-            // noted from here on: the toolbox drew once as the stage was built (its own case)
             r.render = { _: dynamic, _: dynamic -> drawnInto.add(target) }
             var freed = 0
 
@@ -273,7 +284,6 @@ class StageSpec : StringSpec({
 
             val plain = three.createScene()
             val third = Stage(show = Show(seed = 1), scene = plain, camera = camera, renderer = renderer, kick = KICK)
-            // what the toolbox drew as this stage was built is not the fog's
             drawnInto.clear()
 
             try {
@@ -682,7 +692,6 @@ class StageSpec : StringSpec({
 
             val show = Show(seed = 1, switches = Switches.parse("?floor=mirror"))
             val stage = Stage(show = show, scene = scene, camera = camera, renderer = renderer, kick = KICK)
-            // noted from here on: the toolbox drew once as the stage was built (its own case)
             r.render = { what: dynamic, seenBy: dynamic ->
                 val floor: dynamic = scene.children.first()
                 val fog = sheetsOf(scene)
@@ -1251,6 +1260,27 @@ class StageSpec : StringSpec({
                     sheetsOf(scene).all { it.asDynamic().material.uniforms.uParts.value == 0.0 } shouldBe true
                 } finally {
                     front.shadow.map = null
+                    stage.dispose()
+                }
+            }
+        }
+    }
+
+    "the band's shadows show before the wall and the closed fence, never where space lies behind the fence" {
+        withThree { three ->
+            Three.addon = three
+
+            val camera = three.createPerspectiveCamera(fov = 35.0, aspect = 1.6, near = 0.1, far = 110.0)
+
+            for ((query, screen) in listOf("?stage=mesh&front=1" to 1.0, "?stage=mesh&vista=space&front=1" to 0.0, "" to 1.0)) {
+                val scene = three.createScene()
+                val show = Show(seed = 1, switches = Switches.parse(query))
+                val stage = Stage(show = show, scene = scene, camera = camera, renderer = standInRenderer(), kick = KICK)
+
+                try {
+                    stage.light(t = 62.0, house = 1.0, waiting = false)
+                    withClue(query) { stage.screen shouldBe screen }
+                } finally {
                     stage.dispose()
                 }
             }

@@ -120,8 +120,8 @@ class Stage(
     private var wall: BackWall? = null
 
     /**
-     * What the shaders read instead of working it out each frame ([Toolbox]): made here, as the stage is built, before
-     * the show starts, so no frame of the show stutters for it.
+     * What the shaders read instead of working it out each frame ([Toolbox]): made a piece a frame before the show
+     * starts ([prepare]), so no frame of the show stutters for it.
      */
     private val toolbox = Toolbox(renderer)
 
@@ -171,9 +171,12 @@ class Stage(
      */
     private val opening = FrontFade(rise = 1.0, fall = 1.6)
 
-    /** How far the wall behind the fence is open onto the land behind, and which land ([VistaOpening]). */
-    private val vista = VistaOpening()
-    private val vistaVeil = VistaVeil()
+    /**
+     * What the scenery behind the fence shows, and what it lets show ([SceneryManager]): which land, how far the wall
+     * is open onto it, the fog before it, and how far the band's shadows and the ghosts, the fence and the
+     * surroundings may show.
+     */
+    private val backdrop = SceneryManager()
     private val aroundSwap = AroundSwap()
 
     /** Whether the surrounding standing is one a land brought ([aroundSwap]): only that one fades back when it goes. */
@@ -240,11 +243,18 @@ class Stage(
      * eyes in a shadow); none before the wall, which shows no ghosts, and none where the haze stays whole
      * ([LookVariants.partsHaze], which holds only with the fence): it hides the figures, and the eyes drawn after it
      * would show over nothing (the maintainer, 2026-11-23); with a land open behind the fence the haze has given way
-     * to it, the figures show whichever haze is chosen, and so do their eyes. The lamp's creep and the camera do not
-     * go by it.
+     * to it, the figures show whichever haze is chosen, and so do their eyes. Only as far as the scenery lets the
+     * ghosts show ([SceneryFrame.screen]). The lamp's creep and the camera do not go by it.
      */
     val ghosts: Double
-        get() = if (variants.partsHaze || landShown >= 1.0) WorldLight.ghostShare(world) else 0.0
+        get() = if (variants.partsHaze || landShown >= 1.0) WorldLight.ghostShare(world) * screen else 0.0
+
+    /**
+     * How far the scenery behind lets the band's shadows and the ghosts show now, 0 to 1 ([SceneryFrame.screen]): for
+     * what shows in them besides the fence's own (Sirene's eyes in her shadow); before the wall all the way.
+     */
+    val screen: Double
+        get() = if (variants.stage == StageLook.Mesh) backdrop.frame.screen else 1.0
 
     /** How far the total's camera goes back for the ghosts now, in metres ([WorldLight.ghostPull]). */
     val ghostPull: Double
@@ -639,7 +649,7 @@ class Stage(
         // (only where the fence stands: the wall shows no ghosts, so nothing grows there and no camera goes back)
         ghostCreep = WorldLight.ghostCreep(
             from = ghostCreep,
-            coming = look == WorldLook.Ghosts && variants.stage == StageLook.Mesh,
+            coming = look == WorldLook.Ghosts && variants.stage == StageLook.Mesh && backdrop.frame.offers.screen,
             dt = dt,
         )
         ghostNear = WorldLight.ghostEase(from = ghostNear, to = ghostCreep, dt = dt)
@@ -654,20 +664,24 @@ class Stage(
         val wall = if (variants.stage == StageLook.Wall) wall else null
         val fence = if (variants.stage == StageLook.Mesh) fence else null
 
+        // the cold world through the shadows opens with the front lamp, as far as the time of day lets it; in the ghosts
+        // the shadows stay open whatever the lamp does (its shadow is drawn while they are read, its light gives nothing)
+        val held = max(FrontFade.level(front), WorldLight.ghostShare(world))
+        // the scenery behind the fence: the shadows and the ghosts ask for its screen, and show only as far as it is
+        // there and hides the land ([SceneryManager]); where the fence is hidden it stands as it was
+        val behind = if (fence != null) backdrop.follow(chosen = variants.vista, shadows = held, dt = dt) else backdrop.frame
+
         wall?.light(front = front.level, level = glow)
         wall?.world(world)
-        fence?.world(world = world, level = glow)
+        fence?.world(world = world, level = glow, screen = behind.screen)
         dressLevel = min(1.0, front.level)
         // the mood first: the two main lamps behind take its colour for this time of day, and shine leans them on
         lights.mood(t = t, world = world)
         lights.shine(t = t, house = house, front = front, world = world)
 
-        // the cold world through the shadows opens with the front lamp, as far as the time of day lets it; in the ghosts
-        // the shadows stay open whatever the lamp does (its shadow is drawn while they are read, its light gives nothing)
-        val held = max(FrontFade.level(front), WorldLight.ghostShare(world))
         // the sky has a light of its own over the theatre of stone; over the open ground it is the night sky as made
         val skyLight = if (variants.theatre == TheatreLook.Tiers) SkyLight.at(world) else null
-        val beyond = opening.follow(target = held, dt = dt) * WorldLight.beyond(world) * glow
+        val beyond = opening.follow(target = held, dt = dt) * WorldLight.beyond(world) * glow * behind.screen
 
         if (fence != null) {
             val sun = lights.sun(t = t, house = house, front = front, into = sunColor, world = world)
@@ -676,18 +690,21 @@ class Stage(
 
             fence.light(front = front.level, sun = sunColor, level = sun, size = size, height = height)
             fence.beyond(front = lights.front, share = beyond)
+            fence.presence(behind.fence)
             // the wall opens onto the land behind where one is chosen, and closes again where none is; the band's
             // shadows fall into it as far as the front lamp is on; its sky is the sky's own (none: as made)
             // the fog thick while the shadows or the ghosts are shown, thinning to show the land when they go; the tour
-            // changes the land behind it where it stands thick
-            val veil = vistaVeil.follow(shown = held, dt = dt)
-            val open = vista.follow(chosen = variants.vista, dt = dt, veil = veil)
+            // and a change of land change it where it stands thick
+            val veil = behind.veil
+            val open = behind.open
 
             if (open > 0.0) {
                 fence.vista(
-                    look = vista.shown,
+                    look = behind.shown,
                     open = open,
-                    shade = FrontFade.level(front),
+                    // the band's shadows darken the land's mist only as far as the scenery lets them show: never on a
+                    // land still seen, never in space
+                    shade = FrontFade.level(front) * behind.screen,
                     t = t,
                     sky = skyLight,
                     veil = veil,
@@ -699,7 +716,7 @@ class Stage(
 
             // the plateau beyond the fog takes the land's ground as far as a land drawn all round is open: one stone with
             // its rim
-            val rimmed = if (variants.stage == StageLook.Mesh && vista.shown in VistaLook.ALL_ROUND) max(0.0, open) else 0.0
+            val rimmed = if (variants.stage == StageLook.Mesh && behind.shown in VistaLook.ALL_ROUND) open else 0.0
 
             distance.color.setHex(DARK).asDynamic().lerp(fence.ground, rimmed)
             distance.color.scale(glow)
@@ -721,13 +738,13 @@ class Stage(
         }
 
         // how far a land shows behind the fence; where the fence is hidden none does
-        val landOpen = if (fence != null) max(0.0, vista.open) else 0.0
+        val landOpen = if (fence != null) behind.open else 0.0
 
         landShown = landOpen
 
         // the clearings and the windows read the front lamp's shadow until they have closed, also after it went dark;
         // the opened wall reads it while the lamp is on
-        val shading = vista.open > 0.0 && FrontFade.level(front) > 0.0
+        val shading = behind.open > 0.0 && behind.screen > 0.0 && FrontFade.level(front) > 0.0
         // a parting of the haze only while the haze is there: a land takes its place as far as it opens
         lights.keepFrontShadow(read = fence != null && ((parting > 0.0 && landOpen < 1.0) || beyond > 0.0 || shading))
 
@@ -745,9 +762,19 @@ class Stage(
         // ([AroundSwap]; elsewhere as the course or the key says, at once), and the shapes beside the stage give way to
         // the land; where the fence is hidden no land shows
         val course = AroundCourse.at(t = t, seed = show.seed, look = variants.around)
-        val land = vista.shown.around
+        val land = behind.shown.around
+        // where the scenery has nothing round the audience (space) the surrounding goes as the wall opens onto it
+        val standing = if (fence != null) behind.surroundings else 1.0
 
-        if (landOpen > 0.0 && land != null && course.surrounding != null) {
+        if (standing <= 0.0 && course.surrounding != null) {
+            // nothing round the audience is seen: the one wanted next stands there at once, to come in with the scenery
+            // (the coming land's own, where one waits behind the fog)
+            val coming = if (landOpen > 0.0) (behind.next ?: behind.shown).around else null
+            val wanted = coming ?: course.surrounding
+
+            aroundSwap.hold(wanted)
+            landsAround = coming != null
+        } else if (landOpen > 0.0 && land != null && course.surrounding != null) {
             aroundSwap.follow(wanted = land, dt = dt)
             landsAround = true
         } else if (landsAround && course.surrounding != null && (aroundSwap.shown != course.surrounding || aroundSwap.share < 1.0)) {
@@ -758,13 +785,10 @@ class Stage(
             landsAround = false
         }
 
-        // afloat in space nothing grows round the audience: the surrounding goes as the wall opens onto it
-        val bare = if (vista.shown == VistaLook.Space) landOpen.coerceIn(0.0, 1.0) else 0.0
-
         around?.let {
             it.sides(variants.stage == StageLook.Mesh)
             it.light(
-                moment = course.copy(surrounding = aroundSwap.shown, presence = course.presence * aroundSwap.share * (1.0 - bare)),
+                moment = course.copy(surrounding = aroundSwap.shown, presence = course.presence * aroundSwap.share * standing),
                 world = world,
                 level = glow,
             )
@@ -849,6 +873,12 @@ class Stage(
         mesh.position.set(at.x, floorY + 0.004 + index * 0.0004, at.z + forward)
         scene.add(mesh)
     }
+
+    /**
+     * Makes the next piece of what the stage makes before the show ([Toolbox.step]): call it once a frame until it
+     * gives true, before the show starts (while the figures load), so no frame waits for all of it at once.
+     */
+    fun prepare(): Boolean = toolbox.step()
 
     /**
      * Stops what the stage listens for (the key f, which tries the front lamp's colours) and frees what the fog, the

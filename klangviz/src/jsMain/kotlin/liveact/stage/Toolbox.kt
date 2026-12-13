@@ -28,15 +28,21 @@ import io.peekandpoke.kraft.utils.jsObject
 
 /**
  * The toolbox: what the show's shaders read instead of working it out again for every pixel of every frame, made once
- * when the stage is built, before the show starts, so that nothing of it is made while the show plays and no frame
- * stutters for it (the maintainer, 2026-12-13: a shared tool box "computed once before the show starts to avoid
- * stutters during the show. We can add more precomputed things to the tool box over time").
+ * before the show starts, so that nothing of it is made while the show plays and no frame stutters for it (the
+ * maintainer, 2026-12-13: a shared tool box "computed once before the show starts to avoid stutters during the show.
+ * We can add more precomputed things to the tool box over time").
+ *
+ * Made a piece a frame ([step], while the figures load), not in one go: in one go it held up the page (the
+ * maintainer, 2026-12-13: it "seems to fully block the ui. So we need to split this over multiple
+ * 'requestAnimationFrame'"). Its shaders are compiled first, on the card's own time where it can
+ * (`compileAsync`); then each [step] draws one of [BANDS] bands of a picture. What is not made yet is not shown
+ * (`uNebulaShare`: 0 until the gas's picture is whole).
  *
  * What it holds:
  * - [nebula]: the gas of space ([VistaLook.Space]) all round, as a picture of the whole sky ([NEBULA_WIDE] by half
  *   that, the sky's directions laid out by their angle round and their height). The gas took some 70 steps of noise
  *   for each pixel, twice a frame (round the eye and on the wall); now it is one look into the picture. Drawn on the
- *   graphics card in one go, with half floats where the card can draw them, so the dark gas has no steps of
+ *   graphics card, with half floats where the card can draw them, so the dark gas has no steps of
  *   brightness; else in bytes stored as sRGB (finer steps in the dark), which the card turns back on reading.
  *
  * A shader reads it through [TOOLBOX_GLSL] (included in [VISTA_GLSL]), with [uniforms] among its own. Each thing
@@ -47,7 +53,7 @@ import io.peekandpoke.kraft.utils.jsObject
  * again from their data, but a drawn picture has none, so space would show no gas until the page is loaded again.
  * Nothing in the live act handles a lost context yet.
  */
-internal class Toolbox(renderer: WebGLRenderer) {
+internal class Toolbox(private val renderer: WebGLRenderer) {
 
     private val halfFloats = canDrawHalfFloats(renderer)
 
@@ -64,6 +70,23 @@ internal class Toolbox(renderer: WebGLRenderer) {
     /** The gas of space all round, as a texture ([TOOLBOX_GLSL]'s `vNebulaAt`). */
     val nebula: Uniform<dynamic> = uniform(nebulaPicture.texture)
 
+    /** How far the gas shows: 0 until its picture is whole, then 1. */
+    private val nebulaShare: Uniform<Double> = uniform(0.0)
+
+    /** The gas's drawing: a quad filling the picture ([bakeScene]), seen by a camera of no account. */
+    private val bakeScene = Three.addon.createScene()
+    private val bakeCamera = Three.addon.createPerspectiveCamera(fov = 50.0, aspect = 1.0, near = 0.1, far = 10.0)
+
+    /** Whether the drawing's shader is compiled, so a band can be drawn without waiting for it. */
+    private var compiled = false
+
+    /** How many of the picture's bands are drawn. */
+    private var bands = 0
+
+    /** Whether everything is made: the show can use all of it. */
+    val ready: Boolean
+        get() = bands >= BANDS
+
     init {
         // round the sky the picture goes on where it began, so the look across that seam blends both sides
         nebulaPicture.texture.wrapS = TextureWrapping.RepeatWrapping
@@ -77,48 +100,101 @@ internal class Toolbox(renderer: WebGLRenderer) {
             nebulaPicture.texture.colorSpace = "srgb"
         }
 
-        bake(renderer = renderer, into = nebulaPicture, fragment = NEBULA_BAKE)
+        val material = Three.addon.createShaderMaterial(jsObject<ShaderMaterialParameters> {
+            this.uniforms = uniformsOf()
+            vertexShader = BAKE_VERTEX
+            fragmentShader = NEBULA_BAKE
+            depthWrite = false
+            depthTest = false
+        })
+        // the numbers as worked out: no tone mapping, no colour space (into a picture three.js adds neither anyway)
+        material.asDynamic().toneMapped = false
+
+        val quad = Three.addon.createMesh(Three.addon.createPlaneGeometry(2.0, 2.0), material)
+        quad.frustumCulled = false
+        bakeScene.add(quad)
+        compile()
     }
 
     /** The toolbox's uniforms by their names in [TOOLBOX_GLSL], for a shader's own. */
-    fun uniforms(): List<Pair<String, Uniform<*>>> = listOf("uNebula" to nebula)
+    fun uniforms(): List<Pair<String, Uniform<*>>> = listOf("uNebula" to nebula, "uNebulaShare" to nebulaShare)
+
+    /**
+     * Makes the next piece, once a frame until [ready]: one band of the gas's picture, once its shader is compiled.
+     * Gives whether everything is made.
+     */
+    fun step(): Boolean {
+        if (ready || !compiled) {
+            return ready
+        }
+
+        val tall = NEBULA_WIDE / 2 / BANDS
+        val target: dynamic = nebulaPicture
+        // where the renderer draws to: the screen, or a picture of someone's own
+        val drawnTo = renderer.getRenderTarget()
+
+        try {
+            // only this band: the quad still fills the whole picture, so each pixel gets its own direction
+            target.scissorTest = true
+            target.scissor.set(0, bands * tall, NEBULA_WIDE, tall)
+            renderer.setRenderTarget(nebulaPicture)
+            renderer.render(bakeScene, bakeCamera)
+        } finally {
+            target.scissorTest = false
+            renderer.setRenderTarget(drawnTo)
+        }
+
+        bands++
+
+        if (ready) {
+            nebulaShare.value = 1.0
+            bakeScene.disposeTree()
+        }
+
+        return ready
+    }
 
     fun dispose() {
         nebulaPicture.dispose()
+
+        if (!ready) {
+            bakeScene.disposeTree()
+        }
     }
 
-    private companion object {
-        /** How many pixels the gas's picture has round the sky (half as many from the bottom to the top). */
-        const val NEBULA_WIDE = 2048
+    /**
+     * Compiles the drawing's shader before the first band, on the card's own time where three.js can
+     * (`compileAsync`, with the browser's parallel compiling); else the first band compiles it. Compiled as it draws:
+     * into the picture (what three.js compiles depends on where it draws to).
+     */
+    private fun compile() {
+        val r: dynamic = renderer
 
-        /** Draws [fragment] once over the whole of [into]: a quad filling it, seen by no camera of its own. */
-        fun bake(renderer: WebGLRenderer, into: WebGLRenderTarget, fragment: String) {
-            val scene = Three.addon.createScene()
-            val material = Three.addon.createShaderMaterial(jsObject<ShaderMaterialParameters> {
-                this.uniforms = uniformsOf()
-                vertexShader = BAKE_VERTEX
-                fragmentShader = fragment
-                depthWrite = false
-                depthTest = false
-            })
-            val quad = Three.addon.createMesh(Three.addon.createPlaneGeometry(2.0, 2.0), material)
-            quad.frustumCulled = false
-            scene.add(quad)
-            // where the renderer draws to: the screen, or a picture of someone's own
-            val drawnTo = renderer.getRenderTarget()
+        if (r.compileAsync == undefined) {
+            compiled = true
 
-            try {
-                renderer.setRenderTarget(into)
-                // any camera: the quad fills the picture whatever it sees
-                val camera = Three.addon.createPerspectiveCamera(fov = 50.0, aspect = 1.0, near = 0.1, far = 10.0)
-                renderer.render(scene, camera)
-            } finally {
-                renderer.setRenderTarget(drawnTo)
-                scene.disposeTree()
-            }
+            return
         }
 
-        val BAKE_VERTEX = """
+        val drawnTo = renderer.getRenderTarget()
+
+        try {
+            renderer.setRenderTarget(nebulaPicture)
+            val done: dynamic = r.compileAsync(bakeScene, bakeCamera)
+            done.then({ _: dynamic -> compiled = true }, { _: dynamic -> compiled = true })
+        } finally {
+            renderer.setRenderTarget(drawnTo)
+        }
+    }
+
+    companion object {
+        /** In how many bands the gas's picture is drawn, one a frame: a 32nd of the work in each. */
+        const val BANDS = 32
+
+        /** How many pixels the gas's picture has round the sky (half as many from the bottom to the top). */
+        private const val NEBULA_WIDE = 2048
+
+        private val BAKE_VERTEX = """
 varying vec2 vUv;
 void main() {
   vUv = uv;
@@ -126,7 +202,7 @@ void main() {
 }"""
 
         /** The gas for each pixel of the picture: its direction from where it lies round and up ([NEBULA_GLSL]). */
-        val NEBULA_BAKE = """
+        private val NEBULA_BAKE = """
 $NOISE3_GLSL
 $NEBULA_GLSL
 $SKY_MAP_GLSL
@@ -220,12 +296,13 @@ vec3 vNebula(vec3 dir) {
  */
 internal val TOOLBOX_GLSL = """
 uniform sampler2D uNebula;
+uniform float uNebulaShare;
 $SKY_MAP_GLSL
 vec3 vNebulaAt(vec3 dir, float t) {
   // turned back by the drift (Rodrigues' rotation), the direction looks where the gas that has come here was made
   vec3 axis = $NEBULA_AXIS;
   float a = -t * ${NEBULA_DRIFT.toFixed(5)};
   vec3 d = dir * cos(a) + cross(axis, dir) * sin(a) + axis * dot(axis, dir) * (1.0 - cos(a));
-  return texture2D(uNebula, vSkyUv(d)).rgb;
+  return texture2D(uNebula, vSkyUv(d)).rgb * uNebulaShare;
 }
 """

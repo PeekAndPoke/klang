@@ -279,6 +279,17 @@ For later (the maintainer, 2026-12-13), not built yet:
   audience), and whatever asks for a look (the strobe, the time of day, the tour, a key) gets it only where the land
   shown offers it. During a change of land only what both lands offer stays on (the shadows and the ghosts never while
   a land is still visible). A new land then needs no change anywhere else.
+- Built (2026-12-13, the maintainer: "Ok please go ahead"): `SceneryManager` with `VistaLook.offers`
+  (`SceneryOffers`: screen, fence, surroundings; space none of them). It decides each frame the land, the wall's
+  opening, the fog, and how far the band's shadows and the ghosts (the windows, the ghosts' glow, Sirene's eyes in her
+  shadow, the band's shade on the land), the fence and the surroundings may show. The shadows and the ghosts wait for
+  the fog to hide the land and never show in space; a land changes only behind thick fog, and during a change only
+  what both offer is on; the fence and the surroundings fade (in space the fence is gone). Note: the band's shade on a
+  land's mist now goes too while the land is seen (the maintainer's rule); to judge in the running show.
+- The eyes in the dead wood dimmer, smaller, a deeper amber, each pair glowing up and sinking back slowly (the
+  maintainer: "too bright ... they need to appear a bit more 'hidden' / mysterious").
+- The toolbox is made a band a frame while the figures load (the maintainer: it "seems to fully block the ui"), its
+  shader compiled first where the browser can do it on its own time; the show starts once it is made.
 
 Shot plans and pictures of each round: `tmp/scenery-r<n>/` (not in the repo). On the show's page `?t=` is not taken
 (only the picture test freezes the show) and `opening=night` keeps it dark until the song: shots use `opening=off`, a
@@ -343,3 +354,4 @@ fixed `world=`, and a wait after the click.
 - 2026-12-13: round 5: space as a land of its own (`?vista=space`); the dead wood skips each ring where it can show
   nothing (abe7eeb7e), after the maintainer saw 10 fps on the Mac mini; tree meshes noted as the next step.
 - 2026-12-13: the toolbox, made before the show starts; the gas of space baked into it.
+- 2026-12-13: the scenery manager; the wood's eyes dimmer; the toolbox made a band a frame.

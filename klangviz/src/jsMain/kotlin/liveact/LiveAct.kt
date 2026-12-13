@@ -50,6 +50,7 @@ import io.peekandpoke.kraft.vdom.VDom
 import kotlinx.browser.window
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.awaitAnimationFrame
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlinx.html.Tag
@@ -556,6 +557,13 @@ class LiveAct(ctx: Ctx<Props>) : Component<LiveAct.Props>(ctx) {
         // the pixels as the oversampling and `?soft` ask for them (the stage starts with the screen's own), and the size
         sample()
 
+        // what the stage makes before the show, a piece a frame while the figures load: in one go it held up the page
+        val preparing = scope.launch {
+            while (!stage.prepare()) {
+                window.awaitAnimationFrame()
+            }
+        }
+
         scope.launch {
             // what the scene holds before the band comes: what the band adds is the band's ([BandGlow])
             val stageOnly = ctx.scene.children.toSet()
@@ -603,6 +611,9 @@ class LiveAct(ctx: Ctx<Props>) : Component<LiveAct.Props>(ctx) {
                 sheet = score.camera,
                 hands = handLooksOf(score.cast),
             )
+            // the show starts only once the stage has made all it makes before it (with a fast load, the figures can
+            // stand before)
+            preparing.join()
             // the clock last: it starts to listen to the music and to the page's keys, and from here on nothing can
             // fail before it is kept (and with it given up on unmount)
             val clock = ShowClock(
@@ -684,6 +695,7 @@ class LiveAct(ctx: Ctx<Props>) : Component<LiveAct.Props>(ctx) {
                     bend = now.stage::shadowsBend,
                     ghosts = now.stage.ghosts,
                     dark = WorldLight.glowShare(now.stage.world),
+                    screen = now.stage.screen,
                 )
             }
         }

@@ -86,6 +86,20 @@ object EyesInShadow {
     /** How brightly her eyes shine in her face at [share] of the crossing: fully at 0, not at all from [CROSS] on. */
     fun face(share: Double): Double = 1.0 - smooth(share / CROSS)
 
+    /**
+     * Whether her eyes want to be in her shadow (1) or in her face (0): with the front lamp on ([on], 0 or 1), or in a
+     * ghost ([ghosts] from a half on), but not where the stage has gone dark for the glow ([dark] from a half on), and
+     * only as far as the scenery behind lets the band's shadows show ([screen], 0 to 1: never onto a land still seen,
+     * never into space).
+     */
+    fun shown(on: Double, ghosts: Double, dark: Double, screen: Double): Double {
+        val inGhost = if (ghosts >= 0.5) 1.0 else 0.0
+        // where the stage has gone dark for the glow there is no shadow to be in: the eyes stay in her face
+        val lit = if (dark >= 0.5) 0.0 else 1.0
+
+        return maxOf(on, inGhost) * lit * screen.coerceIn(0.0, 1.0)
+    }
+
     /** How brightly her eyes shine in her shadow at [share] of the crossing: not at all up to 1 - [CROSS], fully at 1. */
     fun wall(share: Double): Double = smooth((share - (1.0 - CROSS)) / CROSS)
 }

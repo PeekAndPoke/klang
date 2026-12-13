@@ -19,6 +19,7 @@ import io.peekandpoke.klang.workshop.threejs.Uniform
 import io.peekandpoke.klang.workshop.threejs.createColor
 import io.peekandpoke.klang.workshop.threejs.createCylinderGeometry
 import io.peekandpoke.klang.workshop.threejs.createInstancedMesh
+import io.peekandpoke.klang.workshop.threejs.depthWrite
 import io.peekandpoke.klang.workshop.threejs.fog
 import io.peekandpoke.klang.workshop.threejs.onBeforeCompile
 import io.peekandpoke.klang.workshop.threejs.scale
@@ -64,6 +65,19 @@ import kotlin.math.sqrt
 class Fence internal constructor(scene: Scene, toolbox: Toolbox) {
     /** The wire mesh, the posts and the surface behind. */
     private val parts: List<Object3D>
+
+    /**
+     * The wire mesh and the posts, which fade where the scenery has no fence ([presence]), with their materials; the
+     * surface behind stays (the land is drawn on it).
+     */
+    private val wires: List<Object3D>
+    private val wireMaterials: List<MeshStandardMaterial>
+
+    /** The posts: they cast the front lamp's shadows only while they stand more than half ([presence]). */
+    private val postsMesh: Object3D
+
+    /** How far the wire mesh and the posts stand ([presence]): 0 (gone) to 1. */
+    private var standing = 1.0
 
     /** The land all round the theatre, where the land behind the fence is drawn all round ([PlaceBand]). */
     private val band: PlaceBand
@@ -176,6 +190,8 @@ class Fence internal constructor(scene: Scene, toolbox: Toolbox) {
 
         // the posts the mesh hangs on, a little in front of it; the front lamp throws their shadows onto the back
         val steel = postMaterial()
+        // see-through as the mesh is, so the posts can fade with it (at 1 they draw as solid steel)
+        steel.transparent = true
         val post = Three.addon.createCylinderGeometry(
             radiusTop = POST_RADIUS,
             radiusBottom = POST_RADIUS,
@@ -206,6 +222,9 @@ class Fence internal constructor(scene: Scene, toolbox: Toolbox) {
             )
         }
 
+        // in the mesh's place among what is see-through: the haze before and behind it falls before or after them by
+        // its depth, as it does for the mesh (see-through themselves, at the default place they drew over the haze)
+        posts.renderOrder = ORDER
         posts.castShadow = true
         posts.receiveShadow = true
         scene.add(posts)
@@ -288,6 +307,9 @@ class Fence internal constructor(scene: Scene, toolbox: Toolbox) {
         scene.add(back)
 
         parts = listOf(mesh, posts, back)
+        wires = listOf(mesh, posts)
+        postsMesh = posts
+        wireMaterials = listOf(meshMaterial, steel)
         shapes = PlaceShapes(scene)
         band = PlaceBand(
             scene = scene,
@@ -316,6 +338,29 @@ class Fence internal constructor(scene: Scene, toolbox: Toolbox) {
         for (part in parts) {
             part.visible = visible
         }
+
+        presence(standing)
+    }
+
+    /**
+     * How far the wire mesh and its posts stand this frame, [share] from 0 (gone: neither drawn nor casting) to 1 (as
+     * made), where the scenery behind has no fence ([SceneryOffers.fence]: space, where its fine lit wires looked like
+     * aliasing as the camera turned, the maintainer, 2026-12-13); the surface behind stays.
+     */
+    fun presence(share: Double) {
+        standing = share.coerceIn(0.0, 1.0)
+
+        for (material in wireMaterials) {
+            material.opacity = standing
+            // fading, they no longer cut themselves into the haze drawn behind them after
+            material.depthWrite = standing >= 1.0
+        }
+
+        postsMesh.castShadow = standing >= 0.5
+
+        for (wire in wires) {
+            wire.visible = shown && standing > 0.0
+        }
     }
 
     /**
@@ -323,18 +368,20 @@ class Fence internal constructor(scene: Scene, toolbox: Toolbox) {
      * the wires half as much. In the ghosts ([WorldLight.ghostShare]) the windows show the ghosts' pale light in place
      * of the cold world, and the surface around them glows faintly in the colour's deep, at [level] (0 to 1: the
      * stage's light coming up in a show that opens, from pitch black; 1 otherwise; the windows take it with their share,
-     * [beyond]).
+     * [beyond]), and as far as the scenery lets the ghosts show ([screen], [SceneryFrame.screen]).
      */
-    fun world(world: WorldTime, level: Double = 1.0) {
+    fun world(world: WorldTime, level: Double = 1.0, screen: Double = 1.0) {
         backLean.world(world)
         wireLean.world(world = world, share = WIRE_LEAN)
         ghostShare.value = WorldLight.ghostShare(world)
 
         val (pr, pg, pb) = WorldLight.ghostPale(world)
         val (dr, dg, db) = WorldLight.ghostDepth(world)
+        // the deep glows only as far as the scenery lets the ghosts show (the windows go by [beyond]'s share)
+        val deep = level * screen
 
         ghostPale.set(pr, pg, pb)
-        ghostDepth.set(dr * level, dg * level, db * level)
+        ghostDepth.set(dr * deep, dg * deep, db * deep)
     }
 
     /**

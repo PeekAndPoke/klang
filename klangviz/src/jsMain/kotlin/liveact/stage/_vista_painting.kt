@@ -552,7 +552,9 @@ ${forestRings()}
   land += (vFog() * 0.5 + uSunGlow * 0.35) * shaft;
   a = max(a, min(shaft, 1.0));
   // eyes low between the stems, a pair or a few (WoodEyes: where each is now and how open), each blinking now and
-  // then on its own, hidden where a stem nearer than they are stands before them
+  // then on its own, hidden where a stem nearer than they are stands before them; dim, a deep amber, and each pair
+  // glowing up and sinking back slowly on its own, at times hardly there (the maintainer, 2026-12-13: "too bright ...
+  // they need to appear a bit more 'hidden' / mysterious")
   for (int p = 0; p < ${WoodEyes.PAIRS}; p++) {
     vec4 w = uWoodEyes[p];
     if (w.w <= 0.0) {
@@ -561,11 +563,12 @@ ${forestRings()}
     float fp = float(p);
     vec3 low = vRing(eye, dir, w.z);
     vec2 eye_ = vec2((vRound(low, w.z).y - w.x) * w.z, low.y - w.y);
-    float shine = smoothstep(0.14, 0.03, length(eye_ - vec2(-0.2, 0.0))) + smoothstep(0.14, 0.03, length(eye_ - vec2(0.2, 0.0)));
+    float shine = smoothstep(0.11, 0.02, length(eye_ - vec2(-0.2, 0.0))) + smoothstep(0.11, 0.02, length(eye_ - vec2(0.2, 0.0)));
     float before = w.z < ${WoodEyes.NEARER.toFixed(3)} ? nearer : near;
     shine *= w.w * step(0.04, fract(uVistaTime * (0.11 + 0.017 * fp) + 0.37 * fp)) * (1.0 - before);
-    land += vec3(1.0, 0.78 - 0.08 * fp, 0.2) * shine * 1.6;
-    a = max(a, min(shine, 1.0));
+    float glows = 0.25 + 0.75 * smoothstep(-0.4, 1.0, sin(uVistaTime * (0.21 + 0.05 * fp) + 2.3 * fp));
+    land += vec3(0.9, 0.5 - 0.05 * fp, 0.1) * shine * 0.55 * glows;
+    a = max(a, min(shine * glows, 1.0));
   }
   cover = a;
   return land;

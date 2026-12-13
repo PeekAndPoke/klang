@@ -98,4 +98,16 @@ class EyesInShadowSpec : StringSpec({
         EyesInShadow.face(0.5) shouldBe (EyesInShadow.wall(0.5) plusOrMinus 1e-12)
         EyesInShadow.face(0.5) shouldBeLessThan 0.1
     }
+
+    "her eyes go into her shadow with the lamp on or in a ghost, not in the glow, and only where the scenery lets them" {
+        // as before where the scenery lets the shadows show all the way
+        EyesInShadow.shown(on = 1.0, ghosts = 0.0, dark = 0.0, screen = 1.0) shouldBe 1.0
+        EyesInShadow.shown(on = 0.0, ghosts = 0.8, dark = 0.0, screen = 1.0) shouldBe 1.0
+        EyesInShadow.shown(on = 0.0, ghosts = 0.3, dark = 0.0, screen = 1.0) shouldBe 0.0
+        EyesInShadow.shown(on = 1.0, ghosts = 1.0, dark = 0.7, screen = 1.0) shouldBe 0.0
+        // never onto a land still seen or into space: the lamp on (the stroboscope) or a ghost, they stay in her face
+        EyesInShadow.shown(on = 1.0, ghosts = 0.0, dark = 0.0, screen = 0.0) shouldBe 0.0
+        EyesInShadow.shown(on = 0.0, ghosts = 1.0, dark = 0.0, screen = 0.0) shouldBe 0.0
+        EyesInShadow.shown(on = 1.0, ghosts = 0.0, dark = 0.0, screen = 0.5) shouldBe 0.5
+    }
 })
