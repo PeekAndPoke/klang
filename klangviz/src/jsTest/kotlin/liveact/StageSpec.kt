@@ -13,6 +13,8 @@ import io.kotest.matchers.ints.shouldBeLessThan
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
+import io.kotest.matchers.types.shouldBeSameInstanceAs
+import io.kotest.matchers.types.shouldNotBeSameInstanceAs
 import io.peekandpoke.klang.viz.liveact.lights.FrontLight
 import io.peekandpoke.klang.viz.liveact.lights.Lamp
 import io.peekandpoke.klang.viz.liveact.lights.LampGroup
@@ -20,6 +22,7 @@ import io.peekandpoke.klang.viz.liveact.lights.ShadowQuality
 import io.peekandpoke.klang.viz.liveact.lights.WorldTime
 import io.peekandpoke.klang.viz.liveact.stage.AroundLook
 import io.peekandpoke.klang.viz.liveact.stage.BackWall
+import io.peekandpoke.klang.viz.liveact.stage.FarScene
 import io.peekandpoke.klang.viz.liveact.stage.Fence
 import io.peekandpoke.klang.viz.liveact.stage.PLATEAU
 import io.peekandpoke.klang.viz.liveact.stage.FloorLook
@@ -34,6 +37,7 @@ import io.peekandpoke.klang.viz.liveact.stage.Toolbox
 import io.peekandpoke.klang.viz.liveact.stage.UnderworldLook
 import io.peekandpoke.klang.viz.liveact.stage.VistaLook
 import io.peekandpoke.klang.viz.liveact.theatre.CrowdPlaces
+import io.peekandpoke.klang.workshop.threejs.createWebGLRenderTarget
 import io.peekandpoke.klang.workshop.threejs.fog
 import io.peekandpoke.klang.workshop.threejs.isLight
 import io.peekandpoke.kraft.addons.registry.AddonRegistry.Companion.addons
@@ -302,6 +306,167 @@ class StageSpec : StringSpec({
             light.asDynamic().shadow.map = null
             fence.beyond(front = front, share = 1.0)
             frame() shouldBe emptyList()
+        }
+    }
+
+    "the land is drawn once for each picture the stage is drawn into, and read from the picture of the render it is in" {
+        withThree { three ->
+            Three.addon = three
+
+            val scene = three.createScene()
+            val renderer = standInRenderer()
+            val noted: dynamic = renderer
+            // each render: the picture drawn into, and whether it was the land's own scene
+            val renders = mutableListOf<dynamic>()
+
+            noted.getDrawingBufferSize = { v: dynamic -> v.set(800, 450) }
+            // the screen drawn in part, within a box (in css pixels, two device pixels each)
+            noted.getCurrentViewport = { v: dynamic -> v.set(10, 20, 700, 400) }
+            noted.getScissorTest = { true }
+            noted.getScissor = { v: dynamic -> v.set(5, 6, 7, 8) }
+            noted.getPixelRatio = { 2 }
+            noted.getActiveCubeFace = { 0 }
+            noted.getActiveMipmapLevel = { 0 }
+            noted.render = { drawn: dynamic, _: dynamic ->
+                if (drawn !== scene) {
+                    renders.add(noted.target)
+                }
+            }
+
+            val fence = Fence(scene = scene, toolbox = Toolbox(renderer))
+            val eye = three.createPerspectiveCamera(fov = 50.0, aspect = 16.0 / 9.0, near = 0.1, far = 110.0)
+            val stage: dynamic = scene
+            // the land's picture the band round the eye reads now (it shares the land's uniforms with the wall)
+            val band: dynamic = scene.children.single { child ->
+                val u: dynamic = child.asDynamic().material?.uniforms
+
+                u != null && u.uBandShow != null
+            }
+            val reads = { band.material.uniforms.uLandPicture.value }
+            val readSize = {
+                val size: dynamic = band.material.uniforms.uLandSize.value
+
+                "${size.x}x${size.y}"
+            }
+            // a mirror's picture: it draws only a part of itself, and only within its box
+            val mirror: dynamic = three.createWebGLRenderTarget(width = 200, height = 100, options = js("({})"))
+
+            mirror.viewport.set(0, 0, 150, 75)
+            mirror.scissor.set(10, 20, 30, 40)
+            mirror.scissorTest = true
+            eye.asDynamic().updateMatrixWorld()
+
+            fun open(look: VistaLook, veil: Double = 0.0) {
+                fence.vista(look = look, open = 1.0, shade = 0.0, t = 0.0, sky = null, veil = veil)
+            }
+
+            // a frame: the screen's render, the mirror's inside it; gives the pictures the land was drawn into, and
+            // what the band reads in the screen's render after the mirror's
+            fun frame(): List<dynamic> {
+                renders.clear()
+                noted.target = null
+                stage.onBeforeRender(renderer, scene, eye, null)
+                stage.onBeforeRender(renderer, scene, eye, mirror)
+                stage.onAfterRender(renderer, scene, eye)
+                (noted.target === null) shouldBe true
+
+                return renders.toList()
+            }
+
+            open(VistaLook.Sea)
+
+            val first = frame()
+
+            // the screen's picture, then the mirror's: as large as each, drawing the same part of it
+            first.size shouldBe 2
+            first[0].unsafeCast<Any>() shouldNotBeSameInstanceAs first[1].unsafeCast<Any>()
+            "${first[0].width}x${first[0].height}" shouldBe "800x450"
+            "${first[0].viewport.x},${first[0].viewport.y},${first[0].viewport.z},${first[0].viewport.w}" shouldBe "10,20,700,400"
+            "${first[0].scissor.x},${first[0].scissor.y},${first[0].scissor.z},${first[0].scissor.w}" shouldBe "10,12,14,16"
+            first[0].scissorTest.unsafeCast<Boolean>() shouldBe true
+            "${first[1].width}x${first[1].height}" shouldBe "200x100"
+            "${first[1].viewport.z}x${first[1].viewport.w}" shouldBe "150x75"
+            "${first[1].scissor.x},${first[1].scissor.y},${first[1].scissor.z},${first[1].scissor.w}" shouldBe "10,20,30,40"
+            first[1].scissorTest.unsafeCast<Boolean>() shouldBe true
+
+            // after the mirror's render the screen's picture is read again, at its size
+            (reads() === first[0].texture) shouldBe true
+            readSize() shouldBe "800x450"
+            stage.onAfterRender(renderer, scene, eye)
+
+            // the next frame draws into the same pictures
+            val next = frame()
+
+            next[0].unsafeCast<Any>() shouldBeSameInstanceAs first[0].unsafeCast<Any>()
+            next[1].unsafeCast<Any>() shouldBeSameInstanceAs first[1].unsafeCast<Any>()
+            stage.onAfterRender(renderer, scene, eye)
+
+            // the window grown: the screen's picture grows with it
+            noted.getDrawingBufferSize = { v: dynamic -> v.set(1000, 500) }
+
+            val grown = frame()
+
+            "${grown[0].width}x${grown[0].height}" shouldBe "1000x500"
+            stage.onAfterRender(renderer, scene, eye)
+
+            // the mirror's render on its own reads the mirror's picture
+            stage.onBeforeRender(renderer, scene, eye, mirror)
+            (reads() === first[1].texture) shouldBe true
+            readSize() shouldBe "200x100"
+            stage.onAfterRender(renderer, scene, eye)
+
+            // the mirror not seen: its picture kept a while (a shot away from it and back), then let go (a mirror off,
+            // or made anew at another size)
+            var mirrorsFreed = false
+            val mirrors: dynamic = first[1]
+            val free: dynamic = mirrors.dispose
+
+            mirrors.dispose = { mirrorsFreed = true; free.call(mirrors) }
+            noted.target = null
+
+            repeat(FarScene.KEPT_FRAMES) {
+                stage.onBeforeRender(renderer, scene, eye, null)
+                stage.onAfterRender(renderer, scene, eye)
+            }
+
+            mirrorsFreed shouldBe false
+            stage.onBeforeRender(renderer, scene, eye, null)
+            stage.onAfterRender(renderer, scene, eye)
+            mirrorsFreed shouldBe true
+
+            // the wall not open, closed, or the abbey (worked out on the wall itself): no land drawn
+            fence.vista(look = VistaLook.Sea, open = 0.0, shade = 0.0, t = 0.0, sky = null, veil = 0.0)
+            frame() shouldBe emptyList()
+            stage.onAfterRender(renderer, scene, eye)
+            open(VistaLook.Wall)
+            frame() shouldBe emptyList()
+            stage.onAfterRender(renderer, scene, eye)
+            open(VistaLook.Abbey)
+            frame() shouldBe emptyList()
+            stage.onAfterRender(renderer, scene, eye)
+
+            // the wood hidden whole by the fog: not drawn (only its mist shows); the sea in the same fog still is (the
+            // band round the eye keeps its shape)
+            open(VistaLook.Forest, veil = 1.0)
+            frame() shouldBe emptyList()
+            stage.onAfterRender(renderer, scene, eye)
+            open(VistaLook.Forest, veil = 0.0)
+
+            // (the screen's picture kept through the few frames without a land)
+            val again = frame()
+
+            again.size shouldBe 2
+            again[0].unsafeCast<Any>() shouldBeSameInstanceAs first[0].unsafeCast<Any>()
+            stage.onAfterRender(renderer, scene, eye)
+            open(VistaLook.Sea, veil = 1.0)
+            frame().size shouldBe 2
+            stage.onAfterRender(renderer, scene, eye)
+
+            // the fence hidden: nothing of the land shows
+            fence.show(false)
+            open(VistaLook.Sea)
+            frame() shouldBe emptyList()
+            stage.onAfterRender(renderer, scene, eye)
         }
     }
 

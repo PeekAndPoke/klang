@@ -29,8 +29,9 @@ gates the band's shadows).
   `stage/_vista_painting.kt`), drawn on the opened back wall (`stage/Fence.kt`) and round the audience
   (`stage/PlaceBand.kt`). They are the dearest thing on the screen. KLANG-00515 makes them fast: no land work where
   the fog hides it whole (step 1); one shader program per land, chosen by a `VISTA` define, none for the closed
-  wall, all compiled ahead before the show (`Fence.warm`, step 5, brought forward). Next, KLANG-00516: every land
-  drawn first by a far scene with a camera of its own (beyond a kilometre), the forest's trees as geometry.
+  wall, all compiled ahead before the show (`Fence.warm`, step 5, brought forward). KLANG-00516: the land is now
+  worked out once for each picture the stage is drawn into (`stage/FarScene.kt`, from the scene's
+  `onBeforeRender`), the wall and the band read it; next, the forest's trees as geometry in that far scene.
 - **Speed**: on the Mac mini every land runs 60 fps since the per-land programs, except the forest (9 fps; its
   program holds some 1,900 sin hashes in 22 written-out rings). The band's windows and ghosts read a silhouette
   made once a frame (`stage/ShadowSilhouette.kt`). The show's drawer shows "fps, cpu"; the card's own clock only
@@ -89,6 +90,7 @@ gates the band's shadows).
 
 ## History
 
+- 2026-12-13: the far scene (`stage/FarScene.kt`): the land worked out once a picture, read by the wall and the band.
 - 2026-12-13: the Mac mini set as the baseline; the far scene planned (KLANG-00516); the silhouette.
 - 2026-12-13: one program per land, compiled ahead (KLANG-00515).
 - 2026-12-13: memory set up (the maintainer: keep the live act's knowledge where it can move to its own repo).

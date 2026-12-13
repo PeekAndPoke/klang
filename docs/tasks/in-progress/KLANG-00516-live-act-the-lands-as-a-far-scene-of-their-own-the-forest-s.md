@@ -1,6 +1,7 @@
 # KLANG-00516: Live act: the lands as a far scene of their own, the forest's trees real
 
-> **Status (2026-12-13): IN PROGRESS.** Step 1 (the far scene, drawing today's lands) next.
+> **Status (2026-12-13): IN PROGRESS.** Step 1 (the far scene, drawing today's lands) in review; step 2 (the forest's
+> trees as geometry) next.
 >
 > **Part of:** KLANG-00447 (Live act: a band on a stage, played by the song)
 
@@ -70,3 +71,7 @@ Decided with the maintainer, 2026-12-13:
 
 - 2026-12-13: created, with the maintainer's decisions above (after KLANG-00515's step 5 and the forest's read).
 - 2026-12-13: the farthest trees in a skybox, lit live (the maintainer's idea), as step 3.
+- 2026-12-13: step 1 built: `stage/FarScene.kt`, the land worked out once for each picture the stage is drawn into;
+  the wall and the band read it. Stills of every land from a build of the commit before and after: the lands pixel for
+  pixel alike. The wall's and the band's programs no longer hold the land's code (the forest's 22 rings live in the
+  pass alone); a Mac mini measurement is next.

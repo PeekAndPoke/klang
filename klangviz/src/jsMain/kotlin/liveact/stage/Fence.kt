@@ -17,6 +17,7 @@ import io.peekandpoke.klang.viz.liveact.vec
 import io.peekandpoke.klang.workshop.threejs.CompiledShader
 import io.peekandpoke.klang.workshop.threejs.RenderTargetOptions
 import io.peekandpoke.klang.workshop.threejs.Uniform
+import io.peekandpoke.klang.workshop.threejs.Uniforms
 import io.peekandpoke.klang.workshop.threejs.WebGLRenderTarget
 import io.peekandpoke.klang.workshop.threejs.createColor
 import io.peekandpoke.klang.workshop.threejs.createCylinderGeometry
@@ -31,6 +32,7 @@ import io.peekandpoke.klang.workshop.threejs.set
 import io.peekandpoke.klang.workshop.threejs.setRenderTarget
 import io.peekandpoke.klang.workshop.threejs.uniform
 import io.peekandpoke.klang.workshop.threejs.uniformsOf
+import io.peekandpoke.kraft.addons.threejs.js.Camera
 import io.peekandpoke.kraft.addons.threejs.js.Color
 import io.peekandpoke.kraft.addons.threejs.js.MaterialSide
 import io.peekandpoke.kraft.addons.threejs.js.Mesh
@@ -88,6 +90,15 @@ class Fence internal constructor(scene: Scene, toolbox: Toolbox) {
 
     /** The land all round the theatre, where the land behind the fence is drawn all round ([PlaceBand]). */
     private val band: PlaceBand
+
+    /** The scene the fence stands in: its renders draw the land first ([far]). */
+    private val stageScene: Scene = scene
+
+    /** The land itself, drawn once for each picture the stage is drawn into, read by the wall and the band. */
+    private val far: FarScene
+
+    /** The land's light for the band and the far scene, and the far scene's picture for all its readers. */
+    private val landUniforms: Uniforms
 
     /** The land's near shapes, one at each end of the fence ([PlaceShapes]). */
     private val shapes: PlaceShapes
@@ -290,10 +301,12 @@ class Fence internal constructor(scene: Scene, toolbox: Toolbox) {
             shader.uniforms["uVeil"] = vistaVeil
             shader.uniforms["uVistaLevel"] = vistaLevel
             shader.uniforms["uScreen"] = screenShare
+            shader.uniforms["uLandPicture"] = landUniforms.asDynamic()["uLandPicture"]
+            shader.uniforms["uLandSize"] = landUniforms.asDynamic()["uLandSize"]
             shader.vertexShader = shader.vertexShader.withWorld()
             backLean.into(shader)
             shader.fragmentShader = shader.fragmentShader
-                .replaceFirst("#include <common>", "#include <common>\nvarying vec3 vWorld;\nvarying vec2 vSurf;\n$SUN_GLOW\n$STAINS\n$BEYOND\n$GHOST\n$VISTA_GLSL\nuniform float uShadowReady, uVistaShade, uVeil, uVistaLevel, uScreen;")
+                .replaceFirst("#include <common>", "#include <common>\nvarying vec3 vWorld;\nvarying vec2 vSurf;\n$SUN_GLOW\n$STAINS\n$BEYOND\n$GHOST\n$VISTA_GLSL\n${FarScene.READ_GLSL}\n$VISTA_SEEN\nuniform float uShadowReady, uVistaShade, uVeil, uVistaLevel, uScreen;")
                 .replaceFirst(
                     "#include <color_fragment>",
                     // where the wall has opened only the mist is left of it, lying low: it takes the lamps' light
@@ -335,7 +348,7 @@ class Fence internal constructor(scene: Scene, toolbox: Toolbox) {
                         // dearest thing on the screen, KLANG-00515)
                         "if (uOpen > 0.0 && uVista > 0.5 && uVeil < ${SceneryManager.HIDDEN_FROM.toFixed(2)}) {\n" +
                         "  float held = uShadowReady > 0.5 && uVistaShade > 0.0 ? windowAt(vWorld) * uVistaShade : 0.0;\n" +
-                        "  totalEmissiveRadiance += uVistaLevel * opened * vista(vWorld) * (1.0 - 0.75 * held) * (1.0 - clamp(uVeil / ${SceneryManager.HIDDEN_FROM.toFixed(2)}, 0.0, 1.0));\n" +
+                        "  totalEmissiveRadiance += uVistaLevel * opened * vistaSeen(vWorld) * (1.0 - 0.75 * held) * (1.0 - clamp(uVeil / ${SceneryManager.HIDDEN_FROM.toFixed(2)}, 0.0, 1.0));\n" +
                         "}\n" +
                         "totalEmissiveRadiance += uGhostDepth * (0.7 + 0.6 * stain);\n" +
                         "if (uBeyond > 0.0) {\n" +
@@ -363,24 +376,29 @@ class Fence internal constructor(scene: Scene, toolbox: Toolbox) {
         postsMesh = posts
         wireMaterials = listOf(meshMaterial, steel)
         shapes = PlaceShapes(scene)
-        band = PlaceBand(
-            scene = scene,
-            uniforms = uniformsOf(
-                "uSunGlow" to glowUniform,
-                "uSunAt" to sunAtUniform,
-                "uSunSize" to sunSize,
-                "uVista" to vistaKind,
-                "uOpen" to vistaOpen,
-                "uVistaTime" to vistaTime,
-                "uWoodEyes" to woodEyesUniform,
-                "uVistaMist" to uniform(vistaMist),
-                "uSkyLow" to uniform(skyLow),
-                "uSkyHigh" to uniform(skyHigh),
-                "uVistaLevel" to vistaLevel,
-                "uVeil" to vistaVeil,
-                *toolbox.uniforms().toTypedArray(),
-            ),
+        landUniforms = uniformsOf(
+            "uSunGlow" to glowUniform,
+            "uSunAt" to sunAtUniform,
+            "uSunSize" to sunSize,
+            "uVista" to vistaKind,
+            "uOpen" to vistaOpen,
+            "uVistaTime" to vistaTime,
+            "uWoodEyes" to woodEyesUniform,
+            "uVistaMist" to uniform(vistaMist),
+            "uSkyLow" to uniform(skyLow),
+            "uSkyHigh" to uniform(skyHigh),
+            "uVistaLevel" to vistaLevel,
+            "uVeil" to vistaVeil,
+            *toolbox.uniforms().toTypedArray(),
         )
+        band = PlaceBand(scene = scene, uniforms = landUniforms)
+        far = FarScene(landUniforms)
+
+        // the land first, for each render of the stage (the mirror's inside the screen's), at its start
+        scene.asDynamic().onBeforeRender = { renderer: WebGLRenderer, _: dynamic, camera: Camera, target: dynamic ->
+            far.before(renderer = renderer, eye = camera, target = target)
+        }
+        scene.asDynamic().onAfterRender = { _: dynamic, _: dynamic, _: dynamic -> far.after() }
     }
 
     /**
@@ -453,6 +471,7 @@ class Fence internal constructor(scene: Scene, toolbox: Toolbox) {
         val promises = listOf(
             renderer.asDynamic().compileAsync(back, camera, scene),
             band.compileAsync(renderer = renderer, camera = camera, scene = scene),
+            far.compileAsync(renderer),
         ) + shapesPromises
         val done = { _: dynamic -> pending-- }
 
@@ -470,6 +489,7 @@ class Fence internal constructor(scene: Scene, toolbox: Toolbox) {
         backMaterial.asDynamic().defines["VISTA"] = kind
         backMaterial.needsUpdate = true
         band.program(kind)
+        far.program(kind)
     }
 
     /** Shows the fence ([visible]) or hides it, with all it holds kept: hidden, it is neither drawn nor casts. */
@@ -597,6 +617,12 @@ class Fence internal constructor(scene: Scene, toolbox: Toolbox) {
     /** Frees what the fence holds on the card beyond its scene's meshes: the silhouette's pictures. */
     fun dispose() {
         silhouette.dispose()
+        far.dispose()
+        // the stage's renders no longer draw the land (a render of the scene after this would make a picture anew)
+        val hooked: dynamic = stageScene
+
+        js("delete hooked.onBeforeRender")
+        js("delete hooked.onAfterRender")
     }
 
     /** Puts the land all round the theatre round [camera], where this frame is seen from ([PlaceBand.follow]). */
@@ -620,6 +646,10 @@ class Fence internal constructor(scene: Scene, toolbox: Toolbox) {
         vistaVeil.value = veil
         vistaLevel.value = level
         band.show(show = if (shown) open else 0.0, drawn = look in VistaLook.ALL_ROUND)
+        // the land is worked out where the wall or the band shows it: not where the fog hides the wood whole (the wall
+        // shows no land behind thick fog, and the band round the eye only the wood's mist then); the other lands' band
+        // keeps its shape in the fog
+        far.need(shown && open > 0.0 && look in VistaLook.ALL_ROUND && !(look == VistaLook.Forest && veil >= SceneryManager.HIDDEN_FROM))
         shapes.show(look = if (shown && open > 0.5) look else VistaLook.Wall)
         vistaKind.value = look.kind.toDouble()
         programFor(look.kind.coerceAtLeast(0))
@@ -814,6 +844,20 @@ class Fence internal constructor(scene: Scene, toolbox: Toolbox) {
 
             return CURVE_MIDDLE_Z - sqrt(radius * radius - x * x)
         }
+
+        /**
+         * The land through the opened wall at [world] (`vistaSeen`): the abbey worked out here, on the wall it belongs
+         * to (it is cheap); every other land as the far scene drew it at this pixel, the sky where it covers nothing.
+         */
+        private val VISTA_SEEN = """
+vec3 vistaSeen(vec3 world) {
+#if VISTA == 4
+  return vista(world);
+#else
+  vec4 seen = farLand();
+  return seen.rgb + vSky(normalize(world - cameraPosition), vSun()) * (1.0 - seen.a);
+#endif
+}"""
 
         /**
          * The sun on the surface at a place (x, y): a close glow, a wider one and a faint wide one, a little flatter

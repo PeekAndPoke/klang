@@ -25,10 +25,10 @@ import io.peekandpoke.kraft.utils.jsObject
 /**
  * The far land all round the theatre (KLANG-00509, round 1's pilot: the peaks): a ball round whoever looks, as the
  * sky is ([NightSky]), just inside it and drawn just after it, showing the land where the eye's ray meets it and the
- * sky through it everywhere else. The land is the one the wall behind the fence opens onto ([VISTA_GLSL], worked out
- * the same way for the same ray), so the two meet without a seam; the wall's surface stays where it is, for the band's
- * shadows. The sea, the peaks, the forest and space are drawn all round so far ([VistaLook.ALL_ROUND]); for the
- * abbey the band shows nothing.
+ * sky through it everywhere else. The land is the one the wall behind the fence opens onto, read from the same
+ * picture ([FarScene]: worked out once for the eye's ray through each pixel), so the two meet without a seam; the
+ * wall's surface stays where it is, for the band's shadows. The sea, the peaks, the forest and space are drawn all
+ * round so far ([VistaLook.ALL_ROUND]); for the abbey the band shows nothing.
  *
  * Its light is the land's on the wall: the same uniforms, handed in as [uniforms] (the sun, the mist, the land's level
  * and how far the fog before it hides it), and how far it shows ([show], 0 to 1).
@@ -107,6 +107,7 @@ void main() {
         val FRAGMENT = """
 ${Fence.SUN_GLOW}
 $VISTA_GLSL
+${FarScene.READ_GLSL}
 uniform float uBandShow, uVistaLevel, uVeil;
 varying vec3 vWorld;
 void main() {
@@ -131,8 +132,10 @@ void main() {
     return;
   }
 #endif
-  float cover;
-  vec3 land = vLand(cameraPosition, dir, sun, cover);
+  // the land as the far scene drew it at this pixel this frame ([FarScene])
+  vec4 seen = farLand();
+  float cover = seen.a;
+  vec3 land = seen.rgb;
   // the wood's sky stands all round, over the night's: one sky for the land behind the fence and round the stadium,
   // so the fence's ends meet nothing (the maintainer, 2026-12-12: the two "should not meet")
 #ifdef VISTA_WOOD

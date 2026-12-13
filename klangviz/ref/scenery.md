@@ -31,7 +31,12 @@ Everything the band casts on the back: the lit windows, the ghosts, the band's s
   (cache key `fence-back-stains-sun-beyond`): the closed wall, and where it is open (`opened`) the land from
   `VISTA_GLSL` behind the fog. The lamps' shadows there are faded by wrapping three's `getShadow` in a macro (r186's
   six arguments; pinned by `jsTest/.../StageSpec.kt`).
-- `stage/PlaceBand.kt`: the band of land round the audience, the same land so the two meet.
+- `stage/FarScene.kt` (KLANG-00516): the land itself, drawn once for each picture the stage is drawn into (the
+  screen's, the mirror's), from the stage scene's `onBeforeRender`: a full-screen pass running `vLand` along the eye's
+  ray into a half-float picture as large as that picture (light times cover, and the cover). The wall (`vistaSeen`)
+  and the band read it at their pixel; only the abbey is still worked out on the wall. Not drawn where no land shows
+  (the wall closed, the abbey, the wood hidden whole by fog). Step 2 adds the forest's trees to this scene.
+- `stage/PlaceBand.kt`: the band of land round the audience, read from the far scene's picture so the two meet.
 - `stage/_vista_painting.kt`: `VISTA_GLSL`, the lands as functions (`vista`, `vLand`, `vSky`), pure: no globals
   written. `stage/_around_painting.kt` paints the shapes round the audience.
 - One program per land: `vLand()` and `vista()` pick the land by the `VISTA` define (its `VistaLook.kind`; 0 the
