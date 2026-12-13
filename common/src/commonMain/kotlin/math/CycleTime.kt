@@ -32,8 +32,8 @@ private fun roundTicks(x: Double): Double = floor(x + 0.5)
  * which is where the BigInt-backed `Rational` spent almost all of its time on Kotlin/JS.
  *
  * Stored as a [Double] holding an exact integer. This is safe because:
- * - IEEE-754 represents every integer up to 2^53 exactly. 2^53 / [T] is about 766000 cycles, which is
- *   106 hours (4.4 days) of playing at 2 cycles per second, far beyond any session.
+ * - IEEE-754 represents every integer up to 2^53 exactly. 2^53 / [T] is about 40300 cycles, which is
+ *   5.6 hours of playing at 2 cycles per second (11.2 hours at 1 cycle per second); past that a tick is no longer exact.
  * - Therefore `+`, `-`, unary minus, and `times(Int)` are **bit-exact with no rounding**.
  * - Rounding is only applied where a value is first put on the tick grid: [ofCycles], [ofSubdivision],
  *   [scaleBy]/[divBy]. That rounding is the intended quantization (e.g. a `0.001`-cycle humanization
@@ -43,11 +43,11 @@ private fun roundTicks(x: Double): Double = floor(x + 0.5)
  * a primitive `double` on JVM, so the abstraction is zero-cost on the hot path.
  *
  * ### Exactness envelope
- * `T = 2^10 * 3^3 * 5^2 * 7 * 11 * 13 * 17 = 11762150400` (KLANG-00506, times 17 in the finer T
+ * `T = 2^10 * 3^3 * 5^2 * 7 * 11 * 13 * 17 * 19 = 223480857600` (KLANG-00506, times 17 * 19 in the finer T
  * experiment) represents exactly: dyadic subdivisions down to 1/1024, thirds, ninths and 1/27, fifths and 1/25,
- * sevenths, elevenths, thirteenths, 17ths, and every product of these (1/6, 1/12, 1/18, 1/36, 1/45, 1/52,
- * 1/99, 1/105, 1/143, 1/17, 1/51 ...). Other subdivisions (a prime of 19 or more,
- * 7^2, 11^2, 13^2, 17^2, 3^4, 5^3, dyadic finer than 1/1024) are **rounded to the nearest tick**, a fraction of a
+ * sevenths, elevenths, thirteenths, 17ths, 19ths, and every product of these (1/6, 1/12, 1/18, 1/36, 1/45, 1/52,
+ * 1/99, 1/105, 1/143, 1/17, 1/19, 1/323 ...). Other subdivisions (a prime of 23 or more,
+ * 7^2, 11^2, 13^2, 17^2, 19^2, 3^4, 5^3, dyadic finer than 1/1024) are **rounded to the nearest tick**, a fraction of a
  * microsecond at any tempo. Where a stretch would magnify that rounding, [snapToGrid] puts the result back on the
  * musical grid.
  */
@@ -95,7 +95,7 @@ value class CycleTime(val ticks: Double) : Comparable<CycleTime> {
      * no snap; only the call that knows it stretches knows its factor and therefore the slack. A snap hidden in the
      * arithmetic would move values that were exact.
      *
-     * A [slack] of 0 or less returns this value unchanged. From a slack of [GRID] / 2 on (a stretch by about 875159
+     * A [slack] of 0 or less returns this value unchanged. From a slack of [GRID] / 2 on (a stretch by about 16.6 million
      * or more) every value goes to its nearest line; harmless, as an end then moves by at most about 1e-4 cycle.
      */
     fun snapToGrid(slack: Double): CycleTime {
@@ -150,11 +150,11 @@ value class CycleTime(val ticks: Double) : Comparable<CycleTime> {
 
     companion object {
         /**
-         * Ticks per cycle: 2^10 * 3^3 * 5^2 * 7 * 11 * 13 * 17 (KLANG-00506, times 17 in the finer T experiment).
-         * Highly composite: exact tuplets up to 17 and their products, dyadic down to 1/1024. Before KLANG-00506 it was
+         * Ticks per cycle: 2^10 * 3^3 * 5^2 * 7 * 11 * 13 * 17 * 19 (KLANG-00506, times 17 * 19 in the finer T experiment).
+         * Highly composite: exact tuplets up to 19 and their products, dyadic down to 1/1024. Before KLANG-00506 it was
          * 110100480 (2^20 * 3 * 5 * 7), then 691891200.
          */
-        const val T: Double = 11762150400.0
+        const val T: Double = 223480857600.0
 
         /**
          * Lines per cycle of the musical grid that [snapToGrid] snaps to: 6720 = 2^6 * 3 * 5 * 7, so every
@@ -162,7 +162,7 @@ value class CycleTime(val ticks: Double) : Comparable<CycleTime> {
          */
         const val GRID_LINES: Double = 6720.0
 
-        /** Ticks between two grid lines: [T] / [GRID_LINES] = 1750320. */
+        /** Ticks between two grid lines: [T] / [GRID_LINES] = 33256080. */
         const val GRID: Double = T / GRID_LINES
 
         /**
