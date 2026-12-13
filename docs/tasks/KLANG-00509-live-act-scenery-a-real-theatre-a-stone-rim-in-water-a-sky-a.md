@@ -216,7 +216,9 @@ cloth round its shoulders that waves in the wind. Thoughts for when it comes: th
 it, sand blowing off the dunes' crests in thin veils and the cloth streaming the same way, so the eye reads the wind
 before it reads anything else; the dunes as soft ridges behind each other, paler the farther, like the peaks; the
 statue only a dark shape in the haze, its cloth the one thing that moves at that distance, slowly, so it reads as
-huge.
+huge. And something that shows the wind blowing sand about (the maintainer, 2026-12-13): streaks of sand low over
+the ground racing past, thicker near and thinning with distance, now and then a gust that lifts a brighter veil
+across the view; perhaps a few grains drifting through the theatre itself, so the wind reaches the audience too.
 
 Shot plans and pictures of each round: `tmp/scenery-r<n>/` (not in the repo). On the show's page `?t=` is not taken
 (only the picture test freezes the show) and `opening=night` keeps it dark until the song: shots use `opening=off`, a
