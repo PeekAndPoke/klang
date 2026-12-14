@@ -14,6 +14,13 @@ Two glow-world stills (front camera, the wall closed and the sea open) did not s
 
 ## Decide before implementing
 
+The general rule behind it (the maintainer, 2026-12-14): "The vista should probably not 'override' any looks within
+the theater itself." The land lies behind the theatre: it may show through the open wall and round the eye, but its
+light never changes how the theatre's own parts look (the floor, the fence, the fog over the plateau, the stage), and
+when the theatre goes dark, its darkness wins. Check every place the land's colours reach into the theatre (the
+distance fog's `Fence.ground`, the plateau's mist, the wall's low mist) against this rule, not only the forest.
+
+
 Find the cause first. Candidates, none confirmed:
 
 - **A land shining through** (the maintainer's guess, and the best fit): the open land's sky is brightest at its
