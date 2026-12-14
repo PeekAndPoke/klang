@@ -1,7 +1,7 @@
 # KLANG-00516: Live act: the lands as a far scene of their own, the forest's trees real
 
-> **Status (2026-12-14): IN PROGRESS.** Step 1 (the far scene) done; step 2 (the forest's trees as cards) built, in
-> review; the Mac mini's numbers next.
+> **Status (2026-12-14): IN PROGRESS.** Step 1 (the far scene) done; step 2 (the forest's trees as cards) done
+> (8bf12d2c6); the Mac mini's numbers next, then step 3 (the farthest trees in a skybox).
 >
 > **Part of:** KLANG-00447 (Live act: a band on a stage, played by the song)
 
