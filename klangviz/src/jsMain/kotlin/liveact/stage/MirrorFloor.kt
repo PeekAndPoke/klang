@@ -94,6 +94,8 @@ import kotlin.math.sqrt
  */
 class MirrorFloor(
     private val floor: Mesh,
+    /** Where the floor ends ([FLOOR_EDGE_GLSL]): the same edge as the floor's own material, the stage's. */
+    private val floorEdge: Uniform<Double>,
     private val scene: Scene,
     private val renderer: WebGLRenderer,
     private val hide: (Boolean) -> Unit,
@@ -204,6 +206,7 @@ class MirrorFloor(
             shader.uniforms["uMirrorLens"] = lens
             shader.uniforms["uMirrorScale"] = drawnShare
             shader.uniforms["uMirrorUnder"] = under
+            shader.uniforms["uFloorEdge"] = floorEdge
             shader.vertexShader = shader.vertexShader
                 .replaceFirst("#include <common>", "#include <common>\nvarying vec3 vFloorWorld;")
                 .replaceFirst(
@@ -212,7 +215,15 @@ class MirrorFloor(
                 )
             shader.fragmentShader = shader.fragmentShader
                 // the stage's edge (the mirror's reach), then the mirror image
-                .replaceFirst("#include <common>", "#include <common>\n$STAGE_EDGE_GLSL\n$MIRRORED")
+                .replaceFirst(
+                    "#include <common>",
+                    "#include <common>\n$STAGE_EDGE_GLSL\nuniform float uFloorEdge;\n$FLOOR_EDGE_GLSL\n$MIRRORED",
+                )
+                // the floor ends where the open land has its edge, as the floor's own material does
+                .replaceFirst(
+                    "#include <clipping_planes_fragment>",
+                    "#include <clipping_planes_fragment>\nif (vPastFloor(vFloorWorld.xz, uFloorEdge) > 0.0) discard;",
+                )
                 // the marble, worked out once here, in the stone's colour and in its sheen
                 .replaceFirst(
                     "#include <color_fragment>",

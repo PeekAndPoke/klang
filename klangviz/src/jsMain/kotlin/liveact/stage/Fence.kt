@@ -19,7 +19,6 @@ import io.peekandpoke.klang.workshop.threejs.RenderTargetOptions
 import io.peekandpoke.klang.workshop.threejs.Uniform
 import io.peekandpoke.klang.workshop.threejs.Uniforms
 import io.peekandpoke.klang.workshop.threejs.WebGLRenderTarget
-import io.peekandpoke.klang.workshop.threejs.createColor
 import io.peekandpoke.klang.workshop.threejs.createCylinderGeometry
 import io.peekandpoke.klang.workshop.threejs.createInstancedMesh
 import io.peekandpoke.klang.workshop.threejs.createWebGLRenderTarget
@@ -102,12 +101,6 @@ class Fence internal constructor(scene: Scene, toolbox: Toolbox) {
 
     /** The land's near shapes, one at each end of the fence ([PlaceShapes]). */
     private val shapes: PlaceShapes
-
-    /**
-     * The colour of the land's own ground this frame, its rock in the mist ([vista]): what the plateau beyond the
-     * scene's fog takes while the land is open, so the plateau and the land's rim are one stone (Stage).
-     */
-    val ground: Color = Three.addon.createColor(0)
 
     /** Whether the fence is shown ([show]): the land round it only with it. */
     private var shown = true
@@ -658,17 +651,6 @@ class Fence internal constructor(scene: Scene, toolbox: Toolbox) {
         vistaMist.set(mr, mg, mb)
         skyLow.set(made.horizon.first, made.horizon.second, made.horizon.third)
 
-        if (look == VistaLook.Forest) {
-            // the wood has no edge: its floor goes into the sky's own colour at the horizon, as the wood does
-            // (`vWoodFar`: the low sky and the mist)
-            ground.asDynamic().setRGB(made.horizon.first + mr, made.horizon.second + mg, made.horizon.third + mb)
-        } else if (look == VistaLook.Space) {
-            // afloat in space: the plateau a dark deck, no mist's colour on it
-            ground.asDynamic().setRGB(SPACE_DECK, SPACE_DECK, SPACE_DECK * 1.6)
-        } else {
-            ground.asDynamic().setRGB(mr * GROUND, mg * GROUND, mb * GROUND)
-        }
-
         skyHigh.set(made.zenith.first, made.zenith.second, made.zenith.third)
 
         // the eyes in the dead wood, where each pair is now and how open
@@ -704,12 +686,6 @@ class Fence internal constructor(scene: Scene, toolbox: Toolbox) {
 
         /** How far before the mesh the haze behind it begins, in metres (GroundFog; what is drawn after it, ShadowEyes). */
         const val HAZE_BEFORE = 2.0
-
-        /**
-         * The land's ground against its mist's colour: the rock of its rim ([ground]); a mid tone, so the plateau
-         * already begins the fade into the distance instead of cutting the total in two (KLANG-00509's boundaries).
-         */
-        private const val GROUND = 0.22
 
         /**
          * How high the surface behind stands, in metres: far over the fence, so the land opened in it ([VistaLook])

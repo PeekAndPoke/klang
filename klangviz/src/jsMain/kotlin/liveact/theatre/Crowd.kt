@@ -61,9 +61,6 @@ class Crowd(private val scene: Scene, look: TheatreLook = TheatreLook.Open) {
     private val terraces: Mesh
     private var stone: StoneTheatre? = null
 
-    /** Whether what stands behind the band is the curved fence (or the flat wall), for the theatre of stone's water. */
-    private var curved = true
-
     init {
         open = lights(CrowdPlaces.all)
         terraces = terraces()
@@ -80,19 +77,12 @@ class Crowd(private val scene: Scene, look: TheatreLook = TheatreLook.Open) {
         if (tiers && stone == null) {
             seated = lights(CrowdPlaces.seated)
             stone = StoneTheatre(scene = scene, time = time, level = level, size = size)
-            stone?.behind(curved)
         }
 
         open.visible = !tiers
         terraces.visible = !tiers
         seated?.visible = tiers
         stone?.show(tiers)
-    }
-
-    /** What stands behind the band: the curved fence ([curved]) or the flat wall (the theatre of stone's water). */
-    fun behind(curved: Boolean) {
-        this.curved = curved
-        stone?.behind(curved)
     }
 
     /** The held-up [lights] as points in the scene. */

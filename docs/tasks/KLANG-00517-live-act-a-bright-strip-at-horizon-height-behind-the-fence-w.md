@@ -1,6 +1,7 @@
 # KLANG-00517: Live act: a bright strip at horizon height behind the fence when the stage goes fully dark
 
-> **Status (2026-12-14): NOT STARTED.** Seen by the maintainer, not reproduced yet.
+> **Status (2026-12-15): FIXED, the maintainer to look live.** The fog keeps the theatre's dark in every land; the
+> floor ends where the land has its edge and fades into the land from there.
 >
 > **Part of:** KLANG-00447 (Live act: a band on a stage, played by the song)
 
@@ -56,3 +57,11 @@ At the same moment the strip is gone, and the lands still look as they do now wh
   `Stage` fades the scene's distance fog (near 9 m, far 22 m) toward that ground while a land drawn all round is open
   (`rimmed`), and the fog lies on everything 9 to 22 m from the eye: the floor round the stage. Not yet tested with a
   still.
+- 2026-12-14: confirmed with stills (the glow world's reverse, the forest's band gone with the fix). The maintainer
+  chose: the fog keeps the theatre's dark in every land ("a land never overrides the theatre's looks"), and the floor
+  needs "some kind of gradient for the floor into the woods then to not get a sharp edge". Done: `Stage` no longer
+  fades the fog toward the land's ground (`Fence.ground` gone); the floor disc and the painting end at the same edge
+  (`FLOOR_EDGE_GLSL`, `floorEdge`: the plateau for the wall and the abbey, the sea's cliff 20 m behind the fence, the
+  surface behind the fence for the forest, the peaks and space), and the painted floor fades from the theatre's dark
+  into the land's ground from there (`vFloorBeyond`). The mirror floor ends at the same edge. Reviewed in four rounds
+  (the last clean).

@@ -27,6 +27,7 @@ import io.peekandpoke.klang.viz.liveact.theatre.CrowdPlaces
 import io.peekandpoke.klang.viz.liveact.theatre.NightSky
 import io.peekandpoke.klang.viz.liveact.theatre.TheatreLook
 import io.peekandpoke.klang.viz.liveact.vec
+import io.peekandpoke.klang.workshop.threejs.CompiledShader
 import io.peekandpoke.klang.workshop.threejs.ShadowMapType
 import io.peekandpoke.klang.workshop.threejs.ToneMapping
 import io.peekandpoke.klang.workshop.threejs.createCircleGeometry
@@ -37,8 +38,11 @@ import io.peekandpoke.klang.workshop.threejs.fog
 import io.peekandpoke.klang.workshop.threejs.getPixelRatio
 import io.peekandpoke.klang.workshop.threejs.getWorldPosition
 import io.peekandpoke.klang.workshop.threejs.map
+import io.peekandpoke.klang.workshop.threejs.onBeforeCompile
+import io.peekandpoke.klang.workshop.threejs.set
 import io.peekandpoke.klang.workshop.threejs.scale
 import io.peekandpoke.klang.workshop.threejs.toneMapping
+import io.peekandpoke.klang.workshop.threejs.uniform
 import io.peekandpoke.kraft.addons.threejs.js.CanvasTexture
 import io.peekandpoke.kraft.addons.threejs.js.Mesh
 import io.peekandpoke.kraft.addons.threejs.js.Object3D
@@ -50,6 +54,7 @@ import io.peekandpoke.kraft.utils.jsObject
 import kotlin.math.PI
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.pow
 import kotlinx.browser.document
 import kotlinx.browser.window
 import org.w3c.dom.CanvasRenderingContext2D
@@ -102,6 +107,9 @@ class Stage(
 
     /** The floor, plain or (with [mirror]) polished. */
     private val floor: Mesh
+
+    /** Where the floor ends: the open land's edge ([floorEdge]), the plateau's (0) while none is open. */
+    private val edge = uniform(0.0)
 
     /**
      * Whether the show opens (`?opening=ember`, [WorldLook.opens]): its light comes up from pitch black, and what gives
@@ -318,6 +326,24 @@ class Stage(
         )
         floor.rotation.x = -PI / 2
         floor.receiveShadow = true
+        // the floor ends where the open land's edge has it (FLOOR_EDGE_GLSL): at the sea's cliff behind the fence, so no
+        // floor reaches out over it; at the surface behind the fence in the forest and the peaks, whose floor runs on
+        // from there
+        floor.material.onBeforeCompile("floor-edge") { shader: CompiledShader ->
+            shader.uniforms["uFloorEdge"] = edge
+            shader.vertexShader = shader.vertexShader
+                .replaceFirst("#include <common>", "#include <common>\nvarying vec2 vFloorAt;")
+                .replaceFirst(
+                    "#include <project_vertex>",
+                    "#include <project_vertex>\nvFloorAt = (modelMatrix * vec4(transformed, 1.0)).xz;",
+                )
+            shader.fragmentShader = shader.fragmentShader
+                .replaceFirst("#include <common>", "#include <common>\nvarying vec2 vFloorAt;\nuniform float uFloorEdge;\n$FLOOR_EDGE_GLSL")
+                .replaceFirst(
+                    "#include <clipping_planes_fragment>",
+                    "#include <clipping_planes_fragment>\nif (vPastFloor(vFloorAt, uFloorEdge) > 0.0) discard;",
+                )
+        }
         scene.add(floor)
 
         buildBack()
@@ -327,7 +353,6 @@ class Stage(
         riser = Riser(scene)
 
         crowd = Crowd(scene = scene, look = variants.theatre)
-        crowd.behind(curved = variants.stage == StageLook.Mesh)
         sky = if (show.switches.has(Switch.NoSky)) null else NightSky(scene)
         fogAsChosen()
         mirrorAsChosen()
@@ -396,7 +421,6 @@ class Stage(
 
         variants = variants.copy(stage = to)
         buildBack()
-        crowd.behind(curved = variants.stage == StageLook.Mesh)
         fogAsChosen()
     }
 
@@ -527,6 +551,7 @@ class Stage(
             // glitter in it like noise
             mirror = MirrorFloor(
                 floor = floor,
+                floorEdge = edge,
                 scene = scene,
                 renderer = renderer,
                 hide = { hidden ->
@@ -672,6 +697,9 @@ class Stage(
         // the scenery behind the fence: the shadows and the ghosts ask for its screen, and show only as far as it is
         // there and hides the land ([SceneryManager]); where the fence is hidden it stands as it was
         val behind = if (fence != null) backdrop.follow(chosen = variants.vista, shadows = held, dt = dt) else backdrop.frame
+        // the theatre's floor ends where the open land has its edge (floorEdge); with the wall, or none open, the
+        // plateau's
+        edge.value = if (fence != null && behind.open > 0.0) floorEdge(behind.shown) else 0.0
 
         wall?.light(front = front.level, level = glow)
         wall?.world(world)
@@ -716,12 +744,11 @@ class Stage(
                 fence.vista(look = VistaLook.Wall, open = 0.0, shade = 0.0, t = t, sky = null, veil = 0.0)
             }
 
-            // the plateau beyond the fog takes the land's ground as far as a land drawn all round is open: one stone with
-            // its rim
-            val rimmed = if (variants.stage == StageLook.Mesh && behind.shown in VistaLook.ALL_ROUND) open else 0.0
-
-            distance.color.setHex(DARK).asDynamic().lerp(fence.ground, rimmed)
-            distance.color.scale(glow)
+            // the distance's fog keeps the theatre's own dark whatever land is open: a land never overrides the theatre's
+            // looks (the maintainer, KLANG-00517); the land's floor beyond the fence starts from this dark itself
+            // (`vFloorBeyond`). Until 2026-12-14 the fog took the land's ground here, and the forest's, bright as its
+            // horizon, lay as a pale band on the floor round the stage
+            distance.color.setHex(DARK).scale(glow)
             groundFog?.sun(color = sunColor, level = sun, size = size, height = height)
             groundFog?.world(world)
         }
@@ -909,6 +936,16 @@ class Stage(
     companion object {
         /** The dark behind everything and in the distance, as made: a breath of blue in the black. */
         private const val DARK = 0x020308
+
+        /**
+         * [DARK] in linear light, red, green and blue, as three.js turns a colour given in sRGB: for a shader that has
+         * to meet what the scene's fog lays dark (the far scene's floor, `vTheatreFloor`).
+         */
+        internal fun darkLinear(): List<Double> = listOf(DARK shr 16, DARK shr 8, DARK).map { byte ->
+            val c = (byte and 0xff) / 255.0
+
+            if (c <= 0.04045) c / 12.92 else ((c + 0.055) / 1.055).pow(2.4)
+        }
 
         /** The drummer sits on a riser at the back, so the front of the stage is free and he is seen over the others. */
         const val RISER = 0.40

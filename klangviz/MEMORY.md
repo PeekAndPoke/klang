@@ -33,6 +33,9 @@ gates the band's shadows).
   worked out once for each picture the stage is drawn into (`stage/FarScene.kt`, from the scene's
   `onBeforeRender`), the wall and the band read it. The forest's trees are cards in that far scene
   (`stage/Wood.kt`, step 2): one draw, far to near, each card drawing one tree.
+- **The floor and the fog** (KLANG-00517): a land never lights the theatre. The fog stays the theatre's dark; the floor
+  (plain and mirror) ends where the land has its edge (`FLOOR_EDGE_GLSL`, `floorEdge`) and the painting fades from
+  the theatre's dark into the land's ground from there (`vFloorBeyond`).
 - **Speed**: on the Mac mini every land runs 60 fps since the per-land programs; the forest ran 9 fps with its 22
   painted rings (some 1,900 sin hashes in one program) and is not measured yet as cards. The band's windows and ghosts read a silhouette
   made once a frame (`stage/ShadowSilhouette.kt`). The show's drawer shows "fps, cpu"; the card's own clock only
@@ -92,6 +95,9 @@ gates the band's shadows).
 
 ## History
 
+- 2026-12-15: the floor ends with the land and fades into it, the fog the theatre's own (KLANG-00517); the sea's
+  cliff nearer, bigger waves; the peaks' valleys; space on the tour, its roof lower, the sun's rays on its deck; the
+  pond a circle; the stone metallic; the forest's trunks gone; Wucht's elbow still while he hits.
 - 2026-12-14: the forest's trees as cards in the far scene (`stage/Wood.kt`), the painted rings gone.
 - 2026-12-13: the far scene (`stage/FarScene.kt`): the land worked out once a picture, read by the wall and the band.
 - 2026-12-13: the Mac mini set as the baseline; the far scene planned (KLANG-00516); the silhouette.

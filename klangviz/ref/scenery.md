@@ -36,6 +36,15 @@ Everything the band casts on the back: the lit windows, the ghosts, the band's s
   ray into a half-float picture as large as that picture (light times cover, and the cover). The wall (`vistaSeen`)
   and the band read it at their pixel; only the abbey is still worked out on the wall. Not drawn where no land shows
   (the wall closed, the abbey, the wood hidden whole by fog). In the forest the pass draws only the ground.
+- The floor (KLANG-00517): a land never lights the theatre. The scene's distance fog stays the theatre's dark
+  whatever land is open, and the painted floor beyond the fence is the theatre's own (`vTheatreFloor`) as far as the
+  theatre's floor reaches; only past that edge does it fade into the land's ground
+  (`vFloorBeyond`). Where that floor ends goes with the land (`FLOOR_EDGE_GLSL`, the same law for the floor disc
+  and the painting): the plateau's edge (wall, abbey), the cliff 20 m behind the fence (the sea), the dark
+  surface behind the fence (the forest, the peaks falling into valleys, space with the sun's rays, whose floor fades
+  in from there). The pond (`theatre/Water.kt`) is a circle
+  round the stage, the stage's circle inside it, the two all but touching behind the drummer; it reaches the first
+  row before the band, and beside the stage the first row bounds it.
 - `stage/Wood.kt` (KLANG-00516, step 2): the forest's trees in the far scene, one card for each stem and conifer
   where the painting's rings stood them (`Wood.plan`), facing the stage's middle, its shader drawing that one tree
   (`vStem`, `vFirCard` in `VISTA_GLSL`); the eyes as cards among them at their own distance, placed from `uWoodEyes`.

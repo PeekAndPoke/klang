@@ -18,6 +18,7 @@ import io.peekandpoke.klang.workshop.threejs.emissiveIntensity
 import io.peekandpoke.klang.workshop.threejs.toneMapping
 import io.peekandpoke.klang.workshop.threejs.translate
 import io.peekandpoke.klang.workshop.threejs.tuneShadow
+import io.peekandpoke.klang.workshop.threejs.uniform
 import io.peekandpoke.kraft.addons.threejs.js.Group
 import io.peekandpoke.kraft.addons.threejs.js.MaterialParameters
 import io.peekandpoke.kraft.addons.threejs.js.MeshStandardMaterial
@@ -88,6 +89,8 @@ class MeetStage(scene: Scene, renderer: WebGLRenderer) {
 
         mirror = MirrorFloor(
             floor = floor,
+            // no land round the meeting: the floor is the plateau's whole
+            floorEdge = uniform(0.0),
             scene = scene,
             renderer = renderer,
             hide = { },

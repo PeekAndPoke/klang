@@ -25,6 +25,7 @@ import io.peekandpoke.klang.workshop.threejs.createShaderMaterial
 import io.peekandpoke.klang.workshop.threejs.fog
 import io.peekandpoke.klang.workshop.threejs.frustumCulled
 import io.peekandpoke.klang.workshop.threejs.setAttribute
+import io.peekandpoke.klang.workshop.threejs.uniform
 import io.peekandpoke.klang.workshop.threejs.uniformsOf
 import io.peekandpoke.kraft.addons.threejs.js.BufferGeometry
 import io.peekandpoke.kraft.addons.threejs.js.Group
@@ -79,10 +80,14 @@ class StoneTheatre(scene: Scene, time: Uniform<Double>, level: Uniform<Double>, 
     /** The stage's stone rim and the water round it. */
     private val water: Water
 
+    /** The sky's colours low and high, which the polished stone mirrors ([sky]). */
+    private val horizon = uniform(vec(0.0, 0.0, 0.0))
+    private val zenith = uniform(vec(0.0, 0.0, 0.0))
+
     init {
         scene.add(group)
 
-        val uniforms = uniformsOf("uTime" to time, "uLevel" to level)
+        val uniforms = uniformsOf("uTime" to time, "uLevel" to level, "uHorizon" to horizon, "uZenith" to zenith)
         val stone = shader(vertex = AT_VERTEX, fragment = TERRACE_FRAGMENT, uniforms = uniforms)
 
         // the flat ground before the slope, from the first row on (the maintainer, 2026-12-10: "the area of the crowd
@@ -127,11 +132,8 @@ class StoneTheatre(scene: Scene, time: Uniform<Double>, level: Uniform<Double>, 
     /** The sky at this time of day ([SkyColors]), for what mirrors it; none: the night sky as made. */
     fun sky(light: SkyColors?) {
         water.sky(light)
-    }
-
-    /** What stands behind the band, for the water that reaches up to it: the curved fence ([curved]) or the flat wall. */
-    fun behind(curved: Boolean) {
-        water.behind(curved)
+        horizon.value.set(light?.horizon?.first ?: 0.0, light?.horizon?.second ?: 0.0, light?.horizon?.third ?: 0.0)
+        zenith.value.set(light?.zenith?.first ?: 0.0, light?.zenith?.second ?: 0.0, light?.zenith?.third ?: 0.0)
     }
 
     /** Shows the theatre of stone ([visible]) or hides it. */
@@ -362,6 +364,25 @@ class StoneTheatre(scene: Scene, time: Uniform<Double>, level: Uniform<Double>, 
         /** The rim wall's height above the last row's stone, in metres. */
         const val RIM = 1.4
 
+        /** How much of what is round it the stone mirrors, at most (looking along it). */
+        const val SHINE = 0.45
+
+        /** How much of the stone's shine shows below the crowd, between their feet: darker than on the ways. */
+        const val UNDER_CROWD = 0.35
+
+        /** How much it mirrors seen straight on, as a share of that: between polished stone (0.04) and the stage's mirror. */
+        const val METAL = 0.35
+
+        /** How far askew each block lies, so its glint is its own: very little, so they shine alike. */
+        const val ASKEW = 0.025
+
+        /** How much less polished a block may be than the most polished: each its own, all alike. */
+        const val POLISH_SPREAD = 0.35
+
+        /** How tight a fire's glint on the stone is (the power of its lobe), and how bright: small and sharp. */
+        const val GLINT = 900.0
+        const val GLINT_LIGHT = 0.35
+
 
 
         // The numbers of the theatre, for its shaders
@@ -380,8 +401,18 @@ class StoneTheatre(scene: Scene, time: Uniform<Double>, level: Uniform<Double>, 
   const float OPEN_SIDE = ${CrowdPlaces.OPEN_SIDE.toFixed(3)};
   const float ROWS = ${CrowdPlaces.ROWS.toFixed(3)};
   const float APART = ${CrowdPlaces.APART.toFixed(3)};
+  const float FIRE_LOW = ${(TheatreTiers.surface(0.0) + FIRE_HEART).toFixed(3)};
+  const float FIRE_HIGH = ${(TheatreTiers.surface(TheatreTiers.WALK_END - 0.5) + FIRE_HEART).toFixed(3)};
+  const float SHINE = ${SHINE.toFixed(2)};
+  const float METAL = ${METAL.toFixed(2)};
+  const float ASKEW = ${ASKEW.toFixed(3)};
+  const float POLISH_SPREAD = ${POLISH_SPREAD.toFixed(2)};
+  const float GLINT = ${GLINT.toFixed(1)};
+  const float GLINT_LIGHT = ${GLINT_LIGHT.toFixed(2)};
   uniform float uTime, uLevel;
+  uniform vec3 uHorizon, uZenith;
   varying vec3 vAt;
+  varying vec3 vWorld;
   // exactly the dark's colour, as the dark itself is drawn, so the edges do not show
   const vec3 DARK = vec3(2.0, 3.0, 8.0) / 255.0;
   float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
@@ -413,12 +444,40 @@ class StoneTheatre(scene: Scene, time: Uniform<Double>, level: Uniform<Double>, 
       + exp(-(b * b + across * across) / 5.0) * flicker(axis, 1.0) * (1.0 - step(WALK_END, off) * (1.0 - wall)) * walk;
     return vec3(0.26, 0.105, 0.028) * light;
   }
+  // the stone's metallic shine where it faces [n], on the block or slab [cell] (the maintainer, 2026-12-14: the stones
+  // "a bit more shiny / reflective", then "more 'metallic'"): like metal it mirrors much of what is round it even
+  // seen straight on, tinted in its own cool colour: the sky above the horizon, the theatre's warm dusk below it; and
+  // the two fires nearest round [angle] (at the first row and on the walkway) in small sharp glints. Each block lies a
+  // little askew and is a little more or less polished, so the blocks shine alike yet each its own (the maintainer:
+  // "much more similar, yet still different in reflectiveness and less bright")
+  vec3 sheen(vec3 n, float angle, vec2 cell) {
+    vec2 askew = vec2(hash(cell + 3.1), hash(cell + 7.7)) - 0.5;
+    vec3 m = normalize(n + vec3(askew.x, askew.y, askew.x - askew.y) * ASKEW);
+    vec3 eye = normalize(vWorld - cameraPosition);
+    vec3 r = reflect(eye, m);
+    float fresnel = METAL + (1.0 - METAL) * pow(1.0 - max(dot(-eye, m), 0.0), 5.0);
+    vec3 sky = mix(uZenith, uHorizon, exp(-max(r.y, 0.0) * 3.0));
+    vec3 dusk = mix(uHorizon * 0.3, vec3(0.05, 0.03, 0.015), clamp(-r.y * 4.0, 0.0, 1.0));
+    vec3 around = mix(dusk, sky, step(0.0, r.y));
+    float axis = lowerAxis(angle);
+    vec2 round_ = vec2(sin(axis), cos(axis));
+    vec3 low = vec3(round_ * (firstRow(axis) + 0.9), FIRE_LOW).xzy;
+    vec3 high = vec3(round_ * (WALK_END - 0.5), FIRE_HIGH).xzy;
+    float walk = 1.0 - mod(abs(floor(axis / (PI / LOWER) + 0.5)), 2.0);
+    float glint = pow(max(dot(r, normalize(low - vWorld)), 0.0), GLINT) * step(0.01, abs(axis)) * flicker(axis, 0.0)
+      + pow(max(dot(r, normalize(high - vWorld)), 0.0), GLINT) * walk * flicker(axis, 1.0);
+    // each block a little more or less polished than the next
+    float polish = 1.0 - POLISH_SPREAD * hash(cell + 11.3);
+    return polish * (vec3(0.80, 0.88, 1.0) * SHINE * fresnel * around + vec3(1.0, 0.55, 0.2) * GLINT_LIGHT * glint);
+  }
 """
 
         val AT_VERTEX = """
   varying vec3 vAt;
+  varying vec3 vWorld;
   void main() {
     vAt = position;
+    vWorld = (modelMatrix * vec4(position, 1.0)).xyz;
     gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
   }"""
 
@@ -467,6 +526,13 @@ $NUMBERS
     float spill = stair * (1.0 - smoothstep(0.0, 0.7, HALF_STAIR - across));
     stone += vec3(0.040, 0.022, 0.008) * max(spill, walk * 0.5);
     vec3 fire = firelight(off, angle, 0.0) * mix(0.5, 1.0, way);
+    // the stone of the ways shines like metal, worn smooth (its own colour darker, as metal's is); where the crowd
+    // stands, they hide it
+    vec3 shine = sheen(vec3(0.0, 1.0, 0.0), angle, vec2(floor(off / deep), floor(across * 3.0 + nearest * 40.0))) * worn;
+    stone = stone * 0.6 + shine;
+    // below the crowd the same stone shines too, darker, between their feet (the maintainer, 2026-12-14: "paint
+    // something similar but darker below the crowds")
+    crowd += shine * ${UNDER_CROWD.toFixed(2)};
     gl_FragColor = vec4(DARK + (mix(crowd, stone, way) + fire) * uLevel, 1.0);
   }"""
 
@@ -499,6 +565,8 @@ $NUMBERS
     float tone = 0.7 + 0.6 * hash(vec2(floor(bx), row));
     vec3 stone = vec3(0.046, 0.054, 0.072) * tone * (0.5 + 0.5 * mortar);
     stone *= 1.0 + 0.7 * smoothstep(HIGH - 0.16, HIGH - 0.12, h) * (DOORS ? 1.0 : 0.0);
+    // 0 in a doorway's dark, where nothing shines
+    float door = 1.0;
     if (DOORS) {
       // the upper stairs cut into the wall: steps up to the upper tier
       float turn = PI / (LOWER * 2.0);
@@ -516,12 +584,15 @@ $NUMBERS
       if (mod(m, 2.0) < 0.5 && abs(mid) < PI / 2.0 - turn) {
         if (arch < 0.62) {
           stone = vec3(0.003, 0.003, 0.005);
+          door = 0.0;
         } else if (arch < 0.74) {
           stone *= 1.7;
         }
       }
     }
     vec3 fire = firelight(off, angle, 1.0) * exp(-max(h - 0.6, 0.0) * 0.9) * 1.6;
+    // the face shines like metal toward the stage, which it faces; not in a doorway's dark, nor in the mortar
+    stone = stone * 0.6 + sheen(vec3(-normalize(vWorld.xz), 0.0).xzy, angle, vec2(floor(bx), row)) * mortar * door;
     gl_FragColor = vec4(DARK + (stone + fire) * uLevel, 1.0);
   }"""
 

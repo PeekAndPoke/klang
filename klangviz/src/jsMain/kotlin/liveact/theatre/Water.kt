@@ -7,7 +7,6 @@ package io.peekandpoke.klang.viz.liveact.theatre
 
 import io.peekandpoke.klang.viz.liveact.Three
 import io.peekandpoke.klang.viz.liveact.lights.SkyColors
-import io.peekandpoke.klang.viz.liveact.stage.Fence
 import io.peekandpoke.klang.viz.liveact.stage.STAGE_EDGE_GLSL
 import io.peekandpoke.klang.viz.liveact.stage.StageEdge
 import io.peekandpoke.klang.viz.liveact.toFixed
@@ -33,7 +32,8 @@ import kotlin.math.acos
 // The stage's stone rim and the ring of still black water round it (KLANG-00509; the maintainer, 2026-12-10, on the
 // concept art: "The stone rim is nice especially with the water circle surrounding it"). The rim is a band of
 // stone round the stage's edge ([StageEdge], a circle that touches the fence's line behind), lit by the stage's own
-// lamps; the water fills the open ground between it and the audience's first row, up to the fence or the wall.
+// lamps; the water lies round it in a circle of its own, the stage's circle inside it, the two all but touching
+// behind the drummer (the maintainer, 2026-12-14: "a circle in a bigger circle").
 //
 // The water mirrors without a drawing of its own: it knows what is bright round it (the sky, the fires at the
 // aisles' ends, the crowd's lights along its bank) and works out, for each of its points, what the eye would see
@@ -49,9 +49,6 @@ class Water(group: Group, time: Uniform<Double>, level: Uniform<Double>) {
 
     private val horizon = uniform(vec(0.0, 0.0, 0.0))
     private val zenith = uniform(vec(0.0, 0.0, 0.0))
-
-    /** Whether what stands behind the band curves toward the audience to its ends (the fence: 1) or is flat (the wall: 0). */
-    private val curved = uniform(1.0)
 
     init {
         val water = Three.addon.createMesh(
@@ -72,7 +69,6 @@ class Water(group: Group, time: Uniform<Double>, level: Uniform<Double>) {
                     "uLevel" to level,
                     "uHorizon" to horizon,
                     "uZenith" to zenith,
-                    "uCurved" to curved,
                 )
                 vertexShader = VERTEX
                 fragmentShader = FRAGMENT
@@ -151,14 +147,6 @@ class Water(group: Group, time: Uniform<Double>, level: Uniform<Double>) {
         part(top = 1.0 - WIDE, bottom = 1.0, high = 0.001, y = RIM, material = stone(line = "rimTop()"))
     }
 
-    /**
-     * What stands behind the band: the fence, which curves toward the audience to its ends ([curved]), or the flat
-     * wall; the water reaches up to it, and not behind it.
-     */
-    fun behind(curved: Boolean) {
-        this.curved.value = if (curved) 1.0 else 0.0
-    }
-
     /** The sky the water mirrors at this time of day ([SkyColors]; none: no sky's light, as the night sky as made). */
     fun sky(light: SkyColors?) {
         horizon.value.set(light?.horizon?.first ?: 0.0, light?.horizon?.second ?: 0.0, light?.horizon?.third ?: 0.0)
@@ -166,6 +154,19 @@ class Water(group: Group, time: Uniform<Double>, level: Uniform<Double>) {
     }
 
     private companion object {
+        /**
+         * The pond round the stage: a circle with the stage's own inside it (the maintainer, 2026-12-14: "a circle in a
+         * bigger circle"), behind the drummer only [POND_BEHIND] m past the stage's edge, before the band reaching the
+         * first row (CrowdPlaces.FRONT), "the walkways as before"; where the circle runs past the first row's oval
+         * beside the stage, the first row bounds it, the two edges going into each other in a bend [POND_BEND] m wide
+         * (none straight before the band, where they touch).
+         * Behind, it stops at the fence's line straight behind the stage (StageEdge.BACK).
+         */
+        const val POND_BEHIND = 0.25
+        const val POND_R = (CrowdPlaces.FRONT - StageEdge.BACK + POND_BEHIND) / 2
+        const val POND_Z = CrowdPlaces.FRONT - POND_R
+        const val POND_BEND = 1.5
+
         /** The water's surface, in metres: a little above the floor, below the rim's top. */
         const val SURFACE = 0.015
 
@@ -219,7 +220,7 @@ vec3 rimTop() {
   }"""
 
         val FRAGMENT = """
-  uniform float uTime, uLevel, uCurved;
+  uniform float uTime, uLevel;
   uniform vec3 uHorizon, uZenith;
   varying vec3 vWorld;
   $STAGE_EDGE_GLSL
@@ -233,14 +234,19 @@ vec3 rimTop() {
   float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
   void main() {
     vec2 p = vWorld.xz;
-    // the water lies between the stage's rim and the first row, and not behind what stands behind the band: the
-    // fence, which curves toward the audience to its ends (Fence: its mesh on a circle of CURVE round
-    // CURVE_MIDDLE_Z), or the flat wall at the back
-    vec2 oval = p / vec2(OPEN_SIDE, FRONT);
+    // the water: a circle round the stage (POND_R round POND_Z), the stage's own circle inside it (the maintainer,
+    // 2026-12-14: "a circle in a bigger circle"), as far as the first row's oval where that is nearer (a smooth max of
+    // the two distances, so they meet in a bend); it fills the ring between the stage and that edge. Straight before
+    // the band the two edges run together (they touch at the first row), where a bend would only hold the water back
+    // from the row: there the bend narrows to none. Behind, the water stops at the line straight behind the
+    // stage (StageEdge.BACK)
     float inside = stageEdge(p);
-    float fence = ${Fence.CURVE_MIDDLE_Z.toFixed(3)} - sqrt(max(${(Fence.CURVE * Fence.CURVE).toFixed(3)} - p.x * p.x, 0.0));
-    float back = mix(${StageEdge.BACK.toFixed(3)}, fence, uCurved);
-    if (dot(oval, oval) >= 1.0 || inside > 0.0 || p.y < back) {
+    float round_ = length(p - vec2(0.0, ${POND_Z.toFixed(3)})) - ${POND_R.toFixed(3)};
+    float row = (length(p / vec2(OPEN_SIDE, FRONT)) - 1.0) * OPEN_SIDE;
+    float wide = ${POND_BEND.toFixed(2)} * smoothstep(2.0, 6.0, abs(p.x)) + 1e-4;
+    float bend = clamp(0.5 + 0.5 * (row - round_) / wide, 0.0, 1.0);
+    float edge = mix(round_, row, bend) + wide * bend * (1.0 - bend);
+    if (edge >= 0.0 || inside > 0.0 || p.y < ${StageEdge.BACK.toFixed(3)}) {
       discard;
     }
     // a slowly moving surface: long low swells and a fine shiver over them
