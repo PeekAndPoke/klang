@@ -35,3 +35,7 @@ At the same moment the strip is gone, and the lands still look as they do now wh
 ## History
 
 - 2026-12-14: created.
+- 2026-12-14: the maintainer: it shows all round the stage, from other angles too, while the forest is open; likely the
+  forest's painting, expected to go with KLANG-00516 step 2 (the trees as cards). Check the dark stills after it: the
+  cards keep the painted colours (the far trees fade into the sky's horizon colour and the mist), so if those stay
+  bright at night the strip stays too.
