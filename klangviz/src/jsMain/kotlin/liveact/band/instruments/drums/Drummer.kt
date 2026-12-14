@@ -19,8 +19,10 @@ import io.peekandpoke.klang.viz.liveact.band.figure.asVector3
 import io.peekandpoke.klang.viz.liveact.band.hand.HandPose
 import io.peekandpoke.klang.viz.liveact.band.hand.HandPreset
 import io.peekandpoke.klang.viz.liveact.band.instruments.GlowFlash
+import io.peekandpoke.klang.viz.liveact.band.instruments.HIT_SNAP
 import io.peekandpoke.klang.viz.liveact.band.instruments.StickHold
 import io.peekandpoke.klang.viz.liveact.band.instruments.Stroke
+import io.peekandpoke.klang.viz.liveact.band.instruments.elbowFor
 import io.peekandpoke.klang.viz.liveact.band.instruments.gripStick
 import io.peekandpoke.klang.viz.liveact.band.instruments.holdStick
 import io.peekandpoke.klang.viz.liveact.band.instruments.strokeAt
@@ -254,18 +256,35 @@ class Drummer(
             val resting = vec(REST_OUT * side.sign * s, kit.seat + REST_HIGH * s, REST_FORE * s)
             val tip = hand.tip.clone().lerp(resting, rest)
             val pole = rig.dir(0.55 * side.sign, -1.0, -0.5)
+            val bend = hand.bend * (1 - rest)
+            // the elbow stays where it is as the tip lands on the head the stick aims at: the forearm and the wrist
+            // strike, the elbow almost still (the maintainer, 2026-12-14); it goes with the arm as a whole only a
+            // little, and wholly as the sticks go down to the thighs
+            val down = hand.aim.clone().lerp(resting, rest)
+            fun elbowAt(at: Vector3, wrist: Double): Vector3 {
+                val stick = kit.stickLength
+
+                return elbowFor(rig = rig, side = side, tip = at, bend = wrist, length = stick, pole = pole, grip = GRIP, lead = hold.lead)
+            }
+
+            val struck = elbowAt(at = down, wrist = -HIT_SNAP)
+            val reaching = elbowAt(at = tip, wrist = bend)
+            val elbow = struck.lerp(reaching, ELBOW_GOES + (1 - ELBOW_GOES) * rest)
             val grip = holdStick(
                 rig = rig,
                 side = side,
                 tip = tip,
-                bend = hand.bend * (1 - rest),
+                bend = bend,
                 length = kit.stickLength,
                 pole = pole,
                 grip = GRIP,
                 lead = hold.lead,
+                elbow = elbow,
             )
             val along = rig.root.localToWorld(tip).sub(grip).normalize()
-            val at = gripStick(rig = rig, hold = hold, grip = grip, along = along, palm = playingPalm(side), pole = pole)
+            // the hand takes the stick with the arm bent toward that elbow, so it stays there
+            val toElbow = elbow.clone().sub(rig.at("elbow$side"))
+            val at = gripStick(rig = rig, hold = hold, grip = grip, along = along, palm = playingPalm(side), pole = toElbow)
 
             putStick(side = side, at = at, along = along, from = GRIP - 0.5)
         }
@@ -467,6 +486,9 @@ class Drummer(
 
         /** Where along a stick the hand holds it, from its tip, as a share of its length (as in `holdStick`). */
         const val GRIP = 0.72
+
+        /** How much of the arm's reach for the tip the elbow takes in a stroke: almost none (see update). */
+        const val ELBOW_GOES = 0.1
 
         /** A hand round its stick: the matched grip (see [HandPreset.Stick]). */
         val STICK: HandPose = HandPreset.Stick.shape.pose()

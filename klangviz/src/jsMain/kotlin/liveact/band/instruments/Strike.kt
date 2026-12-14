@@ -45,6 +45,9 @@ import kotlin.math.sqrt
 // Striking with a stick or a mallet: where its tip is between two hits, and the arm that holds it. Shared by
 // everyone who hits something.
 
+/** How far the wrist snaps down into a hit, in radians against the forearm ([strokeAt]'s bend as the tip lands). */
+const val HIT_SNAP = 0.14
+
 /** One hit of one hand: when, where the tip lands (in the figure's space), and how hard (0 to 1). */
 interface Stroke : Timed {
     val at: Vector3
@@ -99,7 +102,7 @@ fun strokeAt(
     val tip = aim.clone().add(vec(0.0, height * lift, 0.0)).addScaledVector(toward, 0.18 * height * lift)
     // the wrist's bend against the forearm: cocked up a little in the wind-up, snapped down a little into the hit
     val snap = max(exp(-since / 0.06), p.pow(8))
-    val bend = 0.42 * lift - 0.14 * snap
+    val bend = 0.42 * lift - HIT_SNAP * snap
 
     return StickPose(tip = tip, bend = bend, lift = lift, aim = aim)
 }
@@ -116,6 +119,11 @@ fun strokeAt(
  * forearm and the stick are then one bone from the elbow to the tip that much longer. What comes back is the place on
  * the stick that far ahead of the wrist, where the fingers hold it (in the world); the hand takes the stick there with
  * [gripStick], which places the arm anew, and the player sets the stick from there.
+ *
+ * [elbow] (in the world, from [elbowFor]): where the elbow stays, unless the arm reaches for the tip as a whole. A
+ * drummer's elbow hardly moves in a stroke (the maintainer, 2026-12-14: "move the elbow forward and it looks like
+ * stabbing, move it backwards and it looks like cutting"): the forearm turns about it and the wrist cocks, and the
+ * forearm and the stick point at [tip] from there, as far as they are long.
  */
 fun holdStick(
     rig: Rig,
@@ -127,34 +135,30 @@ fun holdStick(
     grip: Double = 0.72,
     reach: Double = length * grip,
     lead: Double = 0.0,
+    elbow: Vector3? = null,
 ): Vector3 {
     val tipWorld = rig.root.localToWorld(tip.clone())
-    val held = reach + lead
-    val shoulder = rig.at("elbow$side")
-    val elbowNow = rig.at("wrist$side")
-    val upper = shoulder.distanceTo(elbowNow)
-    val fore = elbowNow.distanceTo(rig.at("hand$side"))
-    val whole = sqrt(fore * fore + held * held + 2 * fore * held * cos(bend))
-    val off = asin(min(1.0, max(-1.0, held * sin(bend) / whole)))
+    val arm = ArmToTip(rig = rig, side = side, tipWorld = tipWorld, bend = bend, held = reach + lead, pole = pole)
+    // a given elbow is kept at the upper arm's length from the shoulder (a blend of two elbows lies short of it), and
+    // the arm bends toward it itself, so the arm's reach puts the elbow exactly there
+    val bent = if (elbow == null) {
+        arm.elbow
+    } else {
+        arm.shoulder.clone().add(elbow.clone().sub(arm.shoulder).normalize().multiplyScalar(arm.upper))
+    }
+    val bendTo = if (elbow == null) pole else bent.clone().sub(arm.shoulder)
+    val reached = if (elbow == null) arm.reached else bent.clone().addScaledVector(tipWorld.clone().sub(bent).normalize(), arm.whole)
+    val fore = arm.fore
+    val off = arm.off
 
-    val line = tipWorld.clone().sub(shoulder)
-    val far = min(max(line.length(), abs(upper - whole) + 1e-3), (upper + whole) * 0.999)
-
-    line.normalize()
-
-    val cosine = (upper * upper + far * far - whole * whole) / (2 * upper * far)
-    val out = pole.clone().addScaledVector(line, -pole.dot(line)).normalize()
-    val elbow = shoulder.clone().addScaledVector(line, upper * cosine).addScaledVector(out, upper * sqrt(max(0.0, 1 - cosine * cosine)))
-    val reached = shoulder.clone().addScaledVector(line, far)
-
-    val along = reached.clone().sub(elbow).normalize()
+    val along = reached.clone().sub(bent).normalize()
     val axis = vec().crossVectors(along, Y_AXIS)
 
     if (axis.lengthSq() > 1e-6) {
         along.applyAxisAngle(axis.normalize(), -off)
     }
 
-    rig.hand(side, elbow.clone().addScaledVector(along, fore), pole)
+    rig.hand(side, bent.clone().addScaledVector(along, fore), bendTo)
 
     val hand = rig.bone("hand$side")
     val at = hand.getWorldPosition(vec())
@@ -164,6 +168,66 @@ fun holdStick(
     rig.turnWorld("hand$side", quat().setFromUnitVectors(points, d))
 
     return at.addScaledVector(d, lead)
+}
+
+/**
+ * Where the elbow of the arm [side] of [rig] is while that arm holds a stick with its tip at [tip] (the figure's
+ * space), as [holdStick] reaches for it with the same [bend], [length], [pole], [grip], [reach] and [lead]: in the
+ * world, the figure as it is posed now. A drummer asks it for the tip down on the head, and keeps the elbow there
+ * through the stroke ([holdStick]'s elbow).
+ */
+fun elbowFor(
+    rig: Rig,
+    side: Side,
+    tip: Vector3,
+    bend: Double,
+    length: Double,
+    pole: Vector3,
+    grip: Double = 0.72,
+    reach: Double = length * grip,
+    lead: Double = 0.0,
+): Vector3 {
+    val tipWorld = rig.root.localToWorld(tip.clone())
+
+    return ArmToTip(rig = rig, side = side, tipWorld = tipWorld, bend = bend, held = reach + lead, pole = pole).elbow
+}
+
+/**
+ * The arm [side] of [rig] reaching for a tip at [tipWorld] as one bone from the elbow to the tip: the forearm, and
+ * the stick held [held] ahead of the wrist with the wrist bent by [bend]; the elbow bending toward [pole]. Where the
+ * shoulder is ([shoulder]) and how long the upper arm and the forearm are ([upper], [fore]); how long that bone is
+ * ([whole]), how far it turns off the forearm ([off]), and where the elbow ([elbow]) and the tip as reached
+ * ([reached]) are, in the world.
+ */
+private class ArmToTip(rig: Rig, side: Side, tipWorld: Vector3, bend: Double, held: Double, pole: Vector3) {
+    val shoulder: Vector3 = rig.at("elbow$side")
+    val upper: Double
+    val fore: Double
+    val whole: Double
+    val off: Double
+    val elbow: Vector3
+    val reached: Vector3
+
+    init {
+        val elbowNow = rig.at("wrist$side")
+
+        upper = shoulder.distanceTo(elbowNow)
+
+        fore = elbowNow.distanceTo(rig.at("hand$side"))
+        whole = sqrt(fore * fore + held * held + 2 * fore * held * cos(bend))
+        off = asin(min(1.0, max(-1.0, held * sin(bend) / whole)))
+
+        val line = tipWorld.clone().sub(shoulder)
+        val far = min(max(line.length(), abs(upper - whole) + 1e-3), (upper + whole) * 0.999)
+
+        line.normalize()
+
+        val cosine = (upper * upper + far * far - whole * whole) / (2 * upper * far)
+        val out = pole.clone().addScaledVector(line, -pole.dot(line)).normalize()
+
+        elbow = shoulder.clone().addScaledVector(line, upper * cosine).addScaledVector(out, upper * sqrt(max(0.0, 1 - cosine * cosine)))
+        reached = shoulder.clone().addScaledVector(line, far)
+    }
 }
 
 /**
