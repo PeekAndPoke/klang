@@ -71,6 +71,9 @@ internal class FarScene(uniforms: Uniforms) {
 
     private val quad = Three.addon.createMesh(Three.addon.createPlaneGeometry(width = 2.0, height = 2.0), material)
 
+    /** The forest's trees, drawn over the pass's ground while the forest is the land ([program]). */
+    private val wood = Wood(uniforms)
+
     /** The pictures, one for each picture the stage is drawn into (the screen, the mirror's), the last used last. */
     private val pictures = mutableListOf<Drawn>()
 
@@ -94,6 +97,9 @@ internal class FarScene(uniforms: Uniforms) {
 
         quad.frustumCulled = false
         scene.add(quad)
+        scene.add(wood.cards)
+        scene.add(wood.shafts)
+        wood.show(false)
 
         // placed by hand each render, as the stage's camera stands ([before])
         camera.asDynamic().matrixAutoUpdate = false
@@ -109,6 +115,7 @@ internal class FarScene(uniforms: Uniforms) {
     fun program(kind: Int) {
         material.asDynamic().defines["VISTA"] = kind
         material.needsUpdate = true
+        wood.show(kind == VistaLook.Forest.kind)
     }
 
     /**
@@ -133,6 +140,10 @@ internal class FarScene(uniforms: Uniforms) {
 
         to.matrixWorld.copy(from.matrixWorld)
         to.matrixWorldInverse.copy(from.matrixWorldInverse)
+        // its lens, for what is drawn as geometry (the wood): its depth is not used ([Wood]), so the stage's far end
+        // does not cut it
+        to.projectionMatrix.copy(from.projectionMatrix)
+        to.projectionMatrixInverse.copy(from.projectionMatrixInverse)
         fromClip.value.asDynamic().multiplyMatrices(from.matrixWorld, from.projectionMatrixInverse)
 
         val r: dynamic = renderer
@@ -175,6 +186,7 @@ internal class FarScene(uniforms: Uniforms) {
     }
 
     fun dispose() {
+        // (the wood's cards and shafts with it)
         scene.disposeTree()
         material.dispose()
         pictures.forEach { it.picture.dispose() }

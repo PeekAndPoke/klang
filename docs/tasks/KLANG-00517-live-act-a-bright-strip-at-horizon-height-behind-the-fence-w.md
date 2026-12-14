@@ -46,3 +46,7 @@ At the same moment the strip is gone, and the lands still look as they do now wh
   forest's painting, expected to go with KLANG-00516 step 2 (the trees as cards). Check the dark stills after it: the
   cards keep the painted colours (the far trees fade into the sky's horizon colour and the mist), so if those stay
   bright at night the strip stays too.
+- 2026-12-14: still there with the forest's trees as cards (KLANG-00516 step 2): in the glow world's reverse shot
+  (`?vista=forest&world=glow&cam=0,3,-6&at=0,8,85`) a bluish band lies on the floor between the stage's edge and
+  the audience, all round. So not the trees: the floor round the stage, most likely the scene's distance fog taking
+  the open land's ground colour (`Fence.ground`), scaled only by the house light.

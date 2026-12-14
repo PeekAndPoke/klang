@@ -122,7 +122,7 @@ rounds by seed or plays a film), `View.kt` (`View`: places the real camera, keys
 `GhostLight`),
 `AroundCourse.kt`, `Scenery.kt` (`SceneryManager`), `VistaLook.kt`, `StageEdge.kt`, `WoodEyes.kt`. Drawing: `Stage.kt` (`Stage`: builds
 and runs it
-all), `Wall.kt`, `Fence.kt`, `Riser.kt`, `GroundFog.kt`, `MirrorFloor.kt`, `Around.kt`, `PlaceBand.kt`, `PlaceShapes.kt`, `Toolbox.kt`,
+all), `Wall.kt`, `Fence.kt`, `Riser.kt`, `GroundFog.kt`, `MirrorFloor.kt`, `Around.kt`, `PlaceBand.kt`, `PlaceShapes.kt`, `Toolbox.kt`, `FarScene.kt` (the land drawn once a picture), `Wood.kt` (the forest's trees as cards), `ShadowSilhouette.kt`,
 `_around_painting.kt`, `_vista_painting.kt`.
 
 **theatre** (audience and sky). Pure: `CrowdPlaces.kt` (where the audience stands), `Sky.kt`, `TheatreTiers.kt` (`TheatreLook`). Drawing:

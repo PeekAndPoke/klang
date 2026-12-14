@@ -1,7 +1,7 @@
 # KLANG-00516: Live act: the lands as a far scene of their own, the forest's trees real
 
-> **Status (2026-12-13): IN PROGRESS.** Step 1 (the far scene, drawing today's lands) in review; step 2 (the forest's
-> trees as geometry) next.
+> **Status (2026-12-14): IN PROGRESS.** Step 1 (the far scene) done; step 2 (the forest's trees as cards) built, in
+> review; the Mac mini's numbers next.
 >
 > **Part of:** KLANG-00447 (Live act: a band on a stage, played by the song)
 
@@ -75,3 +75,8 @@ Decided with the maintainer, 2026-12-13:
   the wall and the band read it. Stills of every land from a build of the commit before and after: the lands pixel for
   pixel alike. The wall's and the band's programs no longer hold the land's code (the forest's 22 rings live in the
   pass alone); a Mac mini measurement is next.
+- 2026-12-14: step 2 built: `stage/Wood.kt`, each stem and conifer a card where the painting's rings stood them,
+  facing the stage's middle, drawing that one tree (`vStem`, `vFirCard`); the eyes as cards at their distance, the
+  shafts a ring segment; one draw, far to near, no depth. The painted rings, `forestRings` and their bounds are gone;
+  the far scene's pass draws only the wood's ground. Stills (day, night, the glow world; wide, crane, reverse, left):
+  the wood as before, its trees in slightly other places (the hashes now in doubles).

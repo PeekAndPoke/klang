@@ -35,7 +35,12 @@ Everything the band casts on the back: the lit windows, the ghosts, the band's s
   screen's, the mirror's), from the stage scene's `onBeforeRender`: a full-screen pass running `vLand` along the eye's
   ray into a half-float picture as large as that picture (light times cover, and the cover). The wall (`vistaSeen`)
   and the band read it at their pixel; only the abbey is still worked out on the wall. Not drawn where no land shows
-  (the wall closed, the abbey, the wood hidden whole by fog). Step 2 adds the forest's trees to this scene.
+  (the wall closed, the abbey, the wood hidden whole by fog). In the forest the pass draws only the ground.
+- `stage/Wood.kt` (KLANG-00516, step 2): the forest's trees in the far scene, one card for each stem and conifer
+  where the painting's rings stood them (`Wood.plan`), facing the stage's middle, its shader drawing that one tree
+  (`vStem`, `vFirCard` in `VISTA_GLSL`); the eyes as cards among them at their own distance, placed from `uWoodEyes`.
+  All in one draw, far to near, laid over each other in the picture (no depth; their clip depth cuts only what lies
+  behind the eye); the shafts of light a ring segment drawn last. Pinned by `jsTest/.../WoodSpec.kt`.
 - `stage/PlaceBand.kt`: the band of land round the audience, read from the far scene's picture so the two meet.
 - `stage/_vista_painting.kt`: `VISTA_GLSL`, the lands as functions (`vista`, `vLand`, `vSky`), pure: no globals
   written. `stage/_around_painting.kt` paints the shapes round the audience.

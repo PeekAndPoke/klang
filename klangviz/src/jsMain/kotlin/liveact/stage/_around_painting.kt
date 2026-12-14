@@ -773,9 +773,9 @@ private class Painter(
 
     /**
      * A dead stem at [x], its foot at [base], [width] thick there: straight, a little leaning, on past the picture's
-     * top, with a few short broken boughs, the stems of the wood behind the fence (`vStems` in the vista's painting) as
-     * they stand beside the stage (the maintainer, 2026-12-12: from the stage the conifers there fell apart into loose
-     * tiers; "standing in front of a forest ... you only see the stems").
+     * top, with a few short broken boughs, the stems of the wood behind the fence (`vStem` in the vista's painting,
+     * drawn on `Wood`'s cards) as they stand beside the stage (the maintainer, 2026-12-12: from the stage the conifers
+     * there fell apart into loose tiers; "standing in front of a forest ... you only see the stems").
      */
     fun stem(x: Double, base: Double, width: Double) {
         val top = Around.SIDE_HIGH + 2.0
@@ -939,7 +939,7 @@ private class Painter(
      * snags, whose bare trunks read as poles ("fat lines and not like trees"); a path left open where each stair that
      * runs all the way down leaves the theatre ([FOREST_PATH]).
      * Nothing behind it in this picture: a dimmer row here stood on the same ring and looked close however dim it was
-     * ("they appear to stand very close"); the rows further back are the land's (`vFirs` in the vista's painting),
+     * ("they appear to stand very close"); the rows further back are the land's (`vFirCard` on `Wood`'s cards),
      * which stand 100 m and more away, and leave the same paths.
      */
     fun forestFar(horizon: Horizon) {

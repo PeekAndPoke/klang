@@ -31,9 +31,10 @@ gates the band's shadows).
   the fog hides it whole (step 1); one shader program per land, chosen by a `VISTA` define, none for the closed
   wall, all compiled ahead before the show (`Fence.warm`, step 5, brought forward). KLANG-00516: the land is now
   worked out once for each picture the stage is drawn into (`stage/FarScene.kt`, from the scene's
-  `onBeforeRender`), the wall and the band read it; next, the forest's trees as geometry in that far scene.
-- **Speed**: on the Mac mini every land runs 60 fps since the per-land programs, except the forest (9 fps; its
-  program holds some 1,900 sin hashes in 22 written-out rings). The band's windows and ghosts read a silhouette
+  `onBeforeRender`), the wall and the band read it. The forest's trees are cards in that far scene
+  (`stage/Wood.kt`, step 2): one draw, far to near, each card drawing one tree.
+- **Speed**: on the Mac mini every land runs 60 fps since the per-land programs; the forest ran 9 fps with its 22
+  painted rings (some 1,900 sin hashes in one program) and is not measured yet as cards. The band's windows and ghosts read a silhouette
   made once a frame (`stage/ShadowSilhouette.kt`). The show's drawer shows "fps, cpu"; the card's own clock only
   with `?dev`, and on the Mac it tells nonsense (275 ms for a frame of 110).
 
@@ -80,8 +81,9 @@ gates the band's shadows).
 
 ## Open threads
 
-- KLANG-00516: the far scene (step 1), then the forest's trees as geometry. KLANG-00515's steps 2 and 3 are taken
-  over by it.
+- KLANG-00516: the far scene (step 1) and the forest's trees as cards (step 2) are built; the Mac mini's numbers
+  next, then the farthest trees in a skybox (step 3). KLANG-00515's steps 2 and 3 are taken over by it.
+- KLANG-00517: a bright strip behind the fence in the dark forest; the land never overrides the theatre's looks.
 - KLANG-00489: the flight before her does not carry over to the next song yet.
 - KLANG-00446: Wucht's arm snapping.
 - New lands from the concept art (the palace looks the strongest), built the KLANG-00515 way.
@@ -90,6 +92,7 @@ gates the band's shadows).
 
 ## History
 
+- 2026-12-14: the forest's trees as cards in the far scene (`stage/Wood.kt`), the painted rings gone.
 - 2026-12-13: the far scene (`stage/FarScene.kt`): the land worked out once a picture, read by the wall and the band.
 - 2026-12-13: the Mac mini set as the baseline; the far scene planned (KLANG-00516); the silhouette.
 - 2026-12-13: one program per land, compiled ahead (KLANG-00515).

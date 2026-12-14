@@ -6,11 +6,9 @@
 package io.peekandpoke.klang.viz.liveact.stage
 
 import io.peekandpoke.klang.viz.liveact.theatre.Sky
-import io.peekandpoke.klang.viz.liveact.theatre.TheatreTiers
 import io.peekandpoke.klang.viz.liveact.toFixed
 import kotlin.math.PI
 import kotlin.math.floor
-import kotlin.math.pow
 
 // What lies behind the fence where the wall has opened ([VistaLook], KLANG-00509), as the surface behind draws it
 // ([Fence]). Not a picture on the surface: for each point of it the eye's ray goes on through it, and the land is
@@ -316,10 +314,6 @@ vec3 vSeaLand(vec3 eye, vec3 dir, vec3 sun, out float cover) {
 // tops broken off under an open sky; light falling in shafts behind the drummer, eyes low on the right
 vec3 vFog() { return uVistaMist * vec3(0.75, 1.0, 1.08); }
 
-// how much of the wood is firs at the angle [ang] round the stage's middle (0 straight behind the drummer): none
-// toward the stage, all behind the audience, mixed at the sides
-float vFirShare(float ang) { return smoothstep(1.1, 1.9, abs(ang)); }
-
 // what everything in the wood fades into the farther it lies, looking along [dir]: the sky's own colour at the horizon
 // that way, so far off the ground, the last stems and the sky are one tone, and the wood has no end (the maintainer,
 // 2026-12-12: "the forest floor has to fade into grey like the trees do ... the horizon line almost merges between
@@ -343,70 +337,54 @@ vec3 vWoodGround(float t, vec3 far_) {
   return mix(ground, far_, vMisty(t, WOOD_MIST));
 }
 
-// a ring of [r] m of dead stems, the [i]th: one in a cell of some 3.5 m mostly; where the ring runs through the
-// theatre (nearer than its rim, away from the fence), none. Tall, their tops out of every camera's sight, so only the
-// stems are seen, as standing before a forest (the maintainer, 2026-12-12: "much taller ... and a bit denser ... you
-// only see the stems not the crowns ... some more branches, not a lot, some")
-vec3 vStems(vec3 eye, vec3 dir, vec3 at, float px, float r, float i, vec3 far_, out float k) {
-  float ang = atan(at.x, -at.z);
-  // a whole number of cells round the ring, so it closes without a seam behind the audience
-  float n = floor(6.2831853 * r / 3.5);
-  float step_ = 6.2831853 / n;
-  float base = floor(ang / step_);
-  float flare = 1.0 + 0.6 * exp(-max(at.y, 0.0) * 0.8);
-  float inside = step(r, ${PLATEAU.toFixed(1)});
-  // the nearest stem of the cell and its neighbours, so the distance runs on smoothly across a cell's edge
-  float d = 1e4;
-  for (int j = -1; j <= 1; j++) {
-    float cell = base + float(j);
-    float id = mod(cell, n);
-    float middle = (id + 0.5) * step_;
-    middle = middle > 3.1415927 ? middle - 6.2831853 : middle;
-    // dead stems toward the stage, firs behind the audience (vFirs), the two mixed at the sides
-    float firs = vFirShare(middle);
-    float there = step(0.2, vHash(vec2(id, i))) * step(firs, vHash(vec2(id, i + 80.0)))
-      * (1.0 - inside * step(1.1, abs(middle)));
-    float mid = (cell + 0.2 + 0.6 * vHash(vec2(id, i + 9.0))) * step_;
-    float x = (ang - mid) * r;
-    float wide = 0.2 + 0.4 * vHash(vec2(id, i + 3.0));
-    float lean = (vHash(vec2(id, i + 6.0)) - 0.5) * 0.06;
-    // thinning a little as it rises, out of sight above
-    float stem = abs(x - lean * at.y) - wide * flare * (1.0 - 0.3 * smoothstep(0.0, 60.0, at.y));
-    // up to three bare branches, each to one side, reaching up and out, the higher ones shorter
-    float boughs = 1e4;
-    for (int b = 0; b < 3; b++) {
-      float fb = float(b);
-      float side = vHash(vec2(id, i + 20.0 + fb)) < 0.5 ? -1.0 : 1.0;
-      float from = 4.0 + fb * 6.0 + 4.0 * vHash(vec2(id, i + 30.0 + fb));
-      float reach = (x - lean * at.y) * side;
-      // each branch its own: how steeply it rises (from some 20 to 55 degrees), how long, how thick (the maintainer,
-      // 2026-12-12: "individual for each tree ... slight differences in angles")
-      float rise = 0.35 + 1.05 * vHash(vec2(id, i + 50.0 + fb));
-      float long_ = (2.6 - fb * 0.5) * (0.6 + 0.7 * vHash(vec2(id, i + 60.0 + fb)));
-      float thick = 0.05 + 0.05 * vHash(vec2(id, i + 70.0 + fb));
-      float bough = abs(at.y - from - reach * rise) / sqrt(1.0 + rise * rise) - thick * (1.0 - 0.6 * reach / long_);
-      bough = max(bough, max(-reach, reach - long_)) + step(vHash(vec2(id, i + 40.0 + fb)), 0.55) * 1e3;
-      boughs = min(boughs, bough);
-    }
-    d = min(d, min(stem, boughs) + (1.0 - there) * 1e3);
+// one dead stem of the wood ([Wood]'s cards), the [id]th of its rank [i] at [r] m round the stage's middle: at [x] m
+// across from its foot and [y] m up its card, [world] that point; its light times how much of the pixel it covers, and
+// that cover. Tall, their tops out of every camera's sight, so only the stems are seen, as standing before a forest
+// (the maintainer, 2026-12-12: "much taller ... and a bit denser ... you only see the stems not the crowns ... some
+// more branches, not a lot, some")
+vec4 vStem(vec3 world, float x, float y, float px, float id, float i, float r) {
+  float flare = 1.0 + 0.6 * exp(-max(y, 0.0) * 0.8);
+  float wide = 0.2 + 0.4 * vHash(vec2(id, i + 3.0));
+  float lean = (vHash(vec2(id, i + 6.0)) - 0.5) * 0.06;
+  // thinning a little as it rises, out of sight above
+  float d = abs(x - lean * y) - wide * flare * (1.0 - 0.3 * smoothstep(0.0, 60.0, y));
+  // up to three bare branches, each to one side, reaching up and out, the higher ones shorter
+  for (int b = 0; b < 3; b++) {
+    float fb = float(b);
+    float side = vHash(vec2(id, i + 20.0 + fb)) < 0.5 ? -1.0 : 1.0;
+    float from = 4.0 + fb * 6.0 + 4.0 * vHash(vec2(id, i + 30.0 + fb));
+    float reach = (x - lean * y) * side;
+    // each branch its own: how steeply it rises (from some 20 to 55 degrees), how long, how thick (the maintainer,
+    // 2026-12-12: "individual for each tree ... slight differences in angles")
+    float rise = 0.35 + 1.05 * vHash(vec2(id, i + 50.0 + fb));
+    float long_ = (2.6 - fb * 0.5) * (0.6 + 0.7 * vHash(vec2(id, i + 60.0 + fb)));
+    float thick = 0.05 + 0.05 * vHash(vec2(id, i + 70.0 + fb));
+    float bough = abs(y - from - reach * rise) / sqrt(1.0 + rise * rise) - thick * (1.0 - 0.6 * reach / long_);
+    bough = max(bough, max(-reach, reach - long_)) + step(vHash(vec2(id, i + 40.0 + fb)), 0.55) * 1e3;
+    d = min(d, bough);
   }
-  // standing on the ground: nothing below it; and gone into the sky above some 8 to 30 m, each stretch of the ring
-  // at a height of its own, so the sky stays open over the wood in the total (the maintainer, 2026-12-12: "fade
-  // them out toward the top"; the boundary: "in the total the sky should always be visible")
-  float fadeAt = 8.0 + 8.0 * vNoise(vec2(atan(at.x, -at.z) * r * 0.08, i * 5.0));
-  // softened by the pixel's size up the ring, not by vCover's change of the distance, which jumps where the nearest
-  // stem changes cells (as in [vFirs]: hairlines)
-  k = clamp(0.5 - d / (px + 1e-4), 0.0, 1.0) * step(0.0, at.y)
-    * (1.0 - smoothstep(fadeAt, fadeAt + 8.0 + 0.04 * r, at.y));
+  float round_ = atan(world.x, -world.z) * r;
+  // standing on the ground: nothing below it; and gone into the sky above some 8 to 30 m, each stretch of the rank at
+  // a height of its own, so the sky stays open over the wood in the total (the maintainer, 2026-12-12: "fade them out
+  // toward the top"; the boundary: "in the total the sky should always be visible")
+  float fadeAt = 8.0 + 8.0 * vNoise(vec2(round_ * 0.08, i * 5.0));
+  // softened by the pixel's size up the card ([px]), which runs on smoothly
+  float k = clamp(0.5 - d / (px + 1e-4), 0.0, 1.0) * step(0.0, y) * (1.0 - smoothstep(fadeAt, fadeAt + 8.0 + 0.04 * r, y));
+  // most of a card is empty: its colour only where it covers anything
+  if (k <= 0.0) {
+    return vec4(0.0);
+  }
+  vec3 dir = normalize(world - cameraPosition);
+  vec3 far_ = vWoodFar(dir, vSun());
   vec3 c = mix(uVistaMist * 0.05, far_, vMisty(r, WOOD_MIST));
   // their feet go into the ground they stand on, its colour at their distance, not the far mist's (the maintainer,
-  // 2026-12-12: the bright feet "should fade better into the ground")
-  // (the ground's mist counts from the eye, as the ground's own does)
-  // over their lowest few metres only (the maintainer, 2026-12-12: over 9 m they got "too faint too fast on their
-  // lower end"), and fully, so no foot ends in an edge; how high it reaches changes along the wood, so the feet do not
-  // end on one straight line ("These need to either fully fade to the ground color and need to be round")
-  float footHigh = 2.5 + 3.5 * vNoise(vec2(atan(at.x, -at.z) * r * 0.6, i * 3.0 + 11.0));
-  return mix(c, vWoodGround(length(at.xz - eye.xz), far_), smoothstep(footHigh, 0.0, at.y));
+  // 2026-12-12: the bright feet "should fade better into the ground"), the ground's mist counted from the eye as the
+  // ground's own is; over their lowest few metres only (over 9 m they got "too faint too fast on their lower end"),
+  // and fully, so no foot ends in an edge; how high it reaches changes along the wood, so the feet do not end on one
+  // straight line ("These need to either fully fade to the ground color and need to be round")
+  float footHigh = 2.5 + 3.5 * vNoise(vec2(round_ * 0.6, i * 3.0 + 11.0));
+  c = mix(c, vWoodGround(length(world.xz - cameraPosition.xz), far_), smoothstep(footHigh, 0.0, y));
+  return vec4(c * k, k);
 }
 
 // one conifer [h] m tall, the one with the numbers [id], at [x] m across from its foot and [y] m up: how far outside
@@ -469,109 +447,38 @@ float vFir(float x, float y, float h, vec2 id, float cell) {
   return d;
 }
 
-// a ring of [r] m of conifers, the [i]th, some [high] m tall, close together so a row reads as a row; only behind
-// the audience and mixing in at the sides ([vFirShare]). The maintainer, 2026-12-12, from the stage toward the
-// audience: "it would be fine to see full trees ... the conifers ... in different rows and some taller behind the
-// first row ... fake depth ... trees further away and fading into grey"
-vec3 vFirs(vec3 eye, vec3 dir, vec3 at, float px, float r, float i, float high, vec3 far_, out float k) {
-  // measured from straight behind the audience, so the angle's jump from one side to the other lies toward the stage,
-  // where no conifer stands: behind the audience it drew a hairline down the sky
-  float ang = atan(-at.x, at.z);
-  float cellM = high * 0.24;
-  // a whole number of cells round the ring, so it closes without a seam
-  float n = floor(6.2831853 * r / cellM);
-  float step_ = 6.2831853 / n;
-  float base = floor(ang / step_);
-  float d = 1e4;
-  // the nearest tree's own tone: as if it stood a little nearer or farther than its ring
-  float tone = 0.5;
-  for (int j = -1; j <= 1; j++) {
-    float cell = base + float(j);
-    float id = mod(cell, n);
-    float middle = (id + 0.5) * step_;
-    middle = middle > 3.1415927 ? middle - 6.2831853 : middle;
-    float there = step(0.05, vHash(vec2(id, i + 90.0))) * step(vHash(vec2(id, i + 95.0)), vFirShare(3.1415927 - abs(middle)));
-    float mid = (cell + 0.1 + 0.8 * vHash(vec2(id, i + 91.0))) * step_;
-    float h = high * (0.75 + 0.5 * vHash(vec2(id, i + 92.0)));
-    // none on a path into the wood, where a stair that runs all the way down leaves the theatre: the painted ring's
-    // paths ([FOREST_PATH]) going on, as wide in metres, so they narrow with the distance; wider by the crown's reach
-    float theta = atan(-sin(mid), cos(mid));
-    float stair = floor(theta / ${(PI / TheatreTiers.LOWER).toFixed(6)} + 0.5);
-    float onPath = step(abs(stair), ${(TheatreTiers.LOWER / 2 - 1).toDouble().toFixed(1)})
-      * step(r * abs(theta - stair * ${(PI / TheatreTiers.LOWER).toFixed(6)}), ${FOREST_PATH.toFixed(1)} + 0.1 * h);
-    there *= 1.0 - onPath;
-    float dj = vFir((ang - mid) * r, at.y, h, vec2(id, i * 13.0 + 100.0), step_ * r) + (1.0 - there) * 1e3;
-    if (dj < d) {
-      d = dj;
-      tone = vHash(vec2(id, i + 97.0));
-    }
+// one conifer of the wood ([Wood]'s cards), the [id]th of its rank [i] at [r] m, [h] m tall, in a cell [cell] m wide:
+// at [x] m across from its foot and [y] m up its card, [world] that point; its light times how much of the pixel it
+// covers, and that cover. The maintainer, 2026-12-12, from the stage toward the audience: "it would be fine to see
+// full trees ... the conifers ... in different rows and some taller behind the first row ... fake depth ... trees
+// further away and fading into grey"
+vec4 vFirCard(vec3 world, float x, float y, float px, float id, float i, float r, float h, float cell) {
+  float d = vFir(x, y, h, vec2(id, i * 13.0 + 100.0), cell);
+  // the edge's softness from the pixel's size up the card ([px]), which runs on smoothly
+  float k = clamp(0.5 - d / (px + 1e-4), 0.0, 1.0);
+  if (k <= 0.0) {
+    return vec4(0.0);
   }
-  // the edge's softness from the pixel's size in metres up the ring, which runs on smoothly, not from the distance's
-  // own change, which jumps where the nearest tree changes from one cell to the next and drew hairlines down the sky
-  k = clamp(0.5 - d / (px + 1e-4), 0.0, 1.0);
-  // a gentler mist than the stems': each row a clear step paler than the one before it
-  // fading into the sky right behind it, not the horizon's brighter one: the far rows melt into the sky over them
-  // instead of standing lighter than it
+  // its own tone: as if it stood a little nearer or farther than its rank
+  float tone = vHash(vec2(id, i + 97.0));
+  vec3 dir = normalize(world - cameraPosition);
+  // a gentler mist than the stems': each rank a clear step paler than the one before it, fading into the sky right
+  // behind it, not the horizon's brighter one: the far ranks melt into the sky over them instead of standing lighter
   vec3 c = mix(uVistaMist * 0.05, vSky(dir, vSun()), vMisty(r * (0.8 + 0.4 * tone), 480.0));
   // the foot into the ground it stands on
-  return mix(c, vWoodGround(length(at.xz - eye.xz), far_), smoothstep(6.0, 0.0, at.y));
+  c = mix(c, vWoodGround(length(world.xz - cameraPosition.xz), vWoodFar(dir, vSun())), smoothstep(6.0, 0.0, y));
+  return vec4(c * k, k);
 }
 
+// the wood's own pass draws only its ground, level with the stage, all the way into the fog; the trees, the light
+// falling through them and the eyes between them are [Wood]'s, drawn over it far to near (KLANG-00516, step 2)
 vec3 vForestLand(vec3 eye, vec3 dir, vec3 sun, out float cover) {
-  vec3 far_ = vWoodFar(dir, sun);
-  vec3 land = vec3(0.0);
-  float a = 0.0;
-  // the ground, level with the stage, all the way into the fog
+  cover = 0.0;
   if (dir.y < -0.0005) {
-    land = vWoodGround(-eye.y / dir.y, far_);
-    a = 1.0;
+    cover = 1.0;
+    return vWoodGround(-eye.y / dir.y, vWoodFar(dir, sun));
   }
-  float k;
-  vec3 c;
-  vec3 at;
-  float px;
-  float side;
-  float near = 0.0;
-  float nearer = 0.0;
-  // the stems' rings and the firs' (behind the audience, row behind row, the farther ones taller and paler) in one
-  // order from far to near, so a far stem never stands before a nearer fir where the two mix at the sides: before each
-  // stem ring the fir rings farther than it
-  // fourteen rings of conifers from 90 m out to some 1.1 km, each some 1.21 times as far as the one before, close
-  // enough that with each tree's own place and tone they read as one wood, not as rows; the farther ones smaller in
-  // the view, so it recedes all round the theatre (the maintainer, 2026-12-12: "more trees into the distance around
-  // the stadium, so that really a sense of the theater being embedded into the woods arises"; "The rows can be more
-  // spaced apart into the distance"; "distribute them more naturally to achieve more perceived density")
-  // (the order is fixed, so it is written out here once, not found per pixel: [forestRings])
-${forestRings()}
-  // shafts of light behind the drummer, slanting, drifting slowly, falling through the stems into the fog
-  at = vRing(eye, dir, 60.0);
-  vec2 round_ = vRound(at, 60.0);
-  float shaft = pow(vNoise(vec2((round_.x + at.y * 0.35) * 0.3 + uVistaTime * 0.03, 0.5)), 4.0);
-  // light in the air: it covers as much as it shines, as the eyes and the lighthouse do, so the band and the wall agree
-  shaft *= smoothstep(0.6, 0.0, abs(round_.y)) * smoothstep(-2.0, 10.0, at.y);
-  land += (vFog() * 0.5 + uSunGlow * 0.35) * shaft;
-  a = max(a, min(shaft, 1.0));
-  // eyes low between the stems, a pair or a few (WoodEyes: where each is now and how open), each blinking now and
-  // then on its own, hidden where a stem nearer than they are stands before them; dim, a deep amber, and each pair
-  // glowing up and sinking back slowly on its own, at times hardly there (the maintainer, 2026-12-13: "too bright ...
-  // they need to appear a bit more 'hidden' / mysterious")
-  for (int p = 0; p < ${WoodEyes.PAIRS}; p++) {
-    vec4 w = uWoodEyes[p];
-    if (w.w <= 0.0) {
-      continue;
-    }
-    float fp = float(p);
-    vec3 low = vRing(eye, dir, w.z);
-    vec2 eye_ = vec2((vRound(low, w.z).y - w.x) * w.z, low.y - w.y);
-    float shine = smoothstep(0.11, 0.02, length(eye_ - vec2(-0.2, 0.0))) + smoothstep(0.11, 0.02, length(eye_ - vec2(0.2, 0.0)));
-    float before = w.z < ${WoodEyes.NEARER.toFixed(3)} ? nearer : near;
-    shine *= w.w * step(0.04, fract(uVistaTime * (0.11 + 0.017 * fp) + 0.37 * fp)) * (1.0 - before);
-    float glows = 0.25 + 0.75 * smoothstep(-0.4, 1.0, sin(uVistaTime * (0.21 + 0.05 * fp) + 2.3 * fp));
-    land += vec3(0.9, 0.5 - 0.05 * fp, 0.1) * shine * 0.55 * glows;
-    a = max(a, min(shine * glows, 1.0));
-  }
-  cover = a;
-  return land;
+  return vec3(0.0);
 }
 
 // 5: space all round, seen through the glass of a dome: a nebula of magenta and deep blue, stars, a white dwarf where
@@ -711,7 +618,8 @@ vec3 vSpaceLand(vec3 eye, vec3 dir, out float cover) {
 // already times how much of the pixel it covers, and that cover ([cover]); where it covers nothing, the sky
 // (a program made for one land, `VISTA` its kind ([VistaLook.kind]), holds only that land's code: what main() cannot
 // reach is left out by the compiler, KLANG-00515; without `VISTA` every land, chosen by uVista as it plays: no caller
-// leaves it out now, the way is kept for a shader that wants every land in one)
+// leaves it out now, the way is kept for a shader that wants every land in one; its forest has no trees, they are
+// [Wood]'s cards)
 vec3 vLand(vec3 eye, vec3 dir, vec3 sun, out float cover) {
 #if !defined(VISTA)
   if (uVista < 1.5) {
@@ -810,69 +718,3 @@ vec3 vista(vec3 world) {
   return vistaAllRound(dir, sun);
 #endif
 }"""
-
-/**
- * The forest's rings for [VISTA_GLSL], far to near: the stems' eight (22 m times 1.6 to the i-th) and the conifers'
- * fourteen (90 m times 1.21 to the j-th, [vFirs]), one order by distance, each drawn over what is behind it; the three
- * nearest stem rings also count toward what stands before the eyes ([WoodEyes]): all three before the eyes behind
- * the third ([WoodEyes.NEARER]), the two nearest before the others.
- */
-private fun forestRings(): String {
-    val stems = (0..7).map { i ->
-        val r = WoodEyes.stemRank(i)
-        // the stems before the eyes: the ranks up to the third before those behind it, the ranks before the third
-        // before the others ([WoodEyes.NEARER])
-        val eyes = when {
-            r < WoodEyes.NEARER -> "\n    near = near + k - near * k;\n    nearer = nearer + k - nearer * k;"
-            r <= WoodEyes.NEARER -> "\n    near = near + k - near * k;"
-            else -> ""
-        }
-        // where a stem may stand: toward the stage, the ranks on the plateau only before it ([vStems]' `there`)
-        val within = (if (r < PLATEAU) STEMS_INSIDE else STEMS_WIDE) + STEM_REACH / r
-        val where = "at.y < ${(STEM_TOP + 0.04 * r).toFixed(1)} + px && side < ${within.toFixed(3)}"
-
-        r to Ring(where, "c = vStems(eye, dir, at, px, ${r.toFixed(3)}, ${i.toDouble().toFixed(1)}, far_, k);$eyes")
-    }
-    val firs = (0..13).map { j ->
-        val r = 90.0 * 1.21.pow(j)
-        val high = 22.0 + 5.5 * j
-        // where a conifer may stand: behind the audience and at the sides ([vFirShare]), no higher than its tallest
-        val where = "at.y < ${(high * FIR_TOP).toFixed(1)} + px && side > ${(FIRS_FROM - FIR_REACH).toFixed(3)}"
-
-        r to Ring(where, "c = vFirs(eye, dir, at, px, ${r.toFixed(3)}, ${j.toDouble().toFixed(1)}, ${high.toFixed(1)}, far_, k);")
-    }
-
-    // each ring only where it can show at all: a ray meeting it above anything on it, below the ground, or where
-    // nothing of its kind stands, skips its trees (the maintainer, 2026-12-13: on the Mac mini the wood took the frame
-    // rate "from 60fps straight to 10 or so"); the pixel's size up the ring is taken before the skip, outside it, as
-    // a derivative in a branch is not defined
-    return (stems + firs).sortedByDescending { it.first }.joinToString("\n") { (r, ring) ->
-        "  at = vRing(eye, dir, ${r.toFixed(3)});\n" +
-            "  px = fwidth(at.y);\n" +
-            "  side = abs(atan(at.x, -at.z));\n" +
-            "  if (at.y > -px && ${ring.where}) {\n" +
-            "    ${ring.draw}\n" +
-            "    land = land * (1.0 - k) + c * k;\n" +
-            "    a = a * (1.0 - k) + k;\n" +
-            "  }"
-    }
-}
-
-/** One ring of [forestRings]: where on it anything can show ([where], GLSL), and how it is drawn there ([draw]). */
-private data class Ring(val where: String, val draw: String)
-
-/**
- * The bounds [forestRings] skips a ring by, kept a little wider than what the trees reach, so a skip never cuts one:
- * how far round from straight behind the stage the stems stand (radians: on the plateau, and beyond it, [vStems]'
- * `there`), and how far a stem reaches past its cell's middle (metres: a cell and a half and its longest bough);
- * from how far round the conifers stand ([vFirShare]), and how far they reach across (radians); how high above the
- * ground a stem shows at most (metres, plus 0.04 of its ring's radius: [vStems]' fade), and a conifer (times its
- * ring's height: the tallest tree and its top tier).
- */
-private const val STEMS_INSIDE = 1.1
-private const val STEMS_WIDE = 1.9
-private const val STEM_REACH = 9.0
-private const val FIRS_FROM = 1.1
-private const val FIR_REACH = 0.2
-private const val STEM_TOP = 25.0
-private const val FIR_TOP = 1.45
