@@ -50,3 +50,9 @@ At the same moment the strip is gone, and the lands still look as they do now wh
   (`?vista=forest&world=glow&cam=0,3,-6&at=0,8,85`) a bluish band lies on the floor between the stage's edge and
   the audience, all round. So not the trees: the floor round the stage, most likely the scene's distance fog taking
   the open land's ground colour (`Fence.ground`), scaled only by the house light.
+- 2026-12-14: the maintainer: the strip shows only with the forest; with every other land it is there but darker. That
+  points at the forest's branch in `Fence.vista`: the forest sets `ground` to the low sky plus the mist at full
+  strength, the other lands to the mist times `GROUND` (0.22), so the forest's ground is some five times brighter.
+  `Stage` fades the scene's distance fog (near 9 m, far 22 m) toward that ground while a land drawn all round is open
+  (`rimmed`), and the fog lies on everything 9 to 22 m from the eye: the floor round the stage. Not yet tested with a
+  still.
