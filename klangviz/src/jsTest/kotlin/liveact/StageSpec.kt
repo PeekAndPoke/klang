@@ -525,9 +525,10 @@ class StageSpec : StringSpec({
                 fence.warm(renderer = renderer, camera = camera, scene = scene, mirrored = true) shouldBe false
             }
 
-            // the lands' shapes (three: the peaks', the sea's, the wood's) with the first, hidden as they are
-            val shapes = List(3) { "shapes" }
-            val shapesInto = List(3) { "shapes into a picture" }
+            // the lands' shapes (two: the peaks', the sea's; the wood's trunks went 2026-12-14) with the first,
+            // hidden as they are
+            val shapes = List(2) { "shapes" }
+            val shapesInto = List(2) { "shapes into a picture" }
 
             compiled shouldBe kinds.flatMap {
                 val first = it == kinds.first()
@@ -544,7 +545,7 @@ class StageSpec : StringSpec({
             fence.warm(renderer = renderer, camera = camera, scene = scene) shouldBe false
             delay(10)
             fence.warm(renderer = renderer, camera = camera, scene = scene) shouldBe true
-            compiled.size shouldBe 4 * kinds.size + 6
+            compiled.size shouldBe 4 * kinds.size + 4
 
             // the land shown is the land held; the wall closed, none
             fence.vista(look = VistaLook.Forest, open = 0.5, shade = 0.0, t = 0.0, sky = null, veil = 0.0)
@@ -885,13 +886,13 @@ class StageSpec : StringSpec({
                 freed shouldBe emptyList()
 
                 // the fence: the wall and the fog on the floor are hidden, the mesh, the posts and the surface behind
-                // come (with the land all round and the near shapes of three lands, hidden until a land opens), and
+                // come (with the land all round and the near shapes of two lands, hidden until a land opens), and
                 // the haze stands upright behind the mesh
                 stage.look(StageLook.Mesh)
                 freed shouldBe emptyList()
                 wall.visible shouldBe false
                 floorFog.none { it.visible } shouldBe true
-                scene.children.size shouldBe 18 + HIGH + 7 + HIGH
+                scene.children.size shouldBe 18 + HIGH + 6 + HIGH
 
                 val haze = sheetsOf(scene).filter { it !in floorFog }
 
@@ -923,14 +924,14 @@ class StageSpec : StringSpec({
                 floorFog.all { it.visible } shouldBe true
                 fence.none { it.visible } shouldBe true
                 haze.none { it.visible } shouldBe true
-                scene.children.size shouldBe 18 + HIGH + 7 + HIGH
+                scene.children.size shouldBe 18 + HIGH + 6 + HIGH
                 stage.light(t = 62.1, house = 1.0, waiting = false)
 
                 // and to the fence again: the one made before
                 stage.look(StageLook.Mesh)
                 fence.all { it.visible } shouldBe true
                 haze.all { it.visible } shouldBe true
-                scene.children.size shouldBe 18 + HIGH + 7 + HIGH
+                scene.children.size shouldBe 18 + HIGH + 6 + HIGH
             } finally {
                 stage.dispose()
             }

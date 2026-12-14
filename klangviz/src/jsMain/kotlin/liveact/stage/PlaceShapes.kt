@@ -21,8 +21,9 @@ import kotlin.math.sin
  * The near shapes of a place (KLANG-00509's rounds): one large shape at each end of the fence, in the wedge between the
  * audience's last seats and the fence, so it frames the stage from the front and hides the fence's end from the side
  * (the shared base: "one large near shape stands in each"). The peaks have a jagged crag, the sea a tall stack of
- * basalt, the forest a giant trunk leaning in; plain and dark, flat-shaded, lit by the stage's own lamps. Only the
- * shapes of the land that is open show ([show]).
+ * basalt; plain and dark, flat-shaded, lit by the stage's own lamps. The forest has none: its two giant trunks went
+ * (the maintainer, 2026-12-14: "What are these two big black pillars and can we remove them?"). Only the shapes of the
+ * land that is open show ([show]).
  */
 internal class PlaceShapes(scene: Scene) {
     private val material: MeshStandardMaterial = Three.addon.createMeshStandardMaterial(jsObject {
@@ -30,25 +31,15 @@ internal class PlaceShapes(scene: Scene) {
         roughness = 0.95
         metalness = 0.0
     })
-    private val bark: MeshStandardMaterial = Three.addon.createMeshStandardMaterial(jsObject {
-        color = BARK
-        roughness = 1.0
-        metalness = 0.0
-    })
 
     /** The shapes of each land, a group each. */
     private val byLand: Map<VistaLook, Group> = mapOf(
         VistaLook.Peaks to pair(material) { seed -> crag(seed, high = 17.0, wide = 6.5, narrow = 0.7, lean = 1.8) },
         VistaLook.Sea to pair(material) { seed -> crag(seed, high = 26.0, wide = 7.5, narrow = 0.35, lean = 0.8) },
-        VistaLook.Forest to pair(bark) { seed -> trunk(seed) },
     )
 
     init {
         material.asDynamic().flatShading = true
-        bark.asDynamic().flatShading = true
-        // the wood's trunks stay dark as its stems do: the scene's distance fog took them to the wood's pale ground
-        // colour, a flat pale slab at each end of the fence (the maintainer, 2026-12-12: "this strange thing")
-        bark.asDynamic().fog = false
 
         for (group in byLand.values) {
             group.visible = false
@@ -56,15 +47,14 @@ internal class PlaceShapes(scene: Scene) {
         }
     }
 
-    /** Shows the shapes of the land [look] and hides all others (none for a land without shapes). */
     /**
-     * Compiles every land's shapes ahead ([Fence.warm]), hidden as they are, in the [scene]'s lamps and fog: their
-     * bark keys a program of its own, which the first opening of its land would compile otherwise. Gives the card's
-     * promises.
+     * Compiles every land's shapes ahead ([Fence.warm]), hidden as they are, in the [scene]'s lamps and fog: a
+     * program the first opening of its land would compile otherwise. Gives the card's promises.
      */
     fun compileAsync(renderer: WebGLRenderer, camera: PerspectiveCamera, scene: Scene): List<dynamic> =
         byLand.values.map { group -> renderer.asDynamic().compileAsync(group, camera, scene) }
 
+    /** Shows the shapes of the land [look] and hides all others (none for a land without shapes). */
     fun show(look: VistaLook) {
         for ((land, group) in byLand) {
             group.visible = land == look
@@ -92,13 +82,9 @@ internal class PlaceShapes(scene: Scene) {
         /** The stone's colour: dark, a touch of rusty violet. */
         const val STONE = 0x2b2126
 
-        /** The bark's colour: dark, a touch of moss. */
-        const val BARK = 0x1f2320
-
         /**
          * How far out to either side the shapes stand, and where along z: at the curved fence's ends (±29 m, -1 to
-         * -3), far enough back to stay clear of the audience's last places at the ends of their rows (a giant trunk's
-         * roots, the widest foot, reach some 4 m out).
+         * -3), far enough back to stay clear of the audience's last places at the ends of their rows.
          */
         const val X = 32.5
         const val Z = -5.0
@@ -133,43 +119,6 @@ internal class PlaceShapes(scene: Scene) {
 
             return geometry
         }
-
-        /**
-         * A giant trunk: a rough cylinder [TRUNK_HIGH] m tall, out of sight above, its foot flaring into roots, each
-         * ring of points pushed in or out by its hash, leaning toward the stage as it rises.
-         */
-        fun trunk(seed: Double): BufferGeometry {
-            val geometry = Three.addon.create<BufferGeometry>("CylinderGeometry", 1.0, 1.0, 1.0, 10, 16, true)
-            val position: dynamic = geometry.asDynamic().attributes.position
-            val count = position.count.unsafeCast<Int>()
-
-            for (i in 0 until count) {
-                val x = position.getX(i).unsafeCast<Double>()
-                val y = position.getY(i).unsafeCast<Double>()
-                val z = position.getZ(i).unsafeCast<Double>()
-                val up = y + 0.5
-                val flare = 1.0 + 0.9 * (1.0 - up).let { it * it * it * it * it * it }
-                val rough = 0.8 + 0.4 * hash(x * 2.3 + seed, up * 9.0, z * 2.9)
-                val wide = 1.9 * (1.0 - 0.3 * up) * flare * rough
-
-                position.setXYZ(
-                    i,
-                    x * wide - up * up * 6.0 * sign(seed),
-                    up * TRUNK_HIGH - 1.0,
-                    z * wide,
-                )
-            }
-
-            geometry.asDynamic().computeVertexNormals()
-
-            return geometry
-        }
-
-        /** How tall a giant trunk is, in metres: its top out of every camera's sight. */
-        const val TRUNK_HIGH = 60.0
-
-        /** Which way a shape of [seed] leans in: the left one (seed 3) to the right, the right one to the left. */
-        fun sign(seed: Double): Double = if (seed < 5.0) -1.0 else 1.0
 
         /** A number from 0 to 1 that hashes ([a], [b], [c]): the same numbers always the same. */
         fun hash(a: Double, b: Double, c: Double): Double {
