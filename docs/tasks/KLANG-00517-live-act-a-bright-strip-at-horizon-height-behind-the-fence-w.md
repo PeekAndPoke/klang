@@ -1,0 +1,37 @@
+# KLANG-00517: Live act: a bright strip at horizon height behind the fence when the stage goes fully dark
+
+> **Status (2026-12-14): NOT STARTED.** Seen by the maintainer, not reproduced yet.
+>
+> **Part of:** KLANG-00447 (Live act: a band on a stage, played by the song)
+
+## Why this exists
+
+The maintainer (2026-12-14), with a screenshot of the glow world: when the stage is fully dark, a thin bright bluish
+band runs across the picture at horizon height, from the far edge of the stage floor up to about eye height; the
+fence's lower mesh shows dark against it. Which land, song and moment it was is not known.
+
+Two glow-world stills (front camera, the wall closed and the sea open) did not show it.
+
+## Decide before implementing
+
+Find the cause first. Candidates, none confirmed:
+
+- **A land shining through** (the maintainer's guess, and the best fit): the open land's sky is brightest at its
+  horizon, and the land behind the fence may not be dimmed with the house light. Since KLANG-00516 step 1 the wall
+  reads the land from the far scene (`FarScene`, `vistaSeen`); check whether the darkness reaches it there.
+- The scene's distance fog (Stage.kt, near 9, far 22): its colour leans to `Fence.ground` while a land is open, scaled
+  only by `glow`; `ground` comes from the mist and is not zero at night (MOONLIT).
+- The haze along the floor (`GroundFog`), or the opened wall's low mist (lit by the lamps up to about 2 m).
+
+## The work
+
+1. Reproduce: ask the maintainer for the address with its switches, or the song and moment.
+2. Name the element (switch each candidate off in turn) and dim it with the world's darkness.
+
+## Acceptance
+
+At the same moment the strip is gone, and the lands still look as they do now while the stage is lit.
+
+## History
+
+- 2026-12-14: created.
