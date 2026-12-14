@@ -200,12 +200,4 @@ class SceneryManagerSpec : StringSpec({
         scenery.run(chosen = VistaLook.Sea, shadows = 0.0, seconds = 1.0)
         scenery.run(chosen = VistaLook.Forest, shadows = Double.NaN, seconds = 2.5).shown shouldBe VistaLook.Forest
     }
-
-    "the tour leaves space for its first land behind the fog too" {
-        val scenery = SceneryManager()
-
-        scenery.run(chosen = VistaLook.Space, shadows = 0.0, seconds = 1.0)
-        scenery.follow(chosen = VistaLook.Tour, shadows = 0.0, dt = 0.05).shown shouldBe VistaLook.Space
-        scenery.run(chosen = VistaLook.Tour, shadows = 0.0, seconds = 2.2).shown shouldBe VistaLook.Sea
-    }
 })

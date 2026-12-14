@@ -35,9 +35,9 @@ class VistaSpec : StringSpec({
         VistaLook.entries.filter { it.kind > 0 && it !in VistaLook.ALL_ROUND } shouldBe listOf(VistaLook.Abbey)
     }
 
-    "space is another world, not a land on this one: the tour leaves it out, and it has no surrounding of its own" {
+    "space is on the tour, last, and has no surrounding of its own" {
         VistaLook.of(Switches.parse("?vista=space")) shouldBe VistaLook.Space
-        (VistaLook.Space in VistaLook.LANDS) shouldBe false
+        VistaLook.LANDS.last() shouldBe VistaLook.Space
         VistaLook.Space.around shouldBe null
     }
 
@@ -124,7 +124,7 @@ class VistaSpec : StringSpec({
         tour.follow(chosen = VistaLook.Tour, dt = 0.016, veil = 1.0)
         tour.shown shouldBe VistaLook.Peaks
         // seen through thin fog, then hidden: the next, and after the last the first again
-        for (next in listOf(VistaLook.Forest, VistaLook.Abbey, VistaLook.Sea)) {
+        for (next in listOf(VistaLook.Forest, VistaLook.Abbey, VistaLook.Space, VistaLook.Sea)) {
             tour.follow(chosen = VistaLook.Tour, dt = 0.016, veil = 0.1)
             tour.follow(chosen = VistaLook.Tour, dt = 0.016, veil = 1.0)
             tour.shown shouldBe next

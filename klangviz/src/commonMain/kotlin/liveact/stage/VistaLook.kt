@@ -40,8 +40,9 @@ enum class VistaLook(val word: String, val kind: Int, val around: Surrounding?) 
      * night's moon stands, a ringed planet low on the left, now and then a shooting star; the dome's dark ribs with
      * running lights end in a ring short of the top, the crown open; inside it a dark deck, a ring of lights where the
      * plateau ends (the maintainer, 2026-12-13, after the concept art "the void cathedral": "the idea stands", and of
-     * its architecture: "not too bad ... maybe we start from there"). Not in the [Tour]: it is another world, not a
-     * land on this one; nothing grows round the audience there.
+     * its architecture: "not too bad ... maybe we start from there"). Nothing grows round the audience there; on the
+     * [Tour] last (the maintainer, 2026-12-14: "add the spaceship to the vistas by default"; until then it was left out
+     * as another world, not a land on this one).
      */
     Space("space", 5, null),
 
@@ -66,7 +67,7 @@ enum class VistaLook(val word: String, val kind: Int, val around: Surrounding?) 
 
     companion object {
         /** The lands, in the order the [Tour] shows them. */
-        val LANDS = listOf(Sea, Peaks, Forest, Abbey)
+        val LANDS = listOf(Sea, Peaks, Forest, Abbey, Space)
 
         /**
          * The lands drawn all round the theatre (KLANG-00509's rounds: the land on rings round it, its near shapes at
@@ -158,7 +159,7 @@ class VistaOpening {
     /** The tour's land with the fog [veil] thick: the first to begin with; the next where the fog hides it whole. */
     private fun tour(veil: Double, first: Boolean) {
         if (shown !in VistaLook.LANDS) {
-            // from the wall, or from a land not on the tour (space): to its first, behind the fog where one is seen
+            // from the wall (the one land not on the tour): to its first, behind the fog where one is seen
             toward(land = VistaLook.LANDS[0], veil = veil, first = first)
 
             if (shown !in VistaLook.LANDS) {
