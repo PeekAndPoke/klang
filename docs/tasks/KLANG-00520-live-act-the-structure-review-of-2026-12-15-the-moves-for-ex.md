@@ -106,6 +106,12 @@ class, a `when`), no new machinery. Sizes are the reviewers' estimates.
   camera helpers with specs; `LookPlan`'s `Chosen` and `CameraMemory`; `LightPlan` and `MOODS`; `LookGroup`;
   `SongChanges` and `Picture`; `frame()`'s spelled-out order; `showSwitches`; `meet/`'s pure layout.
 
+## Where the moves belong
+
+The plan these moves serve is KLANG-00479 (small building blocks to orchestrate a show per song): its section "The
+worklist" files each finding under one of its steps (the maintainer, 2026-12-15). Step 3 there (one contract for a
+member's pose: B2, B3, B5, B9) comes next.
+
 ## Suggested order (the reviewers')
 
 1. The small ones that cut most at once: W3, W6, B3.
@@ -123,3 +129,4 @@ class, a `when`), no new machinery. Sizes are the reviewers' estimates.
 ## History
 
 - 2026-12-15: created from the two structure reviews.
+- 2026-12-15: each finding filed under a step of KLANG-00479, whose worklist this is (the maintainer).

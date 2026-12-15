@@ -24,7 +24,8 @@ tremolo, so the band does not know which notes have one, nor how much.
 
 ## Decided (2026-12-15)
 
-Taken by the coordinator; the maintainer may revise them.
+Taken by the coordinator; confirmed by the maintainer (2026-12-15): the fretting hand, everyone by default for now,
+"It must be subtle but visible".
 
 - **The fretting hand** (on the neck) does the wiggle, as a real player's vibrato: a small rocking along the string at
   the fret.
@@ -83,3 +84,5 @@ to 0.35 semitones with a tremolo, the landing's held A at 0.30) rock the most; `
 - 2026-12-15: review round 1 CLEAN (reviewer-opus-high), its MINORs and NITs applied: "stands still after the note"
   checked at crests of the rock (and once where the gate ends before the next pluck); `withWobbleOf` has a spec; the
   square-root law pinned; the vibrato's size given a lower bound. None skipped.
+- 2026-12-15: the maintainer confirmed the decisions (the fretting hand, every string player by default; subtle but
+  visible); not seen live yet.

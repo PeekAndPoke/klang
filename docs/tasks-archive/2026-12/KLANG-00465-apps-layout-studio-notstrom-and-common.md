@@ -1,6 +1,6 @@
 # KLANG-00465: Apps layout: studio, notstrom and common
 
-> **Status (2026-11-18): IN PROGRESS.** Steps 1 to 4 are done: the shared module, notstrom, its scripts, and the studio as `:apps:studio`. Open: the first deploys (the maintainer's), others' files that still name the old place, and the engine work with Klang-Main-Dev.
+> **Status (2026-12-15): DONE.** Deploys and scripts work (the maintainer)
 
 ## Why this exists
 
@@ -79,3 +79,8 @@ an app of its own, and the repository a place for apps: a top-level `apps/`, the
 
 - 2026-11-18: created.
 - 2026-11-18: steps 1 to 3 landed (b6079a2f3); step 4, the studio as `:apps:studio`, landed after two clean review rounds.
+- 2026-12-15: the maintainer: all deploys and scripts work as intended (notstrom, the studio from its new folder). The
+  band's second compile is gone (KLANG-00450, `SongReading` asks the playback). Left, not this ticket's: a pause for
+  the engine (a hold on the audio backend), and the old paths in others' files (the blog, dev-status, the IDE's run
+  configurations). Closed with the maintainer.
+- 2026-12-15: DONE. Deploys and scripts work (the maintainer)

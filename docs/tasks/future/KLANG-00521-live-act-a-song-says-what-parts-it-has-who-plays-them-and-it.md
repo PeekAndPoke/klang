@@ -42,3 +42,4 @@ score of its own.
 ## History
 
 - 2026-12-15: created.
+- 2026-12-15: KLANG-00479's step 9 (the score) is where it lands.

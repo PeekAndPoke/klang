@@ -1,7 +1,6 @@
 # KLANG-00515: Live act: the lands fast, their shapes made once and lit live
 
-> **Status (2026-12-13): DESIGNED.** The approach is agreed with the maintainer; work starts once KLANG-00489's
-> step 3 (the camera's memory) is in.
+> **Status (2026-12-15): DONE.** Superseded by KLANG-00516
 >
 > **Part of:** KLANG-00447 (Live act: a band on a stage, played by the song)
 
@@ -113,3 +112,6 @@ ghosts, and over the audience; the lands looking as before (shots before and aft
   front lamp's shadow on the surface in the lamp's own view (1024 square, one channel), softened for the ghosts only
   while they show; before, each pixel read the lamp's map 5 times for a window and 32 for a ghost. Stills before and
   after alike. Two review rounds, clean. The forest (9 fps on the Mac mini) goes on in KLANG-00516.
+- 2026-12-15: closed with the maintainer, superseded: its steps 2 and 3 were taken over by KLANG-00516 (the lands as a
+  far scene of their own), which carries on.
+- 2026-12-15: DONE. Superseded by KLANG-00516

@@ -188,6 +188,10 @@ almost fully dark (different light colors possible) but behind the fence we see 
 - A way to build it (not decided): one more world beside day, night and ember, with its colour as a second choice;
   later the show could go there by the music, in a quiet stretch.
 
+- **Throwing and the audible mistake** (KLANG-00446, the first plan, 2026-11-15, its step "later"): a member throws a
+  stick or a mallet, and a mistake one hears in the music is seen in the band. Moved here when KLANG-00446 closed
+  (2026-12-15).
+
 ## Built so far (2026-11-20, all behind switches and keys; the show's default look is unchanged)
 
 The maintainer asked to build as many of the ideas as possible, with a key for each variant, judged by eye, without

@@ -1,6 +1,6 @@
 # KLANG-00446: The band on stage: a 3d concert for Der Schmetterling
 
-> **Status (2026-11-15): IN PROGRESS.** Standalone in `tmp/band/` (git-ignored): six figures, a stage, and the drummer playing a test beat; the maintainer: "we keep it like this for now". Next: the other instruments, then the song's real events.
+> **Status (2026-12-15): DONE.** The standalone band became the live act; Wucht's arm is KLANG-00524
 >
 > **Part of:** KLANG-00447 (Live act: a band on a stage, played by the song)
 
@@ -155,3 +155,9 @@ The maintainer watches Der Schmetterling played by the band and says it is good 
 - 2026-11-17: Klaue's green is lighter (the maintainer: "too green ... need to be brighter"): a pale, bright green.
 - 2026-11-17: the eyes the other way round, and subtler (the maintainer: "idle color ... in action almost white"; "the eye colors need to all be subtler ... meaning brighter all of them"): at rest each pair has its own colour as a light tint, and the longer its player plays the whiter it gets, as what glows goes white when it is hot; it cools back to its colour. Wucht's, Skalpell's and Sirene's colours are lighter (the maintainer chose the lightest of three rows): a light orange, a light red, a light blood red.
 - 2026-11-17: Klaue dances from one leg to the other (the maintainer: "needs dance a little more from one leg to the other"): `Bearing.step` on his sheet, two beats on each leg, the hips tilting with the weight and the free leg up on its toes. The others' feet stay planted (step 0).
+- 2026-12-15: closed with the maintainer. The standalone band of `tmp/band/` became the live act in klangviz (KLANG-00447
+  and its tickets). What was left: Wucht's arm snapping is KLANG-00524; the frontwoman in front of a close look
+  (item 9) is KLANG-00523; the throwing and the audible mistake (6) went to KLANG-00478's ideas; the slow zoom out
+  (7) and the bright stroboscope (8) were not taken further here (the dolly back and the no-stroboscope option
+  stand), a ticket of their own when wanted.
+- 2026-12-15: DONE. The standalone band became the live act; Wucht's arm is KLANG-00524

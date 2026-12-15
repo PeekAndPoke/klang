@@ -43,3 +43,5 @@ The pictures lie in `tmp/gemini-2026-11-29/` (not in git; `tmp/` is ignored): `s
 ## History
 
 - 2026-11-29: created from the maintainer's choice among Gemini's ideas.
+- 2026-12-15: from KLANG-00509 at its closing, Gemini's plan from the scenery round, still open: the saddle in the
+  middle of the rim, one soft glow behind the drummer, second-look details per land.

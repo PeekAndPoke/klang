@@ -113,6 +113,24 @@ that pin behaviour stay green. Each step is a ticket of its own when it is taken
 Steps 1 to 3 untangle and are needed by all the rest. Steps 4 and 5, 7 and 8 are independent of each other after
 that and can be taken in any order, or side by side. Step 9 can begin thin right after step 1 and grow.
 
+## The worklist: KLANG-00520 (2026-12-15)
+
+The structure review of 2026-12-15 (KLANG-00520) found many of this plan's moves again, in today's code. Its findings
+by this plan's steps (the maintainer, 2026-12-15: the plan stays, the review is its worklist); the next step is 3:
+
+- Step 3, one contract for a member's pose: B2 (one head layer, a table of which skill each instrument shows), B3
+  (`skillsIn(score, player)`), B5 (one player interface, `Notstrom.kt` split), B9 (`StringPlayer.kt`). The idle
+  gestures with weights, KLANG-00522, build on it.
+- Step 4, the walks as skills: B1 (`band/stroll/`, the visits on the stage plot), B10 (the visit table).
+- Step 5, the true self: `ShadowEyes` under dress and Wucht's eyes (low), their move into the band in W4.
+- Step 6, the board: B6 (dependencies the wrong way), W9's `Venue.kt`.
+- Step 7, the camera operator: W1 (`CameraMoment`), W2 (portraits and arcs by seat), W5, W6; begun in KLANG-00498.
+- Step 8, the stage hand: W7 (`LightSheet` on the score), W8 (`WorldPalette`), W9's `world/` package.
+- Step 9, the score: W3 (the score handed to every part at both moments); what a song says about its parts and its
+  cues, from KlangScript, is KLANG-00521.
+- Tidying outside the steps, at any time: B4 and B7 (plain data to common), B8 (`disposeOwn`), W4 (`LiveAct.kt`),
+  W10 (`picture/`), W11 (`View.kt`), W12 (`NotstromApp.kt`).
+
 ## Kept in view for later
 
 - The music's energy as a trigger for the camera and the lamps (neither reads it today).
@@ -164,3 +182,5 @@ that and can be taken in any order, or side by side. Step 9 can begin thin right
   `ARCS` and `ORDER`, the stroll's `VISIT_*`, the eye contact's `PAIRS`, the Meet page's `ORDER`.
 - 2026-11-21: created, from the inventory of the same day.
 - 2026-11-21: IN PROGRESS. The four decisions are taken; step 1 (the song and the cast leave the code) begins.
+- 2026-12-15: gone through with the maintainer: steps 1 and 2 done, 7 begun, 9 in part (three scores); the plan stays,
+  KLANG-00520 is its worklist, by step (above). Next: step 3.

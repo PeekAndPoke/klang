@@ -1,6 +1,6 @@
 # KLANG-00458: Live act: Rune's crossed arms and the idle skills
 
-> **Status (2026-11-18): IN PROGRESS.** Both parts are built; the idle skills wait for the maintainer's eye.
+> **Status (2026-12-15): DONE.** The maintainer: the idle gestures are all fine for now; how they are given to the members is KLANG-00522
 >
 > **Part of:** KLANG-00447 (Live act: a band on a stage, played by the song)
 
@@ -37,7 +37,8 @@ split, so that everyone has a different set."
    phrase; by her part, not by chance). Skalpell: `ShakeOut`, `TuneUp`. Klaue: `CapTug`, `BrowWipe`. Wucht:
    `StickTwirl`, `NeckScratch` (with the stick's butt). Left out: Skalpell's strap hitch, which did not read as one
    (the figures have no strap).
-4. Open: the maintainer looks at the idle skills in motion.
+4. Done: the maintainer looked at the idle skills in motion (2026-12-15: "all fine for now"). How they are given
+   to the musicians is reworked in KLANG-00522.
 
 ## Acceptance
 
@@ -74,3 +75,4 @@ together.
 ## History
 
 - 2026-11-18: created.
+- 2026-12-15: DONE. The maintainer: the idle gestures are all fine for now; how they are given to the members is KLANG-00522

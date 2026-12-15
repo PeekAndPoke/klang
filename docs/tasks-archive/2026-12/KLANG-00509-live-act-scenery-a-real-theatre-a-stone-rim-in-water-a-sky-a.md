@@ -1,6 +1,6 @@
 # KLANG-00509: Live act scenery: a real theatre, a stone rim in water, a sky, and the screen behind the fence
 
-> **Status (2026-12-10): DESIGNED.** The theatre (steps 1 to 3) is chosen; the screen's style is not decided.
+> **Status (2026-12-15): DONE.** The theatre stands; the screen became the lands (KLANG-00516)
 >
 > **Part of:** KLANG-00447 (Live act: a band on a stage, played by the song)
 
@@ -357,3 +357,8 @@ fixed `world=`, and a wait after the click.
 - 2026-12-13: the scenery manager; the wood's eyes dimmer; the toolbox made a band a frame.
 - 2026-12-13: a fresh review of the manager: the band's real shadows from the lamps (not only the windows and the
   ghosts) now go with its screen on the opened wall, and the land is wholly hidden by the fog before they show.
+- 2026-12-15: closed with the maintainer. The theatre (steps 1 to 3) stands. The screen's style (step 4) was answered by
+  the lands: each a far scene of its own behind the fence (KLANG-00515, then KLANG-00516), which also answered
+  "the lands are too near" and the floating abbey. Sirene half out of the picture went to KLANG-00523; Gemini's
+  plan (the saddle, one soft glow behind the drummer, second-look details) is in KLANG-00501.
+- 2026-12-15: DONE. The theatre stands; the screen became the lands (KLANG-00516)

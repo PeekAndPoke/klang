@@ -1,6 +1,7 @@
 # KLANG-00483: notstrom the camera flies back to Sirene's hand like a falcon
 
-> **Status (2026-11-29): IN PROGRESS.** A first version is built at the maintainer's word; it compiles and its timeline is tested, nobody has looked at it yet.
+> **Status (2026-12-15): IN PROGRESS.** The flight works (the maintainer); the trumpet case is planned: the camera
+> borrows her hand while her part pauses, and lets go when she has to play. Not built yet.
 
 ## Why this exists
 
@@ -54,12 +55,39 @@ seemed nearest, to be changed by eye:
 Open: whether she should stand still and look at it while it comes, the picture on the hand, and the hand itself
 (a glove's pose, the fingers).
 
+## The trumpet case (the maintainer, 2026-12-15)
+
+The maintainer: the flight works well (the camera flies back, she lifts her left hand, it flies to the hand). It goes
+wrong in one case: she begins to play the trumpet while it comes or sits, and it lands on the hand anyway and glitches
+into the trumpet. The flight is 28 fixed bars from the take-off and nobody asks whether her part comes in meanwhile.
+The maintainer: "i would like to avoid to tight of coupling between the instrument (trumpet) and 'what the falcon
+does'".
+
+The plan, agreed (not built yet):
+
+- **The camera borrows her hand, the band lends it.** The camera asks one plain question: is the falconer's left hand
+  free from now until then. The band answers from her part's pauses (`PartPause`, as the idle gestures do) and a
+  margin her player gives (how long before a phrase its playing needs the hands, as `MarimbaPlayer.idleMargin`
+  does). The camera never names the trumpet; another instrument or another falconer needs no change. It is a first
+  use of KLANG-00479's step 3 (each player says which channels its playing holds).
+- **Not yet flown in:** the falcon hovers at the desk until her hand is free for the landing and a short sit; if that
+  does not come within a few bars, it flies home to the total, as the flight did before the falcon.
+- **On her hand, and a phrase comes:** she lets it go early; her arm comes down and the camera is off before her
+  playing needs the hand (a falconer releasing the bird).
+- **Asked every frame, not once at the take-off:** the flight is some 45 seconds, a song played live is known 14
+  seconds ahead; that is enough to lower the arm in time.
+- The work: a pure function in commonMain with specs (the falcon's state from the bars since the take-off and the
+  hand's "free until"), the question on the band, the margin on the trumpet player, stills of the case, a review.
+
 ## Acceptance
 
-Not planned yet.
+The falcon never lands on a hand that is busy or about to be: it waits or flies home before, and is let go in time
+while it sits. The camera's code names no instrument.
 
 ## History
 
 - 2026-11-29: a first version built: `Falcon`, the choreography's flight to her hand, her arm.
 - 2026-11-24: created from the maintainer's words.
 - 2026-11-29: IN PROGRESS.
+- 2026-12-15: the maintainer looked: the flight works; it glitches into the trumpet when she plays meanwhile. The
+  plan for that agreed ("The trumpet case"), to be built after the walk through the tickets.

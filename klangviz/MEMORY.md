@@ -101,18 +101,24 @@ gates the band's shadows).
   numbers next. Step 3 (the farthest trees in a skybox) waits for them. KLANG-00515's steps 2 and 3 are taken over by
   it. KLANG-00519, the desert: its dunes still read pale from the stage in the haze. Open with the maintainer: the
   sun on the wall stays behind the drummer while the peaks are lit from the left behind them (`PEAK_SUN_TURN`).
-- KLANG-00520: the structure review of the band, the camera, the lights and the wiring; the maintainer picks the order.
-- Built, for the maintainer to look at live: KLANG-00517 (the floor and the fog), 00489 (the camera's memory), 00485
-  (the hand's vibrato), 00487 (four mallets), 00494 (the sharpness up), 00518 (the fretboards).
+- KLANG-00479 is the plan (a score per song, skills, the board); KLANG-00520's findings are its worklist, filed by step.
+  Next: step 3 (one pose contract). Waiting on it: KLANG-00522 (idle gestures drawn from a weighted pool), KLANG-00521
+  (a song's parts and cues from KlangScript).
+- KLANG-00483: the falcon lands on Sirene's hand while she plays the trumpet; planned (the camera borrows her hand while
+  her part pauses), not built.
+- KLANG-00524: Wucht's arm snapping on the snare and the toms.
+- Built, for the maintainer to look at live (a review doc of 2026-12-15 lists them): KLANG-00485, 00487, 00489, 00494,
+  00498, 00500, 00517, 00518, and the Mac mini's numbers for 00516.
 - The hands close-up (`?view=hands-<player>-<n>`) showed the player from behind in stills of 2026-12-15 (the band
   turned at that moment?); not looked into.
-- KLANG-00446: Wucht's arm snapping.
-- New lands from the concept art (the palace looks the strongest), built the KLANG-00515 way.
+- New lands from the concept art (the palace looks the strongest), built the KLANG-00516 way.
 - Moving the live act to its own repo: it depends on `apps/common` (`BuiltInSongs`, `PlayingMusic.kt`), Kraft's
   three.js addon and `workshop`; the new repo has to supply or replace them.
 
 ## History
 
+- 2026-12-15: the tickets gone through with the maintainer: 00446, 00449, 00450, 00456, 00458, 00465, 00509, 00515
+  closed; 00521 to 00524 filed; 00479 the plan with 00520 as its worklist.
 - 2026-12-15: the peaks as triangles lit by their geometry, the river on a flat floor; the desert's dunes rebuilt
   with sediment bands (KLANG-00516, KLANG-00519); the stills keep the console.
 - 2026-12-15: LacquerSpec green again (its case predated the glow world's gold glow, 8efca4b91).

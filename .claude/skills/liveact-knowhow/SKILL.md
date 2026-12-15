@@ -22,7 +22,7 @@ by design; the dated record is `klangviz/ref/memory-history.md`.
 | The back wall, the lands, the fog, what may show on the back, their cost   | `klangviz/ref/scenery.md`     |
 | Looking at a change: stills, cameras, the render rules                     | `klangviz/ref/shots.md`       |
 | The camera's rounds and memory                                             | KLANG-00489, `camera/LookPlan.kt` KDoc |
-| Making the lands fast                                                      | KLANG-00515                   |
+| Making the lands fast                                                      | KLANG-00516                   |
 
 The epic is KLANG-00447; the tickets it names hold each step's story.
 
