@@ -29,44 +29,31 @@ private fun place(midi: Int): MarimbaPoint {
         return place(midi - 12)
     }
 
-    return MarimbaPoint(x = (72 - midi) * 0.05, y = 0.9, z = if (isNatural(midi)) 0.5 else 0.8)
+    return MarimbaPoint(x = (72 - midi) * 0.05, y = 0.9, z = if (MarimbaLayout.isNatural(midi)) 0.5 else 0.8)
 }
 
 /** Whether [midi] is a natural: a bar of the near row. */
-private fun isNatural(midi: Int) = midi % 12 in listOf(0, 2, 4, 5, 7, 9, 11)
 
 private fun note(t: Double, midi: Int, v: Double = 1.0) = Note(t = t, midi = midi, v = v, d = 0.1)
 
 /**
- * A marimba laid out as the show lays one out, from [low] to [high] (both naturals; the low notes at x > 0): the
- * naturals side by side, each other note on the far row between the two naturals beside it, the bars as wide as the
- * show makes them for so many naturals ([width]). A note beyond the bars lies on the bar octaves nearer. The show lays
- * a recording out from its lowest note to its highest (at least from middle c to the c above), a live song up to 96
- * (it has not said its highest note yet): 48 to 84 is a recording's, 60 to 96 a live song's.
+ * A marimba laid out as the show lays one out ([MarimbaLayout], the three.js marimba's own), from [low] to [high] (both
+ * naturals): the naturals side by side, each other note on the far row half a bar on, the bars as wide as the show makes
+ * them for so many naturals ([width]). A note beyond the bars lies on the bar octaves nearer. The show lays a recording
+ * out from its lowest note to its highest (at least from middle c to the c above), a live song up to 96 (it has not
+ * said its highest note yet): 48 to 84 is a recording's, 60 to 96 a live song's.
  */
-private class ShowMarimba(private val low: Int, private val high: Int) {
-    private val naturals = (low..high).filter { isNatural(it) }
+private class ShowMarimba(low: Int, high: Int) {
+    private val layout = MarimbaLayout(low = low, high = high, s = 1.0)
 
     /** How wide a bar is. */
-    val width = min(0.058, 1.25 / naturals.size)
+    val width = layout.width
 
     /** Where a mallet lands on the bar of [midi]. */
     fun place(midi: Int): MarimbaPoint {
-        var m = midi
+        val m = layout.fold(midi)
 
-        while (m < low) {
-            m += 12
-        }
-
-        while (m > high) {
-            m -= 12
-        }
-
-        val natural = isNatural(m)
-        val index = if (natural) naturals.indexOf(m).toDouble() else naturals.indexOf(m - 1) + 0.5
-        val span = width * (naturals.size - 1)
-
-        return MarimbaPoint(x = span / 2 - index * width, y = 0.9, z = if (natural) 0.5 else 0.8)
+        return MarimbaPoint(x = layout.x(m), y = 0.9, z = if (MarimbaLayout.isNatural(m)) 0.5 else 0.8)
     }
 
     /** The hands' plan for [notes] on this marimba, as a song begins. */

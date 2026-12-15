@@ -146,9 +146,6 @@ private fun rosewood(): Texture {
     return texture
 }
 
-/** Which of the twelve notes of an octave are naturals (the bars of the near row), from C. */
-private val NATURAL = listOf(true, false, true, false, true, true, false, true, false, true, false, true)
-
 /**
  * One bar of the marimba: which of the bars drawn together it is ([index]), its middle at rest ([x], [restY], [z]),
  * how [long] it is, the colour it glows in ([glow]), and where a mallet lands on it ([place], as plain numbers for the
@@ -205,10 +202,12 @@ class Marimba(rig: Rig, notes: List<Note>, grows: Boolean, home: Place? = null) 
     /** A bar's place, worked out anew for each bar each frame. */
     private val barPlace = mat4()
 
-    /** The lowest and the highest bar, and how wide a bar is. */
+    /** The lowest bar, and how wide a bar is. */
     private val lowest: Int
-    private val highest: Int
     val width: Double
+
+    /** Where the bars lie across it ([MarimbaLayout], which the specs of the hands' plan lay theirs out by too). */
+    private val layout: MarimbaLayout
 
     /** The mallets' length, as the marimba player's equipment says ([MARIMBA_EQUIPMENT]). */
     val malletLength: Double = MARIMBA_EQUIPMENT.length * s
@@ -253,21 +252,22 @@ class Marimba(rig: Rig, notes: List<Note>, grows: Boolean, home: Place? = null) 
             hi = max(hi, GROWING_TOP)
         }
 
-        while (!NATURAL[((lo % 12) + 12) % 12]) {
+        while (!MarimbaLayout.isNatural(lo)) {
             lo--
         }
 
-        while (!NATURAL[((hi % 12) + 12) % 12]) {
+        while (!MarimbaLayout.isNatural(hi)) {
             hi++
         }
 
-        val naturals = (lo..hi).filter { isNatural(it) }
-        val width = min(0.058 * s, 1.25 * s / naturals.size)
+        val layout = MarimbaLayout(low = lo, high = hi, s = s)
+        val naturals = layout.naturals
+        val width = layout.width
 
         lowest = lo
-        highest = hi
         this.width = width
-        val span = width * (naturals.size - 1)
+        this.layout = layout
+        val span = layout.span
         // (kept under full strength: brighter, the colour washes out to white)
         // a hit bar glows purple, the two rows in slightly different tones: the near row bluer, the far row redder
         val nearGlow = Three.addon.createColor(0x8a3cff)
@@ -291,10 +291,10 @@ class Marimba(rig: Rig, notes: List<Note>, grows: Boolean, home: Place? = null) 
         barGlows = PartGlow.instanced(geometry = barMesh.asDynamic().geometry.unsafeCast<BufferGeometry>(), count = hi - lo + 1)
 
         for (m in lo..hi) {
-            val natural = isNatural(m)
-            val index = if (natural) naturals.indexOf(m).toDouble() else naturals.indexOf(m - 1) + 0.5
+            val natural = MarimbaLayout.isNatural(m)
+            val index = layout.index(m)
             val share = if (naturals.size > 1) index / (naturals.size - 1) else 0.0
-            val x = span / 2 - index * width
+            val x = layout.x(m)
             val length = (0.24 - 0.08 * share) * s
             val z = if (natural) near + length / 2 else near + 0.25 * s + length / 2
             val y = height + (if (natural) 0.0 else 0.025 * s)
@@ -498,17 +498,7 @@ class Marimba(rig: Rig, notes: List<Note>, grows: Boolean, home: Place? = null) 
 
     /** The bar of the note [midi]: its own, or the same note as many octaves nearer as it takes where it lies beyond the bars. */
     internal fun barOf(midi: Int): MarimbaBar {
-        var m = midi
-
-        while (m < lowest) {
-            m += 12
-        }
-
-        while (m > highest) {
-            m -= 12
-        }
-
-        return bars[m] ?: bars.getValue(lowest)
+        return bars[layout.fold(midi)] ?: bars.getValue(lowest)
     }
 
     /** How far it hovers above the stage at [t] (seconds): a slow breath up and down; the mallets follow it. */
@@ -567,8 +557,5 @@ class Marimba(rig: Rig, notes: List<Note>, grows: Boolean, home: Place? = null) 
 
         /** The square root of two: a square's diagonal over its side. */
         private const val SQRT_2 = 1.4142135623730951
-
-        /** Whether the midi note [m] is a natural; none below midi 0, as in the prototype. */
-        private fun isNatural(m: Int): Boolean = NATURAL.getOrElse(m % 12) { false }
     }
 }
