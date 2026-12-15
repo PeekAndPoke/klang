@@ -61,6 +61,14 @@ Decided with the maintainer, 2026-12-13:
 4. **The other lands as they need it**, by the Mac mini's numbers (the sea's stacks, the peaks' ridges, the abbey).
 5. **Clean-up**: the forest's ring code goes; `MEMORY.md`, `ref/scenery.md` and the code map follow.
 
+## Notes on step 3 (2026-12-15)
+
+A rough estimate before building it, from `Wood.plan()`'s numbers: a card covers about its width times its height over
+its distance squared, so a ring's share of the screen falls about as 1/r for the stems and as height/r for the
+conifers. The rings beyond some 350 m (where the box would begin) are then about 6% of the stems' area (facing the
+fence, the 9 fps case) and about a third of the conifers' (over the audience). So the box would barely help facing
+the fence; it may help the reverse shot. Left until the Mac mini's numbers say where the forest's time goes.
+
 ## Acceptance
 
 - On the Mac mini at quality High, 1x: 60 fps facing the fence and over the audience in every land, the forest included.

@@ -1,7 +1,8 @@
 # KLANG-00489: notstrom the camera remembers what it showed and picks from what it has not shown lately
 
-> **Status (2026-11-26): IN PROGRESS.** The kinds of rounds remember (step 1, done); the arc behind the crowd is
-> in (step 2, done); the single angles and the song changes are open.
+> **Status (2026-12-15): DONE, the maintainer to look live.** The kinds of rounds remember (step 1), the arc behind
+> the crowd (step 2), the angles and the song changes (step 3), and the last flight to the mixing desk carries over
+> to the next song.
 
 ## Why this exists
 
@@ -73,12 +74,17 @@ already ends out there), and whether it is flown to or cut to.
   they may follow each other (about one round change in seventeen), and a crowd round may follow the flight before
   her; the crowd could count as a flight for those rules.
 
-**Open:**
+**Step 3, done 2026-12-13 and 2026-12-15: the angles and the song changes.**
 
-- Done in step 3 (2026-12-13): the single looks of the stage from another angle remember, and the memory goes on
-  from song to song (below). Still open: the camera's own flight before her (`retreats` in `Choreography`) does not
-  carry over, so a song that begins with a flight can follow a flight to the mixing desk at the end of the song
-  before; carrying the last take-off over in `CameraMemory` would close it.
+- The single looks of the stage from another angle remember, and the memory goes on from song to song (below).
+- Done 2026-12-15: the last take-off for the mixing desk carries over too (`CameraMemory.flew`, on the show's
+  clock, worked out by `lastFlight`): a round's flight or the one before her. The next song's rounds give no flight
+  within a round after it (`flownBefore`), and she does not send the camera out within a round after it
+  (`roundFlewBefore`). A film flies no rounds of its own and passes the song before's take-off on. How
+  `Choreography` hands it to those checks is checked by reading (no spec for the three.js side).
+- For the maintainer: within a song she sends the camera out at most every 150 s (`RETREAT_REST`); across a song
+  change the rule is a round (48 bars), so at a quick song she can fly again about 100 s after her flight in the song
+  before. Carrying her last take-off apart from the rounds' would keep the 150 s too, if it shows.
 - Earlier, the memory started over at every song change (a new choreography per song, `View.retake`), and every
   song replayed the seed's same order of kinds. Proposed to the maintainer: hand the last kinds and the last flight
   before her over to the next song.
@@ -119,3 +125,5 @@ klangviz js green; the starting-places mutant killed; review CLEAN (reviewer-opu
 - 2026-12-13: a crafted song's shots count like the rounds' (the maintainer: "same rule everywhere"): its angles,
   its moves and its rounds of only looks go into the memory the next song gets. LookPlanSpec; mutants killed;
   review round 1 CLEAN (a fresh reviewer-opus-high), its MINORs applied.
+- 2026-12-15: the last flight to the mixing desk carries over to the next song (`CameraMemory.flew`). LookPlanSpec;
+  5 mutants killed; review round 1 CLEAN (a fresh reviewer-opus-high), its MINORs and NITs applied.

@@ -1,6 +1,7 @@
 # KLANG-00498: notstrom camera skills: close shots of the hands after a portrait, and a cue film per song
 
-> **Status (2026-11-28): IN PROGRESS.** The maintainer's decisions of 2026-11-28 are in; the camera sheet, the hand close-ups and Kokon's film are being built.
+> **Status (2026-12-15): BUILT, the maintainer to look live.** The camera sheet, the hand close-ups and Kokon's film
+> are built and reviewed (round 2 clean); stills went to the maintainer on 2026-11-28.
 >
 > **Part of:** KLANG-00479 (Live act: small building blocks to orchestrate a show per song)
 

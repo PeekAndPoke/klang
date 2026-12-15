@@ -501,6 +501,94 @@ class LookPlanSpec : StringSpec({
         }
     }
 
+    "the song before's last flight counts: no round flight and no take-off before her within a round after it" {
+        val r = rounds(after = 100.0)
+        val n = 3
+        val leaves = r.leaves(n)
+        val tiny = 1e-6
+
+        withClue("a round's flight within a round after it is no flight") {
+            flownBefore(rounds = r, n = n, retreats = emptyList(), before = leaves - r.length) shouldBe true
+            flownBefore(rounds = r, n = n, retreats = emptyList(), before = leaves - tiny) shouldBe true
+            flownBefore(rounds = r, n = n, retreats = emptyList(), before = leaves - r.length - tiny) shouldBe false
+            flownBefore(rounds = r, n = n, retreats = emptyList(), before = leaves) shouldBe false
+        }
+
+        val none: (Int) -> Boolean = { false }
+        val flew = 150.0
+
+        withClue("she does not send it out within a round after it") {
+            roundFlewBefore(rounds = r, t = flew, isFlight = none, before = flew) shouldBe true
+            roundFlewBefore(rounds = r, t = flew + r.length - tiny, isFlight = none, before = flew) shouldBe true
+            roundFlewBefore(rounds = r, t = flew + r.length, isFlight = none, before = flew) shouldBe false
+            roundFlewBefore(rounds = r, t = flew - tiny, isFlight = none, before = flew) shouldBe false
+            roundFlewBefore(rounds = r, t = Double.NaN, isFlight = none, before = flew) shouldBe false
+        }
+    }
+
+    "the last take-off goes to the next song: the latest of the song before's, hers and the rounds' own" {
+        val r = rounds(after = 100.0)
+        val n = 3
+        val leaves = r.leaves(n)
+        val onlyN: (Int) -> Boolean = { it == n }
+        val none: (Int) -> Boolean = { false }
+
+        withClue("a round's own flight, once it left") {
+            lastFlight(rounds = r, t = leaves + 1.0, before = 10.0, retreats = emptyList(), isFlight = onlyN) shouldBe leaves
+            lastFlight(rounds = r, t = leaves - 1.0, before = 10.0, retreats = emptyList(), isFlight = onlyN) shouldBe 10.0
+        }
+
+        withClue("hers, when later than the round's; one after the moment asked does not count") {
+            lastFlight(rounds = r, t = leaves + 5.0, before = 10.0, retreats = listOf(leaves + 2.0), isFlight = onlyN) shouldBe leaves + 2.0
+            lastFlight(rounds = r, t = leaves + 1.0, before = 10.0, retreats = listOf(leaves + 2.0), isFlight = onlyN) shouldBe leaves
+        }
+
+        withClue("the song before's, when it is the latest") {
+            lastFlight(rounds = r, t = leaves + 1.0, before = leaves + 0.5, retreats = emptyList(), isFlight = onlyN) shouldBe leaves + 0.5
+        }
+
+        withClue("a song with a film flies no rounds of its own: the song before's and hers only") {
+            val film = Rounds(
+                seed = 0,
+                bar = BAR,
+                looks = Player.entries.associateWith { looksOf(it) },
+                seldom = SELDOM,
+                strolls = Player.Sirene,
+                after = 100.0,
+                film = CameraFilm(cues = listOf(Cue(bar = 0, shot = CueShot.Total)), length = 4),
+            )
+
+            lastFlight(rounds = film, t = film.leaves(n) + 1.0, before = 10.0, retreats = emptyList(), isFlight = onlyN) shouldBe 10.0
+        }
+
+        withClue("nothing new: the song before's stays, and so it does under no time") {
+            lastFlight(rounds = r, t = leaves + 1.0, before = 10.0, retreats = emptyList(), isFlight = none) shouldBe 10.0
+            lastFlight(rounds = r, t = Double.NaN, before = 10.0, retreats = listOf(leaves), isFlight = onlyN) shouldBe 10.0
+            lastFlight(rounds = r, t = leaves + 1.0, before = Double.NEGATIVE_INFINITY, retreats = emptyList(), isFlight = none) shouldBe
+                Double.NEGATIVE_INFINITY
+        }
+    }
+
+    "the memory passes the song before's last take-off on, with rounds or a film" {
+        val given = CameraMemory(kinds = mapOf(RoundKind.Arc to 2), angles = mapOf(4 to 1), flew = 42.0)
+        val r = rounds(seed = 1, memory = given)
+
+        r.memoryAt(r.start + 3 * r.length).flew shouldBe 42.0
+
+        val film = Rounds(
+            seed = 1,
+            bar = BAR,
+            looks = Player.entries.associateWith { looksOf(it) },
+            seldom = SELDOM,
+            strolls = Player.Sirene,
+            memory = given,
+            after = 100.0,
+            film = CameraFilm(cues = listOf(Cue(bar = 0, shot = CueShot.Reverse)), length = 4),
+        )
+
+        film.memoryAt(100.0 + 9 * BAR).flew shouldBe 42.0
+    }
+
     "the draws repeat after their last round, so a clock without an end asks for no more" {
         val r = rounds(seed = 2)
 

@@ -223,8 +223,23 @@ class Choreography(
     )
     private val round: Double = rounds.length
 
-    /** What the camera has shown by [t], for the song that comes next ([Rounds.memoryAt]; a film's shots count too). */
-    fun memoryAt(t: Double): CameraMemory = rounds.memoryAt(t)
+    /**
+     * What the camera has shown by [t], for the song that comes next ([Rounds.memoryAt]; a film's shots count too), and
+     * when it last took off for the mixing desk ([lastFlight]): a round's flight or the one before her. It settles
+     * the kinds of the rounds it asks, as [retreat] does: call it when the song is over ([View.retake]).
+     */
+    fun memoryAt(t: Double): CameraMemory {
+        val shown = rounds.memoryAt(t)
+        val flew = lastFlight(
+            rounds = rounds,
+            t = t,
+            before = memory.flew,
+            retreats = retreats,
+            isFlight = { kind(it) == RoundKind.Flight },
+        )
+
+        return shown.copy(flew = flew)
+    }
 
     /** The song starts after the count-in; the rounds begin up to twelve bars later, by the seed. */
     val start: Double = rounds.start
@@ -301,11 +316,11 @@ class Choreography(
 
     /**
      * What kind the round [n] is (see [chooseKind]): no flight where the camera took off before her within a round
-     * before the round's flight would leave (KLANG-00489). A take-off later than that, while the round goes on,
-     * changes nothing: the round keeps its kind.
+     * before the round's flight would leave, or the song before's last flight did (KLANG-00489). A take-off later
+     * than that, while the round goes on, changes nothing: the round keeps its kind.
      */
     private fun kind(n: Int): RoundKind {
-        val flown = flownBefore(rounds = rounds, n = n, retreats = retreats)
+        val flown = flownBefore(rounds = rounds, n = n, retreats = retreats, before = memory.flew)
         val chosen = chooseKind(rounds = rounds, n = n, now = heard, playsAt = activity, before = plan, flown = flown)
 
         plan = chosen.plan
@@ -528,7 +543,8 @@ class Choreography(
             landed = false
 
             val begins = rounds.force == null && t >= start && planned === home && t - retreated >= RETREAT_REST &&
-                approach?.arrived == true && !roundFlewBefore(rounds = rounds, t = t, isFlight = { kind(it) == RoundKind.Flight })
+                approach?.arrived == true &&
+                !roundFlewBefore(rounds = rounds, t = t, isFlight = { kind(it) == RoundKind.Flight }, before = memory.flew)
 
             falconry = false
 

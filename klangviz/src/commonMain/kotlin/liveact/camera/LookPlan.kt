@@ -339,7 +339,7 @@ class Rounds(
             }
         }.toMap()
 
-        return CameraMemory(kinds = kinds, angles = angles)
+        return CameraMemory(kinds = kinds, angles = angles, flew = memory.flew)
     }
 
     /**
@@ -427,7 +427,7 @@ class Rounds(
             }
         }.toMap()
 
-        return CameraMemory(kinds = kinds, angles = angles)
+        return CameraMemory(kinds = kinds, angles = angles, flew = memory.flew)
     }
 }
 
@@ -436,8 +436,14 @@ class Rounds(
  * over. But 'crafted' choreographies like in Kokon need to win still."): for each kind of round, how many rounds ago
  * it was last drawn ([kinds], 1: the last round), and for each angle, by its place in [ANGLES], how many angle draws
  * ago ([angles]); one not named was never drawn. So the next song does not begin with the order the last one did.
+ * [flew]: when the camera last took off for the mixing desk, on the show's clock (a round's flight or the one before
+ * the one who strolls; long ago where it never has): the next song does not fly out again right after it.
  */
-data class CameraMemory(val kinds: Map<RoundKind, Int> = emptyMap(), val angles: Map<Int, Int> = emptyMap()) {
+data class CameraMemory(
+    val kinds: Map<RoundKind, Int> = emptyMap(),
+    val angles: Map<Int, Int> = emptyMap(),
+    val flew: Double = Double.NEGATIVE_INFINITY,
+) {
     companion object {
         /** The memory of a show's first song: nothing shown yet. */
         val NONE = CameraMemory()
@@ -541,28 +547,61 @@ fun chooseKind(
 /**
  * Whether round [n]'s flight would follow the camera's own flight to the mixing desk too closely: one of [retreats]
  * (when it took off before the one who strolls, in seconds) began within a round before the round's flight would
- * leave ([Rounds.leaves]). A take-off at or after that moment changes nothing: the round keeps its kind (KLANG-00489).
+ * leave ([Rounds.leaves]), or the song before's last take-off ([before], [CameraMemory.flew]) did. A take-off at
+ * or after that moment changes nothing: the round keeps its kind (KLANG-00489).
  */
-fun flownBefore(rounds: Rounds, n: Int, retreats: List<Double>): Boolean {
+fun flownBefore(rounds: Rounds, n: Int, retreats: List<Double>, before: Double = Double.NEGATIVE_INFINITY): Boolean {
     val leaves = rounds.leaves(n)
+    val within = { at: Double -> at >= leaves - rounds.length && at < leaves }
 
-    return retreats.any { it >= leaves - rounds.length && it < leaves }
+    return within(before) || retreats.any(within)
 }
 
 /**
  * Whether a round's own flight left the total within a round before [t] (this round's or the one before's;
- * [isFlight] says whether a round is a flight): the camera does not take off before the one who strolls right after
- * it (KLANG-00489).
+ * [isFlight] says whether a round is a flight), or the song before's last take-off did ([before],
+ * [CameraMemory.flew]): the camera does not take off before the one who strolls right after it (KLANG-00489).
  */
-fun roundFlewBefore(rounds: Rounds, t: Double, isFlight: (Int) -> Boolean): Boolean {
+fun roundFlewBefore(rounds: Rounds, t: Double, isFlight: (Int) -> Boolean, before: Double = Double.NEGATIVE_INFINITY): Boolean {
     // NaN-guard: no time, no flight before it
     if (t != t) {
         return false
     }
 
+    if (t >= before && t - before < rounds.length) {
+        return true
+    }
+
+    return roundFlights(rounds = rounds, t = t, isFlight = isFlight).any()
+}
+
+/**
+ * When the camera last took off for the mixing desk by [t], on the show's clock, as far as a round back matters: the
+ * song before's last take-off ([before]), one of its own before the one who strolls ([retreats]), or a round's own
+ * flight, this round's or the one before's ([isFlight] says whether a round is a flight). A song with a film
+ * ([Rounds.film]) flies no rounds of its own and passes [before] on. It goes to the next song in [CameraMemory.flew];
+ * long ago where it never has.
+ */
+fun lastFlight(rounds: Rounds, t: Double, before: Double, retreats: List<Double>, isFlight: (Int) -> Boolean): Double {
+    // NaN-guard: no time, nothing new
+    if (t != t) {
+        return before
+    }
+
+    val flights = if (rounds.film == null) roundFlights(rounds = rounds, t = t, isFlight = isFlight) else emptyList()
+    val own = (retreats.filter { it <= t } + flights).maxOrNull()
+
+    // NaN-guard: a [before] that is no number gives way to any take-off of its own (it never comes: all are moments)
+    return if (own != null && !(own <= before)) own else before
+}
+
+/** The moments the flights of this round and the one before left the total, those that left by [t] and less than a round ago. */
+private fun roundFlights(rounds: Rounds, t: Double, isFlight: (Int) -> Boolean): List<Double> {
     val n = floor((t - rounds.start) / rounds.length).toInt()
 
-    return (n - 1..n).any { m -> m >= 0 && t >= rounds.leaves(m) && t - rounds.leaves(m) < rounds.length && isFlight(m) }
+    return (n - 1..n)
+        .filter { m -> m >= 0 && t >= rounds.leaves(m) && t - rounds.leaves(m) < rounds.length && isFlight(m) }
+        .map { rounds.leaves(it) }
 }
 
 /** The look number [i] of round [n], chosen from what is known (see [chooseLook]); the look before it as it is kept. */
