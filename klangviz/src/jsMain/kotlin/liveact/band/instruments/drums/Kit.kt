@@ -100,8 +100,9 @@ private class DrumGlow(val color: Int, val peak: Double, val fade: Double)
 // the snare only its two hoops, the head and the shell stay dark. Thin lines carry little light, so the peak is high
 // where the whole face's was 0.03. One colour and one brightness for both, and not so bright that the kick outshines
 // the other instruments (the maintainer, 2026-11-20, at 1.2: "it outshines all the other instruments. And the snare
-// should have the same highlight color and brightness as the kick").
-private const val DRUM_GLOW_COLOR = 0xffa050
+// should have the same highlight color and brightness as the kick"). The riser's glow under the kit has it too
+// (`Riser.GLOW_COLOR`).
+internal const val DRUM_GLOW_COLOR = 0xffa050
 private const val DRUM_GLOW_PEAK = 0.8
 private val KICK_GLOW = DrumGlow(color = DRUM_GLOW_COLOR, peak = DRUM_GLOW_PEAK, fade = 0.09)
 private val SNARE_GLOW = DrumGlow(color = DRUM_GLOW_COLOR, peak = DRUM_GLOW_PEAK, fade = 0.07)

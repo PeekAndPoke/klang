@@ -6,6 +6,7 @@
 package io.peekandpoke.klang.viz.liveact.stage
 
 import io.peekandpoke.klang.viz.liveact.Three
+import io.peekandpoke.klang.viz.liveact.band.instruments.drums.DRUM_GLOW_COLOR
 import io.peekandpoke.klang.viz.liveact.toFixed
 import io.peekandpoke.klang.workshop.threejs.Blending
 import io.peekandpoke.klang.workshop.threejs.CompiledShader
@@ -196,10 +197,13 @@ class Riser(scene: Scene) {
         const val SIDE_HIGH = Stage.RISER - GAP - CHAMFER
 
         /**
-         * The glow's colour; how bright it is in the gap between two hits and at a hit: an ember under the stone, not
-         * a lamp (the maintainer, 2026-11-21: "the glow ring around the riser is too much").
+         * The glow's colour, the kick's and the snare's own highlight (`DRUM_GLOW_COLOR`; the maintainer, 2026-12-16,
+         * of the deeper orange it had: "This orange color does not mix well with the rest of the very nicely looking
+         * stage ... the lights below the riser and the highlight have the same color as the highlights on the
+         * bassdrum"); how bright it is in the gap between two hits and at a hit: an ember under the stone, not a lamp
+         * (the maintainer, 2026-11-21: "the glow ring around the riser is too much").
          */
-        const val GLOW_COLOR = 0xff8a30
+        const val GLOW_COLOR = DRUM_GLOW_COLOR
         const val GAP_REST = 0.07
         const val GAP_BEAT = 0.30
 
@@ -210,8 +214,12 @@ class Riser(scene: Scene) {
          */
         const val STONE_ROUGH = 0.9
 
-        /** The glow on the floor: how far it reaches around the plinth (metres), how bright at rest and at a hit. */
-        const val REACH = 0.6
+        /**
+         * The glow on the floor: how far it reaches around the plinth (metres; 0.6 until the maintainer, 2026-12-16:
+         * "reach out a little too far. The edge is also a little to soft for that polished ground"), how bright at
+         * rest and at a hit.
+         */
+        const val REACH = 0.35
         const val POOL_REST = 0.0
         const val POOL_BEAT = 0.05
         const val POOL_Y = 0.006
@@ -253,11 +261,17 @@ float riserLineAt(vec2 at) {
         const val POOL_IN = 0.3
 
         /**
+         * How quickly the glow falls off outside the outline: to about a third every so many metres, a crisp edge
+         * on the polished floor; the last of it goes softly before [REACH].
+         */
+        const val POOL_FALL = 0.08
+
+        /**
          * How bright the glow on the floor is at [x], [z] (metres from the plinth's middle, across and front to back), 0
          * to 1: by the distance to the plinth's outline as it stands on the floor (six sides, pressed to [DEPTH]), so it
          * follows the six sides (the maintainer, 2026-12-15: "it has to match the shape of the podest. With soft edges
-         * and rounded corners"). Brightest on the outline, rising from [POOL_IN] inside it, gone [REACH] outside; round
-         * the corners outside, as a distance is.
+         * and rounded corners"). Brightest on the outline, rising from [POOL_IN] inside it; outside it falls off
+         * quickly ([POOL_FALL]) and is gone [REACH] out; round the corners outside, as a distance is.
          */
         fun poolAt(x: Double, z: Double): Double {
             val d = outlineDistance(x = abs(x), z = abs(z))
@@ -268,9 +282,11 @@ float riserLineAt(vec2 at) {
             }
 
             val rise = if (d < 0.0) 1.0 + d / POOL_IN else 1.0
-            val fade = 1.0 - max(d, 0.0) / REACH
+            val out = max(d, 0.0)
+            // a quick fall, and the last of it eased to nothing over the outer third of the reach
+            val tail = smooth(((REACH - out) / (REACH / 3)).coerceIn(0.0, 1.0))
 
-            return rise * smooth(fade)
+            return rise * exp(-out / POOL_FALL) * tail
         }
 
         /**

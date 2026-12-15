@@ -129,6 +129,8 @@ gates the band's shadows).
 
 ## History
 
+- 2026-12-16: the riser's glow in the drums' highlight colour (`DRUM_GLOW_COLOR`), reaching 0.35 m with a crisp edge;
+  space's ribs closed by lit bars at their feet; the ghosts' camera goes back half the way, so they grow.
 - 2026-12-15: the maintainer's live review: 00487, 00489, 00498, 00517, 00518 closed; Wucht's stick turns about the
   elbow (KLANG-00524); space leaves the tour at a new wish, its roof at half, Mars lit by the dwarf, its ring of
   lights now lit bars across the ribs' feet, blue crystals and a glass pond (KLANG-00526); the riser's glow six-sided.

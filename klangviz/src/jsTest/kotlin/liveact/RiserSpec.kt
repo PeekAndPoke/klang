@@ -63,6 +63,11 @@ class RiserSpec : StringSpec({
             was = now
         }
 
+        // a crisp edge on the polished floor: most of the light within a few centimetres of the outline, and the
+        // reach itself no wider than a hand's breadth or two (the maintainer, 2026-12-16)
+        (Riser.poolAt(x = 0.0, z = d / 2 + 0.1) < 0.3) shouldBe true
+        Riser.poolAt(x = 0.0, z = d / 2 + 0.4) shouldBe 0.0
+
         // a round glow would be as bright at the corners' radius all round: here, at that radius, it is brightest at a
         // corner and faint before the flat front side, which lies much nearer the middle
         Riser.poolAt(x = r, z = 0.0) shouldBe (1.0 plusOrMinus 1e-9)
