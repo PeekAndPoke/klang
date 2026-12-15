@@ -25,14 +25,14 @@ class VistaSpec : StringSpec({
         VistaLook.of(Switches.parse("?vista=tour")) shouldBe VistaLook.Tour
     }
 
-    "the shader's numbers: the wall 0, the lands 1 to 5, each its own; the tour none (-1)" {
-        VistaLook.entries.map { it.kind } shouldBe listOf(0, 1, 2, 3, 4, 5, -1)
+    "the shader's numbers: the wall 0, the lands 1 to 6, each its own; the tour none (-1)" {
+        VistaLook.entries.map { it.kind } shouldBe listOf(0, 1, 2, 3, 4, 5, 6, -1)
         VistaLook.Wall.kind shouldBe 0
     }
 
-    "the lands drawn all round are the shader's 1 to 3 and space (5); the abbey (4) is painted behind the fence only" {
-        VistaLook.ALL_ROUND.map { it.kind }.sorted() shouldBe listOf(1, 2, 3, 5)
-        VistaLook.entries.filter { it.kind > 0 && it !in VistaLook.ALL_ROUND } shouldBe listOf(VistaLook.Abbey)
+    "the lands are the shader's 1 to 6, every one of them; neither the wall nor the tour is one" {
+        VistaLook.LANDS.map { it.kind }.sorted() shouldBe listOf(1, 2, 3, 4, 5, 6)
+        VistaLook.entries.filter { it.kind > 0 && it !in VistaLook.LANDS } shouldBe emptyList()
     }
 
     "space is on the tour, last, and has no surrounding of its own" {
@@ -124,7 +124,7 @@ class VistaSpec : StringSpec({
         tour.follow(chosen = VistaLook.Tour, dt = 0.016, veil = 1.0)
         tour.shown shouldBe VistaLook.Peaks
         // seen through thin fog, then hidden: the next, and after the last the first again
-        for (next in listOf(VistaLook.Forest, VistaLook.Abbey, VistaLook.Space, VistaLook.Sea)) {
+        for (next in listOf(VistaLook.Forest, VistaLook.Abbey, VistaLook.Desert, VistaLook.Space, VistaLook.Sea)) {
             tour.follow(chosen = VistaLook.Tour, dt = 0.016, veil = 0.1)
             tour.follow(chosen = VistaLook.Tour, dt = 0.016, veil = 1.0)
             tour.shown shouldBe next

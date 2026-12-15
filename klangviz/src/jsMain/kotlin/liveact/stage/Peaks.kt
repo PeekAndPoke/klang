@@ -1,0 +1,364 @@
+/*
+ * Copyright (C) 2025-2026 The Klangmotor Authors (see AUTHORS.MD)
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+
+package io.peekandpoke.klang.viz.liveact.stage
+
+import io.peekandpoke.klang.viz.liveact.Three
+import io.peekandpoke.klang.viz.liveact.toFixed
+import io.peekandpoke.klang.workshop.threejs.Uniforms
+import io.peekandpoke.klang.workshop.threejs.frustumCulled
+import io.peekandpoke.kraft.addons.threejs.js.Mesh
+import kotlin.math.pow
+
+/**
+ * The peaks (`?vista=peaks`) in the far scene, a [FarLand] (KLANG-00516, step 4b): the land the theatre stands on, level
+ * at first, then falling into valleys far below it, is a mesh ([ground], lifted on the card by the land's law,
+ * [GROUND_VERTEX]), so the pass no longer walks along every eye's ray to find it; the gentle hills from just behind
+ * the fence and the ridges of mountains beyond them are cards ([ridges]), one upright ring for each, whose shader draws the ridge's
+ * outline where the eye meets the ring (as the painting did, one ring at a pixel instead of eight), hidden by the
+ * ground before them through the far picture's depth. The pass draws the sky.
+ */
+internal class Peaks(uniforms: Uniforms) : FarLand {
+
+    override val look = VistaLook.Peaks
+
+    /** The ground, from the stage's middle out to [GROUND_R]: writes the depth the ridges are hidden by. */
+    val ground: Mesh
+
+    /** The hills' and the ridges' rings, far to near, in one draw. */
+    val ridges: Mesh
+
+    init {
+        val groundLook = farMaterial(
+            uniforms = uniforms,
+            look = look,
+            vertex = GROUND_VERTEX,
+            fragment = GROUND_FRAGMENT,
+            draw = FarDraw.SOLID,
+        )
+
+        ground = farGround(look = groundLook, rings = GROUND_RINGS, round = GROUND_ROUND, reach = GROUND_R)
+
+        val ridgeLook = farMaterial(
+            uniforms = uniforms,
+            look = look,
+            vertex = FAR_RING_VERTEX,
+            fragment = RIDGE_FRAGMENT,
+            draw = FarDraw.OVER,
+        )
+
+        ridges = Three.addon.createMesh(farRings(rings = rings(), round = RIDGE_ROUND), ridgeLook)
+        ridges.frustumCulled = false
+        ridges.renderOrder = 1
+    }
+
+    override val things = listOf(ground, ridges)
+
+    companion object {
+        /**
+         * How far round from straight behind the stage the ridges give way to the far view, in radians, at the nearest
+         * ridge; narrower the farther (`vValley`), so the valley closes into the distance as if the river had cut it
+         * (the maintainer, 2026-12-15).
+         */
+        const val OPEN = 0.45
+
+        /** How fast the valley's opening closes with distance: its angle as (150 m / distance) to this power. */
+        const val NARROWING = 0.75
+
+        /**
+         * The valleys (`vPeaksGround`): how far past the surface behind the fence the land stays level with the theatre,
+         * over how far it falls from there, and how deep, in metres (the maintainer, 2026-12-14: "way below where the
+         * stage is"; 2026-12-15: the level part shorter, falling off earlier).
+         */
+        const val LEVEL = 10.0
+        const val FALL = 320.0
+        const val DROP = 140.0
+
+        /** How far out the ground reaches, in metres: as far as the painting's look along a ray went. */
+        const val GROUND_R = 30_000.0
+
+        /** How far the valley's floor and the river on it fall, in metres a kilometre ([PEAKS_GLSL]'s `vPeaksGround`). */
+        const val RIVER_FALL = 3.0
+
+        /** The ground's mesh: its rings out from the plateau's middle, and its steps round. */
+        const val GROUND_RINGS = 112
+        const val GROUND_ROUND = 512
+
+        /** The hills (the nearest two rings) and the ridges beyond them: eight rings in all, the last at 4.8 km. */
+        const val RINGS = 8
+        const val HILLS = 2
+
+        /** How many peaks a ridge has round its ring at most ([PEAKS_GLSL]'s `vRidge`, each in a cell of its own). */
+        const val RIDGE_CELLS = 30
+
+        /**
+         * The light on the peaks' faces ([RIDGE_FRAGMENT]'s `vPeakSun`): the sun turned this far round to the left
+         * behind them, in radians, and at least this high (its y), so their faces turned left are lit and the others
+         * lie in shade (the maintainer, 2026-12-15: the light "should come from the geometry and lighting"). The sun on
+         * the wall stays behind the drummer; the land's light comes from the side of it.
+         */
+        const val PEAK_SUN_TURN = 1.15
+        const val PEAK_SUN_LOW = 0.25
+
+        /** How many steps round a ridge's ring has. */
+        private const val RIDGE_ROUND = 256
+
+        /** How high a ridge stands at most, over its ring's slope times its radius: `vRidge`'s 1.05 times 1.3, less 0.3. */
+        const val RIDGE_HIGHEST = 1.05 * 1.3 - 0.3
+
+        /** How far below the theatre a ring's card reaches: under the deepest valley, where the ground hides it. */
+        private const val RIDGE_FOOT = -(DROP * 1.4 + 40.0)
+
+        /**
+         * The radius of ring [i] ([RINGS]), in metres: the hills at 28 and 62 (nearer since 2026-12-15, the maintainer:
+         * "the hills start earlier"), the ridges from 150 doubling.
+         */
+        fun ringR(i: Int): Double = if (i < HILLS) 28.0 + 34.0 * i else 150.0 * 2.0.pow(i - HILLS)
+
+        /** How steep ring [i] stands at most: its highest point over its radius. */
+        fun ringSlope(i: Int): Double = if (i < HILLS) 0.07 else 0.24 * 0.8.pow(i - HILLS)
+
+        /** The radius of the ground's ring [k] ([GROUND_RINGS]): the first at the middle, then ever wider to [GROUND_R]. */
+        fun groundRingR(k: Int): Double = farDiscRingR(k = k, rings = GROUND_RINGS, reach = GROUND_R)
+
+        /** The rings' cards, far to near, from under the valleys up past each ring's highest ridge. */
+        fun rings(): List<FarRing> = (RINGS - 1 downTo 0).map { i ->
+            FarRing(id = i, r = ringR(i), foot = RIDGE_FOOT, top = ringR(i) * ringSlope(i) * RIDGE_HIGHEST + 5.0, shape = ringSlope(i))
+        }
+
+        /**
+         * The peaks' own shader code, no derivatives in it (the ground's vertex shader takes it too): how high the land
+         * lies at [xz], level with the theatre up to [LEVEL] past the surface behind the fence, then falling over
+         * [FALL] into valleys some [DROP] deep, deeper here and shallower there; and a ridge's outline round its ring.
+         */
+        val PEAKS_GLSL = """
+// how far round from straight behind the stage the valley is open at [d] m out, in radians
+float vValley(float d) { return ${OPEN.toFixed(2)} * pow(150.0 / max(d, 150.0), ${NARROWING.toFixed(2)}); }
+
+// where the valley's floor winds at [d] m out, round from straight behind the stage, in radians: the river runs on it
+float vValleyBend(float d) { return vValley(d) * (0.2 * sin(d * 0.0021 + 0.7) + 0.12 * sin(d * 0.0057 + 2.1)); }
+
+float vPeaksGround(vec2 xz) {
+  float past = length(xz - vec2(0.0, ${Fence.CURVE_MIDDLE_Z.toFixed(1)})) - ${BACK_R.toFixed(1)};
+  float fall = smoothstep(${LEVEL.toFixed(1)}, ${(LEVEL + FALL).toFixed(1)}, past);
+  float land = -${DROP.toFixed(1)} * fall * (0.6 + 0.8 * vNoise(xz * 0.003));
+  // (the valley's floor: flat across, the river on it, falling RIVER_FALL m a kilometre into the distance, as a river
+  // in a mountain valley does; the land rises from it at either side; the maintainer, 2026-12-15: "almost flat,
+  // descending slightly into the distance")
+  float d = length(xz);
+  float off = d * (atan(xz.x, -xz.y) - vValleyBend(d));
+  float wide = 40.0 + d * 0.02;
+  float fallen = smoothstep(${(LEVEL + FALL * 0.5).toFixed(1)}, ${(LEVEL + FALL).toFixed(1)}, past);
+  float onFloor = (1.0 - smoothstep(wide, wide * 3.0, abs(off))) * fallen;
+  float level = -${(DROP * 1.4).toFixed(1)} - ${(RIVER_FALL / 1000.0).toFixed(4)} * max(d - 400.0, 0.0);
+  return mix(land, level, onFloor);
+}
+
+// a ridge round the theatre: its height where its ring is met at [xz], 0 to about 1: single peaks, triangles with
+// straight flanks and a sharp summit, each its own height and width, overlapping in a row as in the Himalaya (the
+// maintainer, 2026-12-15); RIDGE_CELLS to the round, so the cells tile the circle and the ring has no seam; a little
+// rock on the flanks, so they are not ruled lines; [peak] gets the peak the point lies on: how far round from its
+// summit (radians, below zero to its left), its flank's width (radians), its height (0 to 1), and a number of its own
+float vRidge(vec2 xz, float seed, out vec4 peak) {
+  float n = ${RIDGE_CELLS}.0;
+  float w = 6.2831853 / n;
+  float a = atan(xz.x, -xz.y);
+  float c = floor(a / w);
+  float high = 0.0;
+  peak = vec4(0.0, 1.0, 0.0, 0.0);
+  for (int k = -2; k <= 2; k++) {
+    float cell = c + float(k);
+    float id = mod(cell, n);
+    float tall = 0.3 + 0.7 * vHash(vec2(id, seed));
+    float centre = (cell + 0.2 + 0.6 * vHash(vec2(id + 0.5, seed + 3.1))) * w;
+    float flank = w * (0.9 + 0.9 * vHash(vec2(id + 0.25, seed + 7.7))) * tall;
+    float h = tall * (1.0 - abs(a - centre) / flank);
+    if (h > high) {
+      high = h;
+      peak = vec4(a - centre, flank, tall, vHash(vec2(id + 0.75, seed + 1.3)));
+    }
+  }
+  vec2 q = normalize(xz) * 9.0 + vec2(seed, seed * 0.37);
+  float rock = 1.0 - abs(2.0 * vNoise(q) - 1.0);
+  return max(high, 0.0) + 0.05 * rock * rock;
+}"""
+
+        /**
+         * The ground's vertex: lifted to the land's height where it lies ([PEAKS_GLSL]'s `vPeaksGround`), on the card, so
+         * the ground and the ridges' feet follow one law (the sin hash in floats is not the same number as in doubles).
+         */
+        val GROUND_VERTEX = """
+$NOISE_GLSL
+$PEAKS_GLSL
+varying vec3 vWorld;
+void main() {
+  vWorld = (modelMatrix * vec4(position, 1.0)).xyz;
+  vWorld.y = vPeaksGround(vWorld.xz);
+  gl_Position = projectionMatrix * viewMatrix * vec4(vWorld, 1.0);
+}"""
+
+        /**
+         * The ground's light: its floor out of the theatre's dark behind the fence into the land's own (the maintainer,
+         * 2026-12-14: "some kind of color gradient from the black before the fence into the peaks land"), then down
+         * into the valleys, where the mist lies, the deeper the thicker, and the distance's.
+         */
+        val GROUND_FRAGMENT = """
+${Fence.SUN_GLOW}
+$VISTA_GLSL
+$PEAKS_GLSL
+varying vec3 vWorld;
+void main() {
+  float t = length(vWorld - cameraPosition);
+  vec3 plain = uVistaMist * 0.22 * (0.85 + 0.3 * vNoise(vWorld.xz * 0.05));
+  plain = mix(plain, uVistaMist * 0.8, 0.75 * (1.0 - smoothstep(-${DROP.toFixed(1)}, 0.0, vWorld.y)));
+  // the river down the middle of the valley, winding, on its floor where the land has fallen deep, the sky's light on
+  // it (the maintainer, 2026-12-15: "features in the central valley like a river ... that gives it even more depth")
+  float d = length(vWorld.xz);
+  // (it winds within the valley's floor, which narrows into the distance, vValleyBend)
+  float off = d * (atan(vWorld.x, -vWorld.z) - vValleyBend(d));
+  float deep = 1.0 - smoothstep(-0.6 * ${DROP.toFixed(1)}, -0.4 * ${DROP.toFixed(1)}, vWorld.y);
+  // (some 5 m wide where it starts, hardly wider far out, so to the eye it thins to a line in the distance; the
+  // maintainer, 2026-12-15: "only as a thin line in the far distance")
+  float wide = (5.0 + d * 0.0008) * (0.8 + 0.4 * vNoise(vec2(d * 0.004, 3.0)));
+  float river = vCover(abs(off) - wide) * deep;
+  // (pale gravel banks either side, so it reads as a river, not a road)
+  float bank = vCover(abs(off) - wide * 1.4) * deep * (1.0 - river);
+  // (the water: the sky mirrored, darker than the haze in its middle, brighter at its edges; the sun's glints on its
+  // waves, moving downstream, thickest in the path where the sun's light comes off the water to the eye; their size
+  // grows with the distance, so they stay glints, not noise)
+  vec3 sun = vSun();
+  vec3 toEye = normalize(cameraPosition - vWorld);
+  float path = pow(max(dot(reflect(-toEye, vec3(0.0, 1.0, 0.0)), sun), 0.0), 6.0);
+  float grain = 1.0 + t * 0.004;
+  float wave = vNoise(vec2(off * 1.3, d * 0.35 - uVistaTime * 2.2) / grain);
+  float wave2 = vNoise(vec2(off * 2.9 + 7.0, d * 0.8 - uVistaTime * 3.1) / grain);
+  float glint = smoothstep(0.78, 0.92, wave * 0.6 + wave2 * 0.4) * (0.25 + 0.75 * path);
+  vec3 water = mix(uSkyLow * 0.55 + uVistaMist * 0.35, uSkyLow * 0.8 + uVistaMist * 0.6, smoothstep(0.3, 1.0, abs(off) / wide));
+  water += uSunGlow * (0.5 * path + 2.2 * glint);
+  vec3 gravel = uVistaMist * 1.05 * vec3(1.05, 1.0, 0.92);
+  float misty = vMisty(t, 1200.0);
+  plain = mix(plain, uVistaMist * 0.95, misty);
+  plain = mix(plain, gravel, bank * 0.7 * (1.0 - 0.7 * misty));
+  plain = mix(plain, water, river * (1.0 - 0.45 * misty));
+  gl_FragColor = vec4(vFloorBeyond(t, vWorld.xz, plain, 18.0, 2.0), 1.0);
+}"""
+
+        /**
+         * One ring's outline where the eye meets it: the hills small everywhere; the ridges left and right, none
+         * straight behind the stage, where the view goes on to the horizon (the maintainer, 2026-12-14: "not have
+         * mountains directly in the middle ... mountains left and right and also small ones, while we still have a far
+         * view in the middle"), between their peaks dipping to the valley's floor; each farther one lower to the eye and
+         * paler, its edge catching the light, the cloud lying in the valley at its foot.
+         */
+        val RIDGE_FRAGMENT = """
+${Fence.SUN_GLOW}
+$VISTA_GLSL
+$PEAKS_GLSL
+varying vec3 vWorld;
+varying vec3 vRing;
+
+// the light on the peaks' faces: the sun, turned PEAK_SUN_TURN round to the left behind them and at least
+// PEAK_SUN_LOW high, so a face turned left takes it and one turned right lies in shade
+vec3 vPeakSun() {
+  vec3 sun = vSun();
+  float turn = ${PEAK_SUN_TURN.toFixed(2)};
+  return normalize(vec3(-sin(turn), max(sun.y, ${PEAK_SUN_LOW.toFixed(2)}), -cos(turn)));
+}
+
+// a peak's relief on its face at [t] m round and [y] m up: gullies and spurs running down it, steeper than its edge;
+// 0 to about 1
+float vGullies(float t, float y, float wide, float seed) {
+  vec2 q = vec2(t / (wide * 0.16), y / (wide * 0.5)) + seed * 13.0;
+  float g = 1.0 - abs(2.0 * vNoise(q) - 1.0);
+  float g2 = 1.0 - abs(2.0 * vNoise(q * 2.7 + 4.0) - 1.0);
+  return g * g * 0.7 + g2 * g2 * 0.3;
+}
+
+// the light of a peak's face at [at] on ring [i] (its [dist], its [slope]), from the peak it lies on ([peak], vRidge),
+// [above] m above its outline (below it, so negative): the peak as a body, a pyramid with its summit, the corners of
+// its foot left and right on the ring, and a front corner toward the stage, set to one side, so the arete from the
+// summit to it leans as a mountain's does; the point lies on the face left or right of that arete, its relief
+// ([vGullies]) on it; lit by the land's sun ([vPeakSun]) and the sky, in the haze of its distance
+vec3 vPeakFace(vec3 at, float angle, float dist, float slope, float i, vec4 peak, float above) {
+  float top = dist * slope * (1.3 * peak.z - 0.3);
+  float foot = dist * slope * -0.3;
+  float wide = peak.y * dist;
+  float lean = (peak.w - 0.5) * 1.4;
+  vec3 summit = vec3(0.0, top, 0.0);
+  vec3 left = vec3(-wide, foot, 0.0);
+  vec3 right = vec3(wide, foot, 0.0);
+  vec3 front = vec3(lean * wide, foot, wide * 0.9);
+  float t = peak.x * dist;
+  float y = at.y;
+  float areteAt = lean * wide * clamp((top - y) / max(top - foot, 1.0), 0.0, 1.0);
+  vec3 n = t < areteAt ? cross(front - summit, left - summit) : cross(right - summit, front - summit);
+  n = normalize(n);
+  if (n.z < 0.0) {
+    n = -n;
+  }
+  // (the relief: its slope across and down the face, as a tilt of the face's normal)
+  float e = wide * 0.02;
+  float g = vGullies(t, y, wide, peak.w);
+  float gt = (vGullies(t + e, y, wide, peak.w) - g) / e;
+  float gy = (vGullies(t, y + e, wide, peak.w) - g) / e;
+  float relief = wide * 0.06;
+  n = normalize(n - vec3(gt, gy, 0.0) * relief);
+  // (from the summit's frame, round the ring and in toward the stage, to the world's)
+  float a0 = angle - peak.x;
+  vec3 round_ = vec3(cos(a0), 0.0, sin(a0));
+  vec3 inward = vec3(-sin(a0), 0.0, cos(a0));
+  vec3 nw = normalize(n.x * round_ + vec3(0.0, n.y, 0.0) + n.z * inward);
+  vec3 rock = vec3(0.4, 0.37, 0.35);
+  float sun = max(dot(nw, vPeakSun()), 0.0);
+  vec3 sky = mix(uSkyLow, uSkyHigh, 0.5 + 0.5 * nw.y);
+  vec3 light = rock * (sky * 0.45 + uVistaMist * 0.12) + rock * uSunGlow * vec3(1.0, 0.72, 0.45) * 2.4 * sun;
+  float rim = exp(-max(-above, 0.0) * 30.0 / dist);
+  light += uSunGlow * 0.04 * rim;
+  return mix(light, uVistaMist * 0.95, vMisty(dist, 1300.0));
+}
+
+void main() {
+  float i = floor(vRing.x + 0.5);
+  bool hill = i < ${HILLS}.0 - 0.5;
+  float dist = vRing.y;
+  float slope = vRing.z;
+  vec3 at = vWorld;
+  vec4 peak;
+  float high = dist * slope * (1.3 * vRidge(at.xz, i * 7.3, peak) - 0.3);
+  float base = vPeaksGround(at.xz);
+  // (the valley's sides: each ring's spur reaches in from one side, the next ring's from the other, so they overlap
+  // as a river's valley does, and hide its floor in places; the maintainer, 2026-12-15)
+  float angle = atan(at.x, -at.z);
+  float side = angle - vValleyBend(dist);
+  float opening = vValley(dist);
+  float spur = mod(i, 2.0) < 0.5 ? 1.0 : -1.0;
+  float reach = side * spur > 0.0 ? 0.05 : 0.5;
+  // (down to the valley's floor in a straight flank, as steep as a peak's, so the valley is a V, not a row of domes)
+  float wall = base + max(abs(side) - opening * reach, 0.0) * dist * 1.1;
+  high = hill ? base + max(high, 0.0) : min(max(high, base), wall);
+  float above = at.y - max(high, base);
+  // (for a mirror's eye below the floor, outside the nearest hills' ring, cut at its own ground too, or it would see
+  // the card's foot as a dark hill; an eye above the land has the ground's depth for that; and the hills only behind
+  // the surface behind the fence, their ring runs inside the theatre at the sides)
+  float k = vCover(above) * (cameraPosition.y < 0.0 ? vCover(base - at.y) : 1.0);
+  if (hill) {
+    k *= vCover(-vPastFloor(at.xz, 2.0));
+  }
+  if (k <= 0.0) {
+    discard;
+  }
+  vec3 shape = vShape(dist, 800.0, exp(-max(-above, 0.0) * 30.0 / dist));
+  float down = clamp(-above / max(high - base, 1.0), 0.0, 1.0);
+  if (!hill) {
+    shape = vPeakFace(at, angle, dist, slope, i, peak, above);
+    // (each range paler down to its foot, where the mist lies between the ranges, so they stand behind each other in
+    // layers; the maintainer's pictures, 2026-12-15)
+    shape = mix(shape, uVistaMist * 0.9, 0.65 * pow(down, 0.7));
+  }
+  shape = mix(shape, uVistaMist * 0.8, hill ? 0.0 : (1.0 - smoothstep(base, base + dist * 0.05, at.y)) * 0.6);
+  gl_FragColor = vec4(shape * k, k);
+}"""
+    }
+}

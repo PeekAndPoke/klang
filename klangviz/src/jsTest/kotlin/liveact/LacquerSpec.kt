@@ -98,7 +98,8 @@ class LacquerSpec : StringSpec({
         }
     }
 
-    "the gold never glows: the lacquer gives off no light of its own, and nothing it adds touches the emission" {
+    "the lacquer's own emission is black, and its one emission line is the gold's glow" {
+        // (the glow is zero but where the stage has gone dark for it, WorldLight.glowShare; since 2026-11-29)
         withThree { three ->
             Three.addon = three
 
@@ -108,8 +109,9 @@ class LacquerSpec : StringSpec({
             val added = compiled(three, material).second.lines().filter { it !in original }
 
             listOf(emissive.r, emissive.g, emissive.b).map { it.unsafeCast<Double>() } shouldBe listOf(0.0, 0.0, 0.0)
-            added.filter { it.contains("klGold") }.size shouldBe 5
-            added.filter { it.contains("missive", ignoreCase = true) } shouldBe emptyList()
+            // (the colour, the roughness, the metalness, the coat and, since 2026-11-29, the glow)
+            added.filter { it.contains("klGold") }.size shouldBe 6
+            added.filter { it.contains("missive", ignoreCase = true) } shouldBe listOf("totalEmissiveRadiance += uKlGlow * klGold;")
         }
     }
 

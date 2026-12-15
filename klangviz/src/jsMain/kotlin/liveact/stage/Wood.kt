@@ -8,21 +8,13 @@ package io.peekandpoke.klang.viz.liveact.stage
 import io.peekandpoke.klang.viz.liveact.Three
 import io.peekandpoke.klang.viz.liveact.theatre.TheatreTiers
 import io.peekandpoke.klang.viz.liveact.toFixed
-import io.peekandpoke.klang.workshop.threejs.BlendFactor
-import io.peekandpoke.klang.workshop.threejs.Blending
-import io.peekandpoke.klang.workshop.threejs.ShaderMaterialParameters
 import io.peekandpoke.klang.workshop.threejs.Uniforms
 import io.peekandpoke.klang.workshop.threejs.createBufferGeometry
 import io.peekandpoke.klang.workshop.threejs.createCylinderGeometry
 import io.peekandpoke.klang.workshop.threejs.createFloat32Attribute
-import io.peekandpoke.klang.workshop.threejs.createShaderMaterial
-import io.peekandpoke.klang.workshop.threejs.forceSinglePass
 import io.peekandpoke.klang.workshop.threejs.frustumCulled
 import io.peekandpoke.klang.workshop.threejs.setAttribute
-import io.peekandpoke.klang.workshop.threejs.toneMapped
-import io.peekandpoke.kraft.addons.threejs.js.MaterialSide
 import io.peekandpoke.kraft.addons.threejs.js.Mesh
-import io.peekandpoke.kraft.utils.jsObject
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.atan2
@@ -45,10 +37,12 @@ import kotlin.math.sin
  * Until step 2 the painting worked all 22 rings out at every pixel, its program some 1,900 hashes long: on the Mac mini
  * 9 frames a second facing the fence. A card's program holds one tree.
  *
- * The cards are drawn without depth: the far scene has none, and the order is the buffer's. Their depth is set so that
- * only what lies behind the eye is cut, never what is far ([CARD_VERTEX]): the stage's camera ends at 110 m.
+ * The wood is a [FarLand] (step 4), the first in the lands' shared shape. Its cards write no depth: the order far to
+ * near is the buffer's; they are tested against the depth of what is solid, as every card is ([FarDraw.OVER]).
  */
-internal class Wood(uniforms: Uniforms) {
+internal class Wood(uniforms: Uniforms) : FarLand {
+
+    override val look = VistaLook.Forest
 
     /** The cards, far to near. */
     val cards: Mesh
@@ -90,7 +84,7 @@ internal class Wood(uniforms: Uniforms) {
         geometry.setAttribute("aTree", Three.addon.createFloat32Attribute(tree.toTypedArray(), 4))
         geometry.setAttribute("aShape", Three.addon.createFloat32Attribute(shape.toTypedArray(), 2))
 
-        val cardLook = material(uniforms = uniforms, vertex = CARD_VERTEX, fragment = CARD_FRAGMENT, adds = false)
+        val cardLook = farMaterial(uniforms = uniforms, look = look, vertex = CARD_VERTEX, fragment = CARD_FRAGMENT, draw = FarDraw.OVER)
 
         cards = Three.addon.createMesh(geometry, cardLook)
         cards.frustumCulled = false
@@ -109,7 +103,7 @@ internal class Wood(uniforms: Uniforms) {
             thetaLength = 2 * SHAFT_ROUND,
         )
 
-        val shaftLook = material(uniforms = uniforms, vertex = SHAFT_VERTEX, fragment = SHAFT_FRAGMENT, adds = true)
+        val shaftLook = farMaterial(uniforms = uniforms, look = look, vertex = SHAFT_VERTEX, fragment = SHAFT_FRAGMENT, draw = FarDraw.ADD)
 
         shafts = Three.addon.createMesh(ring, shaftLook)
         shafts.position.y = (SHAFT_TOP + SHAFT_FOOT) / 2
@@ -117,41 +111,7 @@ internal class Wood(uniforms: Uniforms) {
         shafts.renderOrder = 2
     }
 
-    /** Whether the wood is drawn: only in the forest's far scene. */
-    fun show(shown: Boolean) {
-        cards.visible = shown
-        shafts.visible = shown
-    }
-
-    /**
-     * A material for the far scene's picture, which holds light times cover and the cover: a card's is laid over what
-     * is drawn ([adds] false: premultiplied), the shafts' light added to it, their cover the larger of the two.
-     */
-    private fun material(uniforms: Uniforms, vertex: String, fragment: String, adds: Boolean) =
-        Three.addon.createShaderMaterial(jsObject<ShaderMaterialParameters> {
-            this.uniforms = uniforms
-            this.asDynamic()["defines"] = jsObject<dynamic> { this["VISTA"] = VistaLook.Forest.kind }
-            vertexShader = vertex
-            fragmentShader = fragment
-            transparent = true
-            depthWrite = false
-            depthTest = false
-            side = MaterialSide.DoubleSide
-            blending = Blending.CustomBlending
-            blendSrc = BlendFactor.OneFactor
-            blendDst = if (adds) BlendFactor.OneFactor else BlendFactor.OneMinusSrcAlphaFactor
-            asDynamic().blendSrcAlpha = BlendFactor.OneFactor
-            asDynamic().blendDstAlpha = if (adds) BlendFactor.OneFactor else BlendFactor.OneMinusSrcAlphaFactor
-            if (adds) {
-                // the cover the larger of the two, as the painting had it
-                asDynamic().blendEquationAlpha = MAX_EQUATION
-            }
-        }).also {
-            it.toneMapped = false
-            // both faces in one pass: three.js draws a two-sided see-through thing as two (backs, then fronts), which
-            // would break the order far to near and make two programs of each
-            it.forceSinglePass = true
-        }
+    override val things = listOf(cards, shafts)
 
     /**
      * One card: a tree of [kind] ([STEM], [FIR], or a pair of [EYES]), the [id]th of its [rank], whose ring lies [r]
@@ -208,13 +168,6 @@ internal class Wood(uniforms: Uniforms) {
         const val SHAFT_FOOT = -2.0
         const val SHAFT_TOP = 400.0
 
-        /** The painting's random number for [id] and [n] (`vHash(vec2(id, n))`), the same law in doubles. */
-        fun hash(id: Double, n: Double): Double {
-            val v = sin(id * 127.1 + n * 311.7) * 43758.5453
-
-            return v - floor(v)
-        }
-
         /**
          * How much of the wood is conifers at [ang] radians round the stage's middle from straight behind the
          * drummer: none toward the stage, all behind the audience, mixed at the sides.
@@ -263,7 +216,8 @@ internal class Wood(uniforms: Uniforms) {
             return (0 until n.toInt()).mapNotNull { cell ->
                 val id = cell.toDouble()
                 val middle = wrapped((id + 0.5) * step)
-                val there = hash(id = id, n = i) >= 0.2 && hash(id = id, n = i + 80.0) >= firShare(middle) &&
+                val there = VistaNoise.hash(x = id, y = i) >= 0.2 &&
+                    VistaNoise.hash(x = id, y = i + 80.0) >= firShare(middle) &&
                     !(inside && abs(middle) >= STEMS_INSIDE)
 
                 if (!there) {
@@ -271,7 +225,7 @@ internal class Wood(uniforms: Uniforms) {
                 }
 
                 // measured from straight behind the drummer, to the right: the foot at (r sin, -r cos)
-                val at = (id + 0.2 + 0.6 * hash(id = id, n = i + 9.0)) * step
+                val at = (id + 0.2 + 0.6 * VistaNoise.hash(x = id, y = i + 9.0)) * step
 
                 Card(
                     kind = STEM, rank = i, id = id, r = r,
@@ -298,11 +252,12 @@ internal class Wood(uniforms: Uniforms) {
                 val id = cell.toDouble()
                 // measured from straight behind the audience
                 val middle = wrapped((id + 0.5) * step)
-                val at = (id + 0.1 + 0.8 * hash(id = id, n = j + 91.0)) * step
-                val h = high * (0.75 + 0.5 * hash(id = id, n = j + 92.0))
+                val at = (id + 0.1 + 0.8 * VistaNoise.hash(x = id, y = j + 91.0)) * step
+                val h = high * (0.75 + 0.5 * VistaNoise.hash(x = id, y = j + 92.0))
                 val theta = atan2(-sin(at), cos(at))
                 val onPath = TheatreTiers.lowerStairs.any { r * abs(theta - it) < FOREST_PATH + 0.1 * h }
-                val there = hash(id = id, n = j + 90.0) >= 0.05 && hash(id = id, n = j + 95.0) <= firShare(PI - abs(middle)) &&
+                val there = VistaNoise.hash(x = id, y = j + 90.0) >= 0.05 &&
+                    VistaNoise.hash(x = id, y = j + 95.0) <= firShare(PI - abs(middle)) &&
                     !onPath
 
                 if (!there) {
@@ -321,9 +276,6 @@ internal class Wood(uniforms: Uniforms) {
             }
         }
 
-        /** three.js's `MaxEquation`. */
-        private const val MAX_EQUATION = 104
-
         /** How far a pair of eyes' card reaches to either side of its middle, and up and down, in metres. */
         private const val EYE_REACH = 0.35
         private const val EYE_HIGH = 0.15
@@ -339,8 +291,8 @@ internal class Wood(uniforms: Uniforms) {
 
         /**
          * The cards' corners: a tree's card stands at its foot, across along its ring; a pair of eyes at its place now
-         * ([WoodEyes] through `uWoodEyes`), folded away while it is not there. The depth is not the camera's: only
-         * what lies behind the eye is cut (w under some 5 cm), nothing for being far.
+         * ([WoodEyes] through `uWoodEyes`), folded away while it is not there. Their depth the far camera's own (2 m
+         * to 50 km, [FarScene.farDepth]): tested against a solid thing's, as every card's.
          */
         val CARD_VERTEX = """
 uniform vec4 uWoodEyes[${WoodEyes.PAIRS}];
@@ -370,7 +322,6 @@ void main() {
   vCardTree = aTree;
   vCardShape = aShape;
   gl_Position = projectionMatrix * viewMatrix * vec4(vWorld, 1.0);
-  gl_Position.z = 0.9 * gl_Position.w - 0.1;
 }"""
 
         val CARD_FRAGMENT = """
@@ -408,7 +359,6 @@ varying vec3 vWorld;
 void main() {
   vWorld = (modelMatrix * vec4(position, 1.0)).xyz;
   gl_Position = projectionMatrix * viewMatrix * vec4(vWorld, 1.0);
-  gl_Position.z = 0.9 * gl_Position.w - 0.1;
 }"""
 
         /**

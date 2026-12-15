@@ -32,8 +32,9 @@ import io.peekandpoke.kraft.utils.jsObject
  * the eye ([PlaceBand]) read it at their own pixel ([READ_GLSL]) instead of each working the land out again; the
  * mirror's picture gets its own, from its own camera, as large as the mirror draws.
  *
- * Each pixel holds the land's light, already times how much of the pixel it covers, and that cover (as `vLand` gives
- * them), in half floats (bytes where the card cannot draw those): the light before tone mapping. The sky where it covers nothing is the reader's (it is cheap).
+ * Each pixel holds the land's light, already times how much of the pixel it covers, and that cover (the pass's,
+ * `vLand`, with the land's things over it), in half floats (bytes where the card cannot draw those): the light before
+ * tone mapping. The sky where it covers nothing is the reader's (it is cheap).
  *
  * Drawn from the stage scene's `onBeforeRender` ([before]), which three.js calls at the start of every render of it,
  * the mirror's nested one too, before it sets anything up for that render; [after] (its `onAfterRender`) hands the
@@ -71,8 +72,21 @@ internal class FarScene(uniforms: Uniforms) {
 
     private val quad = Three.addon.createMesh(Three.addon.createPlaneGeometry(width = 2.0, height = 2.0), material)
 
-    /** The forest's trees, drawn over the pass's ground while the forest is the land ([program]). */
-    private val wood = Wood(uniforms)
+    /**
+     * The lands, each with what stands in it ([FarLand]), drawn over the pass while it is the land ([program]); one for
+     * every look that has things (the `when` names each look, so a new land cannot be left out by accident).
+     */
+    private val lands: List<FarLand> = VistaLook.entries.mapNotNull { look ->
+        when (look) {
+            VistaLook.Sea -> Sea(uniforms)
+            VistaLook.Peaks -> Peaks(uniforms)
+            VistaLook.Forest -> Wood(uniforms)
+            VistaLook.Abbey -> Abbey(uniforms)
+            VistaLook.Desert -> Desert(uniforms)
+            // (space's pass draws it whole; the wall and the tour are no land of their own)
+            VistaLook.Space, VistaLook.Wall, VistaLook.Tour -> null
+        }
+    }
 
     /** The pictures, one for each picture the stage is drawn into (the screen, the mirror's), the last used last. */
     private val pictures = mutableListOf<Drawn>()
@@ -96,10 +110,14 @@ internal class FarScene(uniforms: Uniforms) {
         uniforms.asDynamic()["uFromClip"] = fromClip
 
         quad.frustumCulled = false
+        // first of all: it covers every pixel, without depth, and three.js would sort a solid thing ([FarDraw.SOLID])
+        // before it by distance
+        quad.renderOrder = -1000
         scene.add(quad)
-        scene.add(wood.cards)
-        scene.add(wood.shafts)
-        wood.show(false)
+        lands.forEach { land ->
+            land.things.forEach { scene.add(it) }
+            land.show(false)
+        }
 
         // placed by hand each render, as the stage's camera stands ([before])
         camera.asDynamic().matrixAutoUpdate = false
@@ -115,7 +133,7 @@ internal class FarScene(uniforms: Uniforms) {
     fun program(kind: Int) {
         material.asDynamic().defines["VISTA"] = kind
         material.needsUpdate = true
-        wood.show(kind == VistaLook.Forest.kind)
+        lands.forEach { it.show(it.look.kind == kind) }
     }
 
     /**
@@ -140,10 +158,11 @@ internal class FarScene(uniforms: Uniforms) {
 
         to.matrixWorld.copy(from.matrixWorld)
         to.matrixWorldInverse.copy(from.matrixWorldInverse)
-        // its lens, for what is drawn as geometry (the wood): its depth is not used ([Wood]), so the stage's far end
-        // does not cut it
+        // its lens, for what stands in the land ([FarLand]), with a depth of its own ([farDepth]): the stage's ends at
+        // 110 m, for the depth's precision at the stage's centimetres
         to.projectionMatrix.copy(from.projectionMatrix)
-        to.projectionMatrixInverse.copy(from.projectionMatrixInverse)
+        farDepth(to.projectionMatrix.elements)
+        to.projectionMatrixInverse.copy(to.projectionMatrix).invert()
         fromClip.value.asDynamic().multiplyMatrices(from.matrixWorld, from.projectionMatrixInverse)
 
         val r: dynamic = renderer
@@ -186,7 +205,7 @@ internal class FarScene(uniforms: Uniforms) {
     }
 
     fun dispose() {
-        // (the wood's cards and shafts with it)
+        // (what stands in the lands with it)
         scene.disposeTree()
         material.dispose()
         pictures.forEach { it.picture.dispose() }
@@ -277,7 +296,8 @@ internal class FarScene(uniforms: Uniforms) {
         val floats = halfFloats ?: canDrawHalfFloats(renderer).also { halfFloats = it }
         val options = jsObject<RenderTargetOptions> {
             type = if (floats) TextureDataType.HalfFloatType else TextureDataType.UnsignedByteType
-            depthBuffer = false
+            // the depth of what stands in the land ([FarLand]): a ridge hidden by the ground before it
+            depthBuffer = true
             stencilBuffer = false
             // each pixel read at its own pixel: no blend between them
             asDynamic().minFilter = NEAREST
@@ -298,6 +318,22 @@ internal class FarScene(uniforms: Uniforms) {
 
         /** How many frames a picture is kept undrawn ([letGo]): some two seconds. */
         const val KEPT_FRAMES = 120
+
+        /** The far camera's depth, from and to how far in metres: the nearest trees at 22 m, the peaks' ground to 30 km. */
+        const val NEAR = 2.0
+        const val FAR = 50_000.0
+
+        /**
+         * The depth of a lens's matrix (three.js's, its numbers column by column; its depth is the third row: 2, 6, 10,
+         * 14) made the far camera's: from [NEAR] to [FAR] whatever the lens had (the stage's camera ends at 110 m), and
+         * no tilt of the depth across the picture (an oblique lens would have one; none of ours has today).
+         */
+        fun farDepth(e: dynamic) {
+            e[2] = 0.0
+            e[6] = 0.0
+            e[10] = -(FAR + NEAR) / (FAR - NEAR)
+            e[14] = -2.0 * FAR * NEAR / (FAR - NEAR)
+        }
 
         /** three.js's `NearestFilter`. */
         private const val NEAREST = 1003

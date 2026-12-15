@@ -8,9 +8,11 @@ package io.peekandpoke.klang.viz.liveact
 import io.kotest.core.spec.style.StringSpec
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
+import io.peekandpoke.klang.viz.liveact.stage.farGround
 import io.peekandpoke.kraft.addons.registry.AddonRegistry.Companion.addons
 import io.peekandpoke.kraft.addons.registry.addons
 import io.peekandpoke.kraft.addons.threejs.ThreeJsAddon
+import io.peekandpoke.kraft.addons.threejs.js.MaterialSide
 import io.peekandpoke.kraft.addons.threejs.js.Object3D
 import io.peekandpoke.kraft.addons.threejs.threeJs
 import io.peekandpoke.kraft.components.NoProps
@@ -177,6 +179,32 @@ class ThreeHelpersSpec : StringSpec({
             skeletonFreed.size shouldBe 1
             // the nodes stay where they are
             root.children.size shouldBe 5
+        }
+    }
+
+    "a land's ground is drawn from above only, so a mirror's eye below the floor looks up through it, its points shared" {
+        withThree { three ->
+            Three.addon = three
+
+            // (drawn from both sides, as every far material is: the ground must turn it to its front)
+            val look = three.createMeshBasicMaterial(jsObject { color = 0xffffff })
+
+            look.asDynamic().side = MaterialSide.DoubleSide
+            val ground = farGround(look = look, rings = 3, round = 4, reach = 100.0)
+            val geometry = ground.asDynamic().geometry
+
+            ground.asDynamic().material.side.unsafeCast<Any?>() shouldBe MaterialSide.FrontSide
+            ground.asDynamic().frustumCulled.unsafeCast<Boolean>() shouldBe false
+            // (3 rings of 4 points, each once; 2 rings of steps between them, 2 triangles a step)
+            geometry.attributes.position.count.unsafeCast<Int>() shouldBe 12
+            geometry.index.count.unsafeCast<Int>() shouldBe 2 * 4 * 6
+            // (the last step round closes on the ring's first point, not on the next ring's)
+            val index = geometry.index.array.unsafeCast<Array<Int>>()
+
+            index.max() shouldBe 11
+            index.slice(18 until 24).toSet() shouldBe setOf(3, 0, 7, 4)
+            geometry.dispose()
+            look.dispose()
         }
     }
 })

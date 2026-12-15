@@ -434,14 +434,11 @@ class StageSpec : StringSpec({
             stage.onAfterRender(renderer, scene, eye)
             mirrorsFreed shouldBe true
 
-            // the wall not open, closed, or the abbey (worked out on the wall itself): no land drawn
+            // the wall not open, or closed: no land drawn (the abbey is drawn as every land is, KLANG-00516 step 4)
             fence.vista(look = VistaLook.Sea, open = 0.0, shade = 0.0, t = 0.0, sky = null, veil = 0.0)
             frame() shouldBe emptyList()
             stage.onAfterRender(renderer, scene, eye)
             open(VistaLook.Wall)
-            frame() shouldBe emptyList()
-            stage.onAfterRender(renderer, scene, eye)
-            open(VistaLook.Abbey)
             frame() shouldBe emptyList()
             stage.onAfterRender(renderer, scene, eye)
 
@@ -519,7 +516,7 @@ class StageSpec : StringSpec({
             scene.visible = false
             noted.target = "the screen"
 
-            val kinds = listOf(0, 1, 2, 3, 4, 5)
+            val kinds = listOf(0, 1, 2, 3, 4, 5, 6)
 
             kinds.forEach { _ ->
                 fence.warm(renderer = renderer, camera = camera, scene = scene, mirrored = true) shouldBe false
@@ -590,8 +587,8 @@ class StageSpec : StringSpec({
                 }
 
                 frames shouldBeLessThan 100
-                // six programs (none, five lands), the wall's and the band's, on the screen and into the mirror
-                types shouldBe List(24) { 1 }
+                // seven programs (none, six lands), the wall's and the band's, on the screen and into the mirror
+                types shouldBe List(28) { 1 }
             } finally {
                 stage.dispose()
             }

@@ -68,7 +68,8 @@ import kotlin.math.sqrt
  * more than its budget of its pixels in a frame ([ReflectionQuality.budget]; at high it always draws all). The floor
  * reads the picture where each of its points sees its mirror image; the depth says how far behind the floor that
  * image lies, which sets the blur and the fade. The lamps' shadows are the ones the frame drew just before; the
- * mirror draws none of its own. Nothing stands below the floor, so the camera needs no clipping at the floor.
+ * mirror draws none of its own. Nothing stands below the floor, so the camera needs no clipping at the floor (the far
+ * scene's rings cut themselves at their ground, [FarRing]).
  *
  * The blur's width and the fade are not read from the depth pixel by pixel: at the edge of a leg before the fence the
  * gap behind the floor jumps from half a metre to several, the blur's width with it, and the mirror image was cut

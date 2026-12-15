@@ -31,30 +31,55 @@ Everything the band casts on the back: the lit windows, the ghosts, the band's s
   (cache key `fence-back-stains-sun-beyond`): the closed wall, and where it is open (`opened`) the land from
   `VISTA_GLSL` behind the fog. The lamps' shadows there are faded by wrapping three's `getShadow` in a macro (r186's
   six arguments; pinned by `jsTest/.../StageSpec.kt`).
-- `stage/FarScene.kt` (KLANG-00516): the land itself, drawn once for each picture the stage is drawn into (the
-  screen's, the mirror's), from the stage scene's `onBeforeRender`: a full-screen pass running `vLand` along the eye's
-  ray into a half-float picture as large as that picture (light times cover, and the cover). The wall (`vistaSeen`)
-  and the band read it at their pixel; only the abbey is still worked out on the wall. Not drawn where no land shows
-  (the wall closed, the abbey, the wood hidden whole by fog). In the forest the pass draws only the ground.
+- `stage/FarScene.kt` (KLANG-00516): the land, drawn once for each picture the stage is drawn into (the screen's, the
+  mirror's), from the stage scene's `onBeforeRender`, into a half-float picture as large as that picture (light times
+  cover, and the cover), with a depth of its own (its camera the stage's lens, its depth 2 m to 50 km). The wall
+  (`vistaSeen`) and the band round the eye read it at their pixel. Not drawn where no land shows (the wall closed, the
+  wood hidden whole by fog).
+- **Every land in one shape** (`stage/FarLand.kt`, KLANG-00516 step 4): the far scene's pass draws what has no
+  outline of its own (`vLand`: the sky, the ground, the water, the deck; one program per land), and each land's
+  `FarLand` (one file each: `Sea.kt`, `Peaks.kt`, `Wood.kt`, `Abbey.kt`, `Desert.kt`) adds its things, drawn after the
+  pass: cards whose shader draws one outline, laid over each other far to near (`FarDraw.OVER`; most on rings round
+  the stage, `FarRing`: the peaks' ridges and hills, the sea's stacks, rocks and rim, the abbey's hills; the wood's
+  trees and the abbey's ruin on cards of their own), and solid meshes with depth and live light
+  (`FarDraw.SOLID`: the peaks' ground and the desert's sand, both `farGround`, a `farDisc` lifted in their vertex shader; the
+  desert's stone, two meshes by `farMerged` (the statue with its ruins, the pyramids), and its cape). Space has no things: its pass draws it
+  whole. A new land: its kind in `VistaLook`, its pass in `vLand`, its file with its `FarLand`, listed in `FarScene`.
+- The peaks (`stage/Peaks.kt`, 2026-12-15): rows of single triangular peaks (`vRidge`, one in each of `RIDGE_CELLS`
+  cells round a ring), each lit as a body (`vPeakFace`): a pyramid with its summit, its foot's corners on the ring and
+  a front corner set to one side, so the arete leans; the point's face gives the normal, ridges and gullies on it
+  (`vGullies`) tilt it, and the land's light (`vPeakSun`, the sun turned `PEAK_SUN_TURN` to the left behind the
+  peaks; the sun on the wall stays behind the drummer) lights it: no light is painted on. Each range pales to its
+  foot. The valley's sides reach in from either side ring by ring (`vValleyBend`, `vValley`) and fall in straight
+  walls; the river lies on a flat floor in `vPeaksGround`, falling `RIVER_FALL` m a kilometre, some 5 m wide, a
+  thin line far off, with gravel banks and the sun's glints.
+- The desert (`stage/Desert.kt`, KLANG-00519): the sand a `farGround` lifted by `vDune`: great dunes (`DUNE_GREAT`,
+  low along the stage's line to the statue), dunes of a fixed size (`DUNE_SPACING`) from two winds, fading far off,
+  level near the fence and round the ruins; coloured in sediment bands by height. The statue, its ruins and the
+  pyramids are two `farMerged` meshes; the cape blows in a wind of its own.
+- The far pass's quad is drawn first (`renderOrder` -1000): three.js sorts solid things before it by distance
+  otherwise, and the quad, which covers every pixel without depth, would wipe them.
 - The floor (KLANG-00517): a land never lights the theatre. The scene's distance fog stays the theatre's dark
   whatever land is open, and the painted floor beyond the fence is the theatre's own (`vTheatreFloor`) as far as the
   theatre's floor reaches; only past that edge does it fade into the land's ground
   (`vFloorBeyond`). Where that floor ends goes with the land (`FLOOR_EDGE_GLSL`, the same law for the floor disc
-  and the painting): the plateau's edge (wall, abbey), the cliff 20 m behind the fence (the sea), the dark
-  surface behind the fence (the forest, the peaks falling into valleys, space with the sun's rays, whose floor fades
-  in from there). The pond (`theatre/Water.kt`) is a circle
+  and the painting): the plateau's edge (the wall), the cliff 20 m behind the fence (the sea), the dark surface
+  behind the fence (the forest, the peaks falling into valleys, the abbey's meadow, the desert's sand, space with the
+  sun's rays, whose floor fades in from there). The pond (`theatre/Water.kt`) is a circle
   round the stage, the stage's circle inside it, the two all but touching behind the drummer; it reaches the first
   row before the band, and beside the stage the first row bounds it.
-- `stage/Wood.kt` (KLANG-00516, step 2): the forest's trees in the far scene, one card for each stem and conifer
+- `stage/Wood.kt` (KLANG-00516, step 2, the first `FarLand`): the forest's trees, one card for each stem and conifer
   where the painting's rings stood them (`Wood.plan`), facing the stage's middle, its shader drawing that one tree
   (`vStem`, `vFirCard` in `VISTA_GLSL`); the eyes as cards among them at their own distance, placed from `uWoodEyes`.
-  All in one draw, far to near, laid over each other in the picture (no depth; their clip depth cuts only what lies
-  behind the eye); the shafts of light a ring segment drawn last. Pinned by `jsTest/.../WoodSpec.kt`.
-- `stage/PlaceBand.kt`: the band of land round the audience, read from the far scene's picture so the two meet.
-- `stage/_vista_painting.kt`: `VISTA_GLSL`, the lands as functions (`vista`, `vLand`, `vSky`), pure: no globals
+  All in one draw, far to near, laid over each other in the picture (they write no depth, and are tested against
+  what is solid); the shafts of light a ring segment drawn last. Pinned by `jsTest/.../WoodSpec.kt`.
+- `stage/PlaceBand.kt`: the band of land round the audience, read from the far scene's picture so the two meet; every
+  land is drawn all round (`VistaLook.LANDS`, the abbey too since step 4).
+- `stage/_vista_painting.kt`: `VISTA_GLSL`, the lands' passes as functions (`vLand`, `vSky`, `vistaOpen`), pure: no globals
   written. `stage/_around_painting.kt` paints the shapes round the audience.
-- One program per land: `vLand()` and `vista()` pick the land by the `VISTA` define (its `VistaLook.kind`; 0 the
-  closed wall, no land code at all), so each program holds only its land's code. `Fence.programFor` switches the
+- One program per land: `vLand()` picks the land by the `VISTA` define (its `VistaLook.kind`; 0 the
+  closed wall, no land code at all), so each program holds only its land's code; a land's things are made with
+  `farMaterial` for the same define. `Fence.programFor` switches the
   wall's and the band's material when the land shown changes; `Fence.warm` compiles all of them ahead, one a frame,
   from `Stage.prepare`, in the scene's lamps and fog and, with a mirror, into a picture as the mirror draws.
 - `stage/ShadowSilhouette.kt`: the band's shadow by the front lamp on the surface, made once a frame in the lamp's

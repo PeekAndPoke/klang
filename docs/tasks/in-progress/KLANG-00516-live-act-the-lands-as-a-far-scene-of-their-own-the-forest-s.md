@@ -58,7 +58,22 @@ Decided with the maintainer, 2026-12-13:
    show (as the toolbox bakes space's gas) into a cube map round the theatre's middle, as each direction's shares of
    the four light colours and its cover, and lit live by the far scene each frame. The near rings stay geometry; the
    seam lies in the mist. Check in stills: the crane (35 m up, 60 m back) shifts the box's trees by a few degrees.
-4. **The other lands as they need it**, by the Mac mini's numbers (the sea's stacks, the peaks' ridges, the abbey).
+4. **Every land in one shape** (the maintainer, 2026-12-15: "go ahead with all lands then and try to unify them in
+   general shape"; no longer waiting for the Mac mini's numbers). A land is a `FarLand` in the far scene: its pass
+   (what has no outline of its own: the sky, the ground plane, the water, the deck; `vLand`) and its things, meshes
+   drawn after the pass with a real depth (the far picture gets a depth buffer, the far camera its own depth range,
+   2 m to 50 km): cards whose shader draws one silhouette (the wood's trees, the peaks' ridges, the sea's stacks, the
+   abbey's ruin), drawn far to near over each other; solid meshes where a thing needs volume and light (the desert's
+   statue, KLANG-00519). Each land's code in a file of its own (its constants, its GLSL, its things); `VISTA_GLSL`
+   keeps what they share. Land by land, stills before and after each:
+   a. the shape: `FarLand`, the far picture's depth, the shared material and vertex; the wood the first `FarLand`;
+   b. the peaks: the ground a mesh (no march along the ray), the ridges and hills cards;
+   c. the sea: the stacks and the two rocks as cards, the rim a card too, the water in the pass;
+   d. the abbey: off the wall into the far scene (the ruin and the hills as cards, the ground in the pass), so it
+      shows all round as the others do and the wall's special case goes;
+   e. space: its pass only (all of it lies at the sky's distance or is the dome's analytic shape); a `FarLand` with
+      no things;
+   f. the clean-up: `vista()`'s per-land branches, `ALL_ROUND` (every land is), the docs.
 5. **Clean-up**: the forest's ring code goes; `MEMORY.md`, `ref/scenery.md` and the code map follow.
    Done 2026-12-15: the ring code went with step 2 (none is left: `vStem` and `vFirCard` are the cards'), and the
    docs name the rings only as history.
@@ -91,3 +106,14 @@ the fence; it may help the reverse shot. Left until the Mac mini's numbers say w
   the far scene's pass draws only the wood's ground. Stills (day, night, the glow world; wide, crane, reverse, left):
   the wood as before, its trees in slightly other places (the hashes now in doubles).
 - 2026-12-15: step 5 checked: the painted rings' code is gone (with step 2), the docs follow; nothing left to clean.
+- 2026-12-15: step 4 rewritten with the maintainer: every land in one shape now, the desert (KLANG-00519) built on it.
+- 2026-12-15: step 4 built: `stage/FarLand.kt` (the shape: `FarLand`, `farMaterial`, `FarRing`), one file per land
+  (`Sea`, `Peaks`, `Wood`, `Abbey`, `Desert`); the far picture with a depth of its own (2 m to 50 km). The peaks'
+  ground a mesh lifted on the card (no march), the ridges, the sea's stacks, rocks and rim, the abbey's hills and its
+  ruin cards; the abbey drawn all round, its floor ending at the surface behind the fence; the wall's special case
+  gone. Stills before and after: peaks, sea, forest and space alike. Review round 1: the peaks' ground worked out in
+  doubles stood tens of metres off the ridges' (the sin hash in floats is another number), so it is lifted on the
+  card now; rings carry their radius and shape to the shader.
+- 2026-12-15: the peaks on the maintainer's pictures: single triangular peaks lit as bodies (`vPeakFace`, a light
+  from the left behind them), ranges paler to their feet, spurs from either side, straight valley walls; the river
+  thin on a flat floor falling 3 m a kilometre, with banks and glints. Every land's ground drawn from above only.

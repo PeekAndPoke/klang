@@ -1,0 +1,493 @@
+/*
+ * Copyright (C) 2025-2026 The Klangmotor Authors (see AUTHORS.MD)
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+
+package io.peekandpoke.klang.viz.liveact.stage
+
+import io.peekandpoke.klang.viz.liveact.Three
+import io.peekandpoke.klang.viz.liveact.toFixed
+import io.peekandpoke.klang.workshop.threejs.Uniforms
+import io.peekandpoke.klang.workshop.threejs.createBufferGeometry
+import io.peekandpoke.klang.workshop.threejs.createConeGeometry
+import io.peekandpoke.klang.workshop.threejs.createCylinderGeometry
+import io.peekandpoke.klang.workshop.threejs.createFloat32Attribute
+import io.peekandpoke.klang.workshop.threejs.createLatheGeometry
+import io.peekandpoke.klang.workshop.threejs.frustumCulled
+import io.peekandpoke.klang.workshop.threejs.setAttribute
+import io.peekandpoke.klang.workshop.threejs.translate
+import io.peekandpoke.kraft.addons.threejs.js.BufferGeometry
+import io.peekandpoke.kraft.addons.threejs.js.Mesh
+import io.peekandpoke.kraft.addons.threejs.js.Vector2
+import kotlin.math.PI
+import kotlin.math.atan2
+import kotlin.math.cos
+import kotlin.math.max
+import kotlin.math.sin
+import kotlin.math.sqrt
+
+/**
+ * The desert (`?vista=desert`, KLANG-00519) in the far scene, a [FarLand] (KLANG-00516, step 4): the sand is a mesh
+ * shaped into dunes on the card ([sand], `vDune`): long crests across the wind, which blows from behind toward the
+ * stage, each with its gentle windward slope lit by the low sun behind and its steep slip face turned to the stage in
+ * shade, the crests winding; level near the fence and round the ruins. A kilometre away behind the stage, a little to
+ * the left, a giant statue of a robed figure with a staff, some 140 m high, the tallest thing there, an avenue of
+ * obelisks leading to it and a broken temple colonnade at its side; two pyramids farther off ([stone]: two meshes,
+ * the statue with its ruins and the pyramids; no part higher than half the statue, the maintainer, 2026-12-15); a
+ * cape from its shoulders blows in the wind ([cloth]), slowly, the one thing that moves at that distance (the
+ * maintainer, 2026-12-13). Lit live by the land's light, the sun behind it as it is behind the drummer, so it stands
+ * mostly as a dark shape in the haze.
+ */
+internal class Desert(uniforms: Uniforms) : FarLand {
+
+    override val look = VistaLook.Desert
+
+    /** The sand, from the stage's middle out to [SAND_R], lifted into dunes. */
+    val sand: Mesh
+
+    /** The stone: the statue (its plinth, robe, head and staff), the avenue, the temple; and the pyramids. */
+    val stone: List<Mesh>
+
+    /** The cape (der Umhang) from its shoulders, blown out to the side by the wind. */
+    val cloth: Mesh
+
+    init {
+        val sandLook = farMaterial(
+            uniforms = uniforms,
+            look = look,
+            vertex = SAND_VERTEX,
+            fragment = SAND_FRAGMENT,
+            draw = FarDraw.SOLID,
+        )
+
+        sand = farGround(look = sandLook, rings = SAND_RINGS, round = SAND_ROUND, reach = SAND_R)
+
+        val stoneLook = farMaterial(
+            uniforms = uniforms,
+            look = look,
+            vertex = FAR_VERTEX,
+            fragment = STONE_FRAGMENT,
+            draw = FarDraw.SOLID,
+        )
+        val statue = Three.addon.createMesh(farMerged(statueParts() + avenue() + temple()), stoneLook).also { place(it) }
+        val pyramids = Three.addon.createMesh(farMerged(pyramids()), stoneLook).also { it.frustumCulled = false }
+
+        stone = listOf(statue, pyramids)
+
+        val clothLook = farMaterial(
+            uniforms = uniforms,
+            look = look,
+            vertex = CLOTH_VERTEX,
+            fragment = CLOTH_FRAGMENT,
+            draw = FarDraw.SOLID,
+        )
+
+        cloth = Three.addon.createMesh(clothGeometry(), clothLook)
+        place(cloth)
+    }
+
+    override val things = listOf(sand) + stone + listOf(cloth)
+
+    /** Stands [part] where the statue stands, facing the stage's middle. */
+    private fun place(part: Mesh) {
+        part.position.set(STATUE_X, 0.0, STATUE_Z)
+        part.rotation.y = atan2(-STATUE_X, -STATUE_Z)
+        part.frustumCulled = false
+    }
+
+    companion object {
+        /** How far off the statue stands, in metres, and how far round to the left of straight behind the stage (radians). */
+        const val STATUE_R = 1000.0
+        const val STATUE_ROUND = -0.28
+
+        /** Where the statue stands. */
+        val STATUE_X = STATUE_R * sin(STATUE_ROUND)
+        val STATUE_Z = -STATUE_R * cos(STATUE_ROUND)
+
+        /** How tall the statue stands, to the top of its head, in metres: nothing else there reaches half of it. */
+        val STATUE_HIGH: Double get() = HEAD.last().second
+
+        /** The dunes ([DUNE_GLSL]): crest to crest and height to that, the great dunes' height, where the dunes fade. */
+        const val DUNE_SPACING = 220.0
+        const val DUNE_HIGH = 0.14
+        const val DUNE_GREAT = 60.0
+        const val DUNE_FADE_NEAR = 2200.0
+        const val DUNE_FADE_FAR = 4500.0
+
+        /** The sand's mesh: how far out, its rings and its steps round (more rings than the peaks': three to a dune at 2 km). */
+        const val SAND_R = 30_000.0
+        const val SAND_RINGS = 260
+        const val SAND_ROUND = 448
+
+        /** The ground level round the ruins: flat out to the first radius from the statue, dunes again from the second. */
+        const val BASIN_FLAT = 230.0
+        const val BASIN_FULL = 380.0
+
+        /** A pyramid: how far off and round (radians, as [STATUE_ROUND]), how high and how wide at its foot (half). */
+        data class Pyramid(val r: Double, val round: Double, val high: Double, val half: Double) {
+            val x: Double get() = r * sin(round)
+            val z: Double get() = -r * cos(round)
+        }
+
+        /** The two pyramids, to the right of straight behind the stage, farther off than the statue. */
+        val PYRAMIDS = listOf(
+            Pyramid(r = 1700.0, round = 0.12, high = 70.0, half = 62.0),
+            Pyramid(r = 2400.0, round = 0.27, high = 52.0, half = 46.0),
+        )
+
+        private fun cylinder(top: Double, bottom: Double, high: Double, sides: Int, turned: Double = 0.0): BufferGeometry =
+            Three.addon.createCylinderGeometry(
+                radiusTop = top, radiusBottom = bottom, height = high, radialSegments = sides, heightSegments = 1,
+                openEnded = false, thetaStart = turned, thetaLength = 2 * PI,
+            )
+
+        private fun box(wide: Double, high: Double, deep: Double): BufferGeometry =
+            Three.addon.createBoxGeometry(width = wide, height = high, depth = deep)
+
+        /** The statue, standing at its own middle, facing +z (the stage, once placed): plinth, robe, head, staff. */
+        private fun statueParts(): List<BufferGeometry> = listOf(
+            // the plinth, square, standing on the sand (nothing solid lies below the ground: it would show through)
+            // (four corners turned off the axes, so its sides stand 30 and 33 m from the middle, under the hem and the staff)
+            cylinder(top = 30.0 * sqrt(2.0), bottom = 33.0 * sqrt(2.0), high = 21.0, sides = 4, turned = PI / 4)
+                .also { it.translate(x = 0.0, y = 10.5, z = 0.0) },
+            lathe(ROBE, segments = 32),
+            lathe(HEAD, segments = 24),
+            // the staff in its left hand (it faces +z, so its left is +x), taller than it
+            cylinder(top = 1.4, bottom = 1.6, high = 150.0, sides = 8).also { it.translate(x = 26.0, y = 96.0, z = 4.0) },
+        )
+
+        /** Where the avenue's obelisks stand toward the stage (z) either side (x), and how high each still stands. */
+        val AVENUE = listOf(55.0, 85.0, 115.0, 145.0, 175.0).flatMapIndexed { i, z ->
+            listOf(Triple(-24.0, z, if (i == 2) 8.0 else 18.0), Triple(24.0, z, if (i == 3) 11.0 else 18.0))
+        }
+
+        /** The avenue: obelisks in two rows from the plinth toward the stage, two of them broken. */
+        private fun avenue(): List<BufferGeometry> = AVENUE.map { (x, z, high) ->
+            cylinder(top = 0.8, bottom = 2.0, high = high, sides = 4, turned = PI / 4).also { it.translate(x = x, y = high / 2, z = z) }
+        }
+
+        /** The temple's columns: two rows (z) of seven (x from its first), how high each still stands (the full 38 m). */
+        val COLUMNS = listOf(
+            -5.0 to listOf(38.0, 38.0, 38.0, 24.0, 38.0, 15.0, 31.0),
+            25.0 to listOf(38.0, 29.0, 38.0, 38.0, 11.0, 38.0, 20.0),
+        )
+        const val COLUMN_FIRST = 72.0
+        const val COLUMN_STEP = 13.0
+
+        /** The temple's floor: how wide (along its rows) and deep, and where its middle lies toward the stage. */
+        const val TEMPLE_WIDE = COLUMN_STEP * 7 + 12.0
+        const val TEMPLE_DEEP = 46.0
+        const val TEMPLE_Z = 10.0
+
+        /** The temple's top: its floor (3 m), a whole column (38 m), a beam (4 m) on it. */
+        const val TEMPLE_TOP = 3.0 + 38.0 + 4.0
+
+        /** How far out from a pyramid's middle the ground round it lies level, over its half width at the foot. */
+        const val PYRAMID_FLAT = 1.8
+
+        /**
+         * The temple at the statue's left (the stage's right of it): a stepped floor, two rows of columns, most broken,
+         * the beams still lying on the few that stand whole side by side; at most a third of the statue's height.
+         */
+        private fun temple(): List<BufferGeometry> {
+            val parts = mutableListOf<BufferGeometry>()
+            val middle = COLUMN_FIRST + COLUMN_STEP * 3
+
+            parts.add(box(wide = TEMPLE_WIDE, high = 3.0, deep = TEMPLE_DEEP).also { it.translate(x = middle, y = 1.5, z = TEMPLE_Z) })
+
+            for ((z, highs) in COLUMNS) {
+                highs.forEachIndexed { i, high ->
+                    val x = COLUMN_FIRST + COLUMN_STEP * i
+
+                    val column = cylinder(top = 2.0, bottom = 2.4, high = high, sides = 10)
+
+                    column.translate(x = x, y = 3.0 + high / 2, z = z)
+                    parts.add(column)
+
+                    // (a beam on two whole columns side by side)
+                    if (i > 0 && high >= 38.0 && highs[i - 1] >= 38.0) {
+                        val beam = box(wide = COLUMN_STEP + 4.0, high = 4.0, deep = 5.0)
+
+                        beam.translate(x = x - COLUMN_STEP / 2, y = TEMPLE_TOP - 2.0, z = z)
+                        parts.add(beam)
+                    }
+                }
+            }
+
+            return parts
+        }
+
+        /** The pyramids, each where it stands in the world (their own faces turned a little). */
+        private fun pyramids(): List<BufferGeometry> = PYRAMIDS.map {
+            Three.addon.createConeGeometry(
+                radius = it.half * sqrt(2.0), height = it.high, radialSegments = 4, heightSegments = 1, openEnded = false,
+            ).also { g ->
+                g.asDynamic().rotateY(PI / 4 + it.round)
+                g.translate(x = it.x, y = it.high / 2, z = it.z)
+            }
+        }
+
+        /** The robe's outline from its hem on the plinth to the neck: (out from its middle, up), in metres. */
+        private val ROBE = listOf(
+            24.0 to 21.0, 23.0 to 40.0, 19.0 to 70.0, 16.0 to 88.0, 19.0 to 104.0, 21.0 to 112.0, 15.0 to 118.0, 6.0 to 122.0,
+        )
+
+        /** The head's outline, a little long, the face to the stage. */
+        private val HEAD = listOf(
+            0.1 to 121.0, 6.0 to 123.0, 8.5 to 128.0, 8.5 to 134.0, 6.5 to 139.0, 0.1 to 141.0,
+        )
+
+        private fun lathe(outline: List<Pair<Double, Double>>, segments: Int): BufferGeometry =
+            Three.addon.createLatheGeometry(
+                points = outline.map { (out, up) -> Three.addon.createVector2(out, up) }.toTypedArray<Vector2>(),
+                segments = segments,
+            )
+
+        /** The cape: how far round the back it wraps either way (radians), and its steps down and across. */
+        const val CAPE_WRAP = 1.25
+        private const val CAPE_DOWN = 40
+        private const val CAPE_ACROSS = 16
+
+        /** Where the cape hangs from (its shoulders) and where its hem hangs at rest, in metres up. */
+        const val CAPE_TOP = 113.0
+        const val CAPE_HEM = 30.0
+
+        /** How far out from its middle the robe is at [up] m ([ROBE], straight between its points). */
+        fun robeAt(up: Double): Double {
+            val above = ROBE.indexOfFirst { it.second >= up }
+
+            if (above <= 0) {
+                return if (above == 0) ROBE.first().first else ROBE.last().first
+            }
+
+            val (r0, y0) = ROBE[above - 1]
+            val (r1, y1) = ROBE[above]
+
+            return r0 + (r1 - r0) * (up - y0) / (y1 - y0)
+        }
+
+        /**
+         * The cape at rest: from the shoulders ([CAPE_TOP]) down to [CAPE_HEM], wrapped round the robe's back (its back
+         * is -z, it faces the stage), a little off it and wider toward the hem; `aCloth` how far down a point is (0 at
+         * the shoulders, 1 at the hem) and how far across (0 to 1). The wind is the vertex shader's ([CLOTH_VERTEX]).
+         */
+        private fun clothGeometry(): BufferGeometry {
+            val position = ArrayList<Double>()
+            val cloth = ArrayList<Double>()
+
+            fun add(u: Double, v: Double) {
+                val up = CAPE_TOP + (CAPE_HEM - CAPE_TOP) * u
+                val out = max(robeAt(up), robeAt(CAPE_TOP)) + 1.5 + 6.0 * u
+                val round = (2.0 * v - 1.0) * CAPE_WRAP
+
+                position.add(out * sin(round))
+                position.add(up)
+                position.add(-out * cos(round))
+                cloth.add(u)
+                cloth.add(v)
+            }
+
+            for (a in 0 until CAPE_DOWN) {
+                for (b in 0 until CAPE_ACROSS) {
+                    val u0 = a.toDouble() / CAPE_DOWN
+                    val u1 = (a + 1).toDouble() / CAPE_DOWN
+                    val v0 = b.toDouble() / CAPE_ACROSS
+                    val v1 = (b + 1).toDouble() / CAPE_ACROSS
+
+                    listOf(u0 to v0, u1 to v0, u1 to v1, u0 to v0, u1 to v1, u0 to v1).forEach { (u, v) -> add(u, v) }
+                }
+            }
+
+            return Three.addon.createBufferGeometry().also {
+                it.setAttribute("position", Three.addon.createFloat32Attribute(position.toTypedArray(), 3))
+                it.setAttribute("aCloth", Three.addon.createFloat32Attribute(cloth.toTypedArray(), 2))
+            }
+        }
+
+        /**
+         * A solid thing's light at [world] for its colour [albedo], its face turned to [n]: the sky from above and the
+         * mist from around, the sun on the faces turned to it, the edges caught where the sun stands behind it, all into
+         * the haze by distance. `vSolidLit` takes the face from the picture's own steps (flat to each face; it is far).
+         */
+        val SOLID_GLSL = """
+vec3 vSolidLitN(vec3 world, vec3 n, vec3 albedo) {
+  vec3 toEye = normalize(cameraPosition - world);
+  vec3 sun = vSun();
+  vec3 sky = mix(uSkyLow, uSkyHigh, 0.5 + 0.5 * n.y);
+  vec3 light = albedo * (sky * 0.6 + uVistaMist * 0.25 + uSunGlow * 0.8 * max(dot(n, sun), 0.0));
+  float rim = pow(1.0 - max(dot(n, toEye), 0.0), 3.0) * max(dot(-toEye, sun), 0.0);
+  light += uSunGlow * 0.6 * rim;
+  return mix(light, uVistaMist * vec3(1.05, 0.97, 0.85) * 0.95, vMisty(length(world - cameraPosition), 1800.0));
+}
+
+vec3 vSolidLit(vec3 world, vec3 albedo) {
+  vec3 n = normalize(cross(dFdx(world), dFdy(world)));
+  if (dot(n, cameraPosition - world) < 0.0) {
+    n = -n;
+  }
+  return vSolidLitN(world, n, albedo);
+}"""
+
+        /** The level ground round each pyramid ([DUNE_GLSL]). */
+        private val PYRAMID_BASINS = PYRAMIDS.joinToString("\n") {
+            val at = "vec2(${it.x.toFixed(1)}, ${it.z.toFixed(1)})"
+
+            "  keep *= vBasin(xz, $at, ${(it.half * PYRAMID_FLAT).toFixed(1)}, ${(it.half * 4.0).toFixed(1)});"
+        }
+
+        /**
+         * The dunes (`vDune`, height at [xz]), as the maintainer's pictures of a great dune field show them (2026-12-15):
+         * - great dunes some 1.4 km across and up to [DUNE_GREAT] m high, rounded, stacked behind each other to the
+         *   skyline; low round the statue's line from the stage, so they never hide it;
+         * - on them dunes of a fixed size, [DUNE_SPACING] m from crest to crest, made by the wind from behind toward the
+         *   stage: a long rounded windward slope up to a rounded crest and a steep slip face down (it faces the stage, away
+         *   from the sun, so it lies in shade); the crests wind and break into single dunes, and a second, weaker wind from
+         *   the side crosses them, so crests meet in points;
+         * - the dunes fade out from [DUNE_FADE_NEAR] to [DUNE_FADE_FAR] m, where the haze takes them and the mesh is too
+         *   coarse for a crest; the great dunes go on;
+         * - all level up to the surface behind the fence and rising beyond it, and level round the ruins ([BASIN_FLAT],
+         *   [BASIN_FULL]) and the pyramids.
+         */
+        val DUNE_GLSL = """
+const vec2 DUNE_WIND = vec2(0.419, 0.908);
+const vec2 DUNE_SIDE_WIND = vec2(0.94, -0.34);
+
+float vBasin(vec2 xz, vec2 at, float flat_, float full) { return smoothstep(flat_, full, length(xz - at)); }
+
+// (one set of crests across [wind], [spacing] m apart: the rounded windward slope over 0.65 of it, the slip face after,
+// wide enough for the mesh to draw it smooth)
+float vCrests(vec2 xz, vec2 wind, float spacing, float seed) {
+  float along = dot(xz, wind) / spacing;
+  float bend = 0.55 * vNoise(xz / (spacing * 1.6) + seed) + 0.25 * vNoise(xz / (spacing * 0.6) + seed * 2.0);
+  float u = fract(along + bend);
+  return u < 0.65 ? sin(1.5708 * u / 0.65) : 1.0 - smoothstep(0.65, 1.0, u);
+}
+
+float vDune(vec2 xz) {
+  float r = length(xz);
+  float past = length(xz - vec2(0.0, ${Fence.CURVE_MIDDLE_Z.toFixed(1)})) - ${BACK_R.toFixed(1)};
+  vec2 statue = vec2(${STATUE_X.toFixed(1)}, ${STATUE_Z.toFixed(1)});
+  float keep = smoothstep(5.0, 140.0, past);
+  keep *= vBasin(xz, statue, ${BASIN_FLAT.toFixed(1)}, ${BASIN_FULL.toFixed(1)});
+$PYRAMID_BASINS
+  // (the great dunes: low near the fence and along the stage's line to the statue)
+  vec2 toStatue = normalize(statue);
+  float aside = abs(dot(xz, vec2(-toStatue.y, toStatue.x)));
+  // (blended in along the line, not switched on its side of the middle, or it cuts a seam into the sand)
+  float sightLine = mix(1.0, smoothstep(150.0, 700.0, aside), smoothstep(0.0, 300.0, dot(xz, toStatue)));
+  float sightNear = max(sightLine, smoothstep(${STATUE_R.toFixed(1)} + 400.0, ${STATUE_R.toFixed(1)} + 1400.0, r));
+  float great = pow(vNoise(xz / 1400.0 + 3.0), 1.6) * 0.75 + 0.25 * vNoise(xz / 520.0 + 7.0);
+  great *= ${DUNE_GREAT.toFixed(1)} * smoothstep(100.0, 900.0, past) * sightNear;
+  // (the dunes: crests from the main wind, broken into single dunes, crossed by the side wind's weaker ones)
+  float crest = vCrests(xz, DUNE_WIND, ${DUNE_SPACING.toFixed(1)}, 0.0);
+  float side = vCrests(xz, DUNE_SIDE_WIND, ${(DUNE_SPACING * 0.7).toFixed(1)}, 19.0);
+  float body = smoothstep(0.2, 0.75, vNoise(xz / ${(DUNE_SPACING * 2.4).toFixed(1)} + 31.0));
+  float dunes = max(crest * (0.25 + 0.75 * body), side * 0.55 * body);
+  // (low near the theatre and along the stage's line to the statue too, so no crest hides more than its plinth's foot
+  // or its ruins' from an eye at the stage's height; the pyramids, off that line, may stand behind a great dune from there)
+  float fade = 1.0 - smoothstep(${DUNE_FADE_NEAR.toFixed(1)}, ${DUNE_FADE_FAR.toFixed(1)}, r);
+  fade *= smoothstep(100.0, 900.0, past) * mix(0.15, 1.0, sightNear);
+  return (great + ${(DUNE_SPACING * DUNE_HIGH).toFixed(2)} * dunes * fade) * keep;
+}"""
+
+        /** The sand's vertex: lifted into the dunes ([DUNE_GLSL]), its slope's direction from its neighbours'. */
+        val SAND_VERTEX = """
+$NOISE_GLSL
+$DUNE_GLSL
+varying vec3 vWorld;
+varying vec3 vUp;
+void main() {
+  vWorld = (modelMatrix * vec4(position, 1.0)).xyz;
+  float e = 1.5;
+  float h = vDune(vWorld.xz);
+  vUp = normalize(vec3(h - vDune(vWorld.xz + vec2(e, 0.0)), e, h - vDune(vWorld.xz + vec2(0.0, e))));
+  vWorld.y = h;
+  gl_Position = projectionMatrix * viewMatrix * vec4(vWorld, 1.0);
+}"""
+
+        /**
+         * The sand's light: lit as solid ground, out of the theatre's dark behind the fence; its colour in layers of
+         * sediment (the maintainer, 2026-12-15): ochre, rose and pale bands by the height, winding with the ground, and
+         * thin dark streaks as minerals leave on a dune; the bands calm into one colour far off, where they would shimmer.
+         */
+        val SAND_FRAGMENT = """
+${Fence.SUN_GLOW}
+$VISTA_GLSL
+$SOLID_GLSL
+varying vec3 vWorld;
+varying vec3 vUp;
+void main() {
+  float t = length(vWorld - cameraPosition);
+  vec2 xz = vWorld.xz;
+  float layer = vWorld.y * 0.22 + 1.6 * vNoise(xz * 0.0035) + 0.4 * vNoise(xz * 0.03);
+  float b1 = 0.5 + 0.5 * sin(layer * 2.3);
+  float b2 = 0.5 + 0.5 * sin(layer * 5.1 + 1.3);
+  float streak = 0.6 * smoothstep(0.9, 0.98, 0.5 + 0.5 * sin(layer * 11.0 + 2.0 * vNoise(xz * 0.01)));
+  vec3 albedo = mix(vec3(0.8, 0.6, 0.4), vec3(0.8, 0.53, 0.41), smoothstep(0.3, 0.7, b1));
+  albedo = mix(albedo, vec3(0.88, 0.74, 0.56), 0.5 * smoothstep(0.6, 0.9, b2));
+  albedo = mix(albedo, vec3(0.52, 0.4, 0.31), 0.5 * streak);
+  albedo = mix(albedo, vec3(0.8, 0.6, 0.42), smoothstep(900.0, 2600.0, t));
+  albedo *= 0.94 + 0.12 * vNoise(xz * 0.05);
+  // (the low sun stronger than the sky here, so a dune's slope to the sun is bright and its slip face dark)
+  vec3 n = normalize(vUp);
+  vec3 lit = vSolidLitN(vWorld, n, albedo * 0.55) + albedo * uSunGlow * 1.6 * max(dot(n, vSun()), 0.0) * (1.0 - vMisty(t, 1800.0));
+  gl_FragColor = vec4(vFloorBeyond(t, vWorld.xz, lit, 30.0, 2.0), 1.0);
+}"""
+
+        val STONE_FRAGMENT = """
+${Fence.SUN_GLOW}
+$VISTA_GLSL
+$SOLID_GLSL
+varying vec3 vWorld;
+void main() {
+  gl_FragColor = vec4(vSolidLit(vWorld, vec3(0.55, 0.47, 0.38)), 1.0);
+}"""
+
+        /**
+         * The cape in the wind (from -x, so it blows out to +x and back): held at the shoulders, the more free the lower,
+         * its hem lifted and thrown out, waves running down and across it; slow, as a cloth so large moves. Its wind is
+         * its own, the high wind at a hundred metres up, not the dunes' [DUNE_GLSL] ground wind: blown along that one
+         * it would stream toward the stage, in front of the figure, and hide it; out to the side it reads as a cape.
+         */
+        val CLOTH_VERTEX = """
+uniform float uVistaTime;
+attribute vec2 aCloth;
+varying vec3 vWorld;
+varying vec2 vCloth;
+void main() {
+  vCloth = aCloth;
+  float u = aCloth.x;
+  float v = aCloth.y;
+  float t = uVistaTime;
+  vec3 p = position;
+  float free = u * u;
+  float gust = 0.75 + 0.25 * sin(t * 0.37) + 0.1 * sin(t * 1.3 + 1.0);
+  // (blown out to the side and back, the hem lifted, more where the wind side's edge catches it)
+  p.x += free * gust * (34.0 + 10.0 * v);
+  p.z -= free * gust * 14.0;
+  p.y += free * gust * 16.0 * (0.5 + 0.5 * v);
+  // (waves running down it and across, so it reads as cloth)
+  p.z += sin(u * 5.0 - t * 1.2 + v * 4.0) * u * 5.0;
+  p.x += sin(u * 3.5 - t * 0.9 + v * 2.5) * u * 4.0;
+  p.y += sin(v * 9.0 - t * 1.6 + u * 3.0) * free * 3.0;
+  vWorld = (modelMatrix * vec4(p, 1.0)).xyz;
+  gl_Position = projectionMatrix * viewMatrix * vec4(vWorld, 1.0);
+}"""
+
+        val CLOTH_FRAGMENT = """
+${Fence.SUN_GLOW}
+$VISTA_GLSL
+$SOLID_GLSL
+varying vec3 vWorld;
+varying vec2 vCloth;
+void main() {
+  // (its light first: the face's steps are taken before any pixel is thrown away)
+  vec3 lit = vSolidLit(vWorld, vec3(0.5, 0.09, 0.05));
+  // (its hem ragged, worn)
+  if (vCloth.x > 0.93 + 0.07 * vNoise(vec2(vCloth.y * 23.0, 1.0))) {
+    discard;
+  }
+  gl_FragColor = vec4(lit, 1.0);
+}"""
+    }
+}

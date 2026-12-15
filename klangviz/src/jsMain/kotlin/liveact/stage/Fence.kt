@@ -638,11 +638,11 @@ class Fence internal constructor(scene: Scene, toolbox: Toolbox) {
         vistaShade.value = shade
         vistaVeil.value = veil
         vistaLevel.value = level
-        band.show(show = if (shown) open else 0.0, drawn = look in VistaLook.ALL_ROUND)
+        band.show(show = if (shown) open else 0.0, drawn = look in VistaLook.LANDS)
         // the land is worked out where the wall or the band shows it: not where the fog hides the wood whole (the wall
         // shows no land behind thick fog, and the band round the eye only the wood's mist then); the other lands' band
         // keeps its shape in the fog
-        far.need(shown && open > 0.0 && look in VistaLook.ALL_ROUND && !(look == VistaLook.Forest && veil >= SceneryManager.HIDDEN_FROM))
+        far.need(shown && open > 0.0 && look in VistaLook.LANDS && !(look == VistaLook.Forest && veil >= SceneryManager.HIDDEN_FROM))
         shapes.show(look = if (shown && open > 0.5) look else VistaLook.Wall)
         vistaKind.value = look.kind.toDouble()
         programFor(look.kind.coerceAtLeast(0))
@@ -822,17 +822,13 @@ class Fence internal constructor(scene: Scene, toolbox: Toolbox) {
         }
 
         /**
-         * The land through the opened wall at [world] (`vistaSeen`): the abbey worked out here, on the wall it belongs
-         * to (it is cheap); every other land as the far scene drew it at this pixel, the sky where it covers nothing.
+         * The land through the opened wall at [world] (`vistaSeen`): as the far scene drew it at this pixel, the sky
+         * where it covers nothing.
          */
         private val VISTA_SEEN = """
 vec3 vistaSeen(vec3 world) {
-#if VISTA == 4
-  return vista(world);
-#else
   vec4 seen = farLand();
   return seen.rgb + vSky(normalize(world - cameraPosition), vSun()) * (1.0 - seen.a);
-#endif
 }"""
 
         /**

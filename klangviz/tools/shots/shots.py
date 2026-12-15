@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 # Copyright (C) 2025-2026 The Klangmotor Authors (see AUTHORS.MD)
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""Stills of the live act through app-shot: writes a plan, runs it, and for all eight cameras makes sheet-<land>.jpg.
+"""Stills of the live act through app-shot: writes a plan, runs it, and for all eight cameras makes sheet-<land>.jpg;
+keeps the browser's console in <out dir>/console.log and names every shader error in it.
 
 Call it through shoot.sh (the render rules). Usage: shots.py <absolute out dir> <land>...; env as shoot.sh says.
 """
@@ -56,8 +57,30 @@ def main():
         json.dump({"serve": SERVE, "serve_port": 18741, "port": 9341, "profile": os.path.join(WORK, "chrome"),
                    "width": 1600, "height": 900, "scale": 1, "webgl": webgl, "shots": shots}, f)
 
-    subprocess.run(["nice", "-n", "19", "python3", os.path.join(ROOT, "console", "tools", "app-shot", "app_shot.py"), plan],
-                   check=True, stdout=subprocess.DEVNULL)
+    # (a person at the machine leaves the browser while a render runs: the machine crashed when both ran, 2026-12-15)
+    print(f"shots: waiting for the GPU, then rendering {len(shots)} stills: please leave the browser alone until done",
+          flush=True)
+    console = os.path.join(out, "console.log")
+
+    # (no earlier run's console taken for this one's)
+    if os.path.exists(console):
+        os.remove(console)
+
+    try:
+        subprocess.run(["nice", "-n", "19", "python3", os.path.join(os.path.dirname(__file__), "console.py"), plan],
+                       check=True, stdout=subprocess.DEVNULL, env={**os.environ, "CONSOLE": console})
+    finally:
+        print("shots: done, the browser is free again", flush=True)
+
+        # (a shader that does not compile draws nothing; say so, with the compiler's own lines, a failed run too)
+        if os.path.exists(console):
+            with open(console, errors="replace") as f:
+                errors = [line.strip() for line in f if "Shader Error" in line or "ERROR: 0:" in line]
+
+            for line in errors[:12]:
+                print("shots: console:", line[:300])
+
+            print(f"shots: {len(errors)} shader error lines in {console}")
 
     for land in lands if len(cams) == len(CAMS) and len(waits) == 1 else []:
         sheet = Image.new("RGB", (1920, 540))

@@ -31,14 +31,17 @@ gates the band's shadows).
 - **The scenery** (KLANG-00509): `SceneryManager` (`stage/Scenery.kt`) owns one `screen` value that gates everything
   the band casts on the back wall (the windows, the ghosts, the band's shade, Sirene's eyes, the lamps' real shadows):
   they show only where the fog hides the land. The fog is `VistaVeil` (`stage/VistaLook.kt`). `ref/scenery.md`.
-- **The lands** (vistas: sea, peaks, forest, abbey, space, tour) are pure fragment shaders (`VISTA_GLSL`, in
-  `stage/_vista_painting.kt`), drawn on the opened back wall (`stage/Fence.kt`) and round the audience
-  (`stage/PlaceBand.kt`). They are the dearest thing on the screen. KLANG-00515 makes them fast: no land work where
-  the fog hides it whole (step 1); one shader program per land, chosen by a `VISTA` define, none for the closed
-  wall, all compiled ahead before the show (`Fence.warm`, step 5, brought forward). KLANG-00516: the land is now
-  worked out once for each picture the stage is drawn into (`stage/FarScene.kt`, from the scene's
-  `onBeforeRender`), the wall and the band read it. The forest's trees are cards in that far scene
-  (`stage/Wood.kt`, step 2): one draw, far to near, each card drawing one tree.
+- **The lands** (vistas: sea, peaks, forest, abbey, desert, space, tour) are drawn once for each picture the stage is
+  drawn into, by the far scene (`stage/FarScene.kt`, KLANG-00516), with a depth of its own (2 m to 50 km); the opened
+  back wall (`stage/Fence.kt`) and the band round the audience (`stage/PlaceBand.kt`) read it. Every land in one shape
+  (step 4, `stage/FarLand.kt`): the pass draws what has no outline (sky, ground, water, deck: `vLand` in `VISTA_GLSL`,
+  `stage/_vista_painting.kt`), each land's `FarLand` (one file each: `Sea`, `Peaks`, `Wood`, `Abbey`, `Desert`; space
+  has none) adds its things: outline cards laid far to near (`FarDraw.OVER`, mostly on `FarRing`s round the stage) and
+  solid meshes with depth and live light (`FarDraw.SOLID`: the peaks' ground, the desert's sand and statue). The peaks
+  are triangles lit as bodies by a land's light from the side (`vPeakFace`), the river on a flat valley floor; the
+  desert's dunes a lifted mesh in sediment bands (`ref/scenery.md`). One program per land by a `VISTA` define, none
+  for the closed wall, all compiled ahead (`Fence.warm`, KLANG-00515). They are the dearest thing on the screen. A new
+  land: its kind, its pass, its file, `FarScene`'s list.
 - **The floor and the fog** (KLANG-00517): a land never lights the theatre. The fog stays the theatre's dark; the floor
   (plain and mirror) ends where the land has its edge (`FLOOR_EDGE_GLSL`, `floorEdge`) and the painting fades from
   the theatre's dark into the land's ground from there (`vFloorBeyond`).
@@ -84,17 +87,21 @@ gates the band's shadows).
   PCF). A new three.js must recheck it; `renderer.info.programs.length` should not grow when a land first opens (the
   wall's, the band's and the lands' shapes' programs are compiled ahead; on Apple, Metal may still build its pipeline
   on the first draw, which that count cannot see).
-- **Stills**: never build while shots run; one GPU render at a time across the machine (`ref/shots.md`).
-- **LacquerSpec** (jsTest) fails on main since before 2026-12-13, unrelated to the camera or the scenery; a run with
-  only that failure is green for other work. Open: find its owner and fix it.
+- **Stills**: never build while shots run; one GPU render at a time across the machine, and nobody using the
+  browser on it meanwhile (the machine crashed when both ran, 2026-12-15; `ref/shots.md`).
+- **No spec compiles a shader**: the specs stub `compileAsync`, and a broken land's program draws nothing but the
+  sky. `shots.py` keeps the browser's console (`<out>/console.log`) and names every shader error: read that line
+  after every round of stills.
 - **Plain data in jsMain**: `Score.kt`, `band/Cast.kt`, `band/StagePlot.kt`, `band/members/` hold no three.js but
   sit in `jsMain`, so their specs run only in the browser.
 
 ## Open threads
 
-- KLANG-00516: the far scene (step 1) and the forest's trees as cards (step 2) are built; the Mac mini's numbers
-  next. Step 3 (the farthest trees in a skybox) waits for them: by estimate it saves little facing the fence.
-  KLANG-00515's steps 2 and 3 are taken over by it.
+- KLANG-00516: the far scene, the wood's cards and every land in one shape (steps 1, 2, 4) are built; the Mac mini's
+  numbers next. Step 3 (the farthest trees in a skybox) waits for them. KLANG-00515's steps 2 and 3 are taken over by
+  it. KLANG-00519, the desert: its dunes still read pale from the stage in the haze. Open with the maintainer: the
+  sun on the wall stays behind the drummer while the peaks are lit from the left behind them (`PEAK_SUN_TURN`).
+- KLANG-00520: the structure review of the band, the camera, the lights and the wiring; the maintainer picks the order.
 - Built, for the maintainer to look at live: KLANG-00517 (the floor and the fog), 00489 (the camera's memory), 00485
   (the hand's vibrato), 00487 (four mallets), 00494 (the sharpness up), 00518 (the fretboards).
 - The hands close-up (`?view=hands-<player>-<n>`) showed the player from behind in stills of 2026-12-15 (the band
@@ -106,6 +113,11 @@ gates the band's shadows).
 
 ## History
 
+- 2026-12-15: the peaks as triangles lit by their geometry, the river on a flat floor; the desert's dunes rebuilt
+  with sediment bands (KLANG-00516, KLANG-00519); the stills keep the console.
+- 2026-12-15: LacquerSpec green again (its case predated the glow world's gold glow, 8efca4b91).
+- 2026-12-15: every land in one shape (`FarLand`, KLANG-00516 step 4), the far scene with a depth; the desert
+  (KLANG-00519); the structure review filed (KLANG-00520).
 - 2026-12-15: the camera's last flight carries over; the hand's vibrato; four mallets (`MarimbaLayout` shared); the
   sharpness steps back up (`CameraCut`); fretboards on every strung instrument, Rune's own guitar.
 - 2026-12-15: the floor ends with the land and fades into it, the fog the theatre's own (KLANG-00517); the sea's

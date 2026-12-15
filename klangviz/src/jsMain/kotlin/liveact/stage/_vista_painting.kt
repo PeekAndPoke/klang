@@ -19,12 +19,12 @@ import kotlin.math.floor
 // edge does not show against it (over the open ground, where the sky is the night sky as made, it has no light of its
 // own either); the sun is the one that glows behind the drummer.
 //
-// The wall opens ([vistaOpen]) from the top down in ragged patches, as mist thins; toward the surface's ends it stays.
+// The wall opens ([vistaOpen]) from the top down in ragged patches, as mist thins, across its whole width.
 
 /**
  * How far the plateau the theatre stands on reaches from the stage's middle, in metres (KLANG-00509, round 1): the
- * floor's edge with the wall and the abbey; the sea cuts it nearer (CLIFF_BEHIND), the forest, the peaks and space
- * end it at the surface behind the fence (floorEdge).
+ * floor's edge with the wall; the sea cuts it nearer (CLIFF_BEHIND), every other land ends it at the surface behind
+ * the fence (floorEdge).
  */
 internal const val PLATEAU = 90.0
 
@@ -36,17 +36,6 @@ internal const val PLATEAU = 90.0
  * floor). The peaks had it too, till the same day: "get rid of this fuzzy cliff line" (a plain with hills now).
  */
 internal const val CLIFF_BEHIND = 20.0
-
-/** How far round from straight behind the stage the peaks give way to the far view, in radians (vPeaksLand). */
-private const val PEAKS_OPEN = 0.45
-
-/**
- * The peaks' valleys (vPeaksGround): how far past the surface behind the fence the land stays level with the theatre,
- * over how far it falls from there, and how deep, in metres (the maintainer, 2026-12-14: "way below where the stage is").
- */
-private const val PEAKS_LEVEL = 40.0
-private const val PEAKS_FALL = 450.0
-private const val PEAKS_DROP = 140.0
 
 /**
  * How steep the sea's big swell is (vWater): the slope of its long rollers (the maintainer, 2026-12-14: "the waves can
@@ -65,8 +54,9 @@ internal const val BACK_R = Fence.CURVE + Fence.MESH_Z - Fence.BACK_Z
  * Where the theatre's own floor ends (KLANG-00517: a land never lights the theatre), for the floor disc (Stage) and
  * the painted floor beyond it alike, so the two meet without a step. `vPastFloor(at, edge)`: how far a point at x, z
  * (in metres) lies past that edge, below zero on the theatre's floor; [edge] which edge: 0 the plateau's (a disc of
- * [PLATEAU]), 1 the sea's cliff (that disc cut [CLIFF_BEHIND] behind the fence), 2 the forest's, the peaks' and
- * space's, the dark surface behind the fence ([BACK_R]: their floor runs on from there, the maintainer, 2026-12-14:
+ * [PLATEAU]), 1 the sea's cliff (that disc cut [CLIFF_BEHIND] behind the fence), 2 every other land's (the forest,
+ * the peaks, the abbey, the desert, space), the dark surface behind the fence ([BACK_R]: their floor runs on from
+ * there, the maintainer, 2026-12-14:
  * "a gradient for the floor into the woods", and for the peaks "from the black before the fence into the peaks
  * land"; in space the sun's rays run out from there).
  */
@@ -80,8 +70,8 @@ float vPastFloor(vec2 at, float edge) {
 /** Which edge of the theatre's floor ([FLOOR_EDGE_GLSL]) goes with the land [look] while it is open. */
 internal fun floorEdge(look: VistaLook): Double = when (look) {
     VistaLook.Sea -> 1.0
-    VistaLook.Peaks, VistaLook.Forest, VistaLook.Space -> 2.0
-    VistaLook.Wall, VistaLook.Abbey, VistaLook.Tour -> 0.0
+    VistaLook.Peaks, VistaLook.Forest, VistaLook.Abbey, VistaLook.Space, VistaLook.Desert -> 2.0
+    VistaLook.Wall, VistaLook.Tour -> 0.0
 }
 
 /**
@@ -113,8 +103,24 @@ internal const val PLANET = 0.10
 internal const val METEOR = 9.0
 
 /**
+ * The lands' random numbers and noise (`vHash`, `vNoise`, `vFbm`): no derivatives, so a vertex shader can take them too
+ * (the peaks' ground is lifted by them in its vertex shader, so the ground and the ridges' feet follow one law on the
+ * card; the sin hash in floats is not the same number as in doubles, [VistaNoise]).
+ */
+internal val NOISE_GLSL = """
+float vHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float vNoise(vec2 p) {
+  vec2 i = floor(p);
+  vec2 f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(vHash(i), vHash(i + vec2(1.0, 0.0)), f.x), mix(vHash(i + vec2(0.0, 1.0)), vHash(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+float vFbm(vec2 p) { return 0.55 * vNoise(p) + 0.3 * vNoise(p * 2.1 + 3.1) + 0.15 * vNoise(p * 4.3 + 7.7); }"""
+
+/**
  * The shader's part (after [Fence]'s `SUN_GLOW`, whose sun it uses): `vistaOpen(world)`, how far the wall is open at a
- * place of the surface (0 to 1), and `vista(world)`, the light of the land seen through it there.
+ * place of the surface (0 to 1), and `vLand(eye, dir, sun, cover)`, the far scene's pass of the land its program is
+ * made for (`VISTA`).
  */
 internal val VISTA_GLSL = """
 uniform float uVista, uOpen, uVistaTime;
@@ -123,14 +129,7 @@ $TOOLBOX_GLSL
 // the eyes in the dead wood, a pair each: how far round, how high, how far off, how open (WoodEyes)
 uniform vec4 uWoodEyes[${WoodEyes.PAIRS}];
 
-float vHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-float vNoise(vec2 p) {
-  vec2 i = floor(p);
-  vec2 f = fract(p);
-  f = f * f * (3.0 - 2.0 * f);
-  return mix(mix(vHash(i), vHash(i + vec2(1.0, 0.0)), f.x), mix(vHash(i + vec2(0.0, 1.0)), vHash(i + vec2(1.0, 1.0)), f.x), f.y);
-}
-float vFbm(vec2 p) { return 0.55 * vNoise(p) + 0.3 * vNoise(p * 2.1 + 3.1) + 0.15 * vNoise(p * 4.3 + 7.7); }
+$NOISE_GLSL
 
 float vistaOpen(vec3 world) {
   if (uOpen <= 0.0 || uVista < 0.5) {
@@ -138,13 +137,10 @@ float vistaOpen(vec3 world) {
   }
   float n = 0.55 * vFbm(world.xy * 0.18) + 0.45 * (1.0 - clamp(world.y / 18.0, 0.0, 1.0));
   float u = uOpen * 1.25 - 0.1;
-  // open across the fence's whole width (to 23 m until 2026-12-11, the shapes beside the stage then stood there)
-  float ends = (uVista < 3.5 || uVista > 4.5) ? 1.0 : 1.0 - smoothstep(27.0, 30.0, abs(world.x));
-  return smoothstep(n - 0.12, n + 0.12, u) * ends;
+  // open across the fence's whole width (to 23 m until 2026-12-11, the shapes beside the stage then stood there; the
+  // abbey's ends stayed closed until KLANG-00516 step 4, when it came to be drawn all round)
+  return smoothstep(n - 0.12, n + 0.12, u);
 }
-
-// where the ray from the eye through [world] meets an upright layer [dist] m behind the surface
-vec2 vAt(vec3 world, vec3 dir, float dist) { return world.xy + dir.xy * (dist / -dir.z); }
 
 // how much of the pixel a shape covers whose edge is [d] (inside where d < 0)
 float vCover(float d) { return clamp(0.5 - d / (fwidth(d) + 1e-4), 0.0, 1.0); }
@@ -189,73 +185,6 @@ vec3 vShape(float dist, float thick, float rim) {
   return mix(dark, uVistaMist * 0.95, vMisty(dist, thick));
 }
 
-// where the ray from [eye] along [dir] leaves a ring of radius [r] round the stage's middle; where it never meets the
-// ring (straight up or down), far above or below it
-vec3 vRing(vec3 eye, vec3 dir, float r) {
-  vec2 o = eye.xz;
-  vec2 d = dir.xz;
-  float a = dot(d, d);
-  float b = dot(o, d);
-  float disc = b * b - a * (dot(o, o) - r * r);
-  // (a point off the middle even where the ring is missed: its direction round the ring is normalised)
-  vec3 missed = vec3(eye.x + dir.x + 1e-3, dir.y < 0.0 ? -1e4 : 1e4, eye.z + dir.z);
-  if (a < 1e-6 || disc < 0.0) {
-    return missed;
-  }
-  float t = (-b + sqrt(disc)) / a;
-  if (t <= 0.0) {
-    return missed;
-  }
-  return eye + dir * t;
-}
-
-// a ridge of mountains round the theatre: its height where a ring is met at [xz], peaked; the noise runs round a
-// circle, so the ring has no seam
-float vRidge(vec2 xz, float seed) {
-  vec2 q = normalize(xz) / 0.35 + vec2(seed, seed * 0.37);
-  float r = 1.0 - abs(2.0 * vNoise(q) - 1.0);
-  float r2 = 1.0 - abs(2.0 * vNoise(q * 2.3 + 5.0) - 1.0);
-  return r * r * 0.75 + r2 * r2 * 0.25;
-}
-
-// how far a look from [eye] along [dir] goes, level, before it leaves the circle of [r] m round [c]; 1e9 where it
-// never does
-float vRingExit(vec3 eye, vec3 dir, float r, vec2 c) {
-  vec2 o = eye.xz - c;
-  vec2 d = dir.xz;
-  float a = dot(d, d);
-  float b = dot(o, d);
-  float disc = b * b - a * (dot(o, o) - r * r);
-  float t = (-b + sqrt(max(disc, 0.0))) / max(a, 1e-6);
-  return (a < 1e-6 || disc < 0.0 || t <= 0.0) ? 1e9 : t;
-}
-
-// the sea's plateau seen from [eye] along [dir], as far as its edge (cut behind the fence, CLIFF_BEHIND): its floor
-// running out level to the edge, and along the edge low lumps of rock, their tops catching the light, [lumpy] tall;
-// how much of the pixel it covers ([k]). Its cliff is never seen from on it: a look past the edge below the floor's
-// level has met the floor before (the maintainer, 2026-12-12: from the total the cliff "still looks like a small hill
-// or wall")
-vec3 vRim(vec3 eye, vec3 dir, float lumpy, out float k) {
-  // the edge where the look leaves the plateau: the disc of PLATEAU m, cut behind the fence (CLIFF_BEHIND)
-  float out_ = min(vRingExit(eye, dir, ${PLATEAU.toFixed(1)}, vec2(0.0)),
-    vRingExit(eye, dir, ${CLIFF_R.toFixed(1)}, vec2(0.0, ${Fence.CURVE_MIDDLE_Z.toFixed(1)})));
-  vec3 missed = vec3(eye.x + dir.x + 1e-3, dir.y < 0.0 ? -1e4 : 1e4, eye.z + dir.z);
-  vec3 rim = out_ < 1e8 ? eye + dir * out_ : missed;
-  vec2 round_ = normalize(rim.xz);
-  // low, so the edge does not stand before the land (the maintainer, 2026-12-12: "too high ... should be flatter. The
-  // stony edge is nice though"): the small stony detail kept, the large lumps cut down
-  float lumps = lumpy * (0.2 + 1.0 * pow(vNoise(round_ * 40.0 + 3.0), 2.0) + 0.5 * vNoise(round_ * 140.0 + 9.0));
-  float onRim = rim.y - lumps;
-  k = vCover(onRim);
-  // the plateau's stones along its edge, the tops catching the light
-  vec3 rock = uVistaMist * 0.22 + uSunGlow * 0.12 * exp(-max(-onRim, 0.0) * 1.2);
-  if (rim.y < 0.0) {
-    // the floor, where the look meets it: the theatre's own, as the floor before the fence has it (vTheatreFloor)
-    rock = vTheatreFloor(-eye.y / min(dir.y, -1e-4));
-  }
-  return rock;
-}
-
 // the sun (or the moon), where it glows on the surface behind the drummer, as far off as the sky; the wall and the band
 // round the eye take the same one
 vec3 vSun() { return normalize(vec3(0.0, (uSunAt.y - 1.0) / 20.0 + 0.03, -1.0)); }
@@ -266,102 +195,15 @@ vec2 vRound(vec3 at, float r) {
   return vec2(ang * r, ang);
 }
 
-// how high the peaks' land lies at [xz]: level with the theatre up to a step past the fence, then falling away into
-// valleys far below it (the maintainer, 2026-12-14: "there should be valleys. The surface of the peaks can go way
-// below where the stage is"), deeper here and shallower there
-float vPeaksGround(vec2 xz) {
-  float past = length(xz - vec2(0.0, ${Fence.CURVE_MIDDLE_Z.toFixed(1)})) - ${BACK_R.toFixed(1)};
-  float fall = smoothstep(${PEAKS_LEVEL.toFixed(1)}, ${(PEAKS_LEVEL + PEAKS_FALL).toFixed(1)}, past);
-  return -${PEAKS_DROP.toFixed(1)} * fall * (0.6 + 0.8 * vNoise(xz * 0.003));
-}
-
-// 2: the land all round the theatre, level at first, then falling into valleys; gentle hills from just behind the
-// fence and ridge behind ridge of mountains beyond them, none straight behind the stage, where the view goes to the
-// horizon; seen from [eye] along [dir]: the land's light, already times how much of the pixel it covers, and that
-// cover ([cover]); where it covers nothing, the sky
+// 2: the peaks: their sky only; the ground, the hills and the ridges stand in the far scene ([Peaks])
 vec3 vPeaksLand(vec3 eye, vec3 dir, out float cover) {
-  // the land the theatre stands on, no cliff (the maintainer, 2026-12-14: "get rid of this fuzzy cliff line"): its
-  // floor out of the theatre's dark behind the fence into the land's own ("some kind of color gradient from the black
-  // before the fence into the peaks land"), then down into the valleys, where the mist lies. Where the look meets it:
-  // stepped out ever wider, then found between the last step above it and the first below
-  // (an eye below the land, as the mirror floor's is, sees no land: it looks up through it)
-  float ground = 1e9;
-  float t0 = 0.0;
-  float t1 = 2.0;
-  float hEye = eye.y - vPeaksGround(eye.xz);
-  for (int i = 0; i < 40; i++) {
-    if (hEye <= 0.0) {
-      break;
-    }
-    vec3 p = eye + dir * t1;
-    if (p.y < vPeaksGround(p.xz)) {
-      // halved a few times, so a look that only grazes a brow finds it where its neighbours do
-      for (int j = 0; j < 5; j++) {
-        float mid = 0.5 * (t0 + t1);
-        vec3 m = eye + dir * mid;
-        if (m.y < vPeaksGround(m.xz)) {
-          t1 = mid;
-        } else {
-          t0 = mid;
-        }
-      }
-      vec3 p0 = eye + dir * t0;
-      vec3 p1 = eye + dir * t1;
-      float h0 = p0.y - vPeaksGround(p0.xz);
-      float h1 = p1.y - vPeaksGround(p1.xz);
-      ground = mix(t0, t1, clamp(h0 / max(h0 - h1, 1e-4), 0.0, 1.0));
-      break;
-    }
-    t0 = t1;
-    t1 *= 1.27;
-  }
-  vec3 land = vec3(0.0);
-  float a = 0.0;
-  if (ground < 1e8) {
-    vec3 on = eye + dir * ground;
-    vec3 plain = uVistaMist * 0.22 * (0.85 + 0.3 * vNoise(on.xz * 0.05));
-    // the valleys' mist, the deeper the thicker, and the distance's
-    plain = mix(plain, uVistaMist * 0.8, 0.75 * smoothstep(0.0, -${PEAKS_DROP.toFixed(1)}, on.y));
-    plain = mix(plain, uVistaMist * 0.95, vMisty(ground, 1200.0));
-    land = vFloorBeyond(ground, on.xz, plain, 40.0, 2.0);
-    a = 1.0;
-  }
-  // ridge behind ridge as far as the eye can see (the maintainer, 2026-12-12: the far ones blocked the horizon),
-  // each farther one lower to the eye and paler, their feet in the valleys; and before them, from just behind the
-  // fence, gentle hills ("behind the fence the landscape has to already gentle start to be hills"). Each only where
-  // the look meets it before it meets the ground
-  for (int i = 7; i >= 0; i--) {
-    bool hill = i < 2;
-    float dist = hill ? 45.0 * pow(2.0, float(i)) : 150.0 * pow(2.0, float(i - 2));
-    vec3 at = vRing(eye, dir, dist);
-    float slope = hill ? 0.05 : 0.11 * pow(0.72, float(i - 2));
-    float high = dist * slope * (1.3 * vRidge(at.xz, float(i) * 7.3) - 0.3);
-    float base = vPeaksGround(at.xz);
-    // straight behind the stage no mountains, so the view goes on to the horizon; left and right they stand as ever,
-    // and the hills are small everywhere (the maintainer, 2026-12-14: "not have mountains directly in the middle ...
-    // mountains left and right and also small ones, while we still have a far view in the middle"); between the
-    // peaks the ridge dips down to the valley's floor
-    float side = abs(atan(at.x, -at.z));
-    high = hill ? base + max(high, 0.0) : mix(base, high, smoothstep(${(PEAKS_OPEN * 0.4).toFixed(3)}, ${PEAKS_OPEN.toFixed(2)}, side));
-    float above = at.y - max(high, base);
-    // before the ground, softly over a pixel's depth, so a hill's foot meets the land without a hard line; bounded,
-    // so where a look beside it met no ground at all its pixel stays whole
-    float near = clamp(ground - length(at - eye), -0.05 * dist, 0.05 * dist);
-    float k = vCover(above) * clamp(near / (fwidth(near) + 1e-3) + 0.5, 0.0, 1.0);
-    vec3 shape = vShape(dist, 1500.0, exp(-max(-above, 0.0) * 30.0 / dist));
-    // the cloud lying in the valley at the ridge's foot
-    shape = mix(shape, uVistaMist * 0.8, hill ? 0.0 : (1.0 - smoothstep(base, base + dist * 0.05, at.y)) * 0.6);
-    land = land * (1.0 - k) + shape * k;
-    a = a * (1.0 - k) + k;
-  }
-  cover = a;
-  return land;
+  cover = 0.0;
+  return vec3(0.0);
 }
-
 
 // 1: the sea all round the plateau, far below its cliff: open water to a flat horizon, the moon's path on it behind the
-// drummer, a ring of tall stacks, low skerries farther out, a lighthouse far off to the left
-const float SEA = -9.0;
+// drummer, a lighthouse far off to the left (the stacks, the rocks and the plateau's rim are [Sea]'s things)
+const float SEA = ${Sea.LEVEL.toFixed(1)};
 
 vec3 vWater(vec3 eye, vec3 dir, vec3 sun, out float t) {
   t = (SEA - eye.y) / dir.y;
@@ -390,61 +232,6 @@ vec3 vWater(vec3 eye, vec3 dir, vec3 sun, out float t) {
   return water + uVistaMist * 0.35 * exp(-abs(dir.y) * 60.0);
 }
 
-// a ring of [r] m of stacks standing in the sea, one in a cell of [cellM] m now and then (more often in front), from
-// [low] to [high] m tall: their light, and how much of the pixel they cover ([k])
-vec3 vStacks(vec3 eye, vec3 dir, float r, float cellM, float low, float high, float seed, out float k) {
-  vec3 at = vRing(eye, dir, r);
-  float ang = atan(at.x, -at.z);
-  // a whole number of cells round the ring, so it closes without a seam behind the audience
-  float n = floor(6.2831853 * r / cellM);
-  float step_ = 6.2831853 / n;
-  float base = floor(ang / step_);
-  // the nearest stack of the cell and its neighbours, so the distance runs on smoothly across a cell's edge
-  float d = 1e4;
-  float top = SEA;
-  for (int j = -1; j <= 1; j++) {
-    float cell = base + float(j);
-    float id = mod(cell, n);
-    float middle = (id + 0.5) * step_;
-    middle = middle > 3.1415927 ? middle - 6.2831853 : middle;
-    float there = step(mix(0.45, 0.8, smoothstep(0.5, 2.2, abs(middle))), vHash(vec2(id, seed)));
-    float mid = (cell + 0.3 + 0.4 * vHash(vec2(id, seed + 1.0))) * step_;
-    float tall = low + (high - low) * vHash(vec2(id, seed + 2.0));
-    float wide = cellM * (0.1 + 0.12 * vHash(vec2(id, seed + 3.0)));
-    float up = clamp((at.y - SEA) / tall, 0.0, 1.0);
-    // the top's notches from noise round the circle: no seam
-    float itsTop = SEA + tall - 2.0 * vNoise(at.xz * 0.7 + seed);
-    float itsD = max(abs(ang - mid) * r - wide * (1.0 - 0.35 * up), at.y - itsTop) + (1.0 - there) * 1e3;
-    if (itsD < d) {
-      d = itsD;
-      top = itsTop;
-    }
-  }
-  k = vCover(d) * step(SEA - 0.5, at.y);
-  return vShape(r, 900.0, 0.4 * exp(-max(top - at.y, 0.0) * 0.4));
-}
-
-// the two giant rocks, [FELSEN_R] m out, some 35 degrees to either side of straight behind the drummer: broad humps
-// [FELSEN_HIGH] m high, steep toward the view, their outline broken by noise round the circle; how much of the pixel
-// they cover ([k])
-const float FELSEN_R = 220.0;
-const float FELSEN_HIGH = 55.0;
-
-vec3 vFelsen(vec3 eye, vec3 dir, out float k) {
-  vec3 at = vRing(eye, dir, FELSEN_R);
-  float ang = atan(at.x, -at.z);
-  // across the rock, -1 to 1: its inner flank (toward the view) steeper than its outer
-  float side = sign(ang);
-  float across = (abs(ang) - 0.62) / 0.3;
-  float shape = 1.0 - pow(abs(across), across < 0.0 ? 1.4 : 2.6);
-  // each its own height, the outline sinking below the sea past its ends (no edge to cut)
-  float top = SEA + FELSEN_HIGH * (0.55 + 0.45 * vNoise(vec2(side * 3.0, 1.0))) * shape;
-  top += 5.0 * vFbm(at.xz * 0.05) - 2.5;
-  float d = at.y - top;
-  k = vCover(d) * step(SEA - 0.5, at.y);
-  return vShape(FELSEN_R, 900.0, 0.35 * exp(-max(top - at.y, 0.0) * 0.3));
-}
-
 vec3 vSeaLand(vec3 eye, vec3 dir, vec3 sun, out float cover) {
   vec3 land = vec3(0.0);
   float a = 0.0;
@@ -459,22 +246,7 @@ vec3 vSeaLand(vec3 eye, vec3 dir, vec3 sun, out float cover) {
   float beam = pow(max(dot(dir, toward), 0.0), 60000.0) * (0.25 + 0.75 * pow(max(sin(uVistaTime * 0.785), 0.0), 6.0));
   land += vec3(1.0, 0.9, 0.7) * beam * 2.5;
   a = max(a, min(beam, 1.0));
-  float k;
-  vec3 c = vStacks(eye, dir, 320.0, 40.0, 3.0, 8.0, 11.0, k);
-  land = land * (1.0 - k) + c * k;
-  a = a * (1.0 - k) + k;
-  // two giant rocks rising out of the sea to either side of the view, framing it (the maintainer, 2026-12-12: "the
-  // ocean framed by two hills ... giant rocks that stick out of the ocean")
-  c = vFelsen(eye, dir, k);
-  land = land * (1.0 - k) + c * k;
-  a = a * (1.0 - k) + k;
-  c = vStacks(eye, dir, 160.0, 26.0, 14.0, 34.0, 3.0, k);
-  land = land * (1.0 - k) + c * k;
-  a = a * (1.0 - k) + k;
-  // the plateau to its edge, the sea far below it
-  c = vRim(eye, dir, 0.3, k);
-  land = land * (1.0 - k) + c * k;
-  a = a * (1.0 - k) + k;
+  // the stacks, the two rocks and the plateau's rim stand in the far scene ([Sea])
   cover = a;
   return land;
 }
@@ -806,107 +578,50 @@ vec3 vSpaceLand(vec3 eye, vec3 dir, out float cover) {
   return mix(dome, deck, onDeck);
 }
 
-// a land drawn all round the theatre (the sea, the peaks, the forest, space), seen from [eye] along [dir]: its light,
-// already times how much of the pixel it covers, and that cover ([cover]); where it covers nothing, the sky
-// (a program made for one land, `VISTA` its kind ([VistaLook.kind]), holds only that land's code: what main() cannot
-// reach is left out by the compiler, KLANG-00515; without `VISTA` every land, chosen by uVista as it plays: no caller
-// leaves it out now, the way is kept for a shader that wants every land in one; its forest has no trees, they are
-// [Wood]'s cards)
-vec3 vLand(vec3 eye, vec3 dir, vec3 sun, out float cover) {
-#if !defined(VISTA)
-  if (uVista < 1.5) {
-    return vSeaLand(eye, dir, sun, cover);
-  } else if (uVista < 2.5) {
-    return vPeaksLand(eye, dir, cover);
-  } else if (uVista > 4.5) {
-    return vSpaceLand(eye, dir, cover);
+// 4: the abbey's land: the plateau running out into a misty meadow (the hills and the ruin are [Abbey]'s things)
+// how thick the mist lies low over the meadow toward the horizon, all round (the ruin's card lays its own over its
+// stones)
+float vAbbeyMist(vec3 dir) { return 0.45 * exp(-abs(dir.y) * 40.0); }
+
+vec3 vAbbeyLand(vec3 eye, vec3 dir, vec3 sun, out float cover) {
+  cover = 0.0;
+  if (dir.y < -0.0005) {
+    cover = 1.0;
+    float t = -eye.y / dir.y;
+    // (the mist on the meadow only: the land never lights the theatre's floor, KLANG-00517)
+    return vFloorBeyond(t, eye.xz + dir.xz * t, vShape(t, 120.0, 0.0) + uVistaMist * vAbbeyMist(dir), 30.0, 2.0);
   }
-  return vForestLand(eye, dir, sun, cover);
-#elif VISTA == 1
+  // (in the air over the meadow, all round: a veil, it covers as much as it shines, so the band and the wall agree)
+  cover = vAbbeyMist(dir);
+  return uVistaMist * cover;
+}
+
+// 6: the desert: its sky only; the sand, the statue and the ruins stand in the far scene ([Desert])
+vec3 vDesertLand(vec3 eye, vec3 dir, out float cover) {
+  cover = 0.0;
+  return vec3(0.0);
+}
+
+// a land drawn all round the theatre (every land), seen from [eye] along [dir]: its light,
+// already times how much of the pixel it covers, and that cover ([cover]); where it covers nothing, the sky
+// (every program is made for one land, `VISTA` its kind ([VistaLook.kind]), and holds only that land's code,
+// KLANG-00515; the closed wall and the tour none; a land's things are its [FarLand]'s, the forest's trees [Wood]'s cards)
+vec3 vLand(vec3 eye, vec3 dir, vec3 sun, out float cover) {
+#if VISTA == 1
   return vSeaLand(eye, dir, sun, cover);
 #elif VISTA == 2
   return vPeaksLand(eye, dir, cover);
 #elif VISTA == 3
   return vForestLand(eye, dir, sun, cover);
+#elif VISTA == 4
+  return vAbbeyLand(eye, dir, sun, cover);
 #elif VISTA == 5
   return vSpaceLand(eye, dir, cover);
+#elif VISTA == 6
+  return vDesertLand(eye, dir, cover);
 #else
   cover = 0.0;
   return vec3(0.0);
 #endif
 }
-
-
-// 4: an abbey's ruin in the mist, its great window lit from behind
-vec3 vAbbey(vec3 world, vec3 dir, vec3 sun) {
-  vec3 c = vSky(dir, sun);
-  // low wooded hills far behind
-  vec2 h = vAt(world, dir, 140.0);
-  float hill = -6.0 + 7.0 * vFbm(vec2(h.x * 0.04, 2.0)) + 3.0 * pow(vNoise(vec2(h.x * 0.6, 3.0)), 6.0);
-  c = mix(c, vShape(140.0, 120.0, 0.0), vCover(h.y - hill));
-  vec2 p = vAt(world, dir, 38.0);
-  float x = abs(p.x);
-  float ground = -3.0;
-  // the west front: a gable, its top broken
-  float broken = 1.6 * vFbm(vec2(p.x * 0.7, 1.0));
-  float gable = min(24.0 - x * 0.9, 21.0) - broken;
-  float front = max(x - 7.5, p.y - gable);
-  front = max(front, ground - p.y);
-  // the side walls, lower and more broken, an arcade of round arches through them
-  float walls = max(x - 27.0, p.y - (10.0 - 3.0 * vFbm(vec2(p.x * 0.35, 2.0)) - 2.5 * step(0.7, vNoise(vec2(p.x * 0.4, 6.0)))));
-  float bay = mod(x - 7.5, 4.5) - 2.25;
-  float arch = p.y < 4.0 ? abs(bay) - 1.35 : length(vec2(bay, p.y - 4.0)) - 1.35;
-  arch = max(arch, ground + 0.2 - p.y);
-  walls = max(walls, -arch);
-  // a broken tower to the left
-  float tower = max(abs(p.x + 20.0) - 2.4, p.y - (27.0 - 3.0 * vNoise(vec2(p.x * 2.0, 1.0))));
-  float stone = min(min(front, walls), tower);
-  stone = max(stone, ground - p.y);
-  // the great window: a pointed arch, two lights and a rose in its head
-  vec2 w = vec2(x, p.y - 12.0);
-  float pointed = max(length(vec2(w.x + 1.9, w.y)) - 4.6, length(vec2(w.x - 1.9, w.y)) - 4.6);
-  float window = w.y < 0.0 ? max(x - 2.7, 3.5 - p.y) : pointed;
-  float tracery = min(abs(p.x) - 0.12, abs(length(vec2(p.x, p.y - 13.6)) - 1.0) - 0.1);
-  tracery = min(tracery, abs(p.y - 12.0) - 0.1);
-  float glass = max(window, -tracery);
-  vec3 lit = (uSunGlow * 1.6 + vec3(0.30, 0.13, 0.05)) * (0.7 + 0.3 * vNoise(p * 1.3));
-  vec3 ruin = vShape(38.0, 85.0, 0.0);
-  ruin = mix(ruin, lit, vCover(glass) * step(x, 7.5));
-  c = mix(c, ruin, vCover(stone));
-  // the mist low among the stones
-  c += uVistaMist * 0.45 * exp(-max(p.y - ground, 0.0) * 0.35);
-  return c;
-}
-
-// all round the theatre, as the band round the eye draws it too (PlaceBand): no darker ends
-vec3 vistaAllRound(vec3 dir, vec3 sun) {
-  float cover;
-  vec3 land = vLand(cameraPosition, dir, sun, cover);
-  return land + vSky(dir, sun) * (1.0 - cover);
-}
-
-vec3 vistaAbbey(vec3 world, vec3 dir, vec3 sun) {
-  dir.z = min(dir.z, -0.05);
-  dir = normalize(dir);
-  vec3 c = vAbbey(world, dir, sun);
-  // darker toward the fence's ends, away from the light behind the band, so the land goes over into the night round
-  // the theatre instead of ending at an edge
-  return c * (1.0 - 0.85 * smoothstep(10.0, 29.5, abs(world.x)));
-}
-
-vec3 vista(vec3 world) {
-  vec3 dir = normalize(world - cameraPosition);
-  vec3 sun = vSun();
-#if !defined(VISTA)
-  if (uVista < 3.5 || uVista > 4.5) {
-    return vistaAllRound(dir, sun);
-  }
-  return vistaAbbey(world, dir, sun);
-#elif VISTA == 0
-  return vec3(0.0);
-#elif VISTA == 4
-  return vistaAbbey(world, dir, sun);
-#else
-  return vistaAllRound(dir, sun);
-#endif
-}"""
+"""

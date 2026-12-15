@@ -27,8 +27,7 @@ import io.peekandpoke.kraft.utils.jsObject
  * sky is ([NightSky]), just inside it and drawn just after it, showing the land where the eye's ray meets it and the
  * sky through it everywhere else. The land is the one the wall behind the fence opens onto, read from the same
  * picture ([FarScene]: worked out once for the eye's ray through each pixel), so the two meet without a seam; the
- * wall's surface stays where it is, for the band's shadows. The sea, the peaks, the forest and space are drawn all
- * round so far ([VistaLook.ALL_ROUND]); for the abbey the band shows nothing.
+ * wall's surface stays where it is, for the band's shadows. Every land is drawn all round ([VistaLook.LANDS]).
  *
  * Its light is the land's on the wall: the same uniforms, handed in as [uniforms] (the sun, the mist, the land's level
  * and how far the fog before it hides it), and how far it shows ([show], 0 to 1).
@@ -116,9 +115,7 @@ void main() {
   float hidden = clamp(uVeil / ${SceneryManager.HIDDEN_FROM.toFixed(2)}, 0.0, 1.0);
   // the wood covers the whole sky: where the fog hides it whole, only its mist is left, and the land need not be
   // worked out at all (the dearest thing on the screen, KLANG-00515)
-#if !defined(VISTA)
-#define VISTA_WOOD 1
-#elif VISTA == 3
+#if VISTA == 3
 #define VISTA_WOOD 1
 #endif
 #ifdef VISTA_WOOD

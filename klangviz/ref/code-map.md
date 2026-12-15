@@ -38,7 +38,7 @@ The main ones:
 - Stage and theatre: `nosky`, `stage=mesh` (fence instead of wall), `floor=mirror`, `haze=parts`,
   `world=day|twilight|night|ember|ghosts|drift`,
   `ghosts=`, `drift=`, `opening=`, `underworld=on`, `around=forest|ruins|stones|turns|off`, `theatre=tiers`,
-  `vista=sea|peaks|forest|abbey|space|tour`.
+  `vista=sea|peaks|forest|abbey|desert|space|tour`.
 - `look=new`: all the new variants at once (`LookVariants.NEW`). Single switches beside it win. The app adds `dev`, `notest`.
 - Keys while the show plays: space and arrows (`ShowClock`); camera by hand q w e r t y u 1 to 7 9 a s d, 0 or Escape gives it back
   (`View`); f front lamp colours (`Lights`); o oversampling; g fog; m p h i l n v b turn a look variant; x flips old and new look
@@ -122,10 +122,11 @@ rounds by seed or plays a film), `View.kt` (`View`: places the real camera, keys
 `EyesLook`,
 `SkinLook`, `WorldLook`, `AroundLook`, `UnderworldLook`, `LookVariants.kt` incl. `NEW`, `LookFlip.kt`, `FogQuality`, `ReflectionQuality`,
 `GhostLight`),
-`AroundCourse.kt`, `Scenery.kt` (`SceneryManager`), `VistaLook.kt`, `StageEdge.kt`, `WoodEyes.kt`. Drawing: `Stage.kt` (`Stage`: builds
-and runs it
-all), `Wall.kt`, `Fence.kt`, `Riser.kt`, `GroundFog.kt`, `MirrorFloor.kt`, `Around.kt`, `PlaceBand.kt`, `PlaceShapes.kt`, `Toolbox.kt`, `FarScene.kt` (the land drawn once a picture), `Wood.kt` (the forest's trees as cards), `ShadowSilhouette.kt`,
-`_around_painting.kt`, `_vista_painting.kt`.
+`AroundCourse.kt`, `Scenery.kt` (`SceneryManager`), `VistaLook.kt`, `StageEdge.kt`, `WoodEyes.kt`, `VistaNoise.kt`.
+Drawing: `Stage.kt` (`Stage`: builds and runs it all), `Wall.kt`, `Fence.kt`, `Riser.kt`, `GroundFog.kt`,
+`MirrorFloor.kt`, `Around.kt`, `PlaceBand.kt`, `PlaceShapes.kt`, `Toolbox.kt`, `FarScene.kt` (the land drawn once a
+picture), `FarLand.kt` (the lands' shared shape: `FarLand`, `farMaterial`, `FarRing`), one file per land (`Sea.kt`,
+`Peaks.kt`, `Wood.kt`, `Abbey.kt`, `Desert.kt`), `ShadowSilhouette.kt`, `_around_painting.kt`, `_vista_painting.kt`.
 
 **theatre** (audience and sky). Pure: `CrowdPlaces.kt` (where the audience stands), `Sky.kt`, `TheatreTiers.kt` (`TheatreLook`). Drawing:
 `Crowd.kt`,

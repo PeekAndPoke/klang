@@ -47,6 +47,14 @@ enum class VistaLook(val word: String, val kind: Int, val around: Surrounding?) 
     Space("space", 5, null),
 
     /**
+     * The desert (KLANG-00519, a first rough land): dunes behind each other, paler the farther, and far off behind the
+     * stage, a kilometre away, a giant statue of a robed figure, its cloth streaming in the wind (the maintainer,
+     * 2026-12-13: "the desert and giant statue vista would need a statue 1km far away or so which should also be
+     * lit"); standing stones round the audience. On the [Tour] before space.
+     */
+    Desert("desert", 6, Surrounding.Stones),
+
+    /**
      * Each land in turn ([LANDS]), the next whenever the fog stands thick before it, so it changes unseen (the
      * maintainer, 2026-12-11: "Can we fade between them or swap them when the stage backdrop turn opaque?").
      */
@@ -62,18 +70,15 @@ enum class VistaLook(val word: String, val kind: Int, val around: Surrounding?) 
     val offers: SceneryOffers
         get() = when (this) {
             Space -> SceneryOffers(screen = false, fence = false, surroundings = false)
-            Wall, Sea, Peaks, Forest, Abbey, Tour -> SceneryOffers.ALL
+            Wall, Sea, Peaks, Forest, Abbey, Desert, Tour -> SceneryOffers.ALL
         }
 
     companion object {
-        /** The lands, in the order the [Tour] shows them. */
-        val LANDS = listOf(Sea, Peaks, Forest, Abbey, Space)
-
         /**
-         * The lands drawn all round the theatre (KLANG-00509's rounds: the land on rings round it, its near shapes at
-         * the fence's ends); the others are painted behind the fence only.
+         * The lands, in the order the [Tour] shows them; each drawn all round the theatre, by the far scene (KLANG-00516:
+         * the abbey too since step 4, until then painted behind the fence only).
          */
-        val ALL_ROUND = setOf(Sea, Peaks, Forest, Space)
+        val LANDS = listOf(Sea, Peaks, Forest, Abbey, Desert, Space)
 
         /** What the address asks for: `?vista=` one of the words; any other value, or none, [Wall]. */
         fun of(switches: Switches): VistaLook = entries.firstOrNull { it.word == switches[Switch.Vista] } ?: Wall
