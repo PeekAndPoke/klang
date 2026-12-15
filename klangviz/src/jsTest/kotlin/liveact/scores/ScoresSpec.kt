@@ -43,6 +43,16 @@ class ScoresSpec : StringSpec({
         }
     }
 
+    "in a score each strung player has a model of their own: no two on the stage play the same guitar (KLANG-00518)" {
+        for ((name, score) in SCORES) {
+            val models = score.cast.strings.map { it.design.name }
+
+            withClue(name) {
+                models.toSet().size shouldBe models.size
+            }
+        }
+    }
+
     "a score's plot has a place and a walk-in for every player" {
         for ((name, score) in SCORES) {
             withClue(name) {

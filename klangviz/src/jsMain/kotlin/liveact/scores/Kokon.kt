@@ -80,7 +80,8 @@ val KOKON_FILM: CameraFilm = CameraFilm(
  * has a guitar here; the dialogue of the melody above the wall ("soar") and the cocoon's thread ("spin") is hers and
  * Rune's in turns; the wall's two parts ("wings", "chug"), which sound together, are Skalpell's and Klaue's; and
  * nobody plays the heartbeat ("beat"). The rest is this score's own choice: Sirene has the melody wherever it is
- * (sing, soar, chime), Rune the thread and the last chord, Skalpell the swells, Klaue the landing's chord.
+ * (sing, soar, chime), Rune the thread and the last chord, Skalpell the swells, Klaue the landing's chord. Sirene's
+ * guitar and Rune's are alike but for their details: E-Guitar B and D (KLANG-00518).
  *
  * The bass and the drums play only in the second run of the heavy block: Beben and Wucht wait for it.
  *
@@ -136,7 +137,7 @@ val KOKON: Score = Score(
             StringSeat(
                 player = Player.Rune,
                 plays = "Guitar, the thread",
-                design = Guitar.B,
+                design = Guitar.D,
                 tags = listOf("spin", "strum"),
                 riffStep = 0.25,
                 riffLow = 57,

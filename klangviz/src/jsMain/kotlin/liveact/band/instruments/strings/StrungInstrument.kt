@@ -26,14 +26,15 @@ import io.peekandpoke.kraft.utils.jsObject
 import kotlin.math.PI
 import kotlin.math.max
 
-// A strung instrument, built from what it says of itself (see StringDesign): its body, neck and head, the pickups,
-// the bridge, two knobs, the tuners, its gold (see Ornaments), and the strings, which light up when played. All
-// places are in the figure's own measures.
+// A strung instrument, built from what it says of itself (see StringDesign): its body, neck and head, the fretboard
+// on the neck (see Fretboard), the pickups, the bridge, the knobs, the tuners, the nut, its gold (see Ornaments), and
+// the strings, which light up when played. All places are in the figure's own measures.
 
 /**
  * The instruments' surfaces, shared by every string player: made together when the first instrument is built
  * (three.js must be loaded by then). The lacquer polishes [lacquer], [metal] and [gold] while it is worn (see
- * `Lacquer`); a body with gold of its own follows [lacquer] (see [StrungInstrument]).
+ * `Lacquer`); a body with gold of its own follows [lacquer] (see [StrungInstrument]). The neck is each instrument's
+ * own, its fretboard drawn on it (see [neck]).
  */
 internal object StringMaterials {
     val lacquer: MeshStandardMaterial = Three.addon.createMeshStandardMaterial(
@@ -44,20 +45,16 @@ internal object StringMaterials {
         },
     )
 
-    val neckWood: MeshStandardMaterial = Three.addon.createMeshStandardMaterial(
+    /**
+     * A neck of the [design]: its back and sides of the neck's wood ([BoardWood.NECK]), lighter than any fretboard,
+     * and the design's fretboard on its face (see `markNeck`). The instrument's own: it is freed with it.
+     */
+    fun neck(design: StringDesign): MeshStandardMaterial = Three.addon.createMeshStandardMaterial(
         jsObject<MaterialParameters> {
-            color = 0x1c140e
+            color = BoardWood.NECK
             roughness = 0.5
         },
-    )
-
-    /** The neck's wood with gold dots and fine frets on the fretboard (see `markNeck`). */
-    val markedNeck: MeshStandardMaterial = Three.addon.createMeshStandardMaterial(
-        jsObject<MaterialParameters> {
-            color = 0x1c140e
-            roughness = 0.5
-        },
-    ).also { markNeck(it) }
+    ).also { markNeck(material = it, design = design) }
 
     val metal: MeshStandardMaterial = Three.addon.createMeshStandardMaterial(
         jsObject<MaterialParameters> {
@@ -87,16 +84,16 @@ internal object StringMaterials {
  * upper one as it is played. The [group] is mirrored for it (three.js draws a mirrored mesh's faces the right way
  * round).
  *
- * Its meshes: the body, the neck and the head (only these three throw a shadow), the hardware (the pickups, the
- * bridge, the knobs and the tuners, one mesh of each metal), and the strings, one mesh for all of them (each lights
- * up on its own, see [glowsByPart]).
+ * Its meshes: the body, the neck with its fretboard drawn on it, and the head (only these three throw a shadow), the
+ * hardware (the pickups, the bridge, the knobs, the tuners and the nut, one mesh of each metal), and the strings, one
+ * mesh for all of them (each lights up on its own, see [glowsByPart]).
  */
 class StrungInstrument(rig: Rig, design: StringDesign, outline: BodyOutline, hand: Side = Side.R) {
     private val s = rig.s
 
     /** Where the strings end at the bridge, along the neck from the instrument's middle, and where at the nut. */
-    val bridge = -0.10 * s
-    val nut = bridge + design.scale * s
+    val bridge = StringDesign.BRIDGE * s
+    val nut = design.nut * s
 
     /** The fretboard's face, out from the instrument's middle (its z), and the strings over it. */
     val board = (NECK_AT + NECK_DEEP / 2) * s
@@ -133,7 +130,7 @@ class StrungInstrument(rig: Rig, design: StringDesign, outline: BodyOutline, han
         val gold = k.ornaments
 
         // the body: its outline cut from a slab, the edges rounded, in the design's own measure (its gold is drawn
-        // in that measure); pickups, a bridge and two knobs on its face
+        // in that measure); pickups, a bridge and its knobs on its face
         ownBody = if (gold.onBody) {
             StringMaterials.lacquer.clone().also {
                 ornamentBody(material = it, ornaments = gold, top = BODY_DEPTH + BODY_ROUND, key = k.name)
@@ -150,14 +147,13 @@ class StrungInstrument(rig: Rig, design: StringDesign, outline: BodyOutline, han
         body.scale.set(s, s, s)
         body.position.z = -0.040 * s
 
-        val neckFrom = (k.bodyHalfLength - 0.10) * s
+        // the neck runs from inside the body's pocket to the nut, or on over the body as far as its fretboard does
+        val neckFrom = k.neckFrom * s
         val neckGeometry = addon.createBoxGeometry(nut - neckFrom, k.neck * s, neckDeep)
 
-        if (gold.markers) {
-            fretboardUv(geometry = neckGeometry, centre = (nut + neckFrom) / 2, nut = nut, scale = k.scale * s)
-        }
+        fretboardUv(geometry = neckGeometry, centre = (nut + neckFrom) / 2, nut = nut, scale = k.scale * s)
 
-        val neck = addon.createMesh(neckGeometry, if (gold.markers) StringMaterials.markedNeck else StringMaterials.neckWood)
+        val neck = addon.createMesh(neckGeometry, StringMaterials.neck(k))
 
         neck.position.set((nut + neckFrom) / 2, 0.0, NECK_AT * s)
 
@@ -173,9 +169,10 @@ class StrungInstrument(rig: Rig, design: StringDesign, outline: BodyOutline, han
         g.add(neck)
         g.add(head)
 
-        // the hardware, placed in the instrument's space: the pickups are steel, the rest gold where the design says
+        // the hardware, placed in the instrument's space: the pickups are steel, the rest gold where the design says;
+        // the nut between the board and the head, as high as the strings that lie in its slots
         val pickups = k.pickups.map { x ->
-            addon.createBoxGeometry(0.022 * s, k.neck * 1.25 * s, 0.008 * s).translate(x * s, 0.0, 0.012 * s)
+            addon.createBoxGeometry(2 * StringDesign.PICKUP_HALF * s, k.neck * 1.25 * s, 0.008 * s).translate(x * s, 0.0, 0.012 * s)
         }
         val saddle = addon.createBoxGeometry(0.018 * s, k.neck * 1.3 * s, 0.014 * s).translate(bridge, 0.0, 0.014 * s)
         val knobs = k.knobs.map { (x, y) ->
@@ -190,7 +187,9 @@ class StrungInstrument(rig: Rig, design: StringDesign, outline: BodyOutline, han
             addon.createCylinderGeometry(0.006 * s, 0.006 * s, 0.03 * s, 8)
                 .translate(nut + (0.03 + 0.14 * along) * s, -0.036 * s, -0.004 * s)
         }
-        val fittings = listOf(saddle) + knobs + tuners
+        val nutBlock = addon.createBoxGeometry(NUT_LONG * s, k.neck * s, (NUT_TOP - NUT_BOTTOM) * s)
+            .translate(nut + NUT_LONG / 2 * s, 0.0, (NUT_TOP + NUT_BOTTOM) / 2 * s)
+        val fittings = listOf(saddle, nutBlock) + knobs + tuners
 
         if (gold.goldHardware) {
             g.add(addon.createMesh(merged(pickups), StringMaterials.metal))
@@ -289,5 +288,13 @@ class StrungInstrument(rig: Rig, design: StringDesign, outline: BodyOutline, han
         const val NECK_DEEP = 0.022
         const val STRINGS_AT = 0.02
         const val SPREAD = 0.8
+
+        /**
+         * The nut: how long along the neck (past the board's end, over the head), and its bottom and top out from the
+         * instrument's middle: from the head's face to just under the strings' middle (figure's measure).
+         */
+        const val NUT_LONG = 0.005
+        const val NUT_BOTTOM = 0.003
+        const val NUT_TOP = 0.019
     }
 }

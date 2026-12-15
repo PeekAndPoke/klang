@@ -46,14 +46,13 @@ object Bass {
      * Bass A, Beben's (KLANG-00478; the maintainer, 2026-11-21: "I also like the bass idea A ... i would change the
      * lines on the instrument to represent the 'quake' that Beben stands for"): the river stone, with a quake's trace
      * in gold across its lower half (a straight line that breaks into a few big peaks below where he plucks and
-     * lies straight again), gold dots on the fretboard and gold hardware.
+     * lies straight again), gold dots on an ebony fretboard and gold hardware.
      */
     val A: StringDesign = bass(
         name = "Bass A",
         outline = RIVER_STONE,
         knobs = listOf(-0.20 to -0.05, -0.235 to -0.025),
         ornaments = Ornaments(
-            markers = true,
             goldHardware = true,
             quake = QuakeTrace(
                 from = -0.27, to = 0.17, y = -0.098, bow = 0.015, at = -0.03, rise = 0.035, fall = 0.06,
@@ -62,7 +61,7 @@ object Bass {
         ),
     )
 
-    /** Bass B: long horns, no gold (the band's bass before the models had names). */
+    /** Bass B: long horns, no gold but the dots on its fretboard (the band's bass before the models had names). */
     val B: StringDesign = bass(name = "Bass B", outline = LONG_HORN)
 
     /** A bass of the model [name]: what the string player reads of it. */

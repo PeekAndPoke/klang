@@ -948,7 +948,7 @@ private fun blendApart(rig: Rig, a: CapturedPose, b: CapturedPose, body: Double,
  */
 private fun Object3D.disposeOwn() {
     val shared: Set<Any> = setOf(
-        StringMaterials.lacquer, StringMaterials.neckWood, StringMaterials.markedNeck, StringMaterials.metal, StringMaterials.gold,
+        StringMaterials.lacquer, StringMaterials.metal, StringMaterials.gold,
         MarimbaMaterials.wood, MarimbaMaterials.brass, MarimbaMaterials.felt,
         KitMaterials.shell, KitMaterials.brass, KitMaterials.steel,
     )

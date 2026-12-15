@@ -12,7 +12,6 @@ import io.peekandpoke.klang.workshop.threejs.onBeforeCompile
 import io.peekandpoke.klang.workshop.threejs.set
 import io.peekandpoke.kraft.addons.threejs.js.MeshStandardMaterial
 import kotlin.math.floor
-import kotlin.math.pow
 
 // An instrument's gold (KLANG-00478; the maintainer, 2026-11-21: "would also be nice if they have ornaments or
 // similar"): thin lines drawn by the shader in the instrument's own measure, never modelled, in the manner of the
@@ -52,13 +51,13 @@ class QuakeTrace(
 class ClawMark(val from: Pair<Double, Double>, val to: Pair<Double, Double>, val bow: Double)
 
 /**
- * The gold an instrument wears: a thin line along the body's [edge] (on its rounded edge, just off the face), dots
- * on the fretboard ([markers], with its frets as fine lines), a [quake]'s trace across the body, the scratches of
- * [claws] across it, and [goldHardware] (the bridge, the knobs and the tuners) in place of the steel.
+ * The gold an instrument wears: a thin line along the body's [edge] (on its rounded edge, just off the face), a
+ * [quake]'s trace across the body, the scratches of [claws] across it, and [goldHardware] (the bridge, the knobs, the
+ * tuners and the nut) in place of the dark steel. The fretboard's inlays are gold on every instrument (see
+ * [Fretboard]).
  */
 class Ornaments(
     val edge: Boolean = false,
-    val markers: Boolean = false,
     val quake: QuakeTrace? = null,
     val claws: List<ClawMark> = emptyList(),
     val goldHardware: Boolean = false,
@@ -67,7 +66,7 @@ class Ornaments(
     val onBody: Boolean get() = edge || quake != null || claws.isNotEmpty()
 
     companion object {
-        /** No gold at all: today's instruments. */
+        /** No gold but the fretboard's inlays. */
         val NONE = Ornaments()
     }
 }
@@ -185,66 +184,72 @@ float klQuakeDistance(vec2 p) {
 """
 }
 
-/** The fret cells that carry a dot (the twelfth carries two), and how far the two lie from the middle, in scales. */
-private val MARKED = listOf(3, 5, 7, 9, 15, 17, 19, 21)
-private const val TWELFTH_APART = 0.016
+/** A fret's half width, in scales (the nut to the bridge): some 2.2 mm wide on a guitar, as fret wire is. */
+private const val FRET_HALF = 0.0017
 
-/** A dot's radius, and a fret's half width, in scales (the nut to the bridge); how many frets are drawn. */
-private const val DOT = 0.0065
-private const val FRET_HALF = 0.0007
-private const val FRETS = 22
-
-/** The frets' nickel, linear, how rough and how metallic. */
-private const val FRET_COLOR = "0.30, 0.30, 0.32"
-private const val FRET_ROUGH = 0.35
-private const val FRET_METAL = 0.8
+/** The frets' nickel, linear, how rough and how metallic: light enough to read on the dark board. */
+private const val FRET_COLOR = "0.55, 0.55, 0.57"
+private const val FRET_ROUGH = 0.30
+private const val FRET_METAL = 0.6
 
 /**
- * Draws gold dots and fine frets on a neck's fretboard onto [material]. The neck's `uv` says where on it a place is,
- * in scales (the nut to the bridge is 1): x from the nut toward the body, y across from the middle; anywhere but on
- * the fretboard y is far out (see `fretboardUv`). So one material serves every neck.
+ * Draws the [design]'s fretboard (see [Fretboard]) onto [material], its neck's: the board's wood on its face, the
+ * frets in nickel and the inlays in gold. The neck's `uv` says where on it a place is, in scales (the nut to the
+ * bridge is 1): x from the nut toward the body, y across from the middle; anywhere but on the board's face y is far
+ * out (see `fretboardUv`), where the neck keeps its own wood. Its program is keyed by the board's code.
  */
-internal fun markNeck(material: MeshStandardMaterial) {
-    /** Where the middle of the fret cell [n] lies from the nut, in scales. */
-    fun cell(n: Int): Double = 1 - 2.0.pow(-(n - 0.5) / 12)
-
-    val twelfth = cell(12).toFixed(5)
-    // the nearest single dot: GLSL's min takes two at a time
-    val one = MARKED.map { "length(f - vec2(${cell(it).toFixed(5)}, 0.0))" }.reduce { all, dot -> "min($all, $dot)" }
+internal fun markNeck(material: MeshStandardMaterial, design: StringDesign) {
+    val board = design.fretboard
+    val (r, g, b) = board.wood.rgb
+    val wood = "vec3(${r.toFixed(4)}, ${g.toFixed(4)}, ${b.toFixed(4)})"
+    // the most of any one inlay: GLSL's max takes two at a time
+    val inlays = board.marks(halfWidth = design.neck / design.scale / 2)
+        .map { m ->
+            "klInlay(f - vec2(${m.along.toFixed(5)}, ${m.across.toFixed(5)}), " +
+                "vec2(${m.halfAlong.toFixed(5)}, ${m.halfAcross.toFixed(5)}), ${m.round.toFixed(5)}, fw)"
+        }
+        .reduce { all, one -> "max($all, $one)" }
     val functions = INLAY_GLSL + "\n" + """
-float klDots(vec2 f) {
-  float one = $one;
-  float two = min(length(f - vec2($twelfth, ${TWELFTH_APART.toFixed(4)})), length(f - vec2($twelfth, -${TWELFTH_APART.toFixed(4)})));
-  return klLine(min(one, two), ${DOT.toFixed(5)});
+float klInlay(vec2 p, vec2 h, float r, float fw) {
+  vec2 q = abs(p) - h + r;
+  float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
+  return clamp(0.5 - d / fw, 0.0, 1.0) * min(1.0, 2.0 * min(h.x, h.y) / fw);
+}
+float klInlays(vec2 f) {
+  float fw = max(length(fwidth(f)), 1e-5);
+  return $inlays;
 }
 float klFrets(vec2 f) {
   float n = floor(-12.0 * log2(max(1.0 - f.x, 1e-4)) + 0.5);
   float at = 1.0 - exp2(-n / 12.0);
-  return klLine(abs(f.x - at), ${FRET_HALF.toFixed(5)}) * step(0.5, n) * step(n, ${FRETS}.5) * step(abs(f.y), 0.5);
+  return klLine(abs(f.x - at), ${FRET_HALF.toFixed(5)}) * step(0.5, n) * step(n, ${board.frets}.5);
 }
 """
+    // on the board's face: its wood, then the frets, then the inlays over them (an inlay lies between two frets)
+    val onBoard = "float klBoard = step(abs(vKlFret.y), 0.5);\n" +
+        "float klMark = klBoard * klInlays(vKlFret);\n" +
+        "float klFret = klBoard * klFrets(vKlFret) * (1.0 - klMark);\n"
+    val colour = "#include <color_fragment>\n$onBoard" +
+        "diffuseColor.rgb = mix(mix(mix(diffuseColor.rgb, $wood, klBoard), vec3($FRET_COLOR), klFret), " +
+        "vec3($ORNAMENT_GOLD), klMark);"
+    val roughness = "#include <roughnessmap_fragment>\n" +
+        "roughnessFactor = mix(mix(mix(roughnessFactor, ${board.wood.roughness.toFixed(3)}, klBoard), " +
+        "${FRET_ROUGH.toFixed(3)}, klFret), ${ORNAMENT_GOLD_ROUGH.toFixed(3)}, klMark);"
+    val metalness = "#include <metalnessmap_fragment>\nmetalnessFactor = mix(mix(metalnessFactor, ${FRET_METAL.toFixed(3)}, klFret), " +
+        "${ORNAMENT_GOLD_METAL.toFixed(3)}, klMark);"
+    // the program is keyed by all the board's code: two boards drawn alike (the same wood, inlays and frets on a
+    // neck as wide for its scale) share one, and a board drawn otherwise never takes another's
+    val key = "strung-board:" + functions + colour + roughness + metalness
 
-    material.onBeforeCompile("strung-neck-marked") { shader: CompiledShader ->
+    material.onBeforeCompile(key) { shader: CompiledShader ->
         shader.vertexShader = shader.vertexShader
             .replaceFirst("#include <common>", "#include <common>\nvarying vec2 vKlFret;")
             .replaceFirst("#include <begin_vertex>", "#include <begin_vertex>\nvKlFret = uv;")
         shader.fragmentShader = shader.fragmentShader
             .replaceFirst("#include <common>", "#include <common>\nvarying vec2 vKlFret;\n$functions")
-            .replaceFirst(
-                "#include <color_fragment>",
-                "#include <color_fragment>\nfloat klDot = klDots(vKlFret);\nfloat klFret = klFrets(vKlFret) * (1.0 - klDot);\n" +
-                    "diffuseColor.rgb = mix(mix(diffuseColor.rgb, vec3($FRET_COLOR), klFret), vec3($ORNAMENT_GOLD), klDot);",
-            )
-            .replaceFirst(
-                "#include <roughnessmap_fragment>",
-                "#include <roughnessmap_fragment>\nroughnessFactor = mix(mix(roughnessFactor, ${FRET_ROUGH.toFixed(3)}, klFret), " +
-                    "${ORNAMENT_GOLD_ROUGH.toFixed(3)}, klDot);",
-            )
-            .replaceFirst(
-                "#include <metalnessmap_fragment>",
-                "#include <metalnessmap_fragment>\nmetalnessFactor = mix(mix(metalnessFactor, ${FRET_METAL.toFixed(3)}, klFret), " +
-                    "${ORNAMENT_GOLD_METAL.toFixed(3)}, klDot);",
-            )
+            .replaceFirst("#include <color_fragment>", colour)
+            .replaceFirst("#include <roughnessmap_fragment>", roughness)
+            .replaceFirst("#include <metalnessmap_fragment>", metalness)
     }
 }
 
