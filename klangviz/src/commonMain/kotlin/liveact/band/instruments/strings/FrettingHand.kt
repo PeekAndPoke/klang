@@ -112,7 +112,9 @@ data class FretHand(
  * - before a pluck, each finger it needs comes down onto its stop over the [LEAD] (shorter between quick notes);
  * - between two presses a finger hovers [LIFT] above the string it plays next, over its own fret; where there is less
  *   time than the release and the lead take, both shrink to fit and the hover sinks with them, so no fingertip ever
- *   jumps.
+ *   jumps;
+ * - **a note with a vibrato or a tremolo** rocks the hand a little along the string while it is held ([FretWiggle]),
+ *   the fingertips rolling on their strings with it (KLANG-00485).
  *
  * The wrist hangs below the treble side of the neck and behind it ([wristAcross], [wristBehind], [tilt] how far the
  * hand leans forward, out of the neck's plane), the palm toward the neck, the thumb behind it. Each finger reaches
@@ -182,8 +184,12 @@ class FrettingHand(
 
     /** The hand at [t] seconds. NaN-guard: a time of no number is before the first note. */
     fun at(t: Double): FretHand {
-        val position = positionAt(t = t, i = lastBefore(t))
-        val wrist = wristAt(position)
+        val i = lastBefore(t)
+        val position = positionAt(t = t, i = i)
+        // the hand's vibrato: the wrist rocks along the string, the fingertips roll a little with it
+        val wiggle = wiggleAt(t = t, i = i)
+        val wrist = wristAt(position) + Vec3(x = wiggle, y = 0.0, z = 0.0)
+        val roll = Vec3(x = wiggle * FretWiggle.ROLL, y = 0.0, z = 0.0)
         val pressed = mutableMapOf<Stop, Digit>()
         var pose = rest
 
@@ -194,7 +200,7 @@ class FrettingHand(
                 pressed[holds] = finger
             }
 
-            val local = basis.transposedTimes(point - wrist)
+            val local = basis.transposedTimes(point + roll - wrist)
 
             pose = skeleton.reach(finger = finger, target = local, from = pose, side = Side.L, dipRatio = shape.dipRatio).pose
         }
@@ -244,6 +250,23 @@ class FrettingHand(
         }
 
         return point to null
+    }
+
+    /**
+     * How far the hand is rocked along the string at [t] ([FretWiggle]), the pluck [i] the last one begun: while its
+     * note is held (its gate, up to the next pluck, until the hand moves away), where it has a vibrato or a tremolo
+     * and a finger stops a string (an open string has nothing to rock).
+     */
+    private fun wiggleAt(t: Double, i: Int): Double {
+        val pluck = plucks.getOrNull(i) ?: return 0.0
+
+        if (!pluck.strum.wobble.any || pluck.grip.stops.none { it.fret > 0 }) {
+            return 0.0
+        }
+
+        val until = min(pluck.t + heldFor(i), shiftStart(i) ?: Double.POSITIVE_INFINITY)
+
+        return FretWiggle.at(wobble = pluck.strum.wobble, since = t - pluck.t, left = until - t)
     }
 
     /** The wrist's place for the hand at [position] (a fret, between two while it moves). */

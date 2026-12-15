@@ -16,8 +16,10 @@ import kotlin.math.roundToInt
 
 /**
  * One sounding event of a recorded song, as the recorder wrote it: [t] and [d] (its slot) in seconds, [c] in cycles;
- * [g] how long its note is held in seconds (its gate, null: its slot). A key it does not know (the "env" a recording
- * of 2026-11-27 may carry) is passed over: [Recording.parse] ignores unknown keys.
+ * [g] how long its note is held in seconds (its gate, null: its slot). [vibrato] and [tremolo]: the depths of the
+ * note's vibrato (semitones) and tremolo (the gain's dip, 0 to 1), [vibratoRate] and [tremoloRate] their rates in Hz,
+ * as its voice carries them (KLANG-00485); a depth of 0 is none, a rate of 0 is not known. A key it does not know (the
+ * "env" a recording of 2026-11-27 may carry) is passed over: [Recording.parse] ignores unknown keys.
  */
 @Serializable
 data class RecordedEvent(
@@ -32,7 +34,72 @@ data class RecordedEvent(
     val index: Int? = null,
     val pan: Double? = null,
     val g: Double? = null,
+    val vibrato: Double = 0.0,
+    val vibratoRate: Double = 0.0,
+    val tremolo: Double = 0.0,
+    val tremoloRate: Double = 0.0,
 )
+
+/**
+ * The vibrato and the tremolo a note is played with (KLANG-00485): [vibrato] the depth in semitones, [tremolo] the
+ * depth of the gain's dip (0 to 1), [vibratoRate] and [tremoloRate] their rates in Hz. A depth of 0 is none, a rate of
+ * 0 is not known. [NONE]: a note with neither.
+ */
+data class Wobble(
+    val vibrato: Double = 0.0,
+    val vibratoRate: Double = 0.0,
+    val tremolo: Double = 0.0,
+    val tremoloRate: Double = 0.0,
+) {
+    /** Whether the note has a vibrato or a tremolo. */
+    val any: Boolean get() = vibrato > 0.0 || tremolo > 0.0
+
+    /**
+     * The most of this and [other], for notes that sound together (a strum): the deeper vibrato and the deeper
+     * tremolo, each with its own rate (where the deeper one's rate is not known, the other's).
+     */
+    fun most(other: Wobble): Wobble {
+        val vib = if (other.vibrato > vibrato) other else this
+        val trem = if (other.tremolo > tremolo) other else this
+
+        return Wobble(
+            vibrato = vib.vibrato,
+            vibratoRate = if (vib.vibratoRate > 0.0) vib.vibratoRate else max(vibratoRate, other.vibratoRate),
+            tremolo = trem.tremolo,
+            tremoloRate = if (trem.tremoloRate > 0.0) trem.tremoloRate else max(tremoloRate, other.tremoloRate),
+        )
+    }
+
+    companion object {
+        /** A note with neither a vibrato nor a tremolo. */
+        val NONE = Wobble()
+
+        /** The [event]'s; a depth or a rate of no number, or under 0, is none. */
+        fun of(event: RecordedEvent): Wobble {
+            // NaN-guard: written so, a depth of no number is none
+            if (!(event.vibrato > 0.0) && !(event.tremolo > 0.0)) {
+                return NONE
+            }
+
+            return Wobble(
+                vibrato = sane(event.vibrato),
+                vibratoRate = sane(event.vibratoRate),
+                tremolo = sane(event.tremolo),
+                tremoloRate = sane(event.tremoloRate),
+            )
+        }
+
+        /** [x] where it is a finite number above 0, else 0. */
+        private fun sane(x: Double): Double {
+            // NaN-guard: a number of no number (and an endless one) is none
+            if (!x.isFinite()) {
+                return 0.0
+            }
+
+            return max(0.0, x)
+        }
+    }
+}
 
 /** One render of a song, as recorded beside its audio: its tempo ([rpm], cycles a minute) and every event. */
 @Serializable
@@ -53,7 +120,7 @@ data class Recording(
 
 /**
  * One event as the players read it: when, how long ([d] its slot, [g] how long it is held), how hard ([v], 0.25 to 1
- * within its tag), and what.
+ * within its tag), what, and with how much vibrato and tremolo ([wobble]).
  */
 data class SongEvent(
     override val t: Double,
@@ -62,6 +129,7 @@ data class SongEvent(
     val midi: Int?,
     val sound: String?,
     val g: Double = d,
+    val wobble: Wobble = Wobble.NONE,
 ) : Timed
 
 /** A drum, a cymbal, or the kick. */
@@ -78,7 +146,7 @@ data class Note(override val t: Double, val midi: Int, val v: Double, val d: Dou
 
 /**
  * One pluck or strum of a string player: [midi] is its lowest note, [all] every note that sounds in it; [g] how long it
- * is held, as [SongEvent] has it.
+ * is held, as [SongEvent] has it; [wobble] the most vibrato and tremolo of its notes.
  */
 data class Strum(
     override val t: Double,
@@ -87,6 +155,7 @@ data class Strum(
     val v: Double,
     val all: List<Int>,
     val g: Double = d,
+    val wobble: Wobble = Wobble.NONE,
 ) : Timed
 
 /**
@@ -214,6 +283,7 @@ class Song(rpm: Double, val grows: Boolean = true, val startsAt: Double = 0.0) {
                         sound = e.sound,
                         // NaN-guard: a gate of no number is the slot
                         g = e.g?.takeIf { it.isFinite() } ?: e.d,
+                        wobble = Wobble.of(e),
                     )
                 )
             }
@@ -430,10 +500,11 @@ class Song(rpm: Double, val grows: Boolean = true, val startsAt: Double = 0.0) {
                     d = max(last.d, n.d),
                     // held as long as the longest
                     g = max(last.g, n.g),
+                    wobble = last.wobble.most(n.wobble),
                     all = if (midi in last.all) last.all else last.all + midi,
                 )
             } else {
-                out.add(Strum(t = n.t, d = n.d, midi = midi, v = n.v, all = listOf(midi), g = n.g))
+                out.add(Strum(t = n.t, d = n.d, midi = midi, v = n.v, all = listOf(midi), g = n.g, wobble = n.wobble))
             }
         }
 

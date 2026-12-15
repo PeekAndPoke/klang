@@ -5,7 +5,9 @@
 
 package io.peekandpoke.klang.apps.common.liveact
 
+import io.peekandpoke.klang.audio_bridge.IgnitorDsl
 import io.peekandpoke.klang.audio_bridge.KlangPlaybackSignal
+import io.peekandpoke.klang.audio_bridge.VoiceData
 import io.peekandpoke.klang.audio_engine.KlangCycleEvent
 import io.peekandpoke.klang.audio_engine.KlangCyclicPlayback
 import io.peekandpoke.klang.viz.liveact.song.RecordedEvent
@@ -14,6 +16,37 @@ import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.min
 import kotlinx.coroutines.delay
+
+/**
+ * This event with the vibrato and the tremolo of its voice [data] (KLANG-00485), for the band to see: the depths and
+ * the rates as the voice's slots carry them (`vibrato.semitones` in semitones, `tremolo.depth` 0 to 1, the rates in
+ * Hz), their names read from `IgnitorDsl.Slots`, never retyped. Where a depth is written and its rate is not, the rate
+ * is the slot's default, the one the engine plays. Only read: the voice is sent as it was.
+ */
+fun RecordedEvent.withWobbleOf(data: VoiceData): RecordedEvent {
+    val params = data.ignitorParams ?: return this
+    val slots = IgnitorDsl.Slots
+    val vibrato = params[slotName(slots.vibrato.semitones)] ?: 0.0
+    val tremolo = params[slotName(slots.tremolo.depth)] ?: 0.0
+
+    // NaN-guard: written so, a depth of no number is none
+    if (!(vibrato > 0.0) && !(tremolo > 0.0)) {
+        return this
+    }
+
+    return copy(
+        vibrato = vibrato,
+        vibratoRate = params[slotName(slots.vibrato.rate)] ?: slotDefault(slots.vibrato.rate),
+        tremolo = tremolo,
+        tremoloRate = params[slotName(slots.tremolo.rate)] ?: slotDefault(slots.tremolo.rate),
+    )
+}
+
+/** A slot's name, the key a voice's `ignitorParams` carries it under. */
+private fun slotName(slot: IgnitorDsl): String = (slot as IgnitorDsl.Param).name
+
+/** A slot's default, what the engine plays where the voice does not write it. */
+private fun slotDefault(slot: IgnitorDsl): Double = (slot as IgnitorDsl.Param).default
 
 /**
  * A song read ahead for the live act while it plays (KLANG-00449): the cycles of the [playback] that plays it, asked
@@ -171,7 +204,7 @@ class SongReading private constructor(
             pan = data.pan?.takeIf { it.isFinite() },
             // NaN-guard: a gate of no number is none (the band takes the slot)
             g = gateSec.takeIf { it.isFinite() },
-        )
+        ).withWobbleOf(data)
     }
 
     companion object {

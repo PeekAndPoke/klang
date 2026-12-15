@@ -172,6 +172,41 @@ class SongSpec : StringSpec({
         strums[2].g shouldBe 7.7
     }
 
+    "a note's vibrato and tremolo are read from the recording and kept by its event and its strum (KLANG-00485)" {
+        val recording = Recording.parse(
+            """{"rpm": 30, "events": [{"t": 1.0, "d": 0.5, "tags": ["sing"], "note": "e3",""" +
+                """ "vibrato": 0.04, "vibratoRate": 5.5, "tremolo": 0.2, "tremoloRate": 4.0}]}""",
+        )
+        val read = Song(recording).byTag.getValue("sing").single()
+
+        read.wobble shouldBe Wobble(vibrato = 0.04, vibratoRate = 5.5, tremolo = 0.2, tremoloRate = 4.0)
+        Song(recording).strumsOf(listOf("sing")).single().wobble shouldBe read.wobble
+        // a note without either has none
+        song(event(1.0, "sing", note = "e3")).strumsOf(listOf("sing")).single().wobble shouldBe Wobble.NONE
+    }
+
+    "a strum is held with the most vibrato and the most tremolo of its notes, each with its own rate" {
+        val s = song(
+            event(1.0, "roots", note = "a2").copy(vibrato = 0.1, vibratoRate = 5.0, tremolo = 0.3, tremoloRate = 4.0),
+            event(1.01, "roots", note = "e3").copy(vibrato = 0.2, vibratoRate = 6.0, tremolo = 0.1, tremoloRate = 7.0),
+            event(1.02, "roots", note = "a3"),
+        )
+
+        s.strumsOf(listOf("roots")).single().wobble shouldBe Wobble(vibrato = 0.2, vibratoRate = 6.0, tremolo = 0.3, tremoloRate = 4.0)
+    }
+
+    "a vibrato or a tremolo of no number, or under 0, is none" {
+        val s = song(
+            event(1.0, "a", note = "a2").copy(vibrato = Double.NaN, vibratoRate = 5.0),
+            event(1.0, "b", note = "a2").copy(vibrato = -0.5, tremolo = Double.POSITIVE_INFINITY),
+            event(1.0, "c", note = "a2").copy(vibrato = 0.1, vibratoRate = Double.NaN, tremolo = Double.NaN),
+        )
+
+        s.byTag.getValue("a").single().wobble shouldBe Wobble.NONE
+        s.byTag.getValue("b").single().wobble shouldBe Wobble.NONE
+        s.byTag.getValue("c").single().wobble shouldBe Wobble(vibrato = 0.1)
+    }
+
     "when the events with some tags start, sorted across the tags" {
         val s = song(event(3.0, "a"), event(1.0, "b"), event(2.0, "a"), event(9.0, "c"))
 

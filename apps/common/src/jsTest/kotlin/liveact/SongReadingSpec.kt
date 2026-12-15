@@ -10,6 +10,10 @@ import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.doubles.shouldBeGreaterThanOrEqual
 import io.kotest.matchers.doubles.shouldBeLessThan
 import io.kotest.matchers.shouldBe
+import io.peekandpoke.klang.audio_bridge.IgnitorDsl
+import io.peekandpoke.klang.audio_bridge.VoiceData
+import io.peekandpoke.klang.common.infra.KlangMap
+import io.peekandpoke.klang.viz.liveact.song.RecordedEvent
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.cancelAndJoin
@@ -218,6 +222,35 @@ class SongReadingSpec : StringSpec({
         scope.cancel()
 
         playback.listeners() shouldBe 0
+    }
+
+    "a note's vibrato and tremolo are read from its voice's slots, an unwritten rate the slot's default (KLANG-00485)" {
+        val params = KlangMap<Double>().also {
+            it["vibrato.semitones"] = 0.3
+            it["tremolo.depth"] = 0.4
+            it["tremolo.rate"] = 6.5
+        }
+        val event = RecordedEvent(t = 1.0, d = 0.5).withWobbleOf(VoiceData.empty.copy(ignitorParams = params))
+        val vibratoRate = (IgnitorDsl.Slots.vibrato.rate as IgnitorDsl.Param).default
+
+        event.vibrato shouldBe 0.3
+        event.tremolo shouldBe 0.4
+        event.tremoloRate shouldBe 6.5
+        // the vibrato's rate is not written: the one the engine plays, the slot's default
+        event.vibratoRate shouldBe vibratoRate
+        vibratoRate shouldBe 5.0
+    }
+
+    "a note with neither a vibrato nor a tremolo in its voice has none" {
+        val plain = RecordedEvent(t = 1.0, d = 0.5)
+        val rateOnly = KlangMap<Double>().also {
+            it["vibrato.rate"] = 6.0
+            it["tremolo.rate"] = 6.0
+        }
+
+        plain.withWobbleOf(VoiceData.empty) shouldBe plain
+        plain.withWobbleOf(VoiceData.empty.copy(ignitorParams = KlangMap())) shouldBe plain
+        plain.withWobbleOf(VoiceData.empty.copy(ignitorParams = rateOnly)) shouldBe plain
     }
 
     "closed, it hears no change any more" {

@@ -7,6 +7,7 @@ package io.peekandpoke.klang.notstrom
 
 import io.peekandpoke.klang.apps.common.Song
 import io.peekandpoke.klang.apps.common.createScriptEngine
+import io.peekandpoke.klang.apps.common.liveact.withWobbleOf
 import io.peekandpoke.klang.audio_bridge.KlangPatternEvent
 import io.peekandpoke.klang.sprudel.SprudelPattern
 import io.peekandpoke.klang.viz.liveact.song.RecordedEvent
@@ -63,5 +64,5 @@ private fun KlangPatternEvent.recorded(cps: Double, tags: List<String>): Recorde
         pan = data.pan?.takeIf { it.isFinite() },
         // NaN-guard: a gate of no number is none (the band takes the slot)
         g = gateSeconds(seconds).takeIf { it.isFinite() },
-    )
+    ).withWobbleOf(data)
 }

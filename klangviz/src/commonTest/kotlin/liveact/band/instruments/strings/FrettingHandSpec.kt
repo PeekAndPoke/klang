@@ -17,13 +17,15 @@ import io.peekandpoke.klang.viz.liveact.band.hand.HandJoint
 import io.peekandpoke.klang.viz.liveact.band.hand.HandSkeleton
 import io.peekandpoke.klang.viz.liveact.band.hand.Vec3
 import io.peekandpoke.klang.viz.liveact.song.Strum
+import io.peekandpoke.klang.viz.liveact.song.Wobble
+import kotlin.math.abs
 
 private val neck = Neck()
 private val skeleton = HandSkeleton()
 
-/** A pluck at [t] held [held] seconds, in the hand position [position], of [stops]. */
-private fun pluck(t: Double, position: Int, vararg stops: Stop, held: Double = 0.5) = Fingered(
-    strum = Strum(t = t, d = held, midi = 40, v = 1.0, all = listOf(40)),
+/** A pluck at [t] held [held] seconds, in the hand position [position], of [stops], with [wobble]. */
+private fun pluck(t: Double, position: Int, vararg stops: Stop, held: Double = 0.5, wobble: Wobble = Wobble.NONE) = Fingered(
+    strum = Strum(t = t, d = held, midi = 40, v = 1.0, all = listOf(40), wobble = wobble),
     grip = Grip(position = position, stops = stops.toList()),
     way = 1.0,
 )
@@ -206,5 +208,63 @@ class FrettingHandSpec : StringSpec({
 
         at.position shouldBe 5.0
         at.pressed shouldBe emptyMap()
+    }
+
+    "the hand rocks along the string while a note with a vibrato is held, and stands still without one (KLANG-00485)" {
+        val stop = Stop(string = 2, fret = 5)
+        val vibrato = Wobble(vibrato = 0.3, vibratoRate = 5.0)
+        val rocking = FrettingHand(plucks = listOf(pluck(1.0, 5, stop, held = 1.0, wobble = vibrato)), neck = neck, skeleton = skeleton)
+        val still = FrettingHand(plucks = listOf(pluck(1.0, 5, stop, held = 1.0)), neck = neck, skeleton = skeleton)
+        val rest = still.at(1.5).wrist
+        // a rock and a quarter in at 5 Hz, the swell in: the hand at its furthest
+        val furthest = 1.0 + 1.25 / 5.0
+        val far = rocking.at(furthest)
+
+        // a rock of a millimetre at least, so the checks below see it
+        FretWiggle.size(vibrato) shouldBeGreaterThan 0.001
+        (far.wrist.x - rest.x) shouldBe (FretWiggle.size(vibrato) plusOrMinus 1e-9)
+        far.wrist.y shouldBe (rest.y plusOrMinus 1e-12)
+        far.wrist.z shouldBe (rest.z plusOrMinus 1e-12)
+        // the finger stays on its stop, and its tip rolls only a share of the way with the hand
+        far.pressed shouldBe mapOf(stop to Digit.Index)
+        (tipOf(far, Digit.Index).x - tipOf(still.at(furthest), Digit.Index).x) shouldBe
+            (FretWiggle.ROLL * FretWiggle.size(vibrato) plusOrMinus 0.0005)
+
+        for (t in listOf(1.2, 1.5, 1.8)) {
+            withClue(t) { still.at(t).wrist.x shouldBe (rest.x plusOrMinus 1e-12) }
+        }
+
+        // not before the note, and not after it is held: at crests of the rock (0.95 s and 2.25 s, a quarter of a
+        // rock off the note's start at 5 Hz), where a rocking hand would be at its furthest
+        rocking.at(0.95).wrist.x shouldBe (rest.x plusOrMinus 1e-12)
+        rocking.at(2.25).wrist.x shouldBe (rest.x plusOrMinus 1e-12)
+    }
+
+    "the hand stands still once the note's gate ends, though the next pluck is still to come (KLANG-00485)" {
+        val stop = Stop(string = 2, fret = 5)
+        val vibrato = Wobble(vibrato = 0.3, vibratoRate = 5.0)
+        val hand = FrettingHand(
+            plucks = listOf(pluck(1.0, 5, stop, held = 0.5, wobble = vibrato), pluck(2.0, 5, stop, held = 0.5)),
+            neck = neck,
+            skeleton = skeleton,
+        )
+        val rest = hand.wristAt(5.0).x
+
+        // a crest of the rock while the note is held (1.15 s), and one after its gate, before the next pluck (1.75 s)
+        abs(hand.at(1.15).wrist.x - rest) shouldBe (FretWiggle.size(vibrato) plusOrMinus 1e-9)
+        hand.at(1.75).wrist.x shouldBe (rest plusOrMinus 1e-12)
+    }
+
+    "a note on an open string does not rock the hand: no finger stops it" {
+        val open = FrettingHand(
+            plucks = listOf(pluck(1.0, 5, Stop(string = 2, fret = 0), held = 1.0, wobble = Wobble(vibrato = 0.5, tremolo = 1.0))),
+            neck = neck,
+            skeleton = skeleton,
+        )
+        val rest = open.wristAt(5.0).x
+
+        for (t in listOf(1.2, 1.25, 1.3, 1.5)) {
+            withClue(t) { abs(open.at(t).wrist.x - rest) shouldBeLessThan 1e-12 }
+        }
     }
 })
