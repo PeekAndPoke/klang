@@ -1,6 +1,6 @@
 # KLANG-00449: Live act: the music and its events from the engine, live
 
-> **Status (2026-11-16): IN PROGRESS.** The band plays live in the app, a first version (steps 1 to 4). Waiting for KLANG-00450 (the same cycles asked twice give the same events); open: a song that grows and changes, which instruments a song has.
+> **Status (2026-12-15): DONE.** The band plays what is heard (the maintainer); parts and cues moved to KLANG-00521
 >
 > **Part of:** KLANG-00447 (Live act: a band on a stage, played by the song)
 
@@ -60,7 +60,7 @@ also while its code is edited.
 4. **Which instruments a song has, and who plays them.** The maintainer: "we also need to figure out how a song can
    announce which instruments it has and which musician should play it". Today the band Notstrom is wired to Der
    Schmetterling's tags by hand (`kick`, `snare`, `hats`, `bass`, `guitar1` to `guitar3`, `lead`, `trommel`). A
-   broader topic, likely a ticket of its own: what a song says about its parts, what a band can play, and what
+   broader topic, now a ticket of its own (KLANG-00521): what a song says about its parts, what a band can play, and what
    happens to a part nobody plays and a player with no part.
 5. **A song that changes while it plays** (an edit): a horizon ("known as far as here") and a signal that it
    changed, and plans that can be made again from a moment on.
@@ -121,7 +121,7 @@ also while its code is edited.
    the form of 'empty voices' with special tags or similar... this can than also use the sprudel patterns". So a
    move, a light or a camera is asked for from the song itself, in time with it, by a voice that makes no sound.
    Today the reader drops events without tags and control events; a signal would come through there. Likely a
-   ticket of its own in KLANG-00447, together with how a song says who plays what.
+   ticket of its own, KLANG-00521, together with how a song says who plays what.
 
 ## Acceptance
 
@@ -133,3 +133,8 @@ from the moment it is opened.
 - 2026-11-16: created.
 - 2026-11-16: the rolling look ahead of 8 cycles, as a trial (step 5); the idea of choreography signals noted (step 7).
 - 2026-11-16: the song forgets what lies 16 seconds behind what is heard; the maintainer saw the trial run.
+- 2026-12-15: the maintainer: the band plays what is heard. Der Schmetterling's marimba solo is new every time and
+  Rune plays the new notes, rhythm and all (KLANG-00450 holds). The stutter has not shown for a long time, on the Mac
+  mini either. An edit or a tempo change making the band anew stays accepted. Which parts a song has, who plays
+  them, and the song's cues moved to KLANG-00521. The acceptance holds.
+- 2026-12-15: DONE. The band plays what is heard (the maintainer); parts and cues moved to KLANG-00521

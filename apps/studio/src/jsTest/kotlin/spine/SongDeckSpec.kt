@@ -269,6 +269,18 @@ class SongDeckSpec : StringSpec({
         }
     }
 
+    "a tempo change while the song plays reaches the stage (KLANG-00450)" {
+        withDeck { deck, _ ->
+            val ctrl = deck.play(song("a"))
+            eventually { ctrl.state().isPlaying shouldBe true }
+            playbacks.nowPlaying()?.rpm shouldBe 30.0
+
+            ctrl.setRpm(45.0)
+
+            eventually { playbacks.nowPlaying()?.rpm shouldBe 45.0 }
+        }
+    }
+
     "the deck takes the stage from a waiting song" {
         withDeck { deck, engine ->
             val waiting = engine.page("w")

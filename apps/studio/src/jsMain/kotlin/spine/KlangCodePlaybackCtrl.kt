@@ -142,9 +142,15 @@ class KlangCodePlaybackCtrl private constructor(private val config: Config) : Pl
 
     /** The subscriptions this controller holds till it is [release]d. */
     private val subscriptions: List<() -> Unit> = listOf(
-        // Backend tempo sync: debounced on rpm changes only, so typing code doesn't delay the sync.
+        // Backend tempo sync: debounced on rpm changes only, so typing code doesn't delay the sync. The stage hears the
+        // new tempo too, so what follows the song (the live act's bars) is not left at the old one (KLANG-00450).
         _state.map { it.rpm }.distinct().debounce(150).subscribeToStream { newRpm ->
-            if (newRpm > 0.0) _playback()?.updateRpm(newRpm)
+            if (newRpm > 0.0) {
+                _playback()?.let {
+                    it.updateRpm(newRpm)
+                    publishNowPlaying(it)
+                }
+            }
         },
 
         // The cycle counter follows the playing playback's completed cycles, when their end is heard (KLANG-00399): a

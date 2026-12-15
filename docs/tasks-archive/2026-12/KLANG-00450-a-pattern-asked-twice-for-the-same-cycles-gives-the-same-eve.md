@@ -1,6 +1,6 @@
 # KLANG-00450: A pattern asked twice for the same cycles gives the same events: wall-clock seeds and sub-cycle windows
 
-> **Status (2026-11-16): IN PROGRESS.** Handed over by the maintainer through Klang-Research (2026-11-16), for the live act KLANG-00449.
+> **Status (2026-12-15): DONE.** The maintainer's look holds; the tempo slider now reaches the stage
 
 ## Why this exists
 
@@ -142,3 +142,11 @@ clean rounds (their report, not run here).
 Open: the maintainer's look in the browser (the band follows what sounds, also with `seed(Random.nextInt())` and
 after a code edit). Found by their review, older, not fixed: the studio's tempo slider does not publish
 `nowPlaying`, so the band's bar length keeps the old tempo until the next Play.
+
+## 2026-12-15: the maintainer's look, and the tempo slider
+
+The maintainer: the band plays what is heard; Der Schmetterling's marimba solo is new every time and Rune plays the
+new notes, rhythm and all. The tempo slider found by the review: `KlangCodePlaybackCtrl`'s tempo sync now also
+publishes `nowPlaying`, so the live act's bars follow a tempo change while the song plays (`SongDeckSpec`, "a tempo
+change while the song plays reaches the stage", mutation-checked). Closed with the maintainer.
+- 2026-12-15: DONE. The maintainer's look holds; the tempo slider now reaches the stage
