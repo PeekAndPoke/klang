@@ -35,7 +35,17 @@ the show" and waits (`WAITS`, default 28 s; 40 s lets the fog settle).
 
 Example: `CAMS=wide,reverse EXTRA='&front=1' WAITS=40 klangviz/tools/shots/shoot.sh $PWD/tmp/shots/a forest`.
 
+## Motion: a burst of frames
+
+A still cannot show what lives in motion (a snap, a jolt), and in the notstrom app `t=` is not taken from the address
+(a stopped show plays no notes, so the band only rests). `klangviz/tools/shots/burst.py` keeps every frame of one
+running show for a few seconds, through Chrome's screencast (about 60 a second), with app-shot's own server, Chrome and
+GPU lock: `taskset -c 0-<nproc/2 - 1> nice -n 19 ionice -c3 python3 klangviz/tools/shots/burst.py
+$PWD/tmp/<dir> 40 3 'seed=7&world=day&vista=sea&cam=-1.9,1.7,-1.9&at=0.1,1.3,-2.0'` (out dir, seconds after the
+start, seconds kept, the query). The frames are `f-<n>-<ms>.jpg`; lay every second or fourth on a contact sheet,
+cropped to what moves. Wucht from his right side: the `cam` and `at` above (KLANG-00524).
+
 ## Reading a still
 
-Switches for stills are in `ref/code-map.md` section 1 (`t=` freezes the show, `seed=` picks the performance, `nohud`).
+Switches for stills are in `ref/code-map.md` section 1 (`t=` freezes the show, but not in the notstrom app, `seed=` picks the performance, `nohud`).
 A GPU still takes about a minute. Compare against a still from before the change, same switches and seed.

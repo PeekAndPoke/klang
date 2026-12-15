@@ -47,10 +47,13 @@ import io.peekandpoke.klang.workshop.threejs.Quaternion
 import io.peekandpoke.klang.workshop.threejs.addScaledVector
 import io.peekandpoke.klang.workshop.threejs.applyAxisAngle
 import io.peekandpoke.klang.workshop.threejs.applyQuaternion
+import io.peekandpoke.klang.workshop.threejs.crossVectors
 import io.peekandpoke.klang.workshop.threejs.emissiveIntensity
 import io.peekandpoke.klang.workshop.threejs.getWorldQuaternion
+import io.peekandpoke.klang.workshop.threejs.lengthSq
 import io.peekandpoke.klang.workshop.threejs.lerp
 import io.peekandpoke.klang.workshop.threejs.quaternion
+import io.peekandpoke.klang.workshop.threejs.worldToLocal
 import io.peekandpoke.kraft.addons.threejs.js.Vector3
 import kotlin.math.PI
 import kotlin.math.exp
@@ -254,7 +257,6 @@ class Drummer(
 
             // at rest the stick lies along the thigh, its tip past the knee, the hand on the thigh
             val resting = vec(REST_OUT * side.sign * s, kit.seat + REST_HIGH * s, REST_FORE * s)
-            val tip = hand.tip.clone().lerp(resting, rest)
             val pole = rig.dir(0.55 * side.sign, -1.0, -0.5)
             val bend = hand.bend * (1 - rest)
             // the elbow stays where it is as the tip lands on the head the stick aims at: the forearm and the wrist
@@ -268,6 +270,12 @@ class Drummer(
             }
 
             val struck = elbowAt(at = down, wrist = -HIT_SNAP)
+            // the wind-up turns the stick up about that elbow, as far as the stroke lifts it: the tip keeps its
+            // distance from the elbow. Lifted straight up and back toward the shoulder (the stroke's own tip, as a
+            // mallet goes), it came nearer the still elbow than the forearm is long, the hand landed past the tip and
+            // the stick flipped round toward the body for a few frames (KLANG-00524: "a very strange snapping")
+            val tip = swungUp(elbow = rig.root.worldToLocal(struck.clone()), down = down, turn = LIFT_TURN * hand.lift)
+                .lerp(resting, rest)
             val reaching = elbowAt(at = tip, wrist = bend)
             val elbow = struck.lerp(reaching, ELBOW_GOES + (1 - ELBOW_GOES) * rest)
             val grip = holdStick(
@@ -468,7 +476,7 @@ class Drummer(
         }
     }
 
-    private companion object {
+    internal companion object {
         /** How far he sways to the left and the right on the stool (the trunk's lean, radians), and the share of it the neck takes back. */
         const val SWAY = 0.035
         const val SWAY_HEAD_BACK = 0.5
@@ -489,6 +497,28 @@ class Drummer(
 
         /** How much of the arm's reach for the tip the elbow takes in a stroke: almost none (see update). */
         const val ELBOW_GOES = 0.1
+
+        /**
+         * How far a stroke's wind-up turns the stick up about the elbow, in radians at the stroke's full lift (`strokeAt`'s
+         * lift, 1 for the hardest hit; the idle hover some 0.16 of it): see [swungUp].
+         */
+        const val LIFT_TURN = 1.0
+
+        /**
+         * Where the tip is with the stick turned up by [turn] radians about the [elbow] from where it lands, [down] (both
+         * in the figure's space): in the upright plane through the two, so the tip keeps its distance from the elbow.
+         * [down] itself where the two stand one above the other (no plane to turn in).
+         */
+        fun swungUp(elbow: Vector3, down: Vector3, turn: Double): Vector3 {
+            val reach = down.clone().sub(elbow)
+            val axis = vec().crossVectors(reach, Y_AXIS)
+
+            if (axis.lengthSq() < 1e-9) {
+                return down.clone()
+            }
+
+            return elbow.clone().add(reach.applyAxisAngle(axis.normalize(), turn))
+        }
 
         /** A hand round its stick: the matched grip (see [HandPreset.Stick]). */
         val STICK: HandPose = HandPreset.Stick.shape.pose()

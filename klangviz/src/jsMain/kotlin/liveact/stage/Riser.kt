@@ -23,7 +23,12 @@ import kotlinx.browser.document
 import org.w3c.dom.CanvasRenderingContext2D
 import org.w3c.dom.HTMLCanvasElement
 import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.exp
+import kotlin.math.hypot
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.roundToInt
 import kotlin.math.sqrt
 
 /**
@@ -103,12 +108,12 @@ class Riser(scene: Scene) {
         body.position.set(0.0, 0.0, MIDDLE_Z)
         scene.add(body)
 
-        // the glow on the floor around the plinth: a soft warm ring, added to what is there
+        // the glow on the floor around the plinth: soft and warm, along its six sides ([poolAt]), added to what is there
         pool = Three.addon.createMeshBasicMaterial(jsObject {
             color = GLOW_COLOR
             transparent = true
         })
-        pool.asDynamic().map = ring()
+        pool.asDynamic().map = pool()
         pool.asDynamic().blending = Blending.AdditiveBlending
         pool.depthWrite = false
         pool.toneMapped = false
@@ -144,20 +149,33 @@ class Riser(scene: Scene) {
         thetaLength = 2 * PI,
     )
 
-    /** The picture of the glow on the floor: nothing in the middle (the plinth stands there), a soft ring, nothing far out. */
-    private fun ring() = Three.addon.createCanvasTexture(
+    /**
+     * The picture of the glow on the floor ([poolAt] over the floor the picture covers): nothing far inside (the plinth
+     * stands there), brightest at its outline and fading out around it, all round its six sides.
+     */
+    private fun pool() = Three.addon.createCanvasTexture(
         (document.createElement("canvas") as HTMLCanvasElement).also { canvas ->
-            canvas.width = 128
-            canvas.height = 128
+            canvas.width = POOL_PIXELS
+            canvas.height = POOL_PIXELS
 
             val g = canvas.getContext("2d") as CanvasRenderingContext2D
-            val fill = g.createRadialGradient(64.0, 64.0, 30.0, 64.0, 64.0, 64.0)
+            val image = g.createImageData(POOL_PIXELS.toDouble(), POOL_PIXELS.toDouble())
+            val data = image.data.asDynamic()
 
-            fill.addColorStop(0.0, "rgba(255,255,255,0)")
-            fill.addColorStop(0.42, "rgba(255,255,255,1)")
-            fill.addColorStop(1.0, "rgba(255,255,255,0)")
-            g.fillStyle = fill
-            g.fillRect(0.0, 0.0, 128.0, 128.0)
+            for (j in 0 until POOL_PIXELS) {
+                for (i in 0 until POOL_PIXELS) {
+                    val x = ((i + 0.5) / POOL_PIXELS * 2 - 1) * (RADIUS + REACH)
+                    val z = ((j + 0.5) / POOL_PIXELS * 2 - 1) * (DEPTH / 2 + REACH)
+                    val k = 4 * (j * POOL_PIXELS + i)
+
+                    data[k] = 255
+                    data[k + 1] = 255
+                    data[k + 2] = 255
+                    data[k + 3] = (255 * poolAt(x = x, z = z)).roundToInt()
+                }
+            }
+
+            g.putImageData(image, 0.0, 0.0)
         },
     )
 
@@ -227,5 +245,59 @@ float riserLineAt(vec2 at) {
   return (1.0 - smoothstep(w - aa, w + aa, d)) * clamp(w / aa, 0.0, 1.0);
 }
 """
+
+        /** How many pixels a side the picture of the glow on the floor has. */
+        const val POOL_PIXELS = 128
+
+        /** How far inside the plinth's outline the glow on the floor begins to rise, in metres (the plinth covers it). */
+        const val POOL_IN = 0.3
+
+        /**
+         * How bright the glow on the floor is at [x], [z] (metres from the plinth's middle, across and front to back), 0
+         * to 1: by the distance to the plinth's outline as it stands on the floor (six sides, pressed to [DEPTH]), so it
+         * follows the six sides (the maintainer, 2026-12-15: "it has to match the shape of the podest. With soft edges
+         * and rounded corners"). Brightest on the outline, rising from [POOL_IN] inside it, gone [REACH] outside; round
+         * the corners outside, as a distance is.
+         */
+        fun poolAt(x: Double, z: Double): Double {
+            val d = outlineDistance(x = abs(x), z = abs(z))
+
+            // NaN-guard: a place of no number has no glow (every comparison with it is false)
+            if (!(d > -POOL_IN && d < REACH)) {
+                return 0.0
+            }
+
+            val rise = if (d < 0.0) 1.0 + d / POOL_IN else 1.0
+            val fade = 1.0 - max(d, 0.0) / REACH
+
+            return rise * smooth(fade)
+        }
+
+        /**
+         * The signed distance from [x], [z] (both at least 0: a quarter of the plinth, the rest mirrored) to the plinth's
+         * outline on the floor, in metres: below 0 inside. The outline's corners in that quarter: (RADIUS, 0) to the
+         * left and right, (RADIUS / 2, DEPTH / 2) at the front.
+         */
+        fun outlineDistance(x: Double, z: Double): Double {
+            val slant = toSegment(x = x, z = z, ax = RADIUS, az = 0.0, bx = RADIUS / 2, bz = DEPTH / 2)
+            val front = toSegment(x = x, z = z, ax = RADIUS / 2, az = DEPTH / 2, bx = 0.0, bz = DEPTH / 2)
+            // inside: behind the front side and behind the slanted one (its outward normal (DEPTH / 2, RADIUS / 2))
+            val inside = z <= DEPTH / 2 && (DEPTH / 2) * (x - RADIUS) + (RADIUS / 2) * z <= 0.0
+            val d = min(slant, front)
+
+            return if (inside) -d else d
+        }
+
+        /** How far [x], [z] is from the segment from ([ax], [az]) to ([bx], [bz]). */
+        private fun toSegment(x: Double, z: Double, ax: Double, az: Double, bx: Double, bz: Double): Double {
+            val ex = bx - ax
+            val ez = bz - az
+            val along = (((x - ax) * ex + (z - az) * ez) / (ex * ex + ez * ez)).coerceIn(0.0, 1.0)
+
+            return hypot(x - ax - along * ex, z - az - along * ez)
+        }
+
+        /** Eased from 0 to 1 and back flat at both ends. */
+        private fun smooth(u: Double): Double = u * u * (3 - 2 * u)
     }
 }

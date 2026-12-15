@@ -145,6 +145,33 @@ class SceneryManagerSpec : StringSpec({
         was shouldBe 1.0
     }
 
+    "on the tour space does not stay for good: a new wish for the shadows brings the fog, and the next land behind it" {
+        val scenery = SceneryManager()
+        var frame = scenery.run(chosen = VistaLook.Tour, shadows = 0.0, seconds = 1.0)
+
+        // on through the lands: a wish for the shadows thickens each land's fog, and the tour moves on behind it once
+        // the land was seen (the fog thins over Vista.VEIL_OUT); a bounded walk, so a tour that stops fails, not hangs
+        var rounds = 0
+
+        while (frame.shown != VistaLook.Space && rounds < 20) {
+            scenery.run(chosen = VistaLook.Tour, shadows = 1.0, seconds = 4.0)
+            frame = scenery.run(chosen = VistaLook.Tour, shadows = 0.0, seconds = Vista.VEIL_OUT + 4.0)
+            rounds++
+        }
+
+        frame.shown shouldBe VistaLook.Space
+
+        // space, a long while without a wish: it stays, and its fog stays thin
+        frame = scenery.run(chosen = VistaLook.Tour, shadows = 0.0, seconds = 60.0)
+        frame.shown shouldBe VistaLook.Space
+        frame.veil shouldBe 0.0
+
+        // the next wish: the fog comes in, the sea comes behind it, and the shadows show there
+        frame = scenery.run(chosen = VistaLook.Tour, shadows = 1.0, seconds = 6.0)
+        frame.shown shouldBe VistaLook.Sea
+        frame.screen shouldBe 1.0
+    }
+
     "the fence never jumps across a change between space and a land: it goes while the fog comes in, and comes back" {
         val scenery = SceneryManager()
 

@@ -1,6 +1,6 @@
 # KLANG-00518: notstrom: real fretboards on the guitars, and Sirene's and Rune's guitars each their own
 
-> **Status (2026-12-15): IN PROGRESS.** Built; the maintainer to look live. Reviewed (round 1 clean, its points applied), the specs mutation-checked.
+> **Status (2026-12-15): DONE.** The maintainer looked live (2026-12-15): fine.
 >
 > **Part of:** KLANG-00447 (Live act: a band on a stage, played by the song)
 
@@ -77,3 +77,4 @@ own).
   and the pickup's half length moved into `StringDesign` (`neckFrom`, `nut`, `BRIDGE`, `POCKET`, `PICKUP_HALF`) and
   asserted by the spec; the board's program keyed by its code; one `fwidth` for all the inlays; the knobs comment;
   RUNE's Morse written letter by letter. None skipped.
+- 2026-12-15: DONE. The maintainer looked live (2026-12-15): fine.

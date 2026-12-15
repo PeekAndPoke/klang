@@ -105,7 +105,7 @@ class SceneryManager {
         // NaN-guard: a wish of no number asks for nothing
         val asked = if (shadows > 0.0) shadows else 0.0
         // the wall first, with the fog as it stood: the tour and a change of land wait for it to stand thick
-        val open = opening.follow(chosen = chosen, dt = dt, veil = maxOf(0.0, fog.thick)).coerceIn(0.0, 1.0)
+        val open = opening.follow(chosen = chosen, dt = dt, veil = maxOf(0.0, fog.thick), shadows = asked).coerceIn(0.0, 1.0)
         // during a change of land only what both offer
         val next = opening.waiting
         val own = if (next != null) opening.shown.offers and next.offers else opening.shown.offers

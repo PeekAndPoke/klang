@@ -25,6 +25,7 @@ import io.peekandpoke.klang.workshop.threejs.uniformsOf
 import io.peekandpoke.kraft.addons.threejs.js.Group
 import io.peekandpoke.kraft.addons.threejs.js.Material
 import io.peekandpoke.kraft.addons.threejs.js.MaterialSide
+import io.peekandpoke.kraft.addons.threejs.js.Vector3
 import io.peekandpoke.kraft.utils.jsObject
 import kotlin.math.PI
 import kotlin.math.acos
@@ -45,7 +46,7 @@ import kotlin.math.acos
  * The rim and the water, added to [group]; [time] and [level] are the crowd's own (the time, how bright the stage's
  * light is). Each frame: [sky].
  */
-class Water(group: Group, time: Uniform<Double>, level: Uniform<Double>) {
+class Water(group: Group, time: Uniform<Double>, level: Uniform<Double>, hue: Uniform<Vector3>, crystal: Uniform<Double>) {
 
     private val horizon = uniform(vec(0.0, 0.0, 0.0))
     private val zenith = uniform(vec(0.0, 0.0, 0.0))
@@ -69,6 +70,8 @@ class Water(group: Group, time: Uniform<Double>, level: Uniform<Double>) {
                     "uLevel" to level,
                     "uHorizon" to horizon,
                     "uZenith" to zenith,
+                    "uFireHue" to hue,
+                    "uCrystal" to crystal,
                 )
                 vertexShader = VERTEX
                 fragmentShader = FRAGMENT
@@ -222,6 +225,7 @@ vec3 rimTop() {
         val FRAGMENT = """
   uniform float uTime, uLevel;
   uniform vec3 uHorizon, uZenith;
+  $LIGHTS_GLSL
   varying vec3 vWorld;
   $STAGE_EDGE_GLSL
   const float PI = 3.14159265;
@@ -232,6 +236,37 @@ vec3 rimTop() {
   const float FLAME_HIGH = ${(TheatreTiers.surface(0.0) + FIRE_HEART - SURFACE).toFixed(3)};
   const vec3 DARK = vec3(2.0, 3.0, 8.0) / 255.0;
   float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+  // the space ship's depth seen through the glass of the ring round the stage (KLANG-00526; the maintainer,
+  // 2026-12-15: "Nothing that catches the eye immediately but things that make it more interesting if one pays
+  // attention to"): three levels of ribs (along the radius) and rings (round the middle) below each other, fainter
+  // the deeper, their lines softened by the pixel's size and gone where finer than a pixel (nothing shimmers); far
+  // down a few small lights, one in a few blinking slowly
+  vec3 shaft(vec3 eye) {
+    vec3 c = vec3(0.0);
+    float down = max(-eye.y, 0.05);
+    for (int k = 0; k < 3; k++) {
+      float depth = 2.5 * pow(2.6, float(k));
+      vec3 q = vWorld + eye * (depth / down);
+      float ang = atan(q.x, q.z) / (2.0 * PI) * 36.0;
+      float rad = length(q.xz) * 0.8;
+      float wa = fwidth(ang) + 1e-4;
+      float wr = fwidth(rad) + 1e-4;
+      float rib = (1.0 - smoothstep(0.05, 0.05 + wa, abs(fract(ang) - 0.5))) * (1.0 - smoothstep(0.15, 0.4, wa));
+      float ring = (1.0 - smoothstep(0.04, 0.04 + wr, abs(fract(rad) - 0.5))) * (1.0 - smoothstep(0.15, 0.4, wr));
+      float lit = 0.6 + 0.4 * hash(floor(vec2(ang, rad)) + float(k) * 7.0);
+      c += vec3(0.035, 0.045, 0.06) * max(rib, ring) * lit * exp(-float(k) * 0.9);
+    }
+    vec3 deep = vWorld + eye * (30.0 / down);
+    vec2 cell = floor(deep.xz * 0.4);
+    float h = hash(cell + 3.7);
+    float d = length(fract(deep.xz * 0.4) - 0.5);
+    float blink = mix(1.0, step(0.5, fract(uTime * 0.35 + h * 10.0)), step(0.985, h));
+    vec3 tint = mix(uFireHue, vec3(1.0, 0.55, 0.25), step(0.975, h));
+    // gone where a cell is about a pixel or less, so they never sparkle at a grazing look
+    float fine = 1.0 - smoothstep(0.3, 1.0, length(fwidth(deep.xz * 0.4)));
+    c += tint * 0.5 * exp(-d * d * 300.0) * step(0.94, h) * blink * fine;
+    return c;
+  }
   void main() {
     vec2 p = vWorld.xz;
     // the water: a circle round the stage (POND_R round POND_Z), the stage's own circle inside it (the maintainer,
@@ -253,6 +288,8 @@ vec3 rimTop() {
     float t = uTime;
     vec2 slope = 0.022 * vec2(sin(p.x * 0.9 + t * 0.6) + sin(p.y * 1.3 - t * 0.45), sin(p.y * 0.8 + t * 0.5) + sin(p.x * 1.1 + t * 0.7))
       + 0.010 * vec2(sin(p.x * 5.1 + p.y * 2.3 + t * 1.9), sin(p.y * 4.7 - p.x * 2.9 + t * 2.2));
+    // on the space ship no water: polished black glass, flat (KLANG-00526)
+    slope *= 1.0 - uCrystal;
     vec3 n = normalize(vec3(-slope.x, 1.0, -slope.y));
     vec3 eye = normalize(vWorld - cameraPosition);
     vec3 r = reflect(eye, n);
@@ -263,7 +300,7 @@ vec3 rimTop() {
     float outward = max(dot(normalize(r.xz + vec2(1e-5)), normalize(p)), 0.0);
     float shimmer = (1.0 - smoothstep(0.02, 0.22, r.y)) * outward * (0.5 + 0.5 * hash(floor(p * 9.0 + floor(t * 6.0))));
     vec3 crowd = vec3(0.10, 0.055, 0.02) * shimmer;
-    // the fires at the aisles' ends: a trembling streak under each
+    // the fires at the aisles' ends: a trembling streak under each; the crystals' steadier, in their colour
     vec3 fire = vec3(0.0);
     for (int i = 0; i < int(LOWER) - 1; i++) {
       float a = (float(i) - (LOWER / 2.0 - 1.0)) * PI / LOWER;
@@ -276,12 +313,14 @@ vec3 rimTop() {
       vec3 at = vec3(off * sin(a), FLAME_HIGH + ${SURFACE.toFixed(3)}, off * cos(a));
       vec3 l = normalize(at - vWorld);
       float d = max(dot(r, l), 0.0);
-      float flick = 0.85 + 0.15 * sin(t * 11.0 + float(i) * 3.1);
-      fire += vec3(1.0, 0.45, 0.12) * (pow(d, 1400.0) * 5.0 + pow(d, 90.0) * 0.18) * flick;
+      float flick = lightsAlive(0.85 + 0.15 * sin(t * 11.0 + float(i) * 3.1), float(i) * 3.1);
+      fire += lightsTint(vec3(1.0, 0.45, 0.12)) * (pow(d, 1400.0) * 5.0 + pow(d, 90.0) * 0.18) * flick;
     }
     // the rim's line of light: its glow on the water just before it, and its mirror image right at the stone
     vec3 rimLight = $WARM * (0.06 * exp(inside * 1.4) + 0.35 * exp(inside * 9.0) * (0.8 + 0.2 * sin(p.x * 3.0 + t * 1.5)));
     vec3 colour = vec3(0.003, 0.005, 0.008) + fresnel * (sky + crowd) + fire + rimLight;
+    // under the glass the ship's depth, where the glass lets it through
+    colour += uCrystal * (1.0 - fresnel) * shaft(eye);
     gl_FragColor = vec4(DARK * 0.5 + colour * uLevel, 1.0);
   }"""
     }

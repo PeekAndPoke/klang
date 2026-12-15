@@ -39,8 +39,8 @@ import io.peekandpoke.klang.workshop.threejs.getPixelRatio
 import io.peekandpoke.klang.workshop.threejs.getWorldPosition
 import io.peekandpoke.klang.workshop.threejs.map
 import io.peekandpoke.klang.workshop.threejs.onBeforeCompile
-import io.peekandpoke.klang.workshop.threejs.set
 import io.peekandpoke.klang.workshop.threejs.scale
+import io.peekandpoke.klang.workshop.threejs.set
 import io.peekandpoke.klang.workshop.threejs.toneMapping
 import io.peekandpoke.klang.workshop.threejs.uniform
 import io.peekandpoke.kraft.addons.threejs.js.CanvasTexture
@@ -51,14 +51,14 @@ import io.peekandpoke.kraft.addons.threejs.js.Scene
 import io.peekandpoke.kraft.addons.threejs.js.Vector3
 import io.peekandpoke.kraft.addons.threejs.js.WebGLRenderer
 import io.peekandpoke.kraft.utils.jsObject
-import kotlin.math.PI
-import kotlin.math.max
-import kotlin.math.min
-import kotlin.math.pow
 import kotlinx.browser.document
 import kotlinx.browser.window
 import org.w3c.dom.CanvasRenderingContext2D
 import org.w3c.dom.HTMLCanvasElement
+import kotlin.math.PI
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.pow
 
 // The stage: floor, the wall behind it, the lamps, the drummer's riser. Nothing here knows the band.
 
@@ -836,6 +836,14 @@ class Stage(
             beat = show.beatAt(t),
             level = glow,
             sky = skyLight,
+            // what burns at the theatre's aisles: as the land behind the fence has it, fire where none is open (the
+            // wall closed keeps the land it closed over as shown)
+            burning = if (variants.stage == StageLook.Mesh && backdrop.frame.open > 0.0) {
+                backdrop.frame.shown.lights
+            } else {
+                TheatreLights.Fire
+            },
+            dt = dt,
         )
     }
 

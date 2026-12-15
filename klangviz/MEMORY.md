@@ -42,6 +42,10 @@ gates the band's shadows).
   desert's dunes a lifted mesh in sediment bands (`ref/scenery.md`). One program per land by a `VISTA` define, none
   for the closed wall, all compiled ahead (`Fence.warm`, KLANG-00515). They are the dearest thing on the screen. A new
   land: its kind, its pass, its file, `FarScene`'s list.
+- **What burns at the aisles** (KLANG-00526): the land says it (`VistaLook.lights`, `TheatreLights`): fire, or on the
+  space ship blue crystals, whose light the stone, the walls and the water take on (`LIGHTS_GLSL`); the pond there is
+  black glass over the ship's depth. The fires stand before the fence, where no fog hides a change, so it is eased
+  over 2 s on the page's clock (`TheatreLightsFade`); the wall closed has fire.
 - **The floor and the fog** (KLANG-00517): a land never lights the theatre. The fog stays the theatre's dark; the floor
   (plain and mirror) ends where the land has its edge (`FLOOR_EDGE_GLSL`, `floorEdge`) and the painting fades from
   the theatre's dark into the land's ground from there (`vFloorBeyond`).
@@ -92,6 +96,12 @@ gates the band's shadows).
 - **No spec compiles a shader**: the specs stub `compileAsync`, and a broken land's program draws nothing but the
   sky. `shots.py` keeps the browser's console (`<out>/console.log`) and names every shader error: read that line
   after every round of stills.
+- **The fog hides only the land behind the fence**: anything in the theatre (its lights, the pond, the band) is in
+  plain view while a land changes; a change there is eased, never cut (KLANG-00526's first try cut in one frame).
+- **A spec loop that waits for the scenery** is bounded (`rounds < 20`) and asserts after: an unbounded one hung the
+  JVM tests for an hour on 2026-12-15 when its timing was wrong (the fog thins over `Vista.VEIL_OUT`).
+- **Motion lives in a burst, not a still**: `tools/shots/burst.py` keeps every frame of a running show for some
+  seconds (notstrom takes no `t=`); a snap or a jolt shows only there (`ref/shots.md`).
 - **Plain data in jsMain**: `Score.kt`, `band/Cast.kt`, `band/StagePlot.kt`, `band/members/` hold no three.js but
   sit in `jsMain`, so their specs run only in the browser.
 
@@ -106,9 +116,11 @@ gates the band's shadows).
   (a song's parts and cues from KlangScript).
 - KLANG-00483: the falcon lands on Sirene's hand while she plays the trumpet; planned (the camera borrows her hand while
   her part pauses), not built.
-- KLANG-00524: Wucht's arm snapping on the snare and the toms.
-- Built, for the maintainer to look at live (a review doc of 2026-12-15 lists them): KLANG-00485, 00487, 00489, 00494,
-  00498, 00500, 00517, 00518, and the Mac mini's numbers for 00516.
+- Built, for the maintainer to look at live: KLANG-00524 (Wucht's stick no longer flips in the wind-up), KLANG-00526
+  (space's crystals, its glass pond), KLANG-00485 (the vibrato halved); KLANG-00494 and the Mac mini's numbers for
+  00516 not seen yet. KLANG-00500 (the walk) waits for an in-depth session with the maintainer.
+- Space, KLANG-00525 (idea): structure on its deck and rays, quiet details inside the ship; KLANG-00527 (idea): a dark
+  cube far off, seen only in a turn (a wink, not a copy of anyone's design).
 - The hands close-up (`?view=hands-<player>-<n>`) showed the player from behind in stills of 2026-12-15 (the band
   turned at that moment?); not looked into.
 - New lands from the concept art (the palace looks the strongest), built the KLANG-00516 way.
@@ -117,6 +129,9 @@ gates the band's shadows).
 
 ## History
 
+- 2026-12-15: the maintainer's live review: 00487, 00489, 00498, 00517, 00518 closed; Wucht's stick turns about the
+  elbow (KLANG-00524); space leaves the tour at a new wish, its roof at half, Mars lit by the dwarf, its ring of
+  lights at the dome's foot, blue crystals and a glass pond (KLANG-00526); the riser's glow six-sided.
 - 2026-12-15: the tickets gone through with the maintainer: 00446, 00449, 00450, 00456, 00458, 00465, 00509, 00515
   closed; 00521 to 00524 filed; 00479 the plan with 00520 as its worklist.
 - 2026-12-15: the peaks as triangles lit by their geometry, the river on a flat floor; the desert's dunes rebuilt

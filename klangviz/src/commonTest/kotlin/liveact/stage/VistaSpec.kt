@@ -5,6 +5,7 @@
 
 package io.peekandpoke.klang.viz.liveact.stage
 
+import io.kotest.assertions.withClue
 import io.kotest.core.spec.style.StringSpec
 import io.kotest.matchers.doubles.plusOrMinus
 import io.kotest.matchers.shouldBe
@@ -144,6 +145,82 @@ class VistaSpec : StringSpec({
         pinned.shown shouldBe VistaLook.Forest
     }
 
+    "on the tour space gives way at the next wish for the shadows, not at the one it came with, behind the fog" {
+        val tour = VistaOpening()
+
+        tour.follow(chosen = VistaLook.Tour, dt = 0.016, veil = 0.0)
+
+        // on to space: each land seen through thin fog, then hidden (bounded, so a tour that stops fails, not hangs)
+        var rounds = 0
+
+        while (tour.shown != VistaLook.Space && rounds < 20) {
+            tour.follow(chosen = VistaLook.Tour, dt = 0.016, veil = 0.1)
+            tour.follow(chosen = VistaLook.Tour, dt = 0.016, veil = 1.0)
+            rounds++
+        }
+
+        tour.shown shouldBe VistaLook.Space
+
+        // the wish that brought the fog for the change still stands as space is seen: space stays
+        repeat(3) {
+            tour.follow(chosen = VistaLook.Tour, dt = 0.016, veil = 0.0, shadows = 1.0)
+        }
+
+        tour.shown shouldBe VistaLook.Space
+        tour.changing shouldBe false
+
+        // let go, and wished for anew: the next land waits behind the fog, which space never brings on its own
+        tour.follow(chosen = VistaLook.Tour, dt = 0.016, veil = 0.0, shadows = 0.0)
+        tour.changing shouldBe false
+        tour.follow(chosen = VistaLook.Tour, dt = 0.016, veil = 0.0, shadows = 0.6)
+        tour.changing shouldBe true
+        tour.waiting shouldBe VistaLook.Sea
+        tour.follow(chosen = VistaLook.Tour, dt = 0.016, veil = 0.9, shadows = 0.6)
+        tour.shown shouldBe VistaLook.Space
+        tour.follow(chosen = VistaLook.Tour, dt = 0.016, veil = 1.0, shadows = 0.6)
+        tour.shown shouldBe VistaLook.Sea
+        tour.changing shouldBe false
+
+        // a land with a screen moves on only by its fog, as before: a wish alone does nothing
+        tour.follow(chosen = VistaLook.Tour, dt = 0.016, veil = 0.1, shadows = 0.0)
+        tour.follow(chosen = VistaLook.Tour, dt = 0.016, veil = 0.1, shadows = 1.0)
+        tour.shown shouldBe VistaLook.Sea
+        tour.changing shouldBe false
+    }
+
+    "on the tour space is seen before it gives way: a wish that lapses and comes back in the fog it came behind keeps it" {
+        val tour = VistaOpening()
+
+        tour.follow(chosen = VistaLook.Tour, dt = 0.016, veil = 0.0)
+
+        var rounds = 0
+
+        while (tour.shown != VistaLook.Space && rounds < 20) {
+            tour.follow(chosen = VistaLook.Tour, dt = 0.016, veil = 0.1)
+            tour.follow(chosen = VistaLook.Tour, dt = 0.016, veil = 1.0)
+            rounds++
+        }
+
+        tour.shown shouldBe VistaLook.Space
+
+        // still in the fog it came behind, not seen yet: the wish lapses and comes back
+        tour.follow(chosen = VistaLook.Tour, dt = 0.016, veil = 0.9, shadows = 0.0)
+        tour.follow(chosen = VistaLook.Tour, dt = 0.016, veil = 0.9, shadows = 1.0)
+        tour.changing shouldBe false
+        tour.follow(chosen = VistaLook.Tour, dt = 0.016, veil = 1.0, shadows = 1.0)
+        tour.shown shouldBe VistaLook.Space
+    }
+
+    "space chosen, not toured, stays whatever the shadows wish" {
+        val space = VistaOpening()
+
+        space.follow(chosen = VistaLook.Space, dt = 0.016, veil = 0.0, shadows = 0.0)
+        space.follow(chosen = VistaLook.Space, dt = 0.016, veil = 0.0, shadows = 1.0)
+        space.follow(chosen = VistaLook.Space, dt = 0.016, veil = 1.0, shadows = 1.0)
+        space.shown shouldBe VistaLook.Space
+        space.changing shouldBe false
+    }
+
     "each land has the surrounding that belongs to it; the wall and the tour none" {
         VistaLook.Forest.around shouldBe Surrounding.Forest
         VistaLook.Abbey.around shouldBe Surrounding.Ruins
@@ -184,5 +261,43 @@ class VistaSpec : StringSpec({
         swap.hold(Surrounding.Stones)
         swap.shown shouldBe Surrounding.Stones
         swap.share shouldBe 1.0
+    }
+
+    "on the space ship crystals glow at the aisles, in blue; every other land keeps its fire (KLANG-00526)" {
+        VistaLook.Space.lights shouldBe TheatreLights.BlueCrystals
+        VistaLook.Space.lights.crystals shouldBe Triple(0.35, 0.65, 1.0)
+
+        for (look in VistaLook.entries.filter { it != VistaLook.Space }) {
+            withClue(look) {
+                look.lights shouldBe TheatreLights.Fire
+            }
+        }
+
+        TheatreLights.Fire.crystals shouldBe null
+    }
+
+    "the change between fire and crystals is eased over TURN seconds, both ways, in the crystals' own colour" {
+        val fade = TheatreLightsFade()
+
+        fade.follow(to = TheatreLights.Fire, dt = 0.0, first = true)
+        fade.share shouldBe 0.0
+
+        fade.follow(to = TheatreLights.BlueCrystals, dt = TheatreLightsFade.TURN / 4)
+        fade.share shouldBe (0.25 plusOrMinus 1e-12)
+        fade.hue shouldBe TheatreLights.BlueCrystals.crystals
+
+        fade.follow(to = TheatreLights.BlueCrystals, dt = TheatreLightsFade.TURN)
+        fade.share shouldBe 1.0
+
+        // back to fire: the crystals fade in their own colour
+        fade.follow(to = TheatreLights.Fire, dt = TheatreLightsFade.TURN / 2)
+        fade.share shouldBe (0.5 plusOrMinus 1e-12)
+        fade.hue shouldBe TheatreLights.BlueCrystals.crystals
+
+        // a frame of no number moves nothing; the first frame is where it is asked to be
+        fade.follow(to = TheatreLights.Fire, dt = Double.NaN)
+        fade.share shouldBe (0.5 plusOrMinus 1e-12)
+        fade.follow(to = TheatreLights.BlueCrystals, dt = 0.0, first = true)
+        fade.share shouldBe 1.0
     }
 })

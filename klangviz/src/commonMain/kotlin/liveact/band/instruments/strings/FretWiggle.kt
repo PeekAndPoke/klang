@@ -27,8 +27,11 @@ import kotlin.math.sqrt
  * [RAMP_OUT] before the note ends, so the hand never jumps.
  */
 object FretWiggle {
-    /** How far the hand rocks at the most, each way along the string, in metres. */
-    const val MOST = 0.004
+    /**
+     * How far the hand rocks at the most, each way along the string, in metres (the maintainer, 2026-12-15, of 4 mm:
+     * "It works fine, but let us half the intensity.").
+     */
+    const val MOST = 0.002
 
     /** The vibrato depth at which the hand rocks its [MOST], in semitones. */
     const val FULL = 0.5

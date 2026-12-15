@@ -37,10 +37,11 @@ enum class VistaLook(val word: String, val kind: Int, val around: Surrounding?) 
 
     /**
      * Space all round, through the glass of a dome: a nebula of magenta and deep blue, stars, a white dwarf where the
-     * night's moon stands, a ringed planet low on the left, now and then a shooting star; the dome's dark ribs with
-     * running lights end in a ring short of the top, the crown open; inside it a dark deck, a ring of lights where the
-     * plateau ends (the maintainer, 2026-12-13, after the concept art "the void cathedral": "the idea stands", and of
-     * its architecture: "not too bad ... maybe we start from there"). Nothing grows round the audience there; on the
+     * night's moon stands, a red planet low on the left (a ringed one until 2026-12-15), now and then a shooting star;
+     * the dome's dark ribs with running lights end in a ring short of the top, the crown open; inside it a dark deck, a
+     * ring of lights along the dome's foot (until 2026-12-15 where the plateau ends) (the maintainer, 2026-12-13,
+     * after the concept art "the void cathedral": "the idea stands", and of its architecture: "not too bad ... maybe we
+     * start from there"). Nothing grows round the audience there; on the
      * [Tour] last (the maintainer, 2026-12-14: "add the spaceship to the vistas by default"; until then it was left out
      * as another world, not a land on this one).
      */
@@ -71,6 +72,16 @@ enum class VistaLook(val word: String, val kind: Int, val around: Surrounding?) 
         get() = when (this) {
             Space -> SceneryOffers(screen = false, fence = false, surroundings = false)
             Wall, Sea, Peaks, Forest, Abbey, Desert, Tour -> SceneryOffers.ALL
+        }
+
+    /**
+     * What burns at the theatre's aisles while this land is shown ([TheatreLights], KLANG-00526): glowing crystals on
+     * the space ship (no open fire there), fire everywhere else.
+     */
+    val lights: TheatreLights
+        get() = when (this) {
+            Space -> TheatreLights.BlueCrystals
+            Wall, Sea, Peaks, Forest, Abbey, Desert, Tour -> TheatreLights.Fire
         }
 
     companion object {
@@ -104,6 +115,12 @@ class VistaOpening {
     /** Whether the land shown was seen through thin fog since it came: only then does the tour move on. */
     private var seen = false
 
+    /**
+     * Whether the band's shadows and the ghosts were let go while the land shown was seen: on the tour a land with no
+     * screen for them gives way only to a wish for them after that, not to the one still standing from before it came.
+     */
+    private var calm = false
+
     /** The land chosen in place of the one shown, waiting for the fog to stand thick before it; none: no change. */
     var waiting: VistaLook? = null
         private set
@@ -117,14 +134,15 @@ class VistaOpening {
 
     /**
      * The wall [dt] seconds on, with [chosen] chosen now and the fog before it [veil] thick ([VistaVeil]); gives how
-     * far it is open.
+     * far it is open. [shadows]: how far the band's shadows or the ghosts are wished for now (0 to 1): on the tour, a
+     * land with no screen for them (space) gives way to the next for them (see [tour]).
      */
-    fun follow(chosen: VistaLook, dt: Double, veil: Double = 0.0): Double {
+    fun follow(chosen: VistaLook, dt: Double, veil: Double = 0.0, shadows: Double = 0.0): Double {
         val wanted = chosen != VistaLook.Wall
         val first = open < 0.0
 
         if (chosen == VistaLook.Tour) {
-            tour(veil = veil, first = first)
+            tour(veil = veil, first = first, shadows = shadows)
         } else if (wanted) {
             toward(land = chosen, veil = veil, first = first)
         } else {
@@ -155,14 +173,24 @@ class VistaOpening {
         if (first || open <= 0.0 || veil >= Vista.SWAP_AT) {
             shown = land
             seen = false
+            calm = false
             waiting = null
         } else {
             waiting = land
         }
     }
 
-    /** The tour's land with the fog [veil] thick: the first to begin with; the next where the fog hides it whole. */
-    private fun tour(veil: Double, first: Boolean) {
+    /**
+     * The tour's land with the fog [veil] thick: the first to begin with; the next where the fog hides it whole. A
+     * land with no screen for the band's shadows and the ghosts (space) never has its fog come for them, so it would
+     * stay for good (the maintainer, 2026-12-15: "the space scene ... seems as if it never goes away once it is
+     * shown"): there, a new wish for them once it was seen without one ([shadows] above 0) asks for the next land, which comes behind
+     * the fog as a chosen one does (the [SceneryManager] brings the fog in for it). So space stays as long as another
+     * land, till the light plan next asks for the shadows.
+     */
+    private fun tour(veil: Double, first: Boolean, shadows: Double) {
+        val waits = waiting
+
         if (shown !in VistaLook.LANDS) {
             // from the wall (the one land not on the tour): to its first, behind the fog where one is seen
             toward(land = VistaLook.LANDS[0], veil = veil, first = first)
@@ -170,17 +198,37 @@ class VistaOpening {
             if (shown !in VistaLook.LANDS) {
                 return
             }
-        } else {
-            waiting = null
+        } else if (waits != null) {
+            // the next land waiting, asked for from a land with no screen (or a land chosen while one was seen, which
+            // the tour now goes on from): it comes once the fog stands thick
+            toward(land = waits, veil = veil, first = first)
+
+            return
         }
 
         if (veil < Vista.SEEN_BELOW) {
             seen = true
         }
 
+        // NaN-guard: a wish of no number asks for nothing (every comparison with it is false)
+        val wished = shadows > 0.0
+
+        if (seen && !wished) {
+            calm = true
+        }
+
+        val next = VistaLook.LANDS[(VistaLook.LANDS.indexOf(shown) + 1) % VistaLook.LANDS.size]
+
+        if (calm && wished && !shown.offers.screen) {
+            waiting = next
+
+            return
+        }
+
         if (seen && veil >= Vista.SWAP_AT) {
-            shown = VistaLook.LANDS[(VistaLook.LANDS.indexOf(shown) + 1) % VistaLook.LANDS.size]
+            shown = next
             seen = false
+            calm = false
         }
     }
 }

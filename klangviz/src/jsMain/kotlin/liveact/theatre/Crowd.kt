@@ -7,6 +7,8 @@ package io.peekandpoke.klang.viz.liveact.theatre
 
 import io.peekandpoke.klang.viz.liveact.Three
 import io.peekandpoke.klang.viz.liveact.lights.SkyColors
+import io.peekandpoke.klang.viz.liveact.stage.TheatreLights
+import io.peekandpoke.klang.viz.liveact.stage.TheatreLightsFade
 import io.peekandpoke.klang.viz.liveact.toFixed
 import io.peekandpoke.klang.workshop.threejs.Blending
 import io.peekandpoke.klang.workshop.threejs.Points
@@ -60,6 +62,10 @@ class Crowd(private val scene: Scene, look: TheatreLook = TheatreLook.Open) {
     /** The open ground's dark terraces, and the theatre of stone once it was asked for. */
     private val terraces: Mesh
     private var stone: StoneTheatre? = null
+
+    /** What burns at the stone theatre's aisles, eased from frame to frame, and whether a frame has eased it yet. */
+    private val burnt = TheatreLightsFade()
+    private var followed = false
 
     init {
         open = lights(CrowdPlaces.all)
@@ -154,10 +160,26 @@ class Crowd(private val scene: Scene, look: TheatreLook = TheatreLook.Open) {
      * Sets the lights for [t]: [height] is the picture's, in pixels; [energy] how loud the music is (0 to 1) and
      * [low] its low end; [beat] the time in beats; [level] how bright they are (0 to 1: the stage's light coming up
      * in a show that opens, from pitch black; 1 otherwise); [sky] the sky's own light at this time of day, which the
-     * theatre of stone's water mirrors (none: the night sky as made).
+     * theatre of stone's water mirrors (none: the night sky as made); [burning] what burns at its aisles, as the land
+     * behind the fence has it (KLANG-00526), the change toward it eased by [dt], the seconds since the last frame on
+     * the page's clock (the land changes on it too, also while the show waits or a song is paused).
      */
-    fun update(t: Double, height: Double, energy: Double, low: Double, beat: Double, level: Double = 1.0, sky: SkyColors? = null) {
+    fun update(
+        t: Double,
+        height: Double,
+        energy: Double,
+        low: Double,
+        beat: Double,
+        level: Double = 1.0,
+        sky: SkyColors? = null,
+        burning: TheatreLights = TheatreLights.Fire,
+        dt: Double = 0.0,
+    ) {
         stone?.sky(sky)
+        // the change between fire and crystals eased over the frames; on the first, where it is asked to be
+        burnt.follow(to = burning, dt = dt, first = !followed)
+        followed = true
+        stone?.lights(burnt)
         time.value = t
         this.level.value = level
         this.energy.value = energy

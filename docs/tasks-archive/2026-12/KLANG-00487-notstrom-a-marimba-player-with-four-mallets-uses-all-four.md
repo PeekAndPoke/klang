@@ -1,6 +1,6 @@
 # KLANG-00487: notstrom a marimba player with four mallets uses all four
 
-> **Status (2026-12-15): IN PROGRESS.** Built; the maintainer to look live. Reviewed in four rounds, the last clean; the specs mutation-checked. Whether the motion looks right is for the eye.
+> **Status (2026-12-15): DONE.** The maintainer looked live (2026-12-15): "Seems to work flawlessly".
 
 ## Why this exists
 
@@ -100,3 +100,4 @@ mallet (the reviewer's case on a live song's marimba, 57 to 96). In a still, Run
 - 2026-12-15: the follow-up done: the bars' layout is `MarimbaLayout` (commonMain), used by the three.js marimba and
   the plan's specs alike; one `isNatural` for all (the marimba's own, which knew no naturals below midi 0, is gone).
   MarimbaLayoutSpec; 3 mutants killed; review CLEAN (reviewer-opus-high), its MINOR and NIT applied.
+- 2026-12-15: DONE. The maintainer looked live (2026-12-15): "Seems to work flawlessly".

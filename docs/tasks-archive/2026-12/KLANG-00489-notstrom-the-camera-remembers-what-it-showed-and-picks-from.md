@@ -1,8 +1,6 @@
 # KLANG-00489: notstrom the camera remembers what it showed and picks from what it has not shown lately
 
-> **Status (2026-12-15): IN PROGRESS.** Built; the maintainer to look live. The kinds of rounds remember (step 1), the arc behind
-> the crowd (step 2), the angles and the song changes (step 3), and the last flight to the mixing desk carries over
-> to the next song.
+> **Status (2026-12-15): DONE.** The maintainer looked live (2026-12-15): fine.
 
 ## Why this exists
 
@@ -127,3 +125,4 @@ klangviz js green; the starting-places mutant killed; review CLEAN (reviewer-opu
   review round 1 CLEAN (a fresh reviewer-opus-high), its MINORs applied.
 - 2026-12-15: the last flight to the mixing desk carries over to the next song (`CameraMemory.flew`). LookPlanSpec;
   5 mutants killed; review round 1 CLEAN (a fresh reviewer-opus-high), its MINORs and NITs applied.
+- 2026-12-15: DONE. The maintainer looked live (2026-12-15): fine.

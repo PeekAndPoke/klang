@@ -1,6 +1,7 @@
 # KLANG-00485: notstrom the guitar hand wiggles on a note with vibrato or tremolo
 
-> **Status (2026-12-15): IN PROGRESS.** Built; the maintainer to look live. Reviewed (round 1 clean, its points applied), the specs mutation-checked.
+> **Status (2026-12-15): IN PROGRESS.** The maintainer looked live: "It works fine, but let us half the intensity";
+> the rocking halved (`FretWiggle.MOST` 4 mm to 2 mm), to be seen once more.
 
 ## Why this exists
 
@@ -86,3 +87,4 @@ to 0.35 semitones with a tremolo, the landing's held A at 0.30) rock the most; `
   square-root law pinned; the vibrato's size given a lower bound. None skipped.
 - 2026-12-15: the maintainer confirmed the decisions (the fretting hand, every string player by default; subtle but
   visible); not seen live yet.
+- 2026-12-15: the maintainer looked live: "It works fine, but let us half the intensity". `MOST` 4 mm to 2 mm.

@@ -1,8 +1,9 @@
 # KLANG-00500: notstrom a real walking model: feet that stay on the floor, rolling over the ball, one walk API
 
-> **Status (2026-11-29): IN PROGRESS. Step 1 (the walk model, `Walker`) and step 4 (the page `/dev/walk`) built and
-> reviewed (five rounds, the last clean); waiting for the maintainer's look. The web research came back (webq 20261129T105815-2be1b021507b, after the quarantine's restart): the
-> timing, the cadence and the hips' high and low points are verified below; the rest is still from memory.**
+> **Status (2026-12-15): IN PROGRESS.** The maintainer looked at `/dev/walk` (2026-12-15): "This needs more in depth
+> sessions. Too many observations and unsorted thoughts for now." Next: a session with the maintainer, nothing built before.
+> Built so far: step 1 (the walk model, `Walker`) and step 4 (the page `/dev/walk`), reviewed in five rounds; the web
+> research (webq 20261129T105815-2be1b021507b) verified the timing, the cadence and the hips' high and low points.
 
 ## Why this exists
 
@@ -175,3 +176,4 @@ From memory:
 - 2026-11-29: no snaps: the hips smoothed over time, the feet lift and touch without a jolt; `WalkSmoothSpec`.
 - 2026-11-30: `/dev/walk` walks a straight line by default, the camera going with it (or easing after, or standing
   still), so only the walk's cycle moves (the maintainer: "the additional movement makes it hard to judge").
+- 2026-12-15: the maintainer looked: "This needs more in depth sessions. Too many observations and unsorted thoughts for now."

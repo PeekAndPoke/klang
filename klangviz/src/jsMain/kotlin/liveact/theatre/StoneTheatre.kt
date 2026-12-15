@@ -10,9 +10,12 @@ import io.peekandpoke.klang.viz.liveact.hash01
 import io.peekandpoke.klang.viz.liveact.lights.SkyColors
 import io.peekandpoke.klang.viz.liveact.mat4
 import io.peekandpoke.klang.viz.liveact.quat
+import io.peekandpoke.klang.viz.liveact.stage.TheatreLightsFade
 import io.peekandpoke.klang.viz.liveact.toFixed
 import io.peekandpoke.klang.viz.liveact.vec
 import io.peekandpoke.klang.workshop.threejs.Blending
+import io.peekandpoke.klang.workshop.threejs.InstancedMesh
+import io.peekandpoke.klang.workshop.threejs.Points
 import io.peekandpoke.klang.workshop.threejs.ShaderMaterialParameters
 import io.peekandpoke.klang.workshop.threejs.Uniform
 import io.peekandpoke.klang.workshop.threejs.Uniforms
@@ -25,6 +28,7 @@ import io.peekandpoke.klang.workshop.threejs.createShaderMaterial
 import io.peekandpoke.klang.workshop.threejs.fog
 import io.peekandpoke.klang.workshop.threejs.frustumCulled
 import io.peekandpoke.klang.workshop.threejs.setAttribute
+import io.peekandpoke.klang.workshop.threejs.translate
 import io.peekandpoke.klang.workshop.threejs.uniform
 import io.peekandpoke.klang.workshop.threejs.uniformsOf
 import io.peekandpoke.kraft.addons.threejs.js.BufferGeometry
@@ -51,11 +55,29 @@ import kotlin.math.sin
 // - The wall behind the walkway on which the upper tier begins, with dark arched doorways and the upper stairs cut
 //   into it; the rim wall behind the last row, broken along its top, with column stumps on it against the sky.
 // - Fires in iron baskets where each lower stair meets the first row, the walkway and the rim, each throwing a warm,
-//   restless pool of light on the stone round it.
+//   restless pool of light on the stone round it; on the space ship glowing crystals in the baskets instead, their
+//   light steady and in their colour (StoneTheatre.lights, KLANG-00526).
 // - Before the first row, round the stage: a low stone rim along its edge and a ring of still black water ([Water]).
 //
 // All of it is drawn by its own shaders from where a point lies (no textures, no lights: the fires' pools are worked
 // out from the fires' places, which follow from [TheatreTiers]), so it costs little; the fires are a few points.
+
+/**
+ * What burns at the aisles, for every shader that is lit by it ([StoneTheatre.lights]): `lightsTint(warm)` turns a colour
+ * made for the fire's light into the lights' own (for fire as it was; for crystals as bright, in their hue),
+ * `lightsAlive(flicker, seed)` keeps fire's flicker or gives a crystal's slow breath instead.
+ */
+internal val LIGHTS_GLSL = """
+  uniform vec3 uFireHue;
+  uniform float uCrystal;
+  vec3 lightsTint(vec3 warm) {
+    const vec3 LUMA = vec3(0.2126, 0.7152, 0.0722);
+    vec3 hue = uFireHue / max(dot(uFireHue, LUMA), 1e-4);
+    return mix(warm, hue * dot(warm, LUMA), uCrystal);
+  }
+  float lightsAlive(float flicker, float seed) {
+    return mix(flicker, 0.92 + 0.08 * sin(uTime * 0.9 + seed), uCrystal);
+  }"""
 
 /** A fire basket's leg, in metres. */
 internal const val LEG = 1.0
@@ -84,10 +106,30 @@ class StoneTheatre(scene: Scene, time: Uniform<Double>, level: Uniform<Double>, 
     private val horizon = uniform(vec(0.0, 0.0, 0.0))
     private val zenith = uniform(vec(0.0, 0.0, 0.0))
 
+    /**
+     * What burns at the aisles ([lights]): the crystals' colour, and how far the lights have turned to them (0 fire, 1
+     * crystals); how bright the flames burn and how far the crystals have grown, as they change places.
+     */
+    private val hue = uniform(vec(1.0, 1.0, 1.0))
+    private val crystal = uniform(0.0)
+    private val flame = uniform(1.0)
+    private val grown = uniform(0.0)
+
+    /** The flames, and the crystals that stand in their baskets instead where the land asks for them. */
+    private lateinit var flames: Points
+    private lateinit var crystals: InstancedMesh
+
     init {
         scene.add(group)
 
-        val uniforms = uniformsOf("uTime" to time, "uLevel" to level, "uHorizon" to horizon, "uZenith" to zenith)
+        val uniforms = uniformsOf(
+            "uTime" to time,
+            "uLevel" to level,
+            "uHorizon" to horizon,
+            "uZenith" to zenith,
+            "uFireHue" to hue,
+            "uCrystal" to crystal,
+        )
         val stone = shader(vertex = AT_VERTEX, fragment = TERRACE_FRAGMENT, uniforms = uniforms)
 
         // the flat ground before the slope, from the first row on (the maintainer, 2026-12-10: "the area of the crowd
@@ -126,7 +168,24 @@ class StoneTheatre(scene: Scene, time: Uniform<Double>, level: Uniform<Double>, 
 
         stumps(top = upTo)
         fires(size = size, time = time, level = level)
-        water = Water(group = group, time = time, level = level)
+        crystals = crystals(time = time, level = level)
+        water = Water(group = group, time = time, level = level, hue = hue, crystal = crystal)
+    }
+
+    /**
+     * What burns at the aisles this frame ([TheatreLightsFade], as the land behind the fence has it): the flames dying
+     * down while the crystals grow in the baskets, or back, and the light on the stone, the walls and the water
+     * turning with them. The fires stand before the fence, in plain view, so the change is eased, never cut.
+     */
+    fun lights(fade: TheatreLightsFade) {
+        val share = fade.share
+
+        fade.hue?.let { hue.value.set(it.first, it.second, it.third) }
+        crystal.value = share
+        flame.value = 1.0 - share
+        grown.value = share
+        flames.visible = share < 1.0
+        crystals.visible = share > 0.0
     }
 
     /** The sky at this time of day ([SkyColors]), for what mirrors it; none: the night sky as made. */
@@ -241,10 +300,10 @@ class StoneTheatre(scene: Scene, time: Uniform<Double>, level: Uniform<Double>, 
         )
         geometry.setAttribute("seed", Three.addon.createFloat32Attribute(fires.indices.map { hash01(it * 7.1 + 0.3) }.toTypedArray(), 1))
 
-        val flames = Three.addon.createPoints(
+        flames = Three.addon.createPoints(
             geometry,
             Three.addon.createShaderMaterial(jsObject<ShaderMaterialParameters> {
-                this.uniforms = uniformsOf("uTime" to time, "uLevel" to level, "uSize" to size)
+                this.uniforms = uniformsOf("uTime" to time, "uLevel" to level, "uSize" to size, "uFlame" to flame)
                 vertexShader = FLAME_VERTEX
                 fragmentShader = FLAME_FRAGMENT
                 transparent = true
@@ -255,6 +314,62 @@ class StoneTheatre(scene: Scene, time: Uniform<Double>, level: Uniform<Double>, 
 
         flames.frustumCulled = false
         group.add(flames)
+    }
+
+    /**
+     * The crystals: in each basket a cluster of [SHARDS] long six-sided shards leaning out from its middle, glowing
+     * from within in the lights' colour, brightest through their core and at their foot, faceted (KLANG-00526: "some
+     * blue or orange glowing crystals"). Grown as far as the lights have turned ([lights]), hidden until a land asks
+     * for them. Real geometry, so the mirror floor and every camera see them as they stand.
+     */
+    private fun crystals(time: Uniform<Double>, level: Uniform<Double>): InstancedMesh {
+        val fires = TheatreTiers.fires
+        // a shard from its foot (at 0) up to a blunt point (at 1); scaled to its length for each
+        val shard = Three.addon.createCylinderGeometry(
+            radiusTop = 0.012,
+            radiusBottom = 0.06,
+            height = 1.0,
+            radialSegments = 6,
+            heightSegments = 1,
+            openEnded = false,
+            thetaStart = 0.0,
+            thetaLength = 2 * PI,
+        ).translate(0.0, 0.5, 0.0)
+        val mesh = Three.addon.createInstancedMesh(
+            geometry = shard,
+            material = Three.addon.createShaderMaterial(jsObject<ShaderMaterialParameters> {
+                this.uniforms = uniformsOf("uTime" to time, "uLevel" to level, "uFireHue" to hue, "uGrown" to grown)
+                vertexShader = CRYSTAL_VERTEX
+                fragmentShader = CRYSTAL_FRAGMENT
+            }),
+            count = fires.size * SHARDS,
+        )
+
+        fires.forEachIndexed { i, fire ->
+            for (k in 0 until SHARDS) {
+                val seed = hash01(i * 13.7 + k * 3.1 + 0.5)
+                // the first stands nearly upright in the middle, the others lean out round it
+                val lean = if (k == 0) 0.08 else 0.30 + 0.25 * seed
+                val round = 2 * PI * k / (SHARDS - 1) + 1.3 * hash01(i * 5.3 + k)
+                val long = if (k == 0) 0.75 else 0.38 + 0.30 * hash01(i * 2.9 + k * 7.7)
+                val tilt = quat().setFromAxisAngle(vec(cos(round), 0.0, -sin(round)), lean)
+
+                mesh.setMatrixAt(
+                    i * SHARDS + k,
+                    mat4().compose(
+                        position = vec(fire.x, fire.y + LEG + 0.12, fire.z),
+                        quaternion = tilt,
+                        scale = vec(0.8 + 0.4 * seed, long, 0.8 + 0.4 * seed),
+                    ),
+                )
+            }
+        }
+
+        mesh.frustumCulled = false
+        mesh.visible = false
+        group.add(mesh)
+
+        return mesh
     }
 
     private fun shader(vertex: String, fragment: String, uniforms: Uniforms): Material =
@@ -411,6 +526,7 @@ class StoneTheatre(scene: Scene, time: Uniform<Double>, level: Uniform<Double>, 
   const float GLINT_LIGHT = ${GLINT_LIGHT.toFixed(2)};
   uniform float uTime, uLevel;
   uniform vec3 uHorizon, uZenith;
+  $LIGHTS_GLSL
   varying vec3 vAt;
   varying vec3 vWorld;
   // exactly the dark's colour, as the dark itself is drawn, so the edges do not show
@@ -426,10 +542,11 @@ class StoneTheatre(scene: Scene, time: Uniform<Double>, level: Uniform<Double>, 
     vec2 o = vec2(sin(angle) / OPEN_SIDE, cos(angle) / FRONT);
     return 1.0 / length(o);
   }
-  // a fire's restless light, 0.7 to 1.1, each its own
+  // a fire's restless light, 0.7 to 1.1, each its own; a crystal's slow breath instead (lightsAlive)
   float flicker(float axis, float which) {
     float s = axis * 7.0 + which * 3.3;
-    return 0.9 + 0.12 * sin(uTime * 11.0 + s) * sin(uTime * 7.3 + s * 2.1) + 0.08 * sin(uTime * 23.0 + s * 5.0);
+    float fire = 0.9 + 0.12 * sin(uTime * 11.0 + s) * sin(uTime * 7.3 + s * 2.1) + 0.08 * sin(uTime * 23.0 + s * 5.0);
+    return lightsAlive(fire, s);
   }
   // the fires' warm light on the stone at a place [off] m out, [angle] round
   vec3 firelight(float off, float angle, float wall) {
@@ -442,7 +559,7 @@ class StoneTheatre(scene: Scene, time: Uniform<Double>, level: Uniform<Double>, 
     float walk = 1.0 - mod(abs(floor(axis / (PI / LOWER) + 0.5)), 2.0);
     float light = exp(-(a * a + across * across) / 5.0) * flicker(axis, 0.0) * step(0.01, abs(axis))
       + exp(-(b * b + across * across) / 5.0) * flicker(axis, 1.0) * (1.0 - step(WALK_END, off) * (1.0 - wall)) * walk;
-    return vec3(0.26, 0.105, 0.028) * light;
+    return lightsTint(vec3(0.26, 0.105, 0.028)) * light;
   }
   // the stone's metallic shine where it faces [n], on the block or slab [cell] (the maintainer, 2026-12-14: the stones
   // "a bit more shiny / reflective", then "more 'metallic'"): like metal it mirrors much of what is round it even
@@ -468,7 +585,7 @@ class StoneTheatre(scene: Scene, time: Uniform<Double>, level: Uniform<Double>, 
       + pow(max(dot(r, normalize(high - vWorld)), 0.0), GLINT) * walk * flicker(axis, 1.0);
     // each block a little more or less polished than the next
     float polish = 1.0 - POLISH_SPREAD * hash(cell + 11.3);
-    return polish * (vec3(0.80, 0.88, 1.0) * SHINE * fresnel * around + vec3(1.0, 0.55, 0.2) * GLINT_LIGHT * glint);
+    return polish * (vec3(0.80, 0.88, 1.0) * SHINE * fresnel * around + lightsTint(vec3(1.0, 0.55, 0.2)) * GLINT_LIGHT * glint);
   }
 """
 
@@ -596,6 +713,43 @@ $NUMBERS
     gl_FragColor = vec4(DARK + (stone + fire) * uLevel, 1.0);
   }"""
 
+        /** How many shards a basket's crystals have. */
+        const val SHARDS = 5
+
+        val CRYSTAL_VERTEX = """
+  uniform float uGrown;
+  varying vec3 vWorld;
+  varying float vUp;
+  void main() {
+    // grown from their foot as far as the lights have turned to them
+    vec4 w = modelMatrix * instanceMatrix * vec4(position * uGrown, 1.0);
+    vWorld = w.xyz;
+    vUp = position.y;
+    gl_Position = projectionMatrix * viewMatrix * w;
+  }"""
+
+        // A crystal glowing from within: each facet flat (its normal from the screen's derivatives), bright where it
+        // is seen straight through and toward its foot, a pale rim where it turns away, breathing slowly, each a
+        // little out of step with the next.
+        val CRYSTAL_FRAGMENT = """
+  uniform float uTime, uLevel, uGrown;
+  uniform vec3 uFireHue;
+  varying vec3 vWorld;
+  varying float vUp;
+  void main() {
+    // a facet seen edge on has no area on the screen: its cross product is 0, kept from becoming NaN
+    vec3 c = cross(dFdx(vWorld), dFdy(vWorld));
+    vec3 n = c * inversesqrt(max(dot(c, c), 1e-20));
+    vec3 eye = normalize(cameraPosition - vWorld);
+    float facing = abs(dot(n, eye));
+    float breath = 0.85 + 0.15 * sin(uTime * 0.9 + vWorld.x * 0.7 + vWorld.z * 0.3);
+    vec3 colour = uFireHue * (0.5 + 1.3 * facing * facing) * mix(1.3, 0.55, vUp) * breath;
+    colour += mix(uFireHue, vec3(1.0), 0.6) * pow(1.0 - facing, 3.0) * 0.6;
+    gl_FragColor = vec4(colour * uLevel * uGrown, 1.0);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+  }"""
+
         val FLAME_VERTEX = """
   attribute float seed;
   uniform float uSize;
@@ -615,7 +769,7 @@ $NUMBERS
         // A small fire: a body that narrows to a tip and sways, licks taller and lower on its own, yellow at its heart
         // and orange to red at its edges, in a faint warm halo.
         val FLAME_FRAGMENT = """
-  uniform float uTime, uLevel;
+  uniform float uTime, uLevel, uFlame;
   varying float vSeed;
   varying float vUpsideDown;
   void main() {
@@ -630,7 +784,8 @@ $NUMBERS
     float core = (1.0 - smoothstep(0.0, 0.6, d)) * (1.0 - smoothstep(0.15, 0.55, y));
     vec3 colour = mix(vec3(1.0, 0.30, 0.05), vec3(1.0, 0.75, 0.32), core) * body * 1.7;
     colour += vec3(1.0, 0.40, 0.10) * exp(-length(q - vec2(0.0, 0.18)) * 7.0) * 0.30;
-    gl_FragColor = vec4(colour * uLevel, 1.0);
+    // dying down while crystals take its place (StoneTheatre.lights)
+    gl_FragColor = vec4(colour * uLevel * uFlame, 1.0);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
   }"""
