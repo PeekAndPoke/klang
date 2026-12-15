@@ -1,7 +1,6 @@
 # KLANG-00494: notstrom sharpness steps back up when the show has room again
 
-> **Status (2026-11-27): IDEA.** To think through before building: how the picture's sharpness can step back up
-> methodically, after a heavy moment made it step down.
+> **Status (2026-12-15): BUILT, the maintainer to look live.** Steps back up after a calm stretch, at a camera cut, with a back-off; reviewed in two rounds, mutation-checked.
 
 ## Why this exists
 
@@ -70,3 +69,24 @@ The oversampling's `Downshift` could follow the same rule later; not part of thi
 - The numbers: the calm stretch, the back-off, the margin.
 - Whether the machine test's kept result should start the show at a lower sharpness on a machine it knows is slow at
   full (the first seconds of a heavy opening; see KLANG-00493).
+
+## History
+
+- 2026-12-15: IN PROGRESS. the maintainer: go (2026-12-15)
+- 2026-12-15: BUILT, to be built and tested by the coordinator. Approaches 1 and 2 combined: after `CALM` 40 stretches
+  (20 s) in a row at `ROOM` 58 fps or more, `Sharpness` takes one step up (back up the ladder of `STEP`, never above
+  the start) at the camera's next cut (`Sharpness.cut`; `LiveAct.cuts` sees a cut as a jump of the camera above
+  0.75 m or of its lens above 4 degrees in one frame); steps down stay immediate. A step up is watched for `WATCH` 6
+  stretches: one below `ENOUGH` takes it back down at once and doubles the wait (40, 80, 160, 320 stretches, at most
+  `CALM_MOST` 320); a step up that held makes the wait the first again (changed at review round 1, see below). Steps up and the way back are not counted
+  toward `TRIED`/`HELPED`. A rate that is no number now says nothing (as in `Downshift`). `Downshift` left alone.
+  Not built: the `?dev` log of changes, the timer-query check, starting lower from the machine test.
+- 2026-12-15: review round 1 (reviewer-opus-high): 2 MAJOR, 5 MINOR, 3 NIT; applied. A step up that held the
+  watch no longer makes the wait the first again at once (the coordinator's decision): a step down after `PATIENCE`
+  within as many stretches of a step up as the wait was counts as a try that did not hold (the wait doubles, at
+  most `CALM_MOST`), and only a step up that held that long makes the wait the first again; so the Air in the ghosts
+  no longer pumps every 20 s. The cut is now told by `CameraCut.cuts` (commonMain, specced): a jump above
+  `METRES` 0.75 or a lens change above `DEGREES` 4, but on a hitch (a frame longer than `HITCH`, 2.5 frames at
+  60 Hz) only beyond what the camera's speed in the frames before explains; `LiveAct` keeps those speeds. The
+  waits and the watch are specced with literal numbers.
+- 2026-12-15: review round 2 (reviewer-opus-high): for the sharpness only a MINOR (the lens half of the hitch test unproven), applied: two checks in CameraCutSpec, both mutants killed.

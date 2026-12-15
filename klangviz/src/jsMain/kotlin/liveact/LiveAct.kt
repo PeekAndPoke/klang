@@ -21,6 +21,7 @@ import io.peekandpoke.klang.viz.liveact.camera.View
 import io.peekandpoke.klang.viz.liveact.camera.handLooksOf
 import io.peekandpoke.klang.viz.liveact.lights.ShadowQuality
 import io.peekandpoke.klang.viz.liveact.lights.WorldLight
+import io.peekandpoke.klang.viz.liveact.sound.CameraCut
 import io.peekandpoke.klang.viz.liveact.sound.Downshift
 import io.peekandpoke.klang.viz.liveact.sound.Sharpness
 import io.peekandpoke.klang.viz.liveact.band.skills.GhostEyes
@@ -34,6 +35,7 @@ import io.peekandpoke.klang.viz.liveact.stage.SkinLook
 import io.peekandpoke.klang.viz.liveact.stage.Stage
 import io.peekandpoke.klang.viz.liveact.stage.WorldLook
 import io.peekandpoke.klang.workshop.threejs.asPerspectiveCamera
+import io.peekandpoke.klang.workshop.threejs.distanceTo
 import io.peekandpoke.klang.workshop.threejs.info
 import io.peekandpoke.kraft.addons.registry.AddonRegistry.Companion.addons
 import io.peekandpoke.kraft.addons.threejs.ThreeJs
@@ -60,6 +62,7 @@ import kotlinx.html.style
 import org.w3c.dom.HTMLElement
 import org.w3c.dom.events.Event
 import org.w3c.dom.events.KeyboardEvent
+import kotlin.math.abs
 import kotlin.math.sqrt
 
 /**
@@ -267,6 +270,16 @@ class LiveAct(ctx: Ctx<Props>) : Component<LiveAct.Props>(ctx) {
     /** Where the camera is: who looks at the viewer looks there. */
     private val viewer by lazy { HOME.pos.clone() }
 
+    /** The camera's lens at the last frame, in degrees: with [viewer], how a cut is seen ([CameraCut]). */
+    private var lastFov = Double.NaN
+
+    /** When the last frame placed the camera, in milliseconds of the page's clock: how long a frame was ([CameraCut]). */
+    private var cameraAt = Double.NaN
+
+    /** How fast the camera went, in metres a second, and its lens, in degrees a second, in the last frame that was no cut. */
+    private var cameraSpeed = 0.0
+    private var lensSpeed = 0.0
+
     // frames a second, counted over each half second, and the longest single frame in it (a stutter shows there)
     private var fps = 0.0
     private var worst = 0.0
@@ -326,10 +339,10 @@ class LiveAct(ctx: Ctx<Props>) : Component<LiveAct.Props>(ctx) {
     private var reflections: ReflectionQuality = ReflectionQuality.of(props.show.switches)
 
     /**
-     * How finely the picture is drawn: it follows the frame rate (see [Sharpness]), at 1x and at 0.5x (half the
-     * pixels of what 1x draws then). Not where the picture is frozen (a still is the same on every machine), not
-     * with oversampling above 1x (that asks for more pixels), not with `?sharp`, which keeps the screen's own
-     * pixels whatever the frames do, and not with `?soft` ([soft]).
+     * How finely the picture is drawn: it follows the frame rate (see [Sharpness]; a step up waits for a camera cut,
+     * [CameraCut]), at 1x and at 0.5x (half the pixels of what 1x draws then). Not where the picture is frozen (a
+     * still is the same on every machine), not with oversampling above 1x (that asks for more pixels), not with
+     * `?sharp`, which keeps the screen's own pixels whatever the frames do, and not with `?soft` ([soft]).
      */
     private val sharpness = Sharpness(full = screenRatio())
 
@@ -719,7 +732,30 @@ class LiveAct(ctx: Ctx<Props>) : Component<LiveAct.Props>(ctx) {
         lacquer?.takeIf { it.worn }?.light(house = house, world = now.stage.world)
         now.view.look(t = t, back = now.stage.ghostPull, falconer = now.band.frontwoman != null)
         now.stage.follow()
-        camera?.let { viewer.copy(it.position) }
+        camera?.let { lens ->
+            val placedAt = window.performance.now()
+            val dt = (placedAt - cameraAt) / 1000.0
+            val moved = lens.position.distanceTo(viewer)
+            val zoomed = abs(lens.fov - lastFov)
+            val cut = CameraCut.cuts(moved = moved, zoomed = zoomed, dt = dt, speed = cameraSpeed, zooming = lensSpeed)
+
+            // the camera cut since the last frame: where the show has had room, the picture takes a step up in
+            // sharpness now, where the change is not seen (KLANG-00494)
+            if (adapts && cut && sharpness.cut()) {
+                sample()
+            }
+
+            // how fast the camera goes, from the frames that are no cut (NaN-guard: the first frame has no time or
+            // lens before it, and keeps the speeds as they were)
+            if (!cut && dt > 0.0 && !zoomed.isNaN()) {
+                cameraSpeed = moved / dt
+                lensSpeed = zoomed / dt
+            }
+
+            viewer.copy(lens.position)
+            lastFov = lens.fov
+            cameraAt = placedAt
+        }
 
         val nowMs = window.performance.now()
 
