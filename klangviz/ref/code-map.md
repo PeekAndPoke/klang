@@ -65,7 +65,8 @@ of the sound (a recording knows all; live it grows with `add` and forgets with `
 4. `Stage.light(t, house, waiting)`: lamps (`Lights`, plan in `commonMain/.../lights/LightPlan.kt`), time of day (`WorldLight`),
    sun, fog, mirror floor. Then `BandGlow.dim`. Then `ShadowEyes.update` (Sirene's eyes in her shadow) and `Lacquer.light`.
 5. `View.look(t, ...)`: the camera, from `Choreography` (free rounds) or the score's film. Then `Stage.follow()`.
-6. Picture: frame counting, `Sharpness.judge` (steps the pixel ratio down), `Downshift.judge` (steps oversampling down),
+6. Picture: frame counting, `Sharpness.judge` (steps the pixel ratio down) and `Sharpness.cut` (back up at a cut,
+   `CameraCut`), `Downshift.judge` (steps oversampling down),
    `Picture` handle (`jsMain/.../Picture.kt`) tells fps, fog, shadows, reflections, look and figure loading to the host app.
 
 Change of song without ending: host calls `SongChanges.change(score, music, at)` (`jsMain/.../SongChanges.kt`, handed in as
@@ -88,7 +89,8 @@ audio as a Transport).
 - `hand/`: hand skeleton, poses, grips, finger reach, presets (`HandSkeleton.kt`, `HandPose.kt`, `HandShape.kt`, `HandPreset.kt`, ...).
 - `dress/`: `Eyes.kt`, `EyesInShadow.kt`, `Medusa.kt` (snake logic).
 - `instruments/<name>/`: one folder each for `drums`, `marimba`, `guitar`, `bass`, `trumpet`, plus `strings/` shared by guitar and bass.
-  The `*Plan.kt` files say how the part is played (`DrumPlan`, `MarimbaPlan`, `StringPlan`, `TrumpetPlan`, `Fingering`, `StrollRoute`).
+  The `*Plan.kt` files say how the part is played (`DrumPlan`, `MarimbaPlan`, `StringPlan`, `TrumpetPlan`, `Fingering`, `StrollRoute`);
+  `MarimbaLayout` where a marimba's bars lie, `FretWiggle` the fretting hand's vibrato.
   `Equipment.kt` says what a player holds.
 - `skills/`: `Skill.kt` (sealed: `ChanceSkill`, `TimedSkill`, `CameraGlance`, `CameraStare`, `BandGlance`, `usesAt`), `IdleSkill.kt`,
   `CrowdGaze.kt`,
@@ -131,7 +133,7 @@ all), `Wall.kt`, `Fence.kt`, `Riser.kt`, `GroundFog.kt`, `MirrorFloor.kt`, `Arou
 
 **sound**. Pure only: `Music.kt` (`Music`, `Transport`, `RecordedMusic`), `Energy.kt`, `LiveLoudness.kt`, `Sharpness.kt` (picture
 sharpness follows
-frame rate), `Downshift.kt`.
+frame rate), `CameraCut.kt` (whether the camera cut, from its jump), `Downshift.kt`.
 
 **song**. Pure only: `Song.kt` (`Song`, `Recording`, `DrumHit`, `Note`, `Strum`), `DrumTags.kt`, `_test_notes.kt` (notes for `?test`).
 

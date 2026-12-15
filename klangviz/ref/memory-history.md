@@ -6,3 +6,11 @@ history lives in its tickets (epic KLANG-00447 and the tickets it names) and in 
 - 2026-12-13: the memory set up: `klangviz/MEMORY.md`, `klangviz/ref/` (code map, scenery, shots), the shot tools in
   `klangviz/tools/shots/`, the skill `/liveact-knowhow`. The maintainer: keep the live act's knowledge where it can move
   to the live act's own repository later.
+- 2026-12-15: KLANG-00517: the floor (plain and mirror) ends where the land has its edge and fades into it, the fog
+  the theatre's own in every land; the sea's cliff nearer and bigger waves; the peaks' hills and valleys; space on the
+  tour, its roof lower, the sun's rays on its deck; the pond a circle; the stone metallic; the forest's trunks gone;
+  Wucht's elbow still while he hits.
+- 2026-12-15: the camera's last flight to the mixing desk carries over to the next song (KLANG-00489); the fretting
+  hand rocks with vibrato or tremolo (KLANG-00485); a marimba player uses all four mallets, the bars' layout shared by
+  the plan's specs and the three.js marimba (`MarimbaLayout`, KLANG-00487); the sharpness steps back up at a cut with
+  a back-off (KLANG-00494); fretboards on every strung instrument and Rune's E-Guitar D (KLANG-00518).

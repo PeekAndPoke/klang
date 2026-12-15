@@ -1,7 +1,6 @@
 # KLANG-00517: Live act: a bright strip at horizon height behind the fence when the stage goes fully dark
 
-> **Status (2026-12-15): FIXED, the maintainer to look live.** The fog keeps the theatre's dark in every land; the
-> floor ends where the land has its edge and fades into the land from there.
+> **Status (2026-12-15): IN PROGRESS.** Fixed; the maintainer to look live. The fog keeps the theatre's dark in every land; the floor ends where the land has its edge and fades into the land from there.
 >
 > **Part of:** KLANG-00447 (Live act: a band on a stage, played by the song)
 
@@ -65,3 +64,4 @@ At the same moment the strip is gone, and the lands still look as they do now wh
   surface behind the fence for the forest, the peaks and space), and the painted floor fades from the theatre's dark
   into the land's ground from there (`vFloorBeyond`). The mirror floor ends at the same edge. Reviewed in four rounds
   (the last clean).
+- 2026-12-15: IN PROGRESS.

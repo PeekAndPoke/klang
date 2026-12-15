@@ -21,7 +21,13 @@ gates the band's shadows).
 - **The camera** (KLANG-00489): rounds of 48 bars, five looks each; the kind of round is drawn from the four that
   waited longest, the angles from the five that waited longest. The memory (`CameraMemory`: kinds as rounds ago,
   angles as draws ago) carries over from song to song (`View.retake`). A crafted song (Kokon's `CameraFilm`) shows
-  what it asks for, and its shots count into the memory like any other's. Code: `camera/LookPlan.kt`.
+  what it asks for, and its shots count into the memory like any other's. The last take-off for the mixing desk
+  carries over too (`CameraMemory.flew`): no flight within a round after it. Code: `camera/LookPlan.kt`.
+- **The band's hands** (KLANG-00485, 00487, 00518): the fretting hand rocks on a held note with vibrato or tremolo
+  (`FretWiggle`; the band reads the voice's slots into `Wobble`, read only); a marimba player with four mallets uses
+  all four (`MarimbaPlan`, the bars laid out by `MarimbaLayout`, shared with the three.js marimba). Every strung
+  instrument has a fretboard (frets by `Neck.fretAt`, the board's wood and inlays per design, `Fretboard`); Sirene
+  plays E-Guitar B, Rune E-Guitar D (the same body, other details).
 - **The scenery** (KLANG-00509): `SceneryManager` (`stage/Scenery.kt`) owns one `screen` value that gates everything
   the band casts on the back wall (the windows, the ghosts, the band's shade, Sirene's eyes, the lamps' real shadows):
   they show only where the fog hides the land. The fog is `VistaVeil` (`stage/VistaLook.kt`). `ref/scenery.md`.
@@ -37,7 +43,9 @@ gates the band's shadows).
   (plain and mirror) ends where the land has its edge (`FLOOR_EDGE_GLSL`, `floorEdge`) and the painting fades from
   the theatre's dark into the land's ground from there (`vFloorBeyond`).
 - **Speed**: on the Mac mini every land runs 60 fps since the per-land programs; the forest ran 9 fps with its 22
-  painted rings (some 1,900 sin hashes in one program) and is not measured yet as cards. The band's windows and ghosts read a silhouette
+  painted rings (some 1,900 sin hashes in one program) and is not measured yet as cards. The pixel ratio steps down
+  when frames are slow and back up after 20 s of room, at a camera cut, with a back-off (`Sharpness`, `CameraCut`;
+  KLANG-00494). The band's windows and ghosts read a silhouette
   made once a frame (`stage/ShadowSilhouette.kt`). The show's drawer shows "fps, cpu"; the card's own clock only
   with `?dev`, and on the Mac it tells nonsense (275 ms for a frame of 110).
 
@@ -85,9 +93,12 @@ gates the band's shadows).
 ## Open threads
 
 - KLANG-00516: the far scene (step 1) and the forest's trees as cards (step 2) are built; the Mac mini's numbers
-  next, then the farthest trees in a skybox (step 3). KLANG-00515's steps 2 and 3 are taken over by it.
-- KLANG-00517: a bright strip behind the fence in the dark forest; the land never overrides the theatre's looks.
-- KLANG-00489: the flight before her does not carry over to the next song yet.
+  next. Step 3 (the farthest trees in a skybox) waits for them: by estimate it saves little facing the fence.
+  KLANG-00515's steps 2 and 3 are taken over by it.
+- Built, for the maintainer to look at live: KLANG-00517 (the floor and the fog), 00489 (the camera's memory), 00485
+  (the hand's vibrato), 00487 (four mallets), 00494 (the sharpness up), 00518 (the fretboards).
+- The hands close-up (`?view=hands-<player>-<n>`) showed the player from behind in stills of 2026-12-15 (the band
+  turned at that moment?); not looked into.
 - KLANG-00446: Wucht's arm snapping.
 - New lands from the concept art (the palace looks the strongest), built the KLANG-00515 way.
 - Moving the live act to its own repo: it depends on `apps/common` (`BuiltInSongs`, `PlayingMusic.kt`), Kraft's
@@ -95,6 +106,8 @@ gates the band's shadows).
 
 ## History
 
+- 2026-12-15: the camera's last flight carries over; the hand's vibrato; four mallets (`MarimbaLayout` shared); the
+  sharpness steps back up (`CameraCut`); fretboards on every strung instrument, Rune's own guitar.
 - 2026-12-15: the floor ends with the land and fades into it, the fog the theatre's own (KLANG-00517); the sea's
   cliff nearer, bigger waves; the peaks' valleys; space on the tour, its roof lower, the sun's rays on its deck; the
   pond a circle; the stone metallic; the forest's trunks gone; Wucht's elbow still while he hits.

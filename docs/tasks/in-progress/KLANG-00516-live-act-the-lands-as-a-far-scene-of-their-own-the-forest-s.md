@@ -60,6 +60,8 @@ Decided with the maintainer, 2026-12-13:
    seam lies in the mist. Check in stills: the crane (35 m up, 60 m back) shifts the box's trees by a few degrees.
 4. **The other lands as they need it**, by the Mac mini's numbers (the sea's stacks, the peaks' ridges, the abbey).
 5. **Clean-up**: the forest's ring code goes; `MEMORY.md`, `ref/scenery.md` and the code map follow.
+   Done 2026-12-15: the ring code went with step 2 (none is left: `vStem` and `vFirCard` are the cards'), and the
+   docs name the rings only as history.
 
 ## Notes on step 3 (2026-12-15)
 
@@ -88,3 +90,4 @@ the fence; it may help the reverse shot. Left until the Mac mini's numbers say w
   shafts a ring segment; one draw, far to near, no depth. The painted rings, `forestRings` and their bounds are gone;
   the far scene's pass draws only the wood's ground. Stills (day, night, the glow world; wide, crane, reverse, left):
   the wood as before, its trees in slightly other places (the hashes now in doubles).
+- 2026-12-15: step 5 checked: the painted rings' code is gone (with step 2), the docs follow; nothing left to clean.

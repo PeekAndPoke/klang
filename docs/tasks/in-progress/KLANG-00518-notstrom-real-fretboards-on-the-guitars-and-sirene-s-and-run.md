@@ -1,6 +1,6 @@
 # KLANG-00518: notstrom: real fretboards on the guitars, and Sirene's and Rune's guitars each their own
 
-> **Status (2026-12-15): BUILT, the maintainer to look live.** Reviewed (round 1 clean, its points applied), the specs mutation-checked.
+> **Status (2026-12-15): IN PROGRESS.** Built; the maintainer to look live. Reviewed (round 1 clean, its points applied), the specs mutation-checked.
 >
 > **Part of:** KLANG-00447 (Live act: a band on a stage, played by the song)
 

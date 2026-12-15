@@ -1,6 +1,6 @@
 # KLANG-00494: notstrom sharpness steps back up when the show has room again
 
-> **Status (2026-12-15): BUILT, the maintainer to look live.** Steps back up after a calm stretch, at a camera cut, with a back-off; reviewed in two rounds, mutation-checked.
+> **Status (2026-12-15): IN PROGRESS.** Built; the maintainer to look live. Steps back up after a calm stretch, at a camera cut, with a back-off; reviewed in two rounds, mutation-checked.
 
 ## Why this exists
 
