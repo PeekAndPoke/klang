@@ -131,7 +131,7 @@ gates the band's shadows).
 
 - 2026-12-15: the maintainer's live review: 00487, 00489, 00498, 00517, 00518 closed; Wucht's stick turns about the
   elbow (KLANG-00524); space leaves the tour at a new wish, its roof at half, Mars lit by the dwarf, its ring of
-  lights at the dome's foot, blue crystals and a glass pond (KLANG-00526); the riser's glow six-sided.
+  lights now lit bars across the ribs' feet, blue crystals and a glass pond (KLANG-00526); the riser's glow six-sided.
 - 2026-12-15: the tickets gone through with the maintainer: 00446, 00449, 00450, 00456, 00458, 00465, 00509, 00515
   closed; 00521 to 00524 filed; 00479 the plan with 00520 as its worklist.
 - 2026-12-15: the peaks as triangles lit by their geometry, the river on a flat floor; the desert's dunes rebuilt

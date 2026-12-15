@@ -39,7 +39,7 @@ enum class VistaLook(val word: String, val kind: Int, val around: Surrounding?) 
      * Space all round, through the glass of a dome: a nebula of magenta and deep blue, stars, a white dwarf where the
      * night's moon stands, a red planet low on the left (a ringed one until 2026-12-15), now and then a shooting star;
      * the dome's dark ribs with running lights end in a ring short of the top, the crown open; inside it a dark deck, a
-     * ring of lights along the dome's foot (until 2026-12-15 where the plateau ends) (the maintainer, 2026-12-13,
+     * lit bar across each rib's foot (until 2026-12-15 a ring of lights where the plateau ends) (the maintainer, 2026-12-13,
      * after the concept art "the void cathedral": "the idea stands", and of its architecture: "not too bad ... maybe we
      * start from there"). Nothing grows round the audience there; on the
      * [Tour] last (the maintainer, 2026-12-14: "add the spaceship to the vistas by default"; until then it was left out

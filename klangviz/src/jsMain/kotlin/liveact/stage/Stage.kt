@@ -265,9 +265,13 @@ class Stage(
     val screen: Double
         get() = if (variants.stage == StageLook.Mesh) backdrop.frame.screen else 1.0
 
-    /** How far the total's camera goes back for the ghosts now, in metres ([WorldLight.ghostPull]). */
+    /**
+     * How far the total's camera goes back for the ghosts now, in metres: [WorldLight.GHOST_PULL_SHARE] of the way that
+     * would keep their size ([WorldLight.ghostPull]), so they grow on the wall as it goes.
+     */
     val ghostPull: Double
-        get() = WorldLight.ghostPull(creep = ghostNear, lamp = lights.frontStands, wall = shadowsAt, band = 0.0, camera = TOTAL_FROM.z)
+        get() = WorldLight.GHOST_PULL_SHARE *
+            WorldLight.ghostPull(creep = ghostNear, lamp = lights.frontStands, wall = shadowsAt, band = 0.0, camera = TOTAL_FROM.z)
 
     private val crowd: Crowd
 

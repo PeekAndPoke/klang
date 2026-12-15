@@ -52,6 +52,14 @@ object WorldLight {
     const val GHOST_APPROACH = 3.0
     const val GHOST_APPROACH_SECONDS = WorldVisits.HOLD
 
+    /**
+     * Of [ghostPull], the share the total's camera goes back while the ghosts come (and forward again as they go): at
+     * the whole of it the ghosts kept their size in the picture while the band shrank before them; at half, the camera
+     * goes back at half the speed and the ghosts grow on the back wall (the maintainer, 2026-12-15: "it has to move
+     * back at only probably half the speed, so that the ghost really appear to be growing on the backwall").
+     */
+    const val GHOST_PULL_SHARE = 0.5
+
     /** The lamp as shown follows its creep softly: about two thirds of what is left in this many seconds ([ghostEase]). */
     const val GHOST_EASE_SECONDS = 1.2
 

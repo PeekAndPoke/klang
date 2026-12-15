@@ -330,6 +330,25 @@ class WorldLightSpec : StringSpec({
         WorldLight.ghostPull(creep = 4.0, lamp = 8.0, wall = -10.0, band = 0.0, camera = 10.0) shouldBe (20.0 * (3.5 / 2.25 - 1) plusOrMinus 1e-9)
     }
 
+    "the camera goes back only part of that way, so the ghosts grow on the wall while the band still shrinks" {
+        fun shadowSeen(creep: Double, pull: Double): Double = ((8.0 - creep + 10.0) / (8.0 - creep)) / (10.0 + pull + 10.0)
+        fun bandSeen(pull: Double): Double = 1.0 / (10.0 + pull)
+
+        (WorldLight.GHOST_PULL_SHARE > 0.0 && WorldLight.GHOST_PULL_SHARE < 1.0) shouldBe true
+
+        var shadow = shadowSeen(creep = 0.0, pull = 0.0)
+        var band = bandSeen(pull = 0.0)
+
+        for (creep in listOf(0.5, 1.0, 2.0, 3.0)) {
+            val pull = WorldLight.GHOST_PULL_SHARE * WorldLight.ghostPull(creep = creep, lamp = 8.0, wall = -10.0, band = 0.0, camera = 10.0)
+
+            (shadowSeen(creep = creep, pull = pull) > shadow) shouldBe true
+            (bandSeen(pull = pull) < band) shouldBe true
+            shadow = shadowSeen(creep = creep, pull = pull)
+            band = bandSeen(pull = pull)
+        }
+    }
+
     "no camera moves for what is no number, or for a lamp that has passed the band" {
         WorldLight.ghostPull(creep = Double.NaN, lamp = 8.0, wall = -10.0, band = 0.0, camera = 10.0) shouldBe 0.0
         WorldLight.ghostPull(creep = -1.0, lamp = 8.0, wall = -10.0, band = 0.0, camera = 10.0) shouldBe 0.0
