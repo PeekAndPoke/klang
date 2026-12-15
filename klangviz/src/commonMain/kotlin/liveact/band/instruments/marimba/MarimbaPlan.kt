@@ -8,6 +8,7 @@ package io.peekandpoke.klang.viz.liveact.band.instruments.marimba
 import io.peekandpoke.klang.viz.liveact.Timed
 import io.peekandpoke.klang.viz.liveact.band.figure.Side
 import io.peekandpoke.klang.viz.liveact.song.Note
+import kotlin.math.abs
 
 // Which hand of the marimba player plays which note, and where its two mallets land: plain arithmetic on her notes
 // and the bars' places, so it has a spec (KLANG-00451). The player turns the places into the figure's vectors. All
@@ -25,6 +26,24 @@ private const val RIDE = 0.045
 /** How wide a hand's two mallets open at most: an octave in the middle of the instrument. */
 private const val REACH = 0.36
 
+/** For how many seconds after a hand's blow its mallets are in the other hand's way. */
+private const val IN_THE_WAY = 0.6
+
+/** A hand's single notes less than this many seconds apart are a run: the step's way picks the mallet. */
+private const val RUN = 0.6
+
+/**
+ * For how many seconds after a blow the hand is still where it played: later, the plan counts it as back at her middle
+ * (the player itself moves the hand from one blow on to the next).
+ */
+private const val STAYS = 1.5
+
+/**
+ * Which of a hand's mallets a blow lands on the bars: the inner one (the one nearer her middle), the outer one, or
+ * both (two notes at once).
+ */
+enum class Landing { INNER, OUTER, BOTH }
+
 /**
  * A place, or the way from one place to another, in the marimba player's own space: [x] to her left (where the low
  * notes lie), [y] up, [z] ahead of her.
@@ -32,17 +51,21 @@ private const val REACH = 0.36
 data class MarimbaPoint(val x: Double, val y: Double, val z: Double)
 
 /**
- * One blow of one hand, with its two mallets: when ([t]), how hard ([v]), which hand ([side]), and where. [at] is the
- * place between the two heads and [half] the way from there to the outer mallet's head (the inner one's is as far
- * the other way). Where the hand plays one note, its inner mallet lands on the bar and the outer one rides beside it,
- * above the bars.
+ * One blow of one hand, with its two mallets: when ([t]), how hard ([v]), which hand ([side]), with which of its
+ * mallets ([lands]), and where. [at] is the place between the two heads and [half] the way from there to the outer
+ * mallet's head (the inner one's is as far the other way). Where the hand plays one note, the mallet that plays it
+ * lands on the bar and the other one rides beside it, above the bars. [barX] is where across the instrument ([x] of
+ * the place, as the bar's place gives it) the bar lies that the playing mallet struck: where both played, the inner
+ * one's.
  */
 data class MalletBlow(
     override val t: Double,
     val v: Double,
     val side: Side,
+    val lands: Landing,
     val at: MarimbaPoint,
     val half: MarimbaPoint,
+    val barX: Double,
 ) : Timed
 
 /**
@@ -82,8 +105,38 @@ data class MarimbaPlan(
 
 /**
  * Which hand plays which of [notes] (sorted by time, as far as the song knows them), going on from [before]: a
- * single note with a hand's inner mallet, the hands in turn but never crossing over each other; notes that sound
+ * single note with one of a hand's mallets, the hands in turn but never crossing over each other; notes that sound
  * together with as many mallets as they need, shared between the hands by [malletShare].
+ *
+ * Which of its two mallets a hand plays a single note with (the maintainer, 2026-11-26: "Rune (or any Marimba player)
+ * when equipped with four mallets actually needs to use all four"; the rule, 2026-12-15):
+ * - in a run (the hand's last blow was one note, less than [RUN] seconds ago), the mallet on the side the step goes
+ *   to: from the inner mallet the outer one only for a step outward, from the outer one the inner one only for a step
+ *   inward, else the same one again (so the hand never moves past the note, and back against the melody by at most
+ *   its mallets' distance less the step: a zigzag takes both mallets in turn, a scale one mallet); on the same bar,
+ *   the same one again. A leap needs no rule of its own: for a step beyond half the mallets' distance the rule below
+ *   gives the same mallet;
+ * - else by where the bar lies: the outer mallet for a bar further out than the hand is, the inner one for a bar
+ *   nearer her middle, so the hand moves less. Where the hand played less than [STAYS] seconds ago, it is where that
+ *   blow left it; else the plan counts it as back at her middle.
+ * - the outer mallet does not play where the inner one would then ride beyond the other hand's inner mallet, or
+ *   within half a bar of it where that one played, within a whole bar where it rides too, while that hand is in the
+ *   way (within [IN_THE_WAY] seconds of its blow): the hand plays with its inner one there. So two riding inner
+ *   mallets are never closer than a bar (review round 3: half a bar let the zones the hand choice keeps by each of
+ *   them overlap, and a note handed to the hand that played last could be struck under the other's riding mallet).
+ *
+ * Which hand plays a single note: the hands in turn, but where the other hand is in the way and the note lies on its
+ * side of its inner mallet, the other hand plays it. Where that inner mallet played, a note up to half a bar beyond
+ * it is still this hand's; where it rides above the bars (its hand played with the outer one), a note is this hand's
+ * only at least half a bar on this hand's side of it (review round 2: else this hand struck under the riding mallet,
+ * and the riding hand, taking the next note in its run with the inner mallet the clash guard left it, lurched a
+ * mallet's width past that note). A note the other hand takes so lies within half a bar of its inner mallet, or on
+ * its side of it, and where this hand's inner mallet rides too, that one is a bar or more further on: so no hand
+ * strikes within half a bar of the other's riding mallet, whichever hand the note goes to.
+ *
+ * So both mallets of a hand take turns in a line of single notes that turns, and the hands in turn make all four go,
+ * as a player with four mallets in the Stevens grip does. Like the hands, the choice is told from the notes alone: from
+ * the two hands' last blows (carried on in [before] where the song forgot them), and nothing else.
  *
  * [place] gives where a mallet lands on the bar of a note (its midi number): notes that lie on one bar have the same
  * place, and no two bars share one. [barWidth] is how wide a bar is, [s] the figure's measure. What comes back is
@@ -101,16 +154,61 @@ fun planMarimba(
     var last = before.last
     val where = before.blows.toMutableMap()
 
-    /** The [hand] plays the [struck] bars (one or two) at [t], as hard as [v]. */
-    fun blow(hand: Side, struck: List<MarimbaPoint>, t: Double, v: Double) {
-        val half = when (struck.size) {
-            // one note: the inner mallet plays it, the outer one rides beside it, further out and above the bars
-            1 -> MarimbaPoint(x = hand.sign * MALLETS_APART / 2 * s, y = RIDE / 2 * s, z = 0.0)
+    /** Where the [side]'s inner mallet is at [t] where it is in the other hand's way (its last blow is recent). */
+    fun innerInTheWay(side: Side, t: Double): Double? {
+        val there = where[side] ?: return null
+
+        return if (t - there.t < IN_THE_WAY) there.at.x - there.half.x else null
+    }
+
+    /** Which of the [hand]'s two mallets plays the one bar at [at] at [t] (see the rule above). */
+    fun malletFor(hand: Side, at: MarimbaPoint, t: Double): Landing {
+        val mine = where[hand]
+        val since = if (mine != null) t - mine.t else Double.POSITIVE_INFINITY
+        val single = mine != null && mine.lands != Landing.BOTH
+        val step = if (mine != null) abs(at.x - mine.barX) else Double.POSITIVE_INFINITY
+        val inRun = single && since < RUN
+        // where the hand is: where its last blow left it, or back at her middle
+        val from = if (mine != null && since < STAYS) mine.at.x else 0.0
+        val chosen = when {
+            // a run on one bar: the same mallet again (the bars' places are exact, and neighbours lie half a bar
+            // apart or more)
+            mine != null && inRun && step < barWidth / 4 -> mine.lands
+            // a run: the mallet on the side the step goes to; from the inner one, the outer one only for a step
+            // outward, from the outer one, the inner one only for a step inward
+            mine != null && inRun -> if ((at.x - mine.barX) * hand.sign > 0) Landing.OUTER else Landing.INNER
+            // by where the bar lies: further out than the hand, the outer one
+            (at.x - from) * hand.sign > 0 -> Landing.OUTER
+            else -> Landing.INNER
+        }
+
+        if (chosen != Landing.OUTER) {
+            return chosen
+        }
+
+        // the outer mallet plays only where the inner one, riding a mallet's interval further in, stays on this
+        // hand's side of the other hand's inner mallet, at least half a bar from it, a whole bar where that one
+        // rides too (its hand played with the outer mallet)
+        val other = innerInTheWay(side = hand.other, t = t) ?: return Landing.OUTER
+        val riding = at.x - hand.sign * MALLETS_APART * s
+        val margin = if (where[hand.other]?.lands == Landing.OUTER) barWidth else barWidth / 2
+
+        return if ((riding - other) * hand.sign < margin) Landing.INNER else Landing.OUTER
+    }
+
+    /** The [hand] plays the [struck] bars (one or two) at [t], as hard as [v], with the mallets [lands] names. */
+    fun blow(hand: Side, struck: List<MarimbaPoint>, t: Double, v: Double, lands: Landing) {
+        val half = when (lands) {
+            // the inner mallet plays one note: the outer one rides beside it, further out and above the bars
+            Landing.INNER -> MarimbaPoint(x = hand.sign * MALLETS_APART / 2 * s, y = RIDE / 2 * s, z = 0.0)
+            // the outer mallet plays one note: the inner one rides beside it, further in and above the bars (the way
+            // to the outer head goes down to the bar)
+            Landing.OUTER -> MarimbaPoint(x = hand.sign * MALLETS_APART / 2 * s, y = -RIDE / 2 * s, z = 0.0)
             // two: the outer mallet takes the bar further out (the left hand's lower one, the right hand's higher).
             // (Halving is exact, and a sum of two is the same either way round, so the order of the sum changes no
             // bit. The `0.0 +` is the vector the figure's sum began with: it keeps even the sign of a zero as that
             // sum gave it, since 0.0 + -0.0 is 0.0.)
-            else -> {
+            Landing.BOTH -> {
                 val (inner, outer) = struck.sortedBy { it.x * hand.sign }
 
                 MarimbaPoint(
@@ -120,14 +218,18 @@ fun planMarimba(
                 )
             }
         }
-        val inner = struck.minBy { it.x * hand.sign }
-        val hit = MalletBlow(
-            t = t,
-            v = v,
-            side = hand,
-            at = MarimbaPoint(x = inner.x + half.x, y = inner.y + half.y, z = inner.z + half.z),
-            half = half,
-        )
+        // the bar the playing mallet strikes (where both play, the inner one's)
+        val bar = when (lands) {
+            Landing.OUTER -> struck.single()
+            Landing.INNER, Landing.BOTH -> struck.minBy { it.x * hand.sign }
+        }
+        // the middle between the heads: from the bar the outer mallet plays, back by the half; from the inner one's
+        // bar, on by it
+        val at = when (lands) {
+            Landing.OUTER -> MarimbaPoint(x = bar.x - half.x, y = bar.y - half.y, z = bar.z - half.z)
+            Landing.INNER, Landing.BOTH -> MarimbaPoint(x = bar.x + half.x, y = bar.y + half.y, z = bar.z + half.z)
+        }
+        val hit = MalletBlow(t = t, v = v, side = hand, lands = lands, at = at, half = half, barX = bar.x)
 
         all.add(hit)
         hands.getValue(hand).add(hit)
@@ -159,19 +261,22 @@ fun planMarimba(
             val at = struck.single()
             var hand = last.other
             val other = hand.other
-            val there = where[other]
             // where the other hand's inner mallet is, the one nearest this hand (its blow's middle less the way to its
             // outer one)
-            val recent = if (there != null && t - there.t < 0.6) there.at.x - there.half.x else null
-            val slack = barWidth / 2
+            val recent = innerInTheWay(side = other, t = t)
+            // how far beyond it the note may lie: half a bar where it played, and half a bar short of it where it
+            // rides above the bars (its hand played with the outer mallet), so that no hand strikes under it
+            val slack = if (where[other]?.lands == Landing.OUTER) -barWidth / 2 else barWidth / 2
 
             // the left hand is on the side of the low notes (x > 0): it never plays to the right of the right hand's
-            // mallets, nor between them
+            // mallets, nor between them, nor under the right hand's riding inner mallet; the right hand the same way
+            // round. (A note so handed over never lands under the riding inner mallet of this hand either: two riding
+            // inner mallets keep a bar apart, see malletFor.)
             if (recent != null && ((hand == Side.L && at.x < recent - slack) || (hand == Side.R && at.x > recent + slack))) {
                 hand = other
             }
 
-            blow(hand = hand, struck = struck, t = t, v = v)
+            blow(hand = hand, struck = struck, t = t, v = v, lands = malletFor(hand = hand, at = at, t = t))
 
             continue
         }
@@ -180,8 +285,11 @@ fun planMarimba(
         val share = malletShare(places = struck.map { -it.x }, reach = REACH * s)
 
         for ((hand, mine) in listOf(Side.L to share.low, Side.R to share.high)) {
+            // (a hand with one note of the moment plays it with its inner mallet, the one towards the other hand's)
             if (mine.isNotEmpty()) {
-                blow(hand = hand, struck = mine.map { struck[it] }, t = t, v = v)
+                val lands = if (mine.size == 2) Landing.BOTH else Landing.INNER
+
+                blow(hand = hand, struck = mine.map { struck[it] }, t = t, v = v, lands = lands)
             }
         }
     }

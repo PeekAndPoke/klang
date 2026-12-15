@@ -77,7 +77,7 @@ private class MalletHit(
 
 /**
  * The marimba player of [show]: the figure [rig] behind a marimba, playing [notes] (sorted by time) with four
- * mallets, two in each hand: a single note with a hand's inner mallet, notes that sound together with as many
+ * mallets, two in each hand: a single note with either mallet of a hand, notes that sound together with as many
  * mallets as they need (which hand plays which: [planMarimba]). She moves with the music by her [traits], her chance
  * drawn under [seed].
  *
