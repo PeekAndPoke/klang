@@ -20,7 +20,7 @@ import * from "sprudel"
 
 // Song Status: Upcoming Garage Band ...
 
-let feel          =   15    // 0.0 .. guitar | 100.0 .. rave | 200.0 .. hyper
+let feel          =   12    // 0.0 .. guitar | 100.0 .. rave | 200.0 .. hyper
 let transposition =   -4    // -1 .. D# | 0 .. E | 1 .. F
 let drunk         =  0.8    // How many liters of beers did each band member have?
 let snareHz       =  220    // Where does the snare cut through?
@@ -632,9 +632,9 @@ export song_body = stack(
       // Guitar 1
       guitar1.apply(guitar1_arrange) // .solo() .mute()
       , // Rhythm guitar (guitar 2 + 3), far left
-      guitar23_take(2, 0.10) // .solo() .mute()
+      guitar23_take(2, 0.05) // .solo() .mute()
       , // ... and once more, far right
-      guitar23_take(3, 0.90) // .solo() .mute()
+      guitar23_take(2, 0.95) // .solo() .mute()
     ).reverb(wet = 0.20, size = 3.0, lowpass = 5000) // . solo()
     , // Bass
     bass.apply(bass_arrange) // .solo() // .mute()
@@ -666,7 +666,7 @@ export song = stack(
         .band(low => low.mul(1.20).reverb(wet = 0.25, size = 8))
       ) // the glue on the mids only: the kick and the hats stay clean
     )
-    .mul(4.70)
+    .mul(4.60)
     .limiter(threshold = -3.0, ratio = 20.0, knee = 2.0, attack = 0.005 , release = 0.10, lookahead = 0.005)
   ))
 )
