@@ -16,7 +16,8 @@ ticket of its own; this one keeps the list.
 1. Body motion by structure, no tick: KLANG-00533 (one head driver, or a shared contract every movement keeps).
 2. A whole concert in one DSL, the timeline as a reusable framework: KLANG-00535 (the maintainer's sketch,
    `scenery<MortstonScenery> { ... }`).
+3. Orchestrating one character's body, a model of what it does and did that can be asked quickly: KLANG-00536.
 
 ## History
 
-- 2026-12-16: created with the first two topics.
+- 2026-12-16: created with the first two topics; the third the same day.
