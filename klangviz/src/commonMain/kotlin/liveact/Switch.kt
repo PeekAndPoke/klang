@@ -5,14 +5,15 @@
 
 package io.peekandpoke.klang.viz.liveact
 
+import io.peekandpoke.klang.viz.liveact.lights.GhostLight
 import io.peekandpoke.klang.viz.liveact.lights.ShadowQuality
 import io.peekandpoke.klang.viz.liveact.lights.WorldCourse
+import io.peekandpoke.klang.viz.liveact.lights.WorldLook
 import io.peekandpoke.klang.viz.liveact.stage.AroundCourse
 import io.peekandpoke.klang.viz.liveact.stage.AroundLook
 import io.peekandpoke.klang.viz.liveact.stage.EyesLook
 import io.peekandpoke.klang.viz.liveact.stage.FloorLook
 import io.peekandpoke.klang.viz.liveact.stage.FogQuality
-import io.peekandpoke.klang.viz.liveact.stage.GhostLight
 import io.peekandpoke.klang.viz.liveact.stage.HazeLook
 import io.peekandpoke.klang.viz.liveact.stage.LookFlip
 import io.peekandpoke.klang.viz.liveact.stage.LookVariants
@@ -20,7 +21,6 @@ import io.peekandpoke.klang.viz.liveact.stage.ReflectionQuality
 import io.peekandpoke.klang.viz.liveact.stage.SkinLook
 import io.peekandpoke.klang.viz.liveact.stage.StageLook
 import io.peekandpoke.klang.viz.liveact.stage.UnderworldLook
-import io.peekandpoke.klang.viz.liveact.stage.WorldLook
 
 /**
  * Every switch a page's address can give the live act ([Switches]), with what it does. [key] is its name in the

@@ -5,6 +5,9 @@
 
 package io.peekandpoke.klang.viz.liveact.stage
 
+import io.peekandpoke.klang.viz.liveact.lights.GhostLight
+import io.peekandpoke.klang.viz.liveact.lights.WorldLook
+
 /**
  * One of the look's variants as an app's controls show it (notstrom's drawer with `?dev`): its [label] (`Stage`), the
  * [key] that turns it over while the show plays (`m`; null where it has none, as the ghosts' colour), its [options] in

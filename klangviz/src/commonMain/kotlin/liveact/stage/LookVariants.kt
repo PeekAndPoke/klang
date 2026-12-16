@@ -7,6 +7,8 @@ package io.peekandpoke.klang.viz.liveact.stage
 
 import io.peekandpoke.klang.viz.liveact.Switch
 import io.peekandpoke.klang.viz.liveact.Switches
+import io.peekandpoke.klang.viz.liveact.lights.GhostLight
+import io.peekandpoke.klang.viz.liveact.lights.WorldLook
 import io.peekandpoke.klang.viz.liveact.theatre.TheatreLook
 
 /**

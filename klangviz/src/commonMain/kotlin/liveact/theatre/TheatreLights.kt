@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 
-package io.peekandpoke.klang.viz.liveact.stage
+package io.peekandpoke.klang.viz.liveact.theatre
 
 /**
  * What burns at the theatre's aisles, as the land behind the fence has it (KLANG-00526; the maintainer, 2026-12-15:

@@ -1,6 +1,6 @@
 # KLANG-00549: Live act cleanup: misplaced types moved, the import cycles cut, the band's hub file split
 
-> **Status (2026-12-16): IN PROGRESS.** A cleanup before the architecture round (KLANG-00534), third of five.
+> **Status (2026-12-16): DONE.** world types to lights, SceneryQueue to stage, TheatreLights to theatre; knots listed in KLANG-00541; blind review clean
 >
 > **Part of:** KLANG-00447 (Live act: a band on a stage, played by the song)
 
@@ -119,3 +119,34 @@ packages only.
 
 - 2026-12-16: created.
 - 2026-12-16: IN PROGRESS.
+- 2026-12-16: done (pure moves, no value or behaviour changed). Counted again first: `band -> camera` was 7 by then
+  (KLANG-00544 added `Orbit` in `band/Arrangement.kt`). What was done, and what was done in place of the proposal:
+  - **No `world` package** (proposal 1 overruled): `WorldLight` mixes its colours with `Sun.mix` and reads
+    `MoodLamp` (`LightPlan.kt`), and `Lights` and `AroundLight` read `WorldLight`, so a package of its own would only
+    have made a new cycle with `lights`. The world is the lights' layer: `WorldLook` and `GhostLight` moved from
+    `stage` to `lights`, where its time, course, visits and sky colours already were. `lights` now reads nothing of
+    `stage` (11 before). Five KDoc links that alone made imports from `lights` to `stage` (`[AroundCourse]` three times,
+    `[Surrounding]`, `[HazeLook.Parts]`) are code spans now, as the live act writes other names across packages;
+    `WorldTime`'s link to `WorldLook` is a plain `[WorldLook]` now that it is the same package.
+  - `SceneryQueue` (and its spec) moved to `stage`, beside `SceneryManager`. `AroundCourse` and `Surrounding` stay
+    in `stage` with `AroundLook`: they are what decides the surroundings.
+  - `TheatreLights.kt` (`TheatreLights`, `TheatreLightsFade`) moved to `theatre`. `StageEdge` and `STAGE_EDGE_GLSL`
+    stay in `stage` (the stage's own shape, read by `MirrorFloor`); the theatre reading them is listed in KLANG-00541.
+  - **The camera's measures the band reads stay** (proposal 4 left): handing them in as parameters changes
+    signatures, and a shared place would have to take `Shot` (`HOME` is one) and `Ground` along, the camera's own
+    types. `HOME`, `TOTAL_DRIFT_Y`, `TOTAL_DRIFT_Z`, `LOOK_BARS` and `Orbit` are a real knot (the band looks at the
+    camera and keeps out of its way), listed in KLANG-00541.
+  - **`Notstrom.kt` stays one class** (proposal 6, mostly left): the players per seat, the changeover, the looks'
+    wiring and the frame all read the class's private state (`show`, `cast`, `plot`, `startsAt`, `hands`,
+    `strolling`, `leaving`, `arriving`, `eased`), so splitting them would open most of it. Moved out: the free
+    helpers, `blendApart` with `isArm` and `ARM_BONES` (`_notstrom_poses.kt`) and `disposeOwn`
+    (`_notstrom_changeover.kt`), from file-private to `internal` (`blendApart`, `disposeOwn` only). The companion's
+    `fetch` and `dress` stay too: as extensions of the companion they would change their declarations and every
+    caller's imports. A class that every concern reaches into is a find for the round (KLANG-00541, KLANG-00543).
+  - `LiveAct.kt` not split: a Kraft component whose methods all read its private `Running` state, and its one
+    top-level function (`Tag.LiveAct`) belongs beside it.
+  - Counts after the moves, and the knots left, in KLANG-00541. Not done here: the stills before and after (the
+    coordinator takes them).
+- 2026-12-16: blind review clean: every move a move (package line and imports), the counts and the knots recounted
+  and confirmed. The recount also has `camera` reading `band` 21 times (19 in the table above, before KLANG-00544).
+- 2026-12-16: DONE. world types to lights, SceneryQueue to stage, TheatreLights to theatre; knots listed in KLANG-00541; blind review clean

@@ -7,8 +7,6 @@ package io.peekandpoke.klang.viz.liveact.theatre
 
 import io.peekandpoke.klang.viz.liveact.Three
 import io.peekandpoke.klang.viz.liveact.lights.SkyColors
-import io.peekandpoke.klang.viz.liveact.stage.TheatreLights
-import io.peekandpoke.klang.viz.liveact.stage.TheatreLightsFade
 import io.peekandpoke.klang.viz.liveact.toFixed
 import io.peekandpoke.klang.workshop.threejs.Blending
 import io.peekandpoke.klang.workshop.threejs.Points

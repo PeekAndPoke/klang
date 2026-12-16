@@ -15,15 +15,16 @@ import io.peekandpoke.klang.viz.liveact.band.figure.eyesWarm
 import io.peekandpoke.klang.viz.liveact.band.figure.eyesWaver
 import io.peekandpoke.klang.viz.liveact.band.members.Members
 import io.peekandpoke.klang.viz.liveact.band.notstrom.Notstrom
+import io.peekandpoke.klang.viz.liveact.band.skills.GhostEyes
 import io.peekandpoke.klang.viz.liveact.camera.HOME
 import io.peekandpoke.klang.viz.liveact.camera.View
 import io.peekandpoke.klang.viz.liveact.lights.ShadowQuality
 import io.peekandpoke.klang.viz.liveact.lights.WorldLight
+import io.peekandpoke.klang.viz.liveact.lights.WorldLook
 import io.peekandpoke.klang.viz.liveact.sound.CameraCut
 import io.peekandpoke.klang.viz.liveact.sound.Downshift
-import io.peekandpoke.klang.viz.liveact.sound.Sharpness
-import io.peekandpoke.klang.viz.liveact.band.skills.GhostEyes
 import io.peekandpoke.klang.viz.liveact.sound.Music
+import io.peekandpoke.klang.viz.liveact.sound.Sharpness
 import io.peekandpoke.klang.viz.liveact.stage.EyesLook
 import io.peekandpoke.klang.viz.liveact.stage.FogQuality
 import io.peekandpoke.klang.viz.liveact.stage.LookFlip
@@ -31,7 +32,6 @@ import io.peekandpoke.klang.viz.liveact.stage.LookVariants
 import io.peekandpoke.klang.viz.liveact.stage.ReflectionQuality
 import io.peekandpoke.klang.viz.liveact.stage.SkinLook
 import io.peekandpoke.klang.viz.liveact.stage.Stage
-import io.peekandpoke.klang.viz.liveact.stage.WorldLook
 import io.peekandpoke.klang.workshop.threejs.asPerspectiveCamera
 import io.peekandpoke.klang.workshop.threejs.distanceTo
 import io.peekandpoke.klang.workshop.threejs.info

@@ -5,7 +5,6 @@
 
 package io.peekandpoke.klang.viz.liveact.lights
 
-import io.peekandpoke.klang.viz.liveact.stage.GhostLight
 import kotlin.math.PI
 import kotlin.math.atan
 import kotlin.math.cos

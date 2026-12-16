@@ -8,6 +8,8 @@ package io.peekandpoke.klang.viz.liveact.stage
 import io.kotest.core.spec.style.StringSpec
 import io.kotest.matchers.shouldBe
 import io.peekandpoke.klang.viz.liveact.Switches
+import io.peekandpoke.klang.viz.liveact.lights.GhostLight
+import io.peekandpoke.klang.viz.liveact.lights.WorldLook
 
 /** The look as made shown, the new look kept for the key x. */
 private val TODAY = LookFlip.of(Switches.parse(""))

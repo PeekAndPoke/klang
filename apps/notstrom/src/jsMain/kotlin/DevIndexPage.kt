@@ -7,7 +7,7 @@ package io.peekandpoke.klang.notstrom
 
 import io.peekandpoke.klang.viz.liveact.Switch
 import io.peekandpoke.klang.viz.liveact.band.hand.HandPreset
-import io.peekandpoke.klang.viz.liveact.stage.WorldLook
+import io.peekandpoke.klang.viz.liveact.lights.WorldLook
 import io.peekandpoke.kraft.components.NoProps
 import io.peekandpoke.kraft.components.PureComponent
 import io.peekandpoke.kraft.components.comp

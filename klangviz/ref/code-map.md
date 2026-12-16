@@ -78,6 +78,11 @@ The stage and the lights stay, the band walks to its new places (`Changeover.INT
 Rule of thumb: `commonMain` is pure logic with specs and runs on the JVM; `jsMain` is three.js drawing, tested in a browser.
 Exceptions to watch: `Score.kt`, `band/Cast.kt`, `band/StagePlot.kt`, `band/members/*` are plain data but live in `jsMain`.
 
+Which way they point (KLANG-00549): `stage` reads `lights` and `theatre`, `camera` reads `band`, and `lights` reads none
+of them. Four small back edges are left on purpose, each a real knot for the architecture round (KLANG-00541): `theatre`
+reads `stage` (`Stage.FAR`, `StageEdge`), `band` reads `camera` (where the total stands, `Orbit`), `stage` and `band`
+read each other (the dress patterns, `Fence.ORDER`), `stage` and `camera` too (`REVERSE`, `TOTAL_FROM`, `Fence.ORDER`).
+
 Top level (`commonMain/.../`): `Show.kt` (Show, Switches), `Switch.kt`, `LiveActMath.kt` (smooth, `hash01`, `valueNoise`, `Timed`,
 head reach helpers), `Oversampling.kt`, `PicturePreset.kt` (quality levels). Top level (`jsMain/.../`): `LiveAct.kt`, `ShowClock.kt`,
 `Picture.kt`, `SongChanges.kt`, `Score.kt`, `Three.kt` (vec/quat helpers, `disposeTree`, axes), `AudioFileTransport.kt` (a recording's
@@ -104,7 +109,9 @@ audio as a Transport).
   `Entrance`, `Changeover`), `BandGlow.kt`.
 - `members/`: one sheet per member (`Wucht.kt` ... `Klaue.kt`, `Member.kt`, `Members.kt`). A sheet is plain data: dress, character,
   bearing, skills.
-- `notstrom/Notstrom.kt`: the band put together (`Notstrom.load`, `play`, `reseat`, `seenAt`, `placeHands`); `Veil.kt`.
+- `notstrom/Notstrom.kt`: the band put together (`Notstrom.load`, `play`, `reseat`, `seenAt`, `placeHands`); `Veil.kt`;
+  `_notstrom_poses.kt` (`blendApart`: the arms apart from the body), `_notstrom_changeover.kt` (`disposeOwn`: what a
+  leaving instrument frees). The class itself stays one: every concern in it reads its private state (KLANG-00549).
 - `figure/`: the loaded rig and its movement (`Rig.kt`, `Walking.kt`, `Entrance.kt`, `Mover.kt`, `Life.kt`, `FigureHands.kt`,
   `HairTail.kt`).
 - `dress/`: `Lacquer.kt` (lacquer skin), `Pattern.kt`, `ShadowEyes.kt`, `ShadowHair.kt`.
@@ -119,21 +126,24 @@ the biggest file), `Subject.kt` (`Placement`, `looksOf` by the cast's kit and ma
 `HandLook.kt`, `Hover.kt`, `LooksAway.kt`, `MoonStop.kt`. Drawing (`jsMain`): `Choreography.kt` (`Choreography`, `Shot`, `looksOn`: picks
 rounds by seed or plays a film), `View.kt` (`View`: places the real camera, keys by hand, fixed looks from switches), `HandShots.kt`.
 
-**lights**. Pure: `LightPlan.kt` (back rigs, `Strobe`), `WorldLight.kt`, `WorldTime.kt`, `WorldCourse.kt`, `WorldVisits.kt`, `SceneSkill.kt`
-(`WorldVisit.GHOSTS`, `WorldVisit.GLOW`), `Sun.kt`, `SkyLight.kt`, `LightsUp.kt` (the opening's rise from black), `FrontFade.kt`,
-`ShadowQuality.kt`, `SceneryQueue.kt`. Drawing: `Lights.kt` (`Lights`, `Lamp`: spot lamps with analog flicker, strobe on the kick tag).
+**lights** (the lamps and the world: the time of day, its course, the visits; read by the stage, reads none of it).
+Pure: `LightPlan.kt` (back rigs, `Strobe`), `WorldLook.kt` (the worlds, `?world=`), `GhostLight.kt` (the ghosts' colours),
+`WorldLight.kt`, `WorldTime.kt`, `WorldCourse.kt`, `WorldVisits.kt`, `SceneSkill.kt`
+(`WorldVisit.GHOSTS`, `WorldVisit.GLOW`), `Sun.kt`, `SkyLight.kt`, `AroundLight.kt`, `LightsUp.kt` (the opening's rise from black),
+`FrontFade.kt`, `ShadowQuality.kt`. Drawing: `Lights.kt` (`Lights`, `Lamp`: spot lamps with analog flicker, strobe on the kick tag).
 
 **stage** (floor, back wall or fence, haze, mirror floor, scenery). Pure: look enums and choices (`StageLook`, `FloorLook`, `HazeLook`,
 `EyesLook`,
-`SkinLook`, `WorldLook`, `AroundLook`, `UnderworldLook`, `LookVariants.kt` incl. `NEW`, `LookFlip.kt`, `FogQuality`, `ReflectionQuality`,
-`GhostLight`),
-`AroundCourse.kt`, `Scenery.kt` (`SceneryManager`), `VistaLook.kt`, `StageEdge.kt`, `WoodEyes.kt`, `VistaNoise.kt`.
+`SkinLook`, `AroundLook`, `UnderworldLook`, `LookVariants.kt` incl. `NEW`, `LookFlip.kt`, `FogQuality`, `ReflectionQuality`),
+`AroundCourse.kt`, `Scenery.kt` (`SceneryManager`), `SceneryQueue.kt` (a song's scenery taken once no visit is seen),
+`VistaLook.kt`, `StageEdge.kt`, `WoodEyes.kt`, `VistaNoise.kt`.
 Drawing: `Stage.kt` (`Stage`: builds and runs it all), `Wall.kt`, `Fence.kt`, `Riser.kt`, `GroundFog.kt`,
 `MirrorFloor.kt`, `Around.kt`, `PlaceBand.kt`, `PlaceShapes.kt`, `Toolbox.kt`, `FarScene.kt` (the land drawn once a
 picture), `FarLand.kt` (the lands' shared shape: `FarLand`, `farMaterial`, `FarRing`), one file per land (`Sea.kt`,
 `Peaks.kt`, `Wood.kt`, `Abbey.kt`, `Desert.kt`), `ShadowSilhouette.kt`, `_around_painting.kt`, `_vista_painting.kt`.
 
-**theatre** (audience and sky). Pure: `CrowdPlaces.kt` (where the audience stands), `Sky.kt`, `TheatreTiers.kt` (`TheatreLook`). Drawing:
+**theatre** (audience and sky). Pure: `CrowdPlaces.kt` (where the audience stands), `Sky.kt`, `TheatreTiers.kt` (`TheatreLook`),
+`TheatreLights.kt` (fire or crystals at the aisles, `TheatreLightsFade`). Drawing:
 `Crowd.kt`,
 `NightSky.kt`, `StoneTheatre.kt`, `Water.kt`.
 

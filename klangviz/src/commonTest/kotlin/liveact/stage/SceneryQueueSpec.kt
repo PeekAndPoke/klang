@@ -3,10 +3,12 @@
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 
-package io.peekandpoke.klang.viz.liveact.lights
+package io.peekandpoke.klang.viz.liveact.stage
 
 import io.kotest.core.spec.style.StringSpec
 import io.kotest.matchers.shouldBe
+import io.peekandpoke.klang.viz.liveact.lights.WorldVisit
+import io.peekandpoke.klang.viz.liveact.lights.WorldVisits
 
 class SceneryQueueSpec : StringSpec({
 

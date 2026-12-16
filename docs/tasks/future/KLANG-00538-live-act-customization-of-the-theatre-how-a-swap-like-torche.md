@@ -11,7 +11,7 @@ crystals."
 
 ## What is there today
 
-- `TheatreLights` (`stage/TheatreLights.kt`, KLANG-00526): plain data, the crystals' colour or none (fire);
+- `TheatreLights` (`theatre/TheatreLights.kt`, KLANG-00526): plain data, the crystals' colour or none (fire);
   `TheatreLights.Fire` and `TheatreLights.BlueCrystals`. Its follower turns the fires into crystals over `TURN` (2 s),
   the flames dying down while the crystals grow, because the fires stand in plain view with no fog to hide a change.
 - The land decides it: `VistaLook.lights` (space has crystals, every other land fire). `Stage` reads it from the

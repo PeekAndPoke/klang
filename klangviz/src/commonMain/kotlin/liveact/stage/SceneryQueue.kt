@@ -3,7 +3,10 @@
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 
-package io.peekandpoke.klang.viz.liveact.lights
+package io.peekandpoke.klang.viz.liveact.stage
+
+import io.peekandpoke.klang.viz.liveact.lights.SceneSkill
+import io.peekandpoke.klang.viz.liveact.lights.WorldVisits
 
 /**
  * The song's scenery as the stage uses it (KLANG-00502, `Score.scenery`): a song's is handed over with the show's

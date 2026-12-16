@@ -6,10 +6,10 @@
 package io.peekandpoke.klang.viz.liveact
 
 import io.peekandpoke.klang.viz.liveact.lights.LightsUp
+import io.peekandpoke.klang.viz.liveact.lights.WorldLook
 import io.peekandpoke.klang.viz.liveact.sound.Music
 import io.peekandpoke.klang.viz.liveact.sound.Transport
 import io.peekandpoke.klang.viz.liveact.sound.TransportControls
-import io.peekandpoke.klang.viz.liveact.stage.WorldLook
 import kotlinx.browser.window
 import org.w3c.dom.HTMLElement
 import org.w3c.dom.events.Event

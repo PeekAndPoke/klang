@@ -35,10 +35,7 @@ import io.peekandpoke.klang.viz.liveact.band.figure.strollHips
 import io.peekandpoke.klang.viz.liveact.band.figure.walkInHips
 import io.peekandpoke.klang.viz.liveact.band.figure.walkPose
 import io.peekandpoke.klang.viz.liveact.band.instruments.drums.Drummer
-import io.peekandpoke.klang.viz.liveact.band.instruments.drums.KitMaterials
-import io.peekandpoke.klang.viz.liveact.band.instruments.marimba.MarimbaMaterials
 import io.peekandpoke.klang.viz.liveact.band.instruments.marimba.MarimbaPlayer
-import io.peekandpoke.klang.viz.liveact.band.instruments.strings.StringMaterials
 import io.peekandpoke.klang.viz.liveact.band.instruments.strings.StringPlayer
 import io.peekandpoke.klang.viz.liveact.band.instruments.strings.StringStroller
 import io.peekandpoke.klang.viz.liveact.band.instruments.trumpet.Stroller
@@ -71,10 +68,8 @@ import io.peekandpoke.klang.workshop.threejs.Gltf
 import io.peekandpoke.klang.workshop.threejs.asMeshStandardMaterial
 import io.peekandpoke.klang.workshop.threejs.asSkinnedMesh
 import io.peekandpoke.klang.workshop.threejs.gltfLoader
-import io.peekandpoke.klang.workshop.threejs.lerp
 import io.peekandpoke.klang.workshop.threejs.materials
 import io.peekandpoke.klang.workshop.threejs.name
-import io.peekandpoke.klang.workshop.threejs.quaternion
 import io.peekandpoke.klang.workshop.threejs.worldToLocal
 import io.peekandpoke.kraft.addons.threejs.js.Object3D
 import io.peekandpoke.kraft.addons.threejs.js.Scene
@@ -957,60 +952,6 @@ class Notstrom private constructor(
                     blend(rig = rig(player), a = pose, b = capture(rig(player)), w = w)
                 }
             }
-        }
-    }
-}
-
-/** The bones of the arms: the ones named after the joints from the shoulder to the fingers. */
-private fun isArm(bone: String): Boolean = ARM_BONES.any { bone.startsWith(it) }
-
-private val ARM_BONES = listOf("shoulder", "elbow", "wrist", "hand", "finger", "thumb")
-
-/**
- * Sets [rig] between the poses [a] and [b] as `blend` does, the arms ([isArm]) [arms] of the way to [b] and the rest
- * of the body [body] of it.
- */
-private fun blendApart(rig: Rig, a: CapturedPose, b: CapturedPose, body: Double, arms: Double) {
-    for ((name, bone) in rig.bones) {
-        bone.quaternion.copy(a.turns.getValue(name)).slerp(b.turns.getValue(name), if (isArm(name)) arms else body)
-    }
-
-    rig.bone("hips").position.copy(a.hips).lerp(b.hips, body)
-    rig.update()
-}
-
-/**
- * Frees what an instrument that left the scene holds of its own: its shapes, and its materials but the ones every
- * instrument of its kind shares (`KitMaterials`, `StringMaterials`, `MarimbaMaterials`: those live as long as the
- * page). A material's pictures are not freed here: the instruments' own materials have none of their own.
- */
-private fun Object3D.disposeOwn() {
-    val shared: Set<Any> = setOf(
-        StringMaterials.lacquer, StringMaterials.metal, StringMaterials.gold,
-        MarimbaMaterials.wood, MarimbaMaterials.brass, MarimbaMaterials.felt,
-        KitMaterials.shell, KitMaterials.brass, KitMaterials.steel,
-    )
-
-    traverse { node ->
-        val o: dynamic = node
-
-        o.geometry?.dispose()
-
-        val materials: Array<dynamic> = when {
-            o.material == null -> emptyArray()
-            js("Array.isArray")(o.material).unsafeCast<Boolean>() -> o.material.unsafeCast<Array<dynamic>>()
-            else -> arrayOf(o.material)
-        }
-
-        for (material in materials) {
-            if (shared.none { it === material }) {
-                material.dispose()
-            }
-        }
-
-        // a mesh drawn many times over holds each one's place on the card (the marimba's bars and tubes)
-        if (o.isInstancedMesh == true) {
-            o.dispose()
         }
     }
 }

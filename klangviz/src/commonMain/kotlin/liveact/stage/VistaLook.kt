@@ -8,6 +8,7 @@ package io.peekandpoke.klang.viz.liveact.stage
 import io.peekandpoke.klang.viz.liveact.Switch
 import io.peekandpoke.klang.viz.liveact.Switches
 import io.peekandpoke.klang.viz.liveact.lights.SkyColors
+import io.peekandpoke.klang.viz.liveact.theatre.TheatreLights
 
 /**
  * What lies behind the fence (`?vista=sea`, [Switch.Vista], KLANG-00509): the dark surface behind the band as made

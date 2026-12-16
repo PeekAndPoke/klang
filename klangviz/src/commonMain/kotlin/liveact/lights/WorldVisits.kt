@@ -6,9 +6,6 @@
 package io.peekandpoke.klang.viz.liveact.lights
 
 import io.peekandpoke.klang.viz.liveact.hash01
-import io.peekandpoke.klang.viz.liveact.stage.AroundCourse
-import io.peekandpoke.klang.viz.liveact.stage.GhostLight
-import io.peekandpoke.klang.viz.liveact.stage.WorldLook
 import kotlin.math.floor
 
 /**
@@ -20,7 +17,7 @@ import kotlin.math.floor
  * The show's time is cut in rounds of [ROUND] seconds. Each round has one chance ([CHANCE]) of a visit of [HOLD]
  * seconds, which begins somewhere in the round's first part, so two visits never touch; none begins before [FIRST]
  * seconds of the song. When the visits are goes by the show's seed alone, whatever the song lists, so the
- * surroundings turn in each of them ([AroundCourse]); which of the song's worlds comes in a round goes by the seed
+ * surroundings turn in each of them (`AroundCourse`); which of the song's worlds comes in a round goes by the seed
  * and the visits' weights ([visitAt]). The ghosts take their three colours in turn, one more with each of their own
  * visits ([light]). A visit is the same whenever the show is asked.
  */
@@ -128,7 +125,7 @@ object WorldVisits {
 
     /**
      * When the visit of [round] of the show of [seed] begins, in seconds; null where the round has none. (Also where the
-     * surroundings turn, [AroundCourse].)
+     * surroundings turn, `AroundCourse`.)
      */
     internal fun beginOf(round: Int, seed: Int): Double? {
         if (hash01(round * 127.1 + seed * 0.618 + 5.3) >= CHANCE) {

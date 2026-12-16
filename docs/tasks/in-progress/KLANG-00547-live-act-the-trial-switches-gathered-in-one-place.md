@@ -1,6 +1,6 @@
 # KLANG-00547: Live act: the trial switches, gathered in one place
 
-> **Status (2026-12-16): NOT STARTED.** A cleanup before the architecture round (KLANG-00534), fourth of five.
+> **Status (2026-12-16): IN PROGRESS.** A cleanup before the architecture round (KLANG-00534), fourth of five.
 >
 > **Part of:** KLANG-00447 (Live act: a band on a stage, played by the song)
 
@@ -48,7 +48,7 @@ Well kept:
 Loose:
 
 - The bag itself (`Switches`) rides in `Show` (`show.switches`) and is read where a part needs it, long after the
-  page was read: `LiveAct.kt` (14 places), `Stage.kt` (7), `lights/LightPlan.kt` (6), `stage/WorldLook.kt` (4),
+  page was read: `LiveAct.kt` (14 places), `Stage.kt` (7), `lights/LightPlan.kt` (6), `lights/WorldLook.kt` (4),
   `camera/View.kt` (14 reads of single switches), `band/notstrom/Notstrom.kt` (2), `strings/StringPlayer.kt` (1),
   `theatre/TheatreTiers.kt` (1).
 - So a part's behaviour depends on the address in ways its constructor does not show, and a concert that is not
@@ -88,3 +88,4 @@ the bag. The keys and what they do stay exactly as they are: the maintainer and 
 ## History
 
 - 2026-12-16: created as a topic of the architecture round; the same day written out as a cleanup to do before it.
+- 2026-12-16: IN PROGRESS.

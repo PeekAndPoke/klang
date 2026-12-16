@@ -6,8 +6,6 @@
 package io.peekandpoke.klang.viz.liveact.lights
 
 import io.peekandpoke.klang.viz.liveact.Switch
-import io.peekandpoke.klang.viz.liveact.stage.GhostLight
-import io.peekandpoke.klang.viz.liveact.stage.WorldLook
 
 /**
  * The time of day as the stage shows it over a show (KLANG-00478): it follows the time the look asks for

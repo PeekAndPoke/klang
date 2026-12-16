@@ -28,6 +28,12 @@ gates the band's shadows).
   all four (`MarimbaPlan`, the bars laid out by `MarimbaLayout`, shared with the three.js marimba). Every strung
   instrument has a fretboard (frets by `Neck.fretAt`, the board's wood and inlays per design, `Fretboard`); Sirene
   plays E-Guitar B, Rune E-Guitar D (the same body, other details).
+- **The packages and which way they point** (KLANG-00549): the world (`WorldLook`, `GhostLight`, its time, course
+  and visits) lives in `lights`; `SceneryQueue` beside `SceneryManager` in `stage`; `TheatreLights` in `theatre`.
+  `lights` reads none of `stage`; the knots left (the theatre reads `Stage.FAR` and `StageEdge`, the band reads where
+  the total stands, `stage` and `band`, `stage` and `camera` through `Fence.ORDER`) wait for KLANG-00541.
+  `Notstrom.kt` stays one class (every concern reads its private state); its free helpers sit in
+  `_notstrom_poses.kt` and `_notstrom_changeover.kt`.
 - **The scenery** (KLANG-00509): `SceneryManager` (`stage/Scenery.kt`) owns one `screen` value that gates everything
   the band casts on the back wall (the windows, the ghosts, the band's shade, Sirene's eyes, the lamps' real shadows):
   they show only where the fog hides the land. The fog is `VistaVeil` (`stage/VistaLook.kt`). `ref/scenery.md`.
@@ -149,6 +155,8 @@ gates the band's shadows).
 
 ## History
 
+- 2026-12-16: the world's types in `lights`, `SceneryQueue` in `stage`, `TheatreLights` in `theatre`; the knots
+  left listed in KLANG-00541 (KLANG-00549).
 - 2026-12-16: no member named in shared code: the arrangement on the stage plot, the looks by the cast's seat, Wucht's
   lit eyes on his sheet (KLANG-00544).
 - 2026-12-16: the rig's conventions checked on a rig built in code, one `withThree` for the specs (KLANG-00548).

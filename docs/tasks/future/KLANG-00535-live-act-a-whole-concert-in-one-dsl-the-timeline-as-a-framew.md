@@ -73,8 +73,8 @@ fun SceneryBuilder<MortstonScenery>.player(block: MortstonPlayerBuilder.() -> Un
   has one (`KOKON_FILM` in `scores/Kokon.kt`). Songs without a film get the camera's rounds (`LookPlan`, KLANG-00489),
   picked by the seed, with a memory carried over between songs.
 - A score per song (`scores/`): the parts each member plays, the instruments, the camera sheet.
-- The lands come and go by `WorldVisits` and the `SceneryQueue` (`lights/`), the walk-in, the band's entrance and
-  the strolls each by their own clocks.
+- The lands come and go by `WorldVisits` (`lights/`) and the `SceneryQueue` (`stage/`), the walk-in, the band's
+  entrance and the strolls each by their own clocks.
 - Everything is a function of the show's time and the seed: any moment can be drawn without playing up to it
   (`?t=62.1`, the stills). That matters for the framework (below).
 

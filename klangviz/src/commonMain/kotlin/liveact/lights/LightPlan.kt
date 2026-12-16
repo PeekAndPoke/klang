@@ -9,7 +9,6 @@ import io.peekandpoke.klang.viz.liveact.Show
 import io.peekandpoke.klang.viz.liveact.Switch
 import io.peekandpoke.klang.viz.liveact.hash01
 import io.peekandpoke.klang.viz.liveact.smooth
-import io.peekandpoke.klang.viz.liveact.stage.WorldLook
 import kotlin.math.PI
 import kotlin.math.floor
 import kotlin.math.max

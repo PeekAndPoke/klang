@@ -3,13 +3,10 @@
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 
-package io.peekandpoke.klang.viz.liveact.stage
+package io.peekandpoke.klang.viz.liveact.lights
 
 import io.peekandpoke.klang.viz.liveact.Switch
 import io.peekandpoke.klang.viz.liveact.Switches
-import io.peekandpoke.klang.viz.liveact.lights.WorldCourse
-import io.peekandpoke.klang.viz.liveact.lights.WorldLight
-import io.peekandpoke.klang.viz.liveact.lights.WorldTime
 
 /**
  * The two worlds (`?world=night`, [Switch.World]; KLANG-00478, to be judged by eye; the maintainer, 2026-11-19: "I
@@ -27,7 +24,7 @@ import io.peekandpoke.klang.viz.liveact.lights.WorldTime
  *   and the band's shadows pale figures in it, there all the time, not only while the front lamp is on (the
  *   maintainer, 2026-11-20: "the stage and the musician are almost fully dark (different light colors possible) but
  *   behind the fence we see the 'ghosts'"). The figures need the fence and the haze giving way to the shadows
- *   ([HazeLook.Parts]); with the haze whole they stand veiled behind it, and before the wall the world is only the
+ *   (`HazeLook.Parts`); with the haze whole they stand veiled behind it, and before the wall the world is only the
  *   dark stage.
  * - [Glow]: almost dark, and what glows is the band's own (the maintainer, 2026-11-29: "almost dark and the hand
  *   glow, so that only each string and highlights and hands are visible"): the night with its lamps nearly out

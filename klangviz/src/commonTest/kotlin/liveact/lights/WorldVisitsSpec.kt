@@ -13,8 +13,6 @@ import io.kotest.matchers.doubles.shouldBeGreaterThan
 import io.kotest.matchers.doubles.shouldBeLessThan
 import io.kotest.matchers.ints.shouldBeGreaterThan
 import io.kotest.matchers.shouldBe
-import io.peekandpoke.klang.viz.liveact.stage.GhostLight
-import io.peekandpoke.klang.viz.liveact.stage.WorldLook
 
 class WorldVisitsSpec : StringSpec({
 

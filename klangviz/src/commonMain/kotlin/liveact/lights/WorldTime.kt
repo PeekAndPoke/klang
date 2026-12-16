@@ -5,12 +5,11 @@
 
 package io.peekandpoke.klang.viz.liveact.lights
 
-import io.peekandpoke.klang.viz.liveact.stage.GhostLight
 import kotlin.math.max
 import kotlin.math.min
 
 /**
- * The time of day of the two worlds (KLANG-00478, [io.peekandpoke.klang.viz.liveact.stage.WorldLook]), four shares
+ * The time of day of the two worlds (KLANG-00478, [WorldLook]), four shares
  * from 0 to 1: how much the time of day counts at all ([on]; 0 is the stage as it was made, whatever the others say),
  * from day to night ([night]), how far the night has turned to ember, its red side ([ember]), and how far the time
  * has gone over to the ghosts ([ghosts]: the stage dark, all the light behind the fence), in the colour [ghostLight].

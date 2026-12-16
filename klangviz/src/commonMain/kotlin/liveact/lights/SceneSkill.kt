@@ -5,7 +5,6 @@
 
 package io.peekandpoke.klang.viz.liveact.lights
 
-import io.peekandpoke.klang.viz.liveact.stage.WorldLook
 
 /**
  * What the stage can do in a song (KLANG-00502; the maintainer, 2026-11-29: "the 'worlds' should be somehow scenery

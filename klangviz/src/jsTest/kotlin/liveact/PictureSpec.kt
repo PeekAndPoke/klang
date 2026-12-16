@@ -7,10 +7,10 @@ package io.peekandpoke.klang.viz.liveact
 
 import io.kotest.core.spec.style.StringSpec
 import io.kotest.matchers.shouldBe
+import io.peekandpoke.klang.viz.liveact.lights.WorldLook
 import io.peekandpoke.klang.viz.liveact.stage.LookFlip
 import io.peekandpoke.klang.viz.liveact.stage.LookVariants
 import io.peekandpoke.klang.viz.liveact.stage.ReflectionQuality
-import io.peekandpoke.klang.viz.liveact.stage.WorldLook
 
 class PictureSpec : StringSpec({
 

@@ -10,8 +10,6 @@ import io.kotest.matchers.doubles.plusOrMinus
 import io.kotest.matchers.doubles.shouldBeGreaterThan
 import io.kotest.matchers.doubles.shouldBeLessThan
 import io.kotest.matchers.shouldBe
-import io.peekandpoke.klang.viz.liveact.stage.GhostLight
-import io.peekandpoke.klang.viz.liveact.stage.WorldLook
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos

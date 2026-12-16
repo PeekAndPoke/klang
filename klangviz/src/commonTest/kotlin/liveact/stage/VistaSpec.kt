@@ -11,6 +11,8 @@ import io.kotest.matchers.doubles.plusOrMinus
 import io.kotest.matchers.shouldBe
 import io.peekandpoke.klang.viz.liveact.Switches
 import io.peekandpoke.klang.viz.liveact.lights.SkyColors
+import io.peekandpoke.klang.viz.liveact.theatre.TheatreLights
+import io.peekandpoke.klang.viz.liveact.theatre.TheatreLightsFade
 
 class VistaSpec : StringSpec({
 
