@@ -17,6 +17,11 @@ when asked what else needs an architecture round; the maintainer put it on the a
 - `band` and `camera` import each other (6 and 19).
 - Two hubs know nearly everything: `band/notstrom/Notstrom.kt` (74 imports from the live act) and `LiveAct.kt` (44).
 
+## Before the round
+
+The misplaced types are moved and `Notstrom.kt` is split in KLANG-00549 (a cleanup, no decision). It leaves here
+the count after the moves and the list of the knots that are real.
+
 ## Questions for the round
 
 - Layers that only depend downward, for example: time and the song, the analysis, the band, the stage and the lands,

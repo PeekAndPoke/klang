@@ -12,9 +12,15 @@ when asked what else needs an architecture round; the maintainer put it on the a
 
 ## What is there today
 
-- The painting shaders are Kotlin strings: `_around_painting.kt` (about 1100 lines), `_vista_painting.kt` (about 750).
-  All lands share one program (`vLand`, one branch per land); `Fence.kt` patches three's material in `onBeforeCompile`.
-- A new land makes the shared program bigger, and a mistake in one land's part can break every land.
+- The lands' shader source is a Kotlin string: `VISTA_GLSL` in `_vista_painting.kt` (some 500 lines, 35 functions),
+  with every land's code in it (`vLand`, one branch per land), included whole into about sixteen shaders; `Fence.kt`
+  patches three's material in `onBeforeCompile`. (`_around_painting.kt` is no shader: it paints on a canvas. Named
+  wrongly here at first; corrected 2026-12-16.)
+- A new land makes the shared source bigger, and a mistake in one land's part can break every land.
+
+## Before the round
+
+The source is split into one piece per land, unchanged when assembled, in KLANG-00550 (a cleanup, no decision).
 
 ## Questions for the round
 
