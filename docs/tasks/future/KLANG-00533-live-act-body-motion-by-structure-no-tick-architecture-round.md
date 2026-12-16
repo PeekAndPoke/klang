@@ -1,6 +1,6 @@
 # KLANG-00533: Live act: body motion by structure, no tick (architecture round)
 
-> **Status (2026-12-16): NOT SCHEDULED.** Waits for the architecture round with the maintainer.
+> **Status (2026-12-16): NOT SCHEDULED.** Topic 1 of the architecture round (KLANG-00534).
 >
 > **Part of:** KLANG-00447 (Live act: a band on a stage, played by the song)
 
