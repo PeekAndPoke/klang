@@ -33,7 +33,7 @@ import * from "sprudel"
 //   parts  lines played together; a part starts on its own first cycle
 //   song   arrange(): which part, for how many cycles (3 s each), in which order
 
-let feel      =   5        // analog drift of the guitars, as in Der Schmetterling
+let feel      =  10        // analog drift of the guitars, as in Der Schmetterling
 let drunk     =   1        // two guitarists, sober this time, mostly
 let snareHz   = 400        // where does the snare sit?
 let songScale = "c3:minor" // which scale to play the song in
@@ -618,7 +618,7 @@ export hats = pat => sound(pat)
 // Bass: the Schmetterling's bass guitar, on every kick, on the chord's root two octaves down.
 export bassGuitar = (roots, pat) => n(roots.add(-14)).struct(pat)
   .sound(bassCrack).velocity("0.98 0.94 0.96 0.94")
-  .ignp("sub", 0.90).ignp("harmonics", 1.00)
+  .ignp("sub", 0.95).ignp("harmonics", 1.00)
   .adsr(0.003, 8.00, 0.0, 0.040).hpf(30)
   .clip(0.90).gain(0.70).cylinder(15).tag("bass")
 

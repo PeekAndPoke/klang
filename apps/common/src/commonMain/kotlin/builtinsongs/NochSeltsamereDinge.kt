@@ -117,7 +117,7 @@ let bassCrack = (() => {
 
   // Harmonics: sine partials at 2f .. 6f, gain 1/n, the fundamental left to the sub above. On the
   // low E that is 82 to 328 Hz, the band a small speaker can play and the ear folds back into 41 Hz.
-  let harmonics = Ign.sine(x => x.harmonics(8, 0.85).fundamental(0).analog(pAnalog).analogSpread(0.05)).mul(pHarm)
+  let harmonics = Ign.sine(x => x.harmonics(10, 0.90).fundamental(0).analog(pAnalog).analogSpread(0.05)).mul(pHarm)
 
   // the pluck: the string's upper partials, bright at the hit and gone in 60 ms (a saw, its low end left to the above)
   let pluck = Ign.saw(x => x.analog(pAnalog)).highpass(400).lowpass(3000, 0.8).adsr(0.001, 0.06, 0.0, 0.02).mul(0.6)
