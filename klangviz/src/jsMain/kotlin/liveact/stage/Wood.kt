@@ -363,7 +363,7 @@ void main() {
 
         /**
          * The shafts behind the drummer, slanting, drifting slowly, falling through the stems into the fog: light in
-         * the air, it covers as much as it shines, as the lighthouse does, so the band and the wall agree.
+         * the air, it covers as much as it shines, as the sea's lighthouse beam does, so the band and the wall agree.
          */
         val SHAFT_FRAGMENT = """
 ${Fence.SUN_GLOW}

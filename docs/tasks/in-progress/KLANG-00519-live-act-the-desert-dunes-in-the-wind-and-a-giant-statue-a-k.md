@@ -28,6 +28,9 @@ away behind the fence". Concept art: `klang-ai/notstrom/concept-art/_vistas-2026
 2. **The wind**: one direction for all of it; sand blowing off the crests in thin veils, streaks racing low over the
    ground (thicker near, thinning with distance), now and then a gust lifting a brighter veil across the view.
 3. Later, if the maintainer wants it: a few grains drifting through the theatre itself.
+4. **The statue with a body** (the maintainer, 2026-12-16: "can we give the status a real "body" with legs and arms...
+   one arm broken off?"): legs under the robe's hem, arms from the shoulders (one holding the staff), the other arm
+   broken off at the elbow or the shoulder, its stump weathered; still an original figure, the cape kept.
 
 ## Acceptance
 

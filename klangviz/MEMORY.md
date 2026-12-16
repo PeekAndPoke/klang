@@ -37,7 +37,8 @@ gates the band's shadows).
   (step 4, `stage/FarLand.kt`): the pass draws what has no outline (sky, ground, water, deck: `vLand` in `VISTA_GLSL`,
   `stage/_vista_painting.kt`), each land's `FarLand` (one file each: `Sea`, `Peaks`, `Wood`, `Abbey`, `Desert`; space
   has none) adds its things: outline cards laid far to near (`FarDraw.OVER`, mostly on `FarRing`s round the stage) and
-  solid meshes with depth and live light (`FarDraw.SOLID`: the peaks' ground, the desert's sand and statue). The peaks
+  solid meshes with depth and live light (`FarDraw.SOLID`: the peaks' ground, the desert's sand and statue, the sea's
+  shore and its rocks built of worn layers, `SeaRocks`, KLANG-00528). The peaks
   are triangles lit as bodies by a land's light from the side (`vPeakFace`), the river on a flat valley floor; the
   desert's dunes a lifted mesh in sediment bands (`ref/scenery.md`). One program per land by a `VISTA` define, none
   for the closed wall, all compiled ahead (`Fence.warm`, KLANG-00515). They are the dearest thing on the screen. A new
@@ -129,6 +130,8 @@ gates the band's shadows).
 
 ## History
 
+- 2026-12-16: the sea's rocks as bodies of worn layers, a lighthouse turning its beam, the sea open behind the stage,
+  bigger waves with surf, a shore behind the fence (KLANG-00528); Wucht upright, a third less wind-up.
 - 2026-12-16: the riser's glow in the drums' highlight colour (`DRUM_GLOW_COLOR`), reaching 0.35 m with a crisp edge;
   space's ribs closed by lit bars at their feet; the ghosts' camera goes back half the way, so they grow.
 - 2026-12-15: the maintainer's live review: 00487, 00489, 00498, 00517, 00518 closed; Wucht's stick turns about the

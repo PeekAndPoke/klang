@@ -8,176 +8,282 @@ package io.peekandpoke.klang.viz.liveact.stage
 import io.peekandpoke.klang.viz.liveact.Three
 import io.peekandpoke.klang.viz.liveact.toFixed
 import io.peekandpoke.klang.workshop.threejs.Uniforms
+import io.peekandpoke.klang.workshop.threejs.createBufferGeometry
+import io.peekandpoke.klang.workshop.threejs.createCylinderGeometry
+import io.peekandpoke.klang.workshop.threejs.createFloat32Attribute
+import io.peekandpoke.klang.workshop.threejs.createLatheGeometry
 import io.peekandpoke.klang.workshop.threejs.frustumCulled
+import io.peekandpoke.klang.workshop.threejs.setAttribute
 import io.peekandpoke.kraft.addons.threejs.js.Mesh
+import io.peekandpoke.kraft.addons.threejs.js.Vector2
+import kotlin.math.PI
 
 /**
- * The sea (`?vista=sea`) in the far scene, a [FarLand] (KLANG-00516, step 4c): the water, the moon's path on it and
- * the lighthouse are the pass's (they have no outline of their own); what stands up out of the sea is cards on rings
- * round the stage ([FarRing]), far to near, each drawing its outline where the eye meets it: the low skerries far out,
- * the two giant rocks framing the view, the tall stacks nearer, and last the plateau's own rim, the edge the theatre's
- * floor ends at above the cliff (its card only carries it: the edge is worked out along the eye's ray, as the painting
- * did, for the disc cut behind the fence is no ring round the middle).
+ * The sea (`?vista=sea`) in the far scene, a [FarLand] (KLANG-00516, step 4c; its rocks and shore KLANG-00528): the
+ * water and the moon's path on it are the pass's (they have no outline of their own); round the plateau a shore runs
+ * down to it ([SHORE_GLSL]: grass, a bank of rock, a beach), the theatre's floor fading into it; the rocks standing in
+ * the sea are bodies lit by the land's light ([SeaRocks]: stacks, an arch, skerries and headlands, each built of worn
+ * layers), and the lighthouse on the left headland's point turns its beam through the haze.
  */
 internal class Sea(uniforms: Uniforms) : FarLand {
 
     override val look = VistaLook.Sea
 
-    /** The rings, far to near, in one draw. */
-    val rings: Mesh
+    /** The rocks, all in one draw. */
+    val rocks: Mesh
+
+    /** The lighthouse's tower, and its beam. */
+    val tower: Mesh
+    val beam: Mesh
+
+    /** The shore round the plateau, down to the water. */
+    val shore: Mesh
 
     init {
-        val ringLook = farMaterial(uniforms = uniforms, look = look, vertex = FAR_RING_VERTEX, fragment = FRAGMENT, draw = FarDraw.OVER)
+        val rockLook = farMaterial(uniforms = uniforms, look = look, vertex = ROCK_VERTEX, fragment = ROCK_FRAGMENT, draw = FarDraw.SOLID)
 
-        rings = Three.addon.createMesh(farRings(rings = RINGS, round = ROUND), ringLook)
-        rings.frustumCulled = false
-        rings.renderOrder = 1
+        rocks = Three.addon.createMesh(rockGeometry(), rockLook)
+        rocks.frustumCulled = false
+
+        val (hx, hz, ground) = SeaRocks.LIGHTHOUSE
+        val towerLook = farMaterial(uniforms = uniforms, look = look, vertex = FAR_VERTEX, fragment = TOWER_FRAGMENT, draw = FarDraw.SOLID)
+
+        tower = Three.addon.createMesh(
+            Three.addon.createLatheGeometry(
+                points = TOWER.map { (out, up) -> Three.addon.createVector2(out, up) }.toTypedArray<Vector2>(),
+                segments = 16,
+            ),
+            towerLook,
+        )
+        // sunk a little into the headland's slanted top, so it stands on it wherever the slant leaves it
+        tower.position.set(hx, LEVEL + ground - TOWER_SUNK, hz)
+        tower.frustumCulled = false
+
+        val beamLook = farMaterial(uniforms = uniforms, look = look, vertex = BEAM_VERTEX, fragment = BEAM_FRAGMENT, draw = FarDraw.ADD)
+
+        beam = Three.addon.createMesh(beamGeometry(), beamLook)
+        beam.position.set(hx, LEVEL + ground - TOWER_SUNK + LAMP_UP, hz)
+        beam.frustumCulled = false
+        beam.renderOrder = 2
+
+        val shoreLook =
+            farMaterial(uniforms = uniforms, look = look, vertex = SHORE_VERTEX, fragment = SHORE_FRAGMENT, draw = FarDraw.SOLID)
+
+        shore = farGround(look = shoreLook, rings = SHORE_RINGS, round = SHORE_ROUND, reach = SHORE_R)
     }
 
-    override val things = listOf(rings)
+    override val things = listOf(shore, rocks, tower, beam)
 
     companion object {
         /** The sea's level, in metres: far below the plateau (the shaders' `SEA` is made from it). */
         const val LEVEL = -9.0
 
-        /** The rings' numbers ([FarRing.id]): the skerries, the rocks, the stacks, the rim. */
-        const val SKERRIES = 0
-        const val ROCKS = 1
-        const val STACKS = 2
-        const val RIM = 3
-
-        /** How far out the two giant rocks stand, and how high they rise, in metres. */
-        const val ROCKS_R = 220.0
-        const val ROCKS_HIGH = 55.0
-
-        /** How many steps round a ring has. */
-        private const val ROUND = 256
+        /** The shore's disc: how far out from the stage's middle (past where the water covers it all round), its rings and steps round. */
+        const val SHORE_R = 260.0
+        const val SHORE_RINGS = 90
+        const val SHORE_ROUND = 360
 
         /**
-         * The rings, far to near: the skerries at 320 m (8 m at most), the rocks, the stacks at 160 m (34 m at most), and
-         * the rim's carrier just past the plateau's edge, reaching far down, so every look past the edge or onto the
-         * floor before it meets it.
+         * The lighthouse's outline from its foot up (metres out, metres up): a tapering white tower, the gallery, the
+         * lantern room and its roof; the lamp at [LAMP_UP], inside the lantern.
          */
-        val RINGS = listOf(
-            FarRing(id = SKERRIES, r = 320.0, foot = LEVEL - 1.0, top = LEVEL + 10.0),
-            FarRing(id = ROCKS, r = ROCKS_R, foot = LEVEL - 1.0, top = LEVEL + ROCKS_HIGH + 8.0),
-            FarRing(id = STACKS, r = 160.0, foot = LEVEL - 1.0, top = LEVEL + 36.0),
-            FarRing(id = RIM, r = PLATEAU + 2.0, foot = -200.0, top = 3.0),
+        private val TOWER = listOf(
+            0.1 to 0.0, SeaRocks.LIGHTHOUSE_FOOT to 0.0, 2.0 to 14.0, 2.8 to 14.0, 2.8 to 14.6, 1.7 to 14.6, 1.7 to 17.4, 2.0 to 17.4,
+            0.1 to 19.2,
         )
+        const val LAMP_UP = 16.0
+        const val TOWER_SUNK = 1.0
 
-        /** The sea's things' shader code: a row of stacks, the rocks and the rim, each where the eye meets its ring. */
-        val SEA_GLSL = """
-// a ring of [r] m of stacks standing in the sea, one in a cell of [cellM] m now and then (more often in front), from
-// [low] to [high] m tall, met at [at]: their light, and how much of the pixel they cover ([k])
-vec3 vStacks(vec3 at, float r, float cellM, float low, float high, float seed, out float k) {
-  float ang = atan(at.x, -at.z);
-  // a whole number of cells round the ring, so it closes without a seam behind the audience
-  float n = floor(6.2831853 * r / cellM);
-  float step_ = 6.2831853 / n;
-  float base = floor(ang / step_);
-  // the nearest stack of the cell and its neighbours, so the distance runs on smoothly across a cell's edge
-  float d = 1e4;
-  float top = SEA;
-  for (int j = -1; j <= 1; j++) {
-    float cell = base + float(j);
-    float id = mod(cell, n);
-    float middle = (id + 0.5) * step_;
-    middle = middle > 3.1415927 ? middle - 6.2831853 : middle;
-    float there = step(mix(0.45, 0.8, smoothstep(0.5, 2.2, abs(middle))), vHash(vec2(id, seed)));
-    float mid = (cell + 0.3 + 0.4 * vHash(vec2(id, seed + 1.0))) * step_;
-    float tall = low + (high - low) * vHash(vec2(id, seed + 2.0));
-    float wide = cellM * (0.1 + 0.12 * vHash(vec2(id, seed + 3.0)));
-    float up = clamp((at.y - SEA) / tall, 0.0, 1.0);
-    // the top's notches from noise round the circle: no seam
-    float itsTop = SEA + tall - 2.0 * vNoise(at.xz * 0.7 + seed);
-    float itsD = max(abs(ang - mid) * r - wide * (1.0 - 0.35 * up), at.y - itsTop) + (1.0 - there) * 1e3;
-    if (itsD < d) {
-      d = itsD;
-      top = itsTop;
-    }
-  }
-  k = vCover(d) * step(SEA - 0.5, at.y);
-  return vShape(r, 900.0, 0.4 * exp(-max(top - at.y, 0.0) * 0.4));
-}
+        /** The beam: how far it reaches through the haze, how wide it is there, in metres; how long a turn takes, seconds. */
+        const val BEAM_LONG = 600.0
+        const val BEAM_WIDE = 26.0
+        const val BEAM_TURN = 10.0
 
-// the two giant rocks some 35 degrees to either side of straight behind the drummer, met at [at] on their ring of
-// [r] m: broad humps, steep toward the view, their outline broken by noise round the circle (the maintainer,
-// 2026-12-12: "the ocean framed by two hills ... giant rocks that stick out of the ocean"); how much of the pixel they
-// cover ([k])
-vec3 vRocks(vec3 at, float r, out float k) {
-  float ang = atan(at.x, -at.z);
-  // across the rock, -1 to 1: its inner flank (toward the view) steeper than its outer
-  float side = sign(ang);
-  float across = (abs(ang) - 0.62) / 0.3;
-  float shape = 1.0 - pow(abs(across), across < 0.0 ? 1.4 : 2.6);
-  // each its own height, the outline sinking below the sea past its ends (no edge to cut)
-  float top = SEA + ${ROCKS_HIGH.toFixed(1)} * (0.55 + 0.45 * vNoise(vec2(side * 3.0, 1.0))) * shape;
-  top += 5.0 * vFbm(at.xz * 0.05) - 2.5;
-  float d = at.y - top;
-  k = vCover(d) * step(SEA - 0.5, at.y);
-  return vShape(r, 900.0, 0.35 * exp(-max(top - at.y, 0.0) * 0.3));
-}
+        /** All rocks in one geometry, placed at the sea's level; `aTone` each corner's layer's tone. */
+        private fun rockGeometry(): dynamic {
+            val position = ArrayList<Double>()
+            val tone = ArrayList<Double>()
 
-// how far a look from [eye] along [dir] goes, level, before it leaves the circle of [r] m round [c]; 1e9 where it
-// never does
-float vRingExit(vec3 eye, vec3 dir, float r, vec2 c) {
-  vec2 o = eye.xz - c;
-  vec2 d = dir.xz;
-  float a = dot(d, d);
-  float b = dot(o, d);
-  float disc = b * b - a * (dot(o, o) - r * r);
-  float t = (-b + sqrt(max(disc, 0.0))) / max(a, 1e-6);
-  return (a < 1e-6 || disc < 0.0 || t <= 0.0) ? 1e9 : t;
-}
+            for (rock in SeaRocks.ALL) {
+                val mesh = SeaRocks.mesh(rock)
 
-// the sea's plateau seen from [eye] along [dir], as far as its edge (cut behind the fence, CLIFF_BEHIND): its floor
-// running out level to the edge, and along the edge low lumps of rock, their tops catching the light, [lumpy] tall;
-// how much of the pixel it covers ([k]). Its cliff is never seen from on it: a look past the edge below the floor's
-// level has met the floor before (the maintainer, 2026-12-12: from the total the cliff "still looks like a small hill
-// or wall")
-vec3 vRim(vec3 eye, vec3 dir, float lumpy, out float k) {
-  // the edge where the look leaves the plateau: the disc of PLATEAU m, cut behind the fence (CLIFF_BEHIND)
-  float out_ = min(vRingExit(eye, dir, ${PLATEAU.toFixed(1)}, vec2(0.0)),
-    vRingExit(eye, dir, ${CLIFF_R.toFixed(1)}, vec2(0.0, ${Fence.CURVE_MIDDLE_Z.toFixed(1)})));
-  vec3 missed = vec3(eye.x + dir.x + 1e-3, dir.y < 0.0 ? -1e4 : 1e4, eye.z + dir.z);
-  vec3 rim = out_ < 1e8 ? eye + dir * out_ : missed;
-  vec2 round_ = normalize(rim.xz);
-  // low, so the edge does not stand before the land (the maintainer, 2026-12-12: "too high ... should be flatter. The
-  // stony edge is nice though"): the small stony detail kept, the large lumps cut down
-  float lumps = lumpy * (0.2 + 1.0 * pow(vNoise(round_ * 40.0 + 3.0), 2.0) + 0.5 * vNoise(round_ * 140.0 + 9.0));
-  float onRim = rim.y - lumps;
-  k = vCover(onRim);
-  // the plateau's stones along its edge, the tops catching the light
-  vec3 rock = uVistaMist * 0.22 + uSunGlow * 0.12 * exp(-max(-onRim, 0.0) * 1.2);
-  if (rim.y < 0.0) {
-    // the floor, where the look meets it: the theatre's own, as the floor before the fence has it (vTheatreFloor)
-    rock = vTheatreFloor(-eye.y / min(dir.y, -1e-4));
-  }
-  return rock;
+                for (i in mesh.positions.indices) {
+                    position.add(if (i % 3 == 1) mesh.positions[i] + LEVEL else mesh.positions[i])
+                }
+
+                tone.addAll(mesh.tone.toList())
+            }
+
+            return Three.addon.createBufferGeometry().also {
+                it.setAttribute("position", Three.addon.createFloat32Attribute(position.toTypedArray(), 3))
+                it.setAttribute("aTone", Three.addon.createFloat32Attribute(tone.toTypedArray(), 1))
+            }
+        }
+
+        /**
+         * The beam: two open cones from the lamp, opposite each other, along x at rest (the vertex shader turns them),
+         * [BEAM_LONG] long, [BEAM_WIDE] wide at the end.
+         */
+        private fun beamGeometry(): dynamic {
+            val cone = Three.addon.createCylinderGeometry(
+                radiusTop = 0.4, radiusBottom = BEAM_WIDE, height = BEAM_LONG, radialSegments = 24, heightSegments = 8,
+                openEnded = true, thetaStart = 0.0, thetaLength = 2 * PI,
+            )
+            val turnable = cone.asDynamic()
+
+            // its tip at the lamp, lying along +x
+            turnable.translate(0.0, -BEAM_LONG / 2, 0.0)
+            turnable.rotateZ(PI / 2)
+
+            val back = turnable.clone()
+
+            back.rotateY(PI)
+
+            return farMerged(listOf(cone, back))
+        }
+
+        /** The rocks' vertex: their place in the world and their layer's tone. */
+        private val ROCK_VERTEX = """
+attribute float aTone;
+varying vec3 vWorld;
+varying float vTone;
+void main() {
+  vTone = aTone;
+  vWorld = (modelMatrix * vec4(position, 1.0)).xyz;
+  gl_Position = projectionMatrix * viewMatrix * vec4(vWorld, 1.0);
 }"""
 
-        val FRAGMENT = """
+        /**
+         * The rocks' light: dark, thin-layered stone (the maintainer's photo of sheer sea cliffs), each layer its own tone
+         * and fine strata within it, wet and dark at the waterline, grass and moss where a face looks up; lit by the
+         * land's light, its face flat to each facet.
+         */
+        private val ROCK_FRAGMENT = """
 ${Fence.SUN_GLOW}
 $VISTA_GLSL
-$SEA_GLSL
+${Desert.SOLID_GLSL}
 varying vec3 vWorld;
-varying vec3 vRing;
+varying float vTone;
 void main() {
-  float k;
-  vec3 c;
-  if (vRing.x < ${SKERRIES}.5) {
-    c = vStacks(vWorld, vRing.y, 40.0, 3.0, 8.0, 11.0, k);
-  } else if (vRing.x < ${ROCKS}.5) {
-    c = vRocks(vWorld, vRing.y, k);
-  } else if (vRing.x < ${STACKS}.5) {
-    c = vStacks(vWorld, vRing.y, 26.0, 14.0, 34.0, 3.0, k);
-  } else {
-    c = vRim(cameraPosition, normalize(vWorld - cameraPosition), 0.3, k);
+  vec3 n = normalize(cross(dFdx(vWorld), dFdy(vWorld)));
+  if (dot(n, cameraPosition - vWorld) < 0.0) {
+    n = -n;
   }
-  if (k <= 0.0) {
+  float up = vWorld.y - SEA;
+  // the layer's own tone, and thin strata within it, wavering a little along the rock
+  float fine = 0.5 + 0.5 * sin(up * 7.0 + 2.5 * vNoise(vWorld.xz * 0.12));
+  vec3 stone = mix(vec3(0.13, 0.125, 0.12), vec3(0.27, 0.25, 0.21), vTone) * (0.82 + 0.18 * fine);
+  // a little rust and lichen in the stone, by patches
+  stone *= mix(vec3(1.0), vec3(1.12, 1.0, 0.86), vNoise(vWorld.xz * 0.05 + up * 0.08));
+  // wet and dark where the waves reach, a green of weed just above the water
+  float wet = 1.0 - smoothstep(0.6, 4.0, up);
+  stone = mix(stone, stone * 0.4 + vec3(0.0, 0.025, 0.012), wet);
+  // grass and moss on what looks up: the tops and the ledges, in patches
+  float grass = smoothstep(0.7, 0.92, n.y) * smoothstep(0.25, 0.55, vNoise(vWorld.xz * 0.25) * 0.6 + 0.4 * smoothstep(8.0, 30.0, up));
+  stone = mix(stone, vec3(0.15, 0.21, 0.08), grass);
+  gl_FragColor = vec4(vSolidLitN(vWorld, n, stone), 1.0);
+}"""
+
+        /** The lighthouse: white, a red band, the lantern lit, flashing as the beam faces the eye. */
+        private val TOWER_FRAGMENT = """
+${Fence.SUN_GLOW}
+$VISTA_GLSL
+${Desert.SOLID_GLSL}
+varying vec3 vWorld;
+void main() {
+  vec3 foot = vec3(${SeaRocks.LIGHTHOUSE.first.toFixed(2)}, ${(LEVEL + SeaRocks.LIGHTHOUSE.third - TOWER_SUNK).toFixed(2)},
+    ${SeaRocks.LIGHTHOUSE.second.toFixed(2)});
+  float up = vWorld.y - foot.y;
+  vec3 paint = mix(vec3(0.85, 0.84, 0.8), vec3(0.6, 0.09, 0.07), step(6.0, up) * step(up, 9.5));
+  paint = up > 14.0 ? vec3(0.12) : paint;
+  vec3 c = vSolidLit(vWorld, paint);
+  // the lantern
+  float lantern = step(14.6, up) * step(up, 17.4);
+  float turn = 6.2831853 * uVistaTime / ${BEAM_TURN.toFixed(1)};
+  vec3 toEye = normalize(cameraPosition - foot);
+  float facing = abs(dot(vec2(cos(turn), -sin(turn)), normalize(toEye.xz)));
+  c += lantern * vec3(1.0, 0.88, 0.6) * (0.6 + 6.0 * pow(facing, 80.0));
+  gl_FragColor = vec4(c, 1.0);
+}"""
+
+        /** The beam turning: the cones turned about the upright by the land's clock; `vAlong` how far out (0 to 1). */
+        private val BEAM_VERTEX = """
+uniform float uVistaTime;
+varying vec3 vWorld;
+varying float vAlong;
+void main() {
+  vAlong = abs(position.x) / ${BEAM_LONG.toFixed(1)};
+  float turn = 6.2831853 * uVistaTime / ${BEAM_TURN.toFixed(1)};
+  float c = cos(turn);
+  float s = sin(turn);
+  vec3 p = vec3(c * position.x + s * position.z, position.y, -s * position.x + c * position.z);
+  vWorld = (modelMatrix * vec4(p, 1.0)).xyz;
+  gl_Position = projectionMatrix * viewMatrix * vec4(vWorld, 1.0);
+}"""
+
+        /**
+         * The beam's light in the haze: brightest near the lamp, fading out along it, soft at its edges (the more
+         * straight on a face is seen, the more haze the look crosses); far brighter at night than by day.
+         */
+        private val BEAM_FRAGMENT = """
+${Fence.SUN_GLOW}
+$VISTA_GLSL
+varying vec3 vWorld;
+varying float vAlong;
+void main() {
+  vec3 n = normalize(cross(dFdx(vWorld), dFdy(vWorld)));
+  vec3 toEye = normalize(cameraPosition - vWorld);
+  float through = abs(dot(n, toEye));
+  float dark = 1.0 - clamp(dot(uSkyLow, vec3(0.3, 0.55, 0.15)) * 2.5, 0.0, 1.0);
+  float fade = pow(1.0 - vAlong, 2.0) * smoothstep(0.0, 0.02, vAlong);
+  vec3 c = vec3(1.0, 0.9, 0.7) * through * through * fade * (0.04 + 0.22 * dark);
+  // it covers as much as it shines, so the band round the audience shows it as the wall does (PlaceBand divides the
+  // light by the cover)
+  gl_FragColor = vec4(c, min(max(c.r, max(c.g, c.b)), 1.0));
+}"""
+
+        /** The shore's vertex: lifted to the shore's height ([SHORE_GLSL]), its slope's direction from its neighbours'. */
+        private val SHORE_VERTEX = """
+$NOISE_GLSL
+$FLOOR_EDGE_GLSL
+$SHORE_GLSL
+varying vec3 vWorld;
+varying vec3 vUp;
+void main() {
+  vWorld = (modelMatrix * vec4(position, 1.0)).xyz;
+  float e = 1.0;
+  float h = vShore(vWorld.xz);
+  vUp = normalize(vec3(h - vShore(vWorld.xz + vec2(e, 0.0)), e, h - vShore(vWorld.xz + vec2(0.0, e))));
+  vWorld.y = h;
+  gl_Position = projectionMatrix * viewMatrix * vec4(vWorld, 1.0);
+}"""
+
+        /**
+         * The shore's light: grass running down, the bank's dark stone where it is steep, pebbles along the water, wet
+         * and dark where the waves reach; out of the theatre's dark from the floor's edge; under the sea it is not
+         * drawn (the water is the pass's, which lies below every solid thing).
+         */
+        private val SHORE_FRAGMENT = """
+${Fence.SUN_GLOW}
+$VISTA_GLSL
+${Desert.SOLID_GLSL}
+varying vec3 vWorld;
+varying vec3 vUp;
+void main() {
+  if (vWorld.y < SEA) {
     discard;
   }
-  gl_FragColor = vec4(c * k, k);
+  float t = length(vWorld - cameraPosition);
+  vec3 n = normalize(vUp);
+  vec2 xz = vWorld.xz;
+  float above = vWorld.y - SEA;
+  vec3 grass = mix(vec3(0.26, 0.34, 0.14), vec3(0.36, 0.38, 0.2), vNoise(xz * 0.08));
+  vec3 stone = vec3(0.24, 0.23, 0.2) * (0.8 + 0.4 * vNoise(xz * 0.3));
+  vec3 pebbles = vec3(0.55, 0.52, 0.46) * (0.75 + 0.5 * vNoise(xz * 1.3));
+  vec3 ground = mix(grass, stone, smoothstep(0.75, 0.55, n.y));
+  ground = mix(ground, pebbles, 1.0 - smoothstep(1.2, 2.4, above));
+  ground = mix(ground, ground * 0.45, 1.0 - smoothstep(0.1, 0.7, above));
+  gl_FragColor = vec4(vFloorBeyond(t, xz, vSolidLitN(vWorld, n, ground), 6.0, 1.0), 1.0);
 }"""
     }
 }

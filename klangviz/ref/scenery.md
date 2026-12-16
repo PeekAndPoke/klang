@@ -40,10 +40,12 @@ Everything the band casts on the back: the lit windows, the ghosts, the band's s
   outline of its own (`vLand`: the sky, the ground, the water, the deck; one program per land), and each land's
   `FarLand` (one file each: `Sea.kt`, `Peaks.kt`, `Wood.kt`, `Abbey.kt`, `Desert.kt`) adds its things, drawn after the
   pass: cards whose shader draws one outline, laid over each other far to near (`FarDraw.OVER`; most on rings round
-  the stage, `FarRing`: the peaks' ridges and hills, the sea's stacks, rocks and rim, the abbey's hills; the wood's
-  trees and the abbey's ruin on cards of their own), and solid meshes with depth and live light
-  (`FarDraw.SOLID`: the peaks' ground and the desert's sand, both `farGround`, a `farDisc` lifted in their vertex shader; the
-  desert's stone, two meshes by `farMerged` (the statue with its ruins, the pyramids), and its cape). Space has no things: its pass draws it
+  the stage, `FarRing`: the peaks' ridges and hills, the abbey's hills; the wood's trees and the abbey's ruin on cards
+  of their own), and solid meshes with depth and live light (`FarDraw.SOLID`: the peaks' ground, the desert's sand and
+  the sea's shore, all `farGround`, a `farDisc` lifted in their vertex shader; the sea's rocks, built of worn layers in
+  `SeaRocks` (KLANG-00528), and its lighthouse, whose beam is light in the air (`FarDraw.ADD`); the desert's stone,
+  two meshes by `farMerged` (the statue with its ruins, the pyramids), and its cape). Space has no things: its pass
+  draws it
   whole. A new land: its kind in `VistaLook`, its pass in `vLand`, its file with its `FarLand`, listed in `FarScene`.
 - The peaks (`stage/Peaks.kt`, 2026-12-15): rows of single triangular peaks (`vRidge`, one in each of `RIDGE_CELLS`
   cells round a ring), each lit as a body (`vPeakFace`): a pyramid with its summit, its foot's corners on the ring and

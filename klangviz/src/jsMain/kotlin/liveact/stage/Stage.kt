@@ -330,8 +330,8 @@ class Stage(
         )
         floor.rotation.x = -PI / 2
         floor.receiveShadow = true
-        // the floor ends where the open land's edge has it (FLOOR_EDGE_GLSL): at the sea's cliff behind the fence, so no
-        // floor reaches out over it; at the surface behind the fence in the forest and the peaks, whose floor runs on
+        // the floor ends where the open land's edge has it (FLOOR_EDGE_GLSL): at the sea's plateau edge behind the fence,
+        // where its shore begins; at the surface behind the fence in the forest and the peaks, whose floor runs on
         // from there
         floor.material.onBeforeCompile("floor-edge") { shader: CompiledShader ->
             shader.uniforms["uFloorEdge"] = edge

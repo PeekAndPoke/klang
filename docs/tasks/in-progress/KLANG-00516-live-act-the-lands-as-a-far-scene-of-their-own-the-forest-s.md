@@ -86,6 +86,11 @@ conifers. The rings beyond some 350 m (where the box would begin) are then about
 fence, the 9 fps case) and about a third of the conifers' (over the audience). So the box would barely help facing
 the fence; it may help the reverse shot. Left until the Mac mini's numbers say where the forest's time goes.
 
+## Open (2026-12-16)
+
+- The maintainer: "the forrest still is an issue. On a macbook pro where everything runs easisy at 120fps the forest
+  drops to 60fps". To find where its time goes (the cards' overdraw facing the fence, the shafts) and cut it.
+
 ## Acceptance
 
 - On the Mac mini at quality High, 1x: 60 fps facing the fence and over the audience in every land, the forest included.

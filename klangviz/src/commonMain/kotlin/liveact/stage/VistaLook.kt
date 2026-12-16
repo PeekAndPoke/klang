@@ -23,7 +23,10 @@ enum class VistaLook(val word: String, val kind: Int, val around: Surrounding?) 
     /** The dark surface as made. */
     Wall("wall", 0, null),
 
-    /** A sea all round below the cliff, a path of light on it under the moon, stacks of basalt, a lighthouse far off. */
+    /**
+     * A sea all round beyond a little shore, a path of light on it under the moon, stacks, an arch and headlands of
+     * layered stone worn by the sea, a lighthouse turning its beam on the left headland (KLANG-00528).
+     */
     Sea("sea", 1, Surrounding.Stones),
 
     /** Ridge behind ridge of mountains, paler the farther, a sea of cloud in the valleys. */
