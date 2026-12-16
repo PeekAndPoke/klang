@@ -18,10 +18,15 @@ the thumbs of the fretting hand are sticking through the fretboard, we need to f
 2. The fretting hand's thumb: it rests on the back of the neck, never through it; find where the grip places it
    (`FigureHands.kt`, `StringPlayer.kt`, the fret wiggle) and keep it a skin's width behind the neck's back, also
    while the hand slides and wiggles.
-3. A spec on the thumb's clearance from the neck along the neck's length; close stills of each player's fretting hand.
+3. The strings pressed (the maintainer, 2026-12-16: "can we make the string appear pressed down a bit where they are
+   really pressed. This should be max 2mm or so"): where a finger stops a string, the string bends down toward the
+   fretboard under the fingertip, at most 2 mm, straight from there to the nut and to the bridge; only the strings
+   really pressed, eased in and out with the finger.
+4. A spec on the thumb's clearance from the neck along the neck's length; close stills of each player's fretting hand.
 
 ## Acceptance
 
+- A pressed string dips under its finger, at most 2 mm.
 - No thumb shows through a neck in any close shot; the necks look slimmer and rounded; the maintainer's look.
 
 ## History
