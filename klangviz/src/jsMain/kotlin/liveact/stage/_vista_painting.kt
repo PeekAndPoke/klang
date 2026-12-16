@@ -538,7 +538,7 @@ vec3 vForestLand(vec3 eye, vec3 dir, vec3 sun, out float cover) {
 // 5: space all round, seen through the glass of a dome: a nebula of magenta and deep blue, stars, a white dwarf where
 // the moon would be, a red planet low on the left, now and then a shooting star; the dome's dark ribs with cool
 // running lights rise from its rim and end in a ring of light short of the top, the crown open (the sky always seen, no
-// roof), a lit bar across each rib's foot; inside it a dark deck (VistaLook.Space)
+// roof), a lit bar at the foot from rib to rib; inside it a dark deck (VistaLook.Space)
 // the gas, made once into the toolbox's picture (NEBULA_GLSL); the noise for the stars' random numbers
 $NOISE3_GLSL
 
@@ -652,19 +652,19 @@ vec3 vSpaceLand(vec3 eye, vec3 dir, out float cover) {
   float fx = fwidth(on.y) + 1e-4;
   float foot = 1.0 - smoothstep(2.5 - fx, 2.5 + fx, on.y);
   float frame = max(max(rib, ring), foot);
-  // across each rib's foot, just over the deck, a bar of the running lights' own width and light joining the two
-  // edges, none between the ribs; the sun's rays on the deck run into it (the maintainer, 2026-12-15: "the same
-  // thickness as the vertical lines to avoid aliassing ... not be drawn at all between the vertical lines and ... the
-  // same color"; upright on the dome as the ribs' lights are, so it is as thick on the screen, never a deck line seen
-  // edge on)
-  float across_rib = 1.0 - smoothstep(${(RIB - 0.08).toFixed(2)} - px, ${(RIB - 0.08).toFixed(2)} + px, off);
-  float footBar = (1.0 - smoothstep(0.24 - fx, 0.24 + fx, on.y)) * across_rib;
+  // just over the deck, a bar of the running lights' own width and light from each rib's edge light across the
+  // wide gap to the next rib, none across a rib between its own two lights; the sun's rays on the deck run into it
+  // (the maintainer, 2026-12-15: "the same thickness as the vertical lines to avoid aliassing ... the same color",
+  // and 2026-12-16: "not in between them. So the short distance must not have them, but the long one does"; upright
+  // on the dome as the ribs' lights are, so it is as thick on the screen, never a deck line seen edge on)
+  float between_ribs = smoothstep(${(RIB - 0.32).toFixed(2)} - px, ${(RIB - 0.32).toFixed(2)} + px, off);
+  float footBar = (1.0 - smoothstep(0.24 - fx, 0.24 + fx, on.y)) * between_ribs;
   // the glass darkens a little what lies behind it, below the ring only: the crown is open
   vec3 dome = c * (1.0 - 0.1 * step(up, ${CROWN.toFixed(3)}));
   dome = mix(dome, vec3(0.008, 0.009, 0.013), frame) + lit * 2.0 * max(max(edgeLight, ringLight * ring), footBar);
   // the deck, dark, where the ray meets it before the dome (its ring of lights where the plateau ends crossed the sun's
   // rays: the maintainer, 2026-12-15, "can the light ring connect with the vertical bars instead of crossing the sun
-  // rays?"; now the bars across the ribs' feet above)
+  // rays?"; now the bars from rib to rib above)
   float down = -eye.y / min(dir.y, -1e-4);
   vec3 hit = eye + dir * down;
   float r = length(hit.xz);
@@ -683,8 +683,8 @@ vec3 vSpaceLand(vec3 eye, vec3 dir, out float cover) {
   float sunRay = 1.0 - smoothstep(${SUN_RAY.toFixed(2)} - ax, ${SUN_RAY.toFixed(2)} + ax, across_);
   float halo = exp(-across_ / ${(SUN_RAY * 4.0).toFixed(2)}) * 0.25;
   float pulse = 0.7 + 0.3 * sin(r * 0.08 - uVistaTime * 1.2);
-  // each runs to the dome's foot, into the bar across a rib's foot (the rays stand at the aisles' angles, the ribs at
-  // the same: 2 x LOWER of each)
+  // each runs to the dome's foot, into a rib's foot between its two running lights, where the bars from rib to rib
+  // end (the rays stand at the aisles' angles, the ribs at the same: 2 x LOWER of each)
   float reach = mix(1.0, 0.25, smoothstep(20.0, ${DOME.toFixed(1)}, r));
   deck += vec3(1.0, 0.78, 0.45) * ${SUN_LIGHT.toFixed(2)} * (sunRay + halo) * pulse * reach;
   float onDeck = step(dir.y, 0.0) * step(down, out_);

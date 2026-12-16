@@ -94,10 +94,13 @@ internal class Sea(uniforms: Uniforms) : FarLand {
         const val LAMP_UP = 16.0
         const val TOWER_SUNK = 1.0
 
-        /** The beam: how far it reaches through the haze, how wide it is there, in metres; how long a turn takes, seconds. */
+        /**
+         * The beam: how far it reaches through the haze, how wide it is there, in metres; how long a turn takes,
+         * seconds (it was 10: the maintainer, 2026-12-16, "it could move slightly slower").
+         */
         const val BEAM_LONG = 600.0
         const val BEAM_WIDE = 26.0
-        const val BEAM_TURN = 10.0
+        const val BEAM_TURN = 14.0
 
         /** All rocks in one geometry, placed at the sea's level; `aTone` each corner's layer's tone. */
         private fun rockGeometry(): dynamic {
@@ -223,7 +226,9 @@ void main() {
 
         /**
          * The beam's light in the haze: brightest near the lamp, fading out along it, soft at its edges (the more
-         * straight on a face is seen, the more haze the look crosses); far brighter at night than by day.
+         * straight on a face is seen, the more haze the look crosses); far brighter at night than by day (the
+         * maintainer, 2026-12-16: "much fainter", then "It does not need to be too much fainter. It is almost good
+         * like this": two thirds of what it first was).
          */
         private val BEAM_FRAGMENT = """
 ${Fence.SUN_GLOW}
@@ -236,7 +241,7 @@ void main() {
   float through = abs(dot(n, toEye));
   float dark = 1.0 - clamp(dot(uSkyLow, vec3(0.3, 0.55, 0.15)) * 2.5, 0.0, 1.0);
   float fade = pow(1.0 - vAlong, 2.0) * smoothstep(0.0, 0.02, vAlong);
-  vec3 c = vec3(1.0, 0.9, 0.7) * through * through * fade * (0.04 + 0.22 * dark);
+  vec3 c = vec3(1.0, 0.9, 0.7) * through * through * fade * (0.03 + 0.15 * dark);
   // it covers as much as it shines, so the band round the audience shows it as the wall does (PlaceBand divides the
   // light by the cover)
   gl_FragColor = vec4(c, min(max(c.r, max(c.g, c.b)), 1.0));
