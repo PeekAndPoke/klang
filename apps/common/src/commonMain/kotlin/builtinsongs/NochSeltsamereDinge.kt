@@ -91,7 +91,7 @@ let morseKey = (() => {
     .highpass(1000)
     .bandpass(2000, 7.0)
     .lowpass(3500)
-    .adsr(0.03, 0.08, 0.2, 0.2)
+    .adsr(0.03, 0.09, 0.2, 0.25)
     .classic()
 })()
 
@@ -405,28 +405,35 @@ let bassNotes = note(bass_pat).struct("x!4").slow(16)
 //   3. the chase (128 to 192, the claps): the root struck twice, a fill in every half bar
 //   4. the gallop (192 to 208, the last bars with the drums): every note twice, the fills at the top of the arc
 //   5. alone (208 to 256, the drums are gone): the fills fall, a step a bar, down to the held d1
-let heartbeat = `~ ~ ~ ~
-  ~ ~ ~ [~@8 e1@4 g1@4]
+let bassLines = `<
+  // heartbeat
+  ~ ~ ~ ~
+  ~ ~ ~ [~@8 e1@4 g1@4] 
   [a1@4 e1@4 a1@4 e1@4] [a1@4 e1@4 a1@4 e1@4] [a1@4 e1@4 a1@4 e1@2 g1@2] [a1@4 e1@4 a1@4 e1@2 g1 b1]
-  [a1@4 e1@4 a1@4 e1@2 b1 c2] [a1@4 e1@4 a1@4 e1@2 c2 b1] [a1@4 e1@4 a1@2 c2@2 e1@2 g1@2] ~`
+  [a1@4 e1@4 a1@4 e1@2 b1 c2] [a1@4 e1@4 a1@4 e1@2 c2 b1] [a1@4 e1@4 a1@2 c2@2 e1@2 g1@2] ~
 
-let walk = `[f2@4 c2@4 f2@4 c2@2 d2@2] [f2@4 c2@4 f2@4 c2@2 d2 e2] [f2@4 c2@2 d2@2 f2@4 c2@2 a1@2] ~
+  // walk
+  [f2@4 c2@4 f2@4 c2@2 d2@2] [f2@4 c2@4 f2@4 c2@2 d2 e2] [f2@4 c2@2 d2@2 f2@4 c2@2 a1@2] ~
   [c2@4 g1@4 c2@4 g1@2 d2@2] [c2@4 g1@4 c2@4 g1@2 d2 e2] [c2@4 g1@2 a1@2 c2@4 g1@2 b1@2] ~
   [e2@4 b1@4 e2@4 b1@2 d2@2] [e2@4 b1@4 e2@4 b1@2 e2 d2] [e2@4 b1@2 d2@2 e2@4 b1@2 g1 f1] ~
-  [f2@4 c2@4 f2@4 c2@2 e2@2] [f2@4 c2@4 f2@4 c2@2 d2@2] [c2@4 g1@4 c2@4 g1@2 a1 b1] ~`
+  [f2@4 c2@4 f2@4 c2@2 e2@2] [f2@4 c2@4 f2@4 c2@2 d2@2] [c2@4 g1@4 c2@4 g1@2 a1 b1] ~
 
-let chase = `[a1@2 a1@2 e1@2 g1@2 a1@2 a1@2 e1@2 c2@2] [a1@2 a1@2 e1@2 g1@2 a1@2 a1@2 e1@2 d2 c2] [a1@2 a1@2 e1@2 a1@2 a1@2 a1@2 e1@2 e2 d2] ~
+  // chase
+  [a1@2 a1@2 e1@2 g1@2 a1@2 a1@2 e1@2 c2@2] [a1@2 a1@2 e1@2 g1@2 a1@2 a1@2 e1@2 d2 c2] [a1@2 a1@2 e1@2 a1@2 a1@2 a1@2 e1@2 e2 d2] ~
   [c2@2 c2@2 g1@2 c2@2 c2@2 c2@2 g1@2 e2@2] [c2@2 c2@2 g1@2 c2@2 c2@2 c2@2 g1@2 f2 e2] [f2@2 f2@2 c2@2 e2@2 f2@2 f2@2 c2@2 g2 f2] ~
   [a1@2 a1@2 e1@2 a1@2 a1@2 a1@2 e1@2 e2@2] [a1@2 a1@2 e1@2 c2@2 a1@2 a1@2 e1@2 g2 e2] [a1@2 a1@2 e1@2 e2@2 a1@2 a1@2 e1@2 a2 g2] ~
-  [f2@2 f2@2 c2@2 e2@2 f2@2 f2@2 c2@2 g2@2] [f2@2 f2@2 c2@2 g2@2 f2@2 f2@2 c2@2 a2 g2] [f2@2 f2@2 c2@2 a2@2 f2@2 f2@2 c2@2 f2 d2] ~`
+  [f2@2 f2@2 c2@2 e2@2 f2@2 f2@2 c2@2 g2@2] [f2@2 f2@2 c2@2 g2@2 f2@2 f2@2 c2@2 a2 g2] [f2@2 f2@2 c2@2 a2@2 f2@2 f2@2 c2@2 f2 d2] ~
 
-let gallop = `[a1@2 a1@2 e1@2 e1@2 a1@2 a1@2 e1@2 a2 g2] [a1@2 a1@2 e1@2 e1@2 a1@2 a1@2 e1@2 c3 a2] [a1@2 a1@2 e1@2 e1@2 a1@2 a1@2 e1@2 c3 b2] ~`
+  // gallop
+  [a1@2 a1@2 e1@2 e1@2 a1@2 a1@2 e1@2 a2 g2] [a1@2 a1@2 e1@2 e1@2 a1@2 a1@2 e1@2 c3 a2] [a1@2 a1@2 e1@2 e1@2 a1@2 a1@2 e1@2 c3 b2] ~
 
-let alone = `[c2@4 g1@4 c2@4 g1@2 a2 g2] [c2@4 g1@4 c2@4 g1@2 f2 e2] [c2@4 g1@4 c2@4 g1@2 e2 d2] [c2@4 g1@4 c2@4 g1@2 d2 b1]
+  // alone
+  [c2@4 g1@4 c2@4 g1@2 a2 g2] [c2@4 g1@4 c2@4 g1@2 f2 e2] [c2@4 g1@4 c2@4 g1@2 e2 d2] [c2@4 g1@4 c2@4 g1@2 d2 b1]
   [c2@4 g1@4 c2@4 g1@2 b1 a1] [c2@4 g1@4 c2@4 g1@2 b1 c2] [d2@4 a1@4 d2@4 a1@2 c2@2] [d2@4 a1@4 d2@4 a1@2 b1@2]
-  [c2@4 g1@4 c2@4 g1@2 a1@2] [c2@4 g1@4 c2@4 g1@2 e1@2] [d2@4 a1@4 d2@4 a1@2 e1@2] [d1@16]`
+  [c2@4 g1@4 c2@4 g1@2 a1@2] [c2@4 g1@4 c2@4 g1@2 e1@2] [d2@4 a1@4 d2@4 a1@2 e1@2] [d1@16]
+>`
 
-export bass_story = "<" + heartbeat + " " + walk + " " + chase + " " + gallop + " " + alone + ">"
+export bass_story = bassLines
 
 let bassStory = note(bass_story).velocity("[1.0 0.75 0.85 0.75]*4").slow(4)
 
