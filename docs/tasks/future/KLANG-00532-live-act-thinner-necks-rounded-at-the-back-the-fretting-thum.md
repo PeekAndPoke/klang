@@ -23,8 +23,9 @@ the thumbs of the fretting hand are sticking through the fretboard, we need to f
    fretboard under the fingertip, at most 2 mm, straight from there to the nut and to the bridge; only the strings
    really pressed, eased in and out with the finger.
 4. The strings wobble (the maintainer, 2026-12-16: "can the strings wobble slightly like real strings?"): a string
-   struck swings sideways between its ends (most in the middle of its sounding length, none at the finger and the
-   bridge), a millimetre or so, fast enough to read as a blur, fading as its note fades; each string only while its
+   struck swings sideways only along the part that sounds, from the stopping finger (or the nut, open) to the bridge,
+   most in its middle and none at either end; the part between the finger and the nut stays still (the maintainer, the
+   same day: "only the part that sounds. not the other half of the string"); a millimetre or so, fast enough to read as a blur, fading as its note fades; each string only while its
    own note sounds (the score says which string plays when).
 5. A spec on the thumb's clearance from the neck along the neck's length; close stills of each player's fretting hand.
 
