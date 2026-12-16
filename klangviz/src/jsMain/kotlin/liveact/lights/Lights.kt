@@ -40,16 +40,24 @@ class Lamp(val light: SpotLight, val base: Double, val seed: Double, val group: 
  * is ever quite steady and no two do the same (see [lampFlicker]).
  *
  * Four lamps cast shadows (the two main lamps behind, the one between them, and the low front lamp), as finely as
- * [shadows] asks; at another quality while the show plays: [shadows].
+ * [shadows] asks; at another quality while the show plays: [shadows]. [opens] and [trials]: the light plan's (see
+ * [LightPlan]).
  *
  * Listens for the key f on the window (trying the front lamp's colours): [dispose] stops that.
  */
-class Lights(show: Show, scene: Scene, kick: String, shadows: ShadowQuality = ShadowQuality.High) {
+class Lights(
+    show: Show,
+    scene: Scene,
+    kick: String,
+    shadows: ShadowQuality = ShadowQuality.High,
+    opens: Boolean,
+    trials: LightTrials,
+) {
 
     /** One of the two main lamps behind: its place as built, and which side of a mood it takes. */
     private class MainLamp(val lamp: Lamp, val home: Vector3, val side: (Mood) -> MoodLamp)
 
-    private val plan = LightPlan(show = show, kick = kick)
+    private val plan = LightPlan(show = show, kick = kick, opens = opens, trials = trials)
 
     /** Every lamp: the two main ones behind first, then the one between them, the fill, and the front lamp last. */
     val lamps: List<Lamp>

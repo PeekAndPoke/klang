@@ -34,6 +34,11 @@ gates the band's shadows).
   the total stands, `stage` and `band`, `stage` and `camera` through `Fence.ORDER`) wait for KLANG-00541.
   `Notstrom.kt` stays one class (every concern reads its private state); its free helpers sit in
   `_notstrom_poses.kt` and `_notstrom_changeover.kt`.
+- **The address's switches** (KLANG-00547): read once, at the edge, into plain values; no part of the show is
+  handed `Switches`. The page reads the seed and the frozen time (`Show(frozen = ...)`) and hands the bag to
+  `LiveAct(switches = ...)`, which reads the look, the qualities, the opening and the tools for trials (`Trials`, with
+  `CameraTrials`, `LightTrials`, `BandTrials`) and hands each part its own. A new switch: its entry in `Switch`, its
+  field in a value, its read in `LiveAct` (`ref/code-map.md`, section 1).
 - **The scenery** (KLANG-00509): `SceneryManager` (`stage/Scenery.kt`) owns one `screen` value that gates everything
   the band casts on the back wall (the windows, the ghosts, the band's shade, Sirene's eyes, the lamps' real shadows):
   they show only where the fog hides the land. The fog is `VistaVeil` (`stage/VistaLook.kt`). `ref/scenery.md`.
@@ -155,6 +160,7 @@ gates the band's shadows).
 
 ## History
 
+- 2026-12-16: the switches read once, at the edge, into plain values handed to each part (`Trials`; KLANG-00547).
 - 2026-12-16: the world's types in `lights`, `SceneryQueue` in `stage`, `TheatreLights` in `theatre`; the knots
   left listed in KLANG-00541 (KLANG-00549).
 - 2026-12-16: no member named in shared code: the arrangement on the stage plot, the looks by the cast's seat, Wucht's

@@ -6,7 +6,6 @@
 package io.peekandpoke.klang.viz.liveact.camera
 
 import io.peekandpoke.klang.viz.liveact.Show
-import io.peekandpoke.klang.viz.liveact.Switch
 import io.peekandpoke.klang.viz.liveact.Three
 import io.peekandpoke.klang.viz.liveact.band.Cast
 import io.peekandpoke.klang.viz.liveact.band.Player
@@ -42,8 +41,9 @@ import org.w3c.dom.events.KeyboardEvent
 // Where the camera is: a fixed look where the page asks for one, else the choreography, else the total.
 
 /**
- * Places [camera] for each frame ([look]): a fixed look where the show's switches ask for one, else the
- * choreography (when the song is there; `?still`: the wide view only), else the total. The choreography goes by
+ * Places [camera] for each frame ([look]): a fixed look where the camera's tools for trials ask for one ([trials],
+ * the address's, read by the live act), else the choreography (when the song is there; `?still`: the wide view
+ * only), else the total. The choreography goes by
  * where each player stands and the arcs round them ([plot], the song's stage plot and its arrangement), when they
  * play ([activity]; none while they stroll, see `Notstrom.seenAt`), who plays what and who plays seldom ([cast]: the
  * looks at the drummer and the marimba's player, the close shots of each player's hands) and who strolls
@@ -75,9 +75,8 @@ class View(
     cast: Cast,
     strolls: Player?,
     sheet: CameraSheet,
+    private val trials: CameraTrials,
 ) {
-    private val switches = show.switches
-
     /** The camera on the players' hands, for the choreography and by hand alike. */
     private val handShots = HandShots(rigs)
 
@@ -102,7 +101,7 @@ class View(
         after: Double,
         sheet: CameraSheet,
         memory: CameraMemory = CameraMemory.NONE,
-    ): Choreography? = if (show.song != null && !switches.has(Switch.Still)) {
+    ): Choreography? = if (show.song != null && !trials.still) {
         Choreography(
             show = show,
             rigs = rigs,
@@ -111,7 +110,7 @@ class View(
             activity = activity,
             seldom = seldom,
             strolls = strolls,
-            force = forcedKind(switches[Switch.Move]),
+            force = forcedKind(trials.move),
             sitting = plot.places.filterValues { it.sits }.keys,
             after = after,
             arcless = plot.places.keys.filterNot { arcHasRoom(player = it, homes = plot.places, arcs = plot.arrangement.arcs) }.toSet(),
@@ -170,13 +169,13 @@ class View(
     }
 
     /** `?view=side`, or stadium, or a player's name, or `hands-<player>-<n>` (a close shot of their hands): a fixed camera. */
-    private val view: String = switches[Switch.View].takeUnless { it.isNullOrEmpty() } ?: "front"
+    private val view: String = trials.view
 
     /**
      * `?head=<player>[&from=side|front|back|threequarter]`: a close look at one head, with a plain inspection light,
      * to judge a head's shape (a still for the maintainer; no part of the show).
      */
-    private val inspect: DirectionalLight? = if (switches.has(Switch.Head)) {
+    private val inspect: DirectionalLight? = if (trials.head != null) {
         scene.add(Three.addon.createAmbientLight(0xffffff, 0.9))
 
         val light = Three.addon.createDirectionalLight(0xffffff, 2.2)
@@ -185,7 +184,7 @@ class View(
         scene.add(light.target)
 
         // &outline: the bare shape, black on white (pattern and glitter hide a profile)
-        if (switches.has(Switch.Outline)) {
+        if (trials.outline) {
             scene.background = Three.addon.createColor(0xffffff)
             scene.fog = null
         }
@@ -412,11 +411,11 @@ class View(
     private fun place(t: Double) {
         clock = t
 
-        if (switches.has(Switch.ShadowsOnly)) {
+        if (trials.shadowsOnly) {
             shadowsOnly()
         }
 
-        val headRig = if (switches.has(Switch.Head)) Player.of(switches[Switch.Head])?.let { rigs[it] } else null
+        val headRig = trials.head?.let { head -> Player.of(head)?.let { rigs[it] } }
         val viewRig = Player.of(view)?.let { rigs[it] }
         val viewHands = handsView()
         val choreography = choreography
@@ -424,9 +423,9 @@ class View(
         when {
             headRig != null -> inspectHead(headRig)
 
-            switches.has(Switch.Cam) -> {
-                val c = numbers(switches[Switch.Cam].orEmpty())
-                val a = numbers(switches[Switch.At].takeUnless { it.isNullOrEmpty() } ?: "0,1,0")
+            trials.cam != null -> {
+                val c = numbers(trials.cam)
+                val a = numbers(trials.at)
 
                 camera.position.set(c(0), c(1), c(2))
                 camera.lookAt(a(0), a(1), a(2))
@@ -555,16 +554,16 @@ class View(
     /** The close look at [rig]'s head (`?head=`). */
     private fun inspectHead(rig: Rig) {
         // &down=0.3: look that far below the head (the chest); &far=1.8: from that far off
-        val down = switches.double(Switch.Down) ?: 0.0
+        val down = trials.down
         val at = rig.bone("head").getWorldPosition(vec()).add(vec(0.0, 0.07 * rig.height / 1.6 - down, 0.0))
-        val fromKey = switches[Switch.From].takeUnless { it.isNullOrEmpty() } ?: "side"
+        val fromKey = trials.from
         val from = InspectFrom.of(fromKey) ?: error("No such side to look at a head from: '$fromKey'")
         // by where the face looks just now, not the body: a profile stays a profile when the head is turned
         val ahead = rig.faceAhead.clone().applyQuaternion(rig.bone("head").getWorldQuaternion(quat())).setY(0.0).normalize()
         val side = vec(0.0, 1.0, 0.0).cross(ahead)
         val toward = side.multiplyScalar(from.x).addScaledVector(ahead, from.z).add(vec(0.0, from.y, 0.0))
 
-        camera.position.copy(at).addScaledVector(toward.normalize(), switches.double(Switch.Far) ?: 1.2)
+        camera.position.copy(at).addScaledVector(toward.normalize(), trials.far)
         camera.lookAt(at)
 
         if (camera.fov != 24.0) {
@@ -572,7 +571,7 @@ class View(
             camera.updateProjectionMatrix()
         }
 
-        if (switches.has(Switch.Outline)) {
+        if (trials.outline) {
             // nothing but this figure: no light, no stage, no instrument, nobody else
             scene.traverse { o ->
                 val light = o.asLight

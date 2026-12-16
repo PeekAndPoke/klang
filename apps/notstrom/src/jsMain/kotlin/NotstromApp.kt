@@ -168,6 +168,8 @@ class NotstromApp(ctx: Ctx<Props>) : Component<NotstromApp.Props>(ctx) {
      */
     private class Running(
         val show: Show,
+        /** The show's switches, for the live act to read ([LiveAct]'s `switches`). */
+        val switches: Switches,
         val key: String,
         val test: Boolean,
         val score: Score = SHOW_SCORE,
@@ -872,7 +874,8 @@ class NotstromApp(ctx: Ctx<Props>) : Component<NotstromApp.Props>(ctx) {
     private fun testStage(): Running {
         val switches = testSwitches(query = props.query)
         val stage = Running(
-            show = Show(seed = showSeed(switches = switches, random = Random.Default), switches = switches),
+            show = Show(seed = showSeed(switches = switches, random = Random.Default), frozen = switches.double(Switch.Time)),
+            switches = switches,
             key = "stage-${++stages}",
             test = true,
         )
@@ -1031,7 +1034,12 @@ class NotstromApp(ctx: Ctx<Props>) : Component<NotstromApp.Props>(ctx) {
 
         mount(
             Running(
-                show = Show(seed = showSeed(switches = switches, random = Random.Default), music = music, switches = switches),
+                show = Show(
+                    seed = showSeed(switches = switches, random = Random.Default),
+                    music = music,
+                    frozen = switches.double(Switch.Time),
+                ),
+                switches = switches,
                 key = "stage-${++stages}",
                 test = false,
                 score = score,
@@ -1152,6 +1160,7 @@ class NotstromApp(ctx: Ctx<Props>) : Component<NotstromApp.Props>(ctx) {
                         LiveAct(
                             show = now.show,
                             score = SHOW_SCORE,
+                            switches = now.switches,
                             models = MODELS,
                             version = release,
                             frameTimes = onFrame,
@@ -1161,6 +1170,7 @@ class NotstromApp(ctx: Ctx<Props>) : Component<NotstromApp.Props>(ctx) {
                         LiveAct(
                             show = now.show,
                             score = now.score,
+                            switches = now.switches,
                             models = MODELS,
                             version = release,
                             walkInAtOnce = true,

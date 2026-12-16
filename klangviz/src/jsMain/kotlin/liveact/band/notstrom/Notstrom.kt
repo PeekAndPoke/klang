@@ -6,9 +6,9 @@
 package io.peekandpoke.klang.viz.liveact.band.notstrom
 
 import io.peekandpoke.klang.viz.liveact.Show
-import io.peekandpoke.klang.viz.liveact.Switch
 import io.peekandpoke.klang.viz.liveact.Three
 import io.peekandpoke.klang.viz.liveact.Timed
+import io.peekandpoke.klang.viz.liveact.band.BandTrials
 import io.peekandpoke.klang.viz.liveact.band.Cast
 import io.peekandpoke.klang.viz.liveact.band.NoteSeat
 import io.peekandpoke.klang.viz.liveact.band.Player
@@ -102,6 +102,8 @@ class Notstrom private constructor(
     private val viewer: Vector3,
     /** How many of the members' idle moves happen, 0 to 1 (the score's, see `Score.idles`). */
     idles: Double,
+    /** The band's tools for trials (`?snakes`, `?nosnakes`, `?straight=`), read by the live act; none: the band as meant. */
+    private val trials: BandTrials,
 ) {
     /**
      * Who plays what, where they are and how they get there, and how many idle moves happen: the score's of the song
@@ -159,7 +161,8 @@ class Notstrom private constructor(
          * is drawn first. [viewer]: where the camera is (who looks at the viewer looks there); it is read every
          * frame, so the show keeps it up to date. [version]: the figures' release, asked for with each file
          * (`<key>.glb?v=<version>`): a release's figures may be cached for long, and a new release asks anew.
-         * [arrived] is told how many of how many files have arrived, as each one does.
+         * [arrived] is told how many of how many files have arrived, as each one does. [trials]: the band's tools for
+         * trials, the address's as the live act read them ([BandTrials]).
          */
         suspend fun load(
             show: Show,
@@ -171,6 +174,7 @@ class Notstrom private constructor(
             version: String,
             viewer: Vector3,
             idles: Double = 1.0,
+            trials: BandTrials,
             arrived: (count: Int, of: Int) -> Unit = { _, _ -> },
         ): Notstrom {
             val loaded = fetch(models = models, version = version, arrived = arrived)
@@ -200,6 +204,7 @@ class Notstrom private constructor(
                 bodies = bodies,
                 viewer = viewer,
                 idles = idles,
+                trials = trials,
             )
         }
 
@@ -327,10 +332,10 @@ class Notstrom private constructor(
      * depends on it.
      */
     private val snakes: List<ShadowHair> = when {
-        show.switches.has(Switch.NoSnakes) -> emptyList()
+        trials.noSnakes -> emptyList()
         else -> Player.entries
             .filter { player -> Members.of(player).dress.shadowSnakes }
-            .map { player -> ShadowHair(rig = rig(player), shown = show.switches.has(Switch.Snakes)) }
+            .map { player -> ShadowHair(rig = rig(player), shown = trials.snakes) }
     }
 
     /**
@@ -421,6 +426,7 @@ class Notstrom private constructor(
         lap = Members.of(seat.player).lap,
         headReachOf = stringReachOf(seat.player),
         hands = hands.getValue(seat.player),
+        heldStraight = trials.straight,
     )
 
     /**

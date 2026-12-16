@@ -6,7 +6,6 @@
 package io.peekandpoke.klang.viz.liveact.band.instruments.strings
 
 import io.peekandpoke.klang.viz.liveact.Show
-import io.peekandpoke.klang.viz.liveact.Switch
 import io.peekandpoke.klang.viz.liveact.Timed
 import io.peekandpoke.klang.viz.liveact.X_AXIS
 import io.peekandpoke.klang.viz.liveact.Y_AXIS
@@ -169,6 +168,11 @@ class StringPlayer(
      * (see `StringStroller.reach`: one the figure turns away from is let go slowly).
      */
     private val headReachOf: (look: Look, yaw: Double, t: Double) -> Double = { look, yaw, _ -> headReach(angle = yaw, behind = look.behind) },
+    /**
+     * How far the player is held straightened up, 0 to 1 (`?straight=1`, the band's tools for trials as the live act
+     * read them, `BandTrials.straight`); null: now and then, as [skills] say.
+     */
+    private val heldStraight: Double?,
 ) {
     private val mover = Mover(show = show, seed = seed, traits = traits)
 
@@ -484,7 +488,7 @@ class StringPlayer(
 
         // now and then the player straightens up from the instrument: the back comes up (a little past upright, and
         // not forward of where a player who leans back already is), the chest opens, the head lifts and looks out
-        val up = show.switches.double(Switch.Straight)?.coerceIn(0.0, 1.0)
+        val up = heldStraight
             ?: straighten?.at(t = t, roll = { index -> show.own(index, seed) })
             ?: 0.0
         val straight = min(lean, 0.0) - 0.05

@@ -94,7 +94,7 @@ class LightPlanSpec : StringSpec({
     }
 
     "where the show opens, the front lamp lights the walk-in in red and goes down as the song begins" {
-        val plan = LightPlan(show = Show(seed = 3, switches = Switches.parse("?opening=night")), kick = KICK)
+        val plan = addressedPlan(query = "?opening=night")
 
         // before the click nothing; then full on and red all through the walk-in
         plan.frontAt(t = -15.0, waiting = true, trying = false).level shouldBe 0.0
@@ -118,7 +118,7 @@ class LightPlanSpec : StringSpec({
 
         // a show that does not open keeps its walk-in dark
         LightPlan(show = Show(seed = 3), kick = KICK).frontAt(t = -7.0, waiting = false, trying = false).level shouldBe 0.0
-        LightPlan(show = Show(seed = 3, switches = Switches.parse("?opening=off")), kick = KICK)
+        addressedPlan(query = "?opening=off")
             .frontAt(t = -7.0, waiting = false, trying = false).level shouldBe 0.0
     }
 
@@ -126,7 +126,7 @@ class LightPlanSpec : StringSpec({
         val plan = LightPlan(show = Show(seed = 3), kick = KICK)
 
         plan.frontAt(t = 5.0, waiting = false, trying = true).level shouldBe 1.0
-        val asked = LightPlan(show = Show(seed = 3, switches = Switches.parse("?front=0.7")), kick = KICK)
+        val asked = addressedPlan(query = "?front=0.7")
 
         asked.frontAt(t = 5.0, waiting = false, trying = false).level shouldBe 0.7
     }
@@ -268,14 +268,14 @@ class LightPlanSpec : StringSpec({
     }
 
     "?rig= holds one rig all through; a word that names none leaves it to the show" {
-        val inner = LightPlan(show = Show(seed = 3, switches = Switches.parse("?rig=inner")), kick = KICK)
+        val inner = addressedPlan(query = "?rig=inner")
 
         for (t in listOf(-5.0, 0.0, 31.0, 500.0)) {
             inner.rigAt(t).share(BackPlace.OUTER) shouldBe 0.0
             inner.rigAt(t).share(BackPlace.INNER) shouldBe 1.4
         }
 
-        LightPlan(show = Show(seed = 3, switches = Switches.parse("?rig=none")), kick = KICK).rigAt(0.0).from shouldBe BackRig.ALL
+        addressedPlan(query = "?rig=none").rigAt(0.0).from shouldBe BackRig.ALL
     }
 
     "going from one rig to the next, the stage is never dark and never jumps" {
@@ -305,3 +305,10 @@ class LightPlanSpec : StringSpec({
         LightPlan(show = show, kick = KICK).runs shouldBe emptyList()
     }
 })
+
+/** The plan of a show of seed 3 under the address of [query], read as the live act reads it (KLANG-00547). */
+private fun addressedPlan(query: String): LightPlan {
+    val switches = Switches.parse(query)
+
+    return LightPlan(show = Show(seed = 3), kick = KICK, opens = WorldLook.opens(switches), trials = LightTrials.of(switches))
+}

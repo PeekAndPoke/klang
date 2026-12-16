@@ -36,7 +36,7 @@ class Picture {
     private val fpsSource = StreamSource(0.0)
     private val costSource = StreamSource(Double.NaN to Double.NaN)
     private val figuresSource = StreamSource(Figures(arrived = 0, of = 0, failed = false))
-    private val lookSource = StreamSource(LookFlip.of(Switches()))
+    private val lookSource = StreamSource(LookFlip(shown = LookVariants(), kept = LookVariants.NEW, new = false))
 
     /** How far the band's figures have loaded: [arrived] of [of] files; [failed] where one could not be loaded. */
     data class Figures(val arrived: Int, val of: Int, val failed: Boolean) {

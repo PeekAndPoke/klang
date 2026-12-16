@@ -300,3 +300,72 @@ enum class Switch(val key: String) {
      */
     Look("look"),
 }
+
+/**
+ * The switches a show can be given, as a page's address gives them (`?seed=7&t=62.1&still`): what is frozen, what
+ * is left out, where the camera stands. All of them are for trying things out and for stills; a show without any
+ * is the show as it is meant. Each is read through its entry in [Switch], the list of them all.
+ *
+ * They are read once, at the edge (KLANG-00547): the page (the seed, the frozen time, [Show]) and the live act where
+ * it is given them, into plain values: the look ([LookFlip]), the picture's qualities, the opening
+ * ([WorldLook.opening]) and the tools for trials ([Trials]). No part of the show is handed the bag itself.
+ */
+data class Switches(private val values: Map<String, String> = emptyMap()) {
+    fun has(switch: Switch): Boolean = switch.key in values
+
+    operator fun get(switch: Switch): String? = values[switch.key]
+
+    fun double(switch: Switch): Double? = values[switch.key]?.toDoubleOrNull()
+
+    /** Three numbers with commas between them (`cam=1,2,3`); null where there are not three. */
+    fun triple(switch: Switch): Triple<Double, Double, Double>? {
+        val parts = values[switch.key]?.split(",")?.mapNotNull { it.toDoubleOrNull() } ?: return null
+
+        return if (parts.size == 3) Triple(parts[0], parts[1], parts[2]) else null
+    }
+
+    companion object {
+        /**
+         * The switches of a query string (`?a=1&b`, with or without the question mark). Keys and values are
+         * percent-decoded: the router writes a comma as `%2C` when it carries the switches to another page (the show's
+         * own path, 2026-12-11), and `cam=0%2C1.7%2C9` must read as `0,1.7,9`.
+         */
+        fun parse(query: String): Switches {
+            val pairs = query.removePrefix("?").split("&").filter { it.isNotEmpty() }.associate { part ->
+                decoded(part.substringBefore("=")) to decoded(part.substringAfter("=", missingDelimiterValue = ""))
+            }
+
+            return Switches(pairs)
+        }
+
+        /** [text] with its `%XX` escapes as the UTF-8 bytes they stand for; a broken escape is kept as written. */
+        internal fun decoded(text: String): String {
+            if ('%' !in text) {
+                return text
+            }
+
+            val bytes = mutableListOf<Byte>()
+            var i = 0
+
+            while (i < text.length) {
+                val code = if (text[i] == '%' && i + 2 < text.length && text[i + 1].isHex() && text[i + 2].isHex()) {
+                    text.substring(i + 1, i + 3).toInt(radix = 16)
+                } else {
+                    null
+                }
+
+                if (code != null) {
+                    bytes += code.toByte()
+                    i += 3
+                } else {
+                    bytes += text[i].toString().encodeToByteArray().toList()
+                    i += 1
+                }
+            }
+
+            return bytes.toByteArray().decodeToString()
+        }
+
+        private fun Char.isHex(): Boolean = this in '0'..'9' || this in 'a'..'f' || this in 'A'..'F'
+    }
+}

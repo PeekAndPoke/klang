@@ -19,6 +19,7 @@ import io.peekandpoke.klang.viz.liveact.lights.FrontLight
 import io.peekandpoke.klang.viz.liveact.lights.Lamp
 import io.peekandpoke.klang.viz.liveact.lights.LampGroup
 import io.peekandpoke.klang.viz.liveact.lights.ShadowQuality
+import io.peekandpoke.klang.viz.liveact.lights.WorldLook
 import io.peekandpoke.klang.viz.liveact.lights.WorldTime
 import io.peekandpoke.klang.viz.liveact.stage.AroundLook
 import io.peekandpoke.klang.viz.liveact.stage.BackWall
@@ -41,6 +42,7 @@ import io.peekandpoke.klang.workshop.threejs.createWebGLRenderTarget
 import io.peekandpoke.klang.workshop.threejs.fog
 import io.peekandpoke.klang.workshop.threejs.isLight
 import io.peekandpoke.kraft.addons.threejs.js.Object3D
+import io.peekandpoke.kraft.addons.threejs.js.PerspectiveCamera
 import io.peekandpoke.kraft.addons.threejs.js.Scene
 import io.peekandpoke.kraft.addons.threejs.js.WebGLRenderer
 import kotlinx.browser.window
@@ -541,8 +543,12 @@ class StageSpec : StringSpec({
                 Promise.resolve(Unit)
             }
 
-            val show = Show(seed = 1, switches = Switches.parse("?stage=mesh&floor=mirror&reflections=high"))
-            val stage = Stage(show = show, scene = scene, camera = camera, renderer = renderer, kick = KICK)
+            val stage = addressedStage(
+                query = "?stage=mesh&floor=mirror&reflections=high",
+                scene = scene,
+                camera = camera,
+                renderer = renderer,
+            )
 
             try {
                 // a frame each, the card's promises kept between frames (as the toolbox's own is)
@@ -677,8 +683,7 @@ class StageSpec : StringSpec({
 
             for ((query, sheets) in listOf("?fog=low" to LOW, "?fog=high" to HIGH, "?fog=xhigh" to HIGH, "?fog=off" to 0, "" to HIGH)) {
                 val scene = three.createScene()
-                val show = Show(seed = 1, switches = Switches.parse(query))
-                val stage = Stage(show = show, scene = scene, camera = camera, renderer = standInRenderer(), kick = KICK)
+                val stage = addressedStage(query = query, scene = scene, camera = camera, renderer = standInRenderer())
 
                 try {
                     sheetsOf(scene).size shouldBe sheets
@@ -925,12 +930,11 @@ class StageSpec : StringSpec({
             }
 
             val scene = three.createScene()
-            val stage = Stage(
-                show = Show(seed = 1, switches = Switches.parse("?around=ruins")),
+            val stage = addressedStage(
+                query = "?around=ruins",
                 scene = scene,
                 camera = camera,
                 renderer = standInRenderer(),
-                kick = KICK,
             )
             val freed = mutableListOf<String>()
 
@@ -1063,8 +1067,7 @@ class StageSpec : StringSpec({
             r.getRenderTarget = { target }
             r.setRenderTarget = { to: dynamic -> target = to }
 
-            val show = Show(seed = 1, switches = Switches.parse("?floor=mirror"))
-            val stage = Stage(show = show, scene = scene, camera = camera, renderer = renderer, kick = KICK)
+            val stage = addressedStage(query = "?floor=mirror", scene = scene, camera = camera, renderer = renderer)
             r.render = { what: dynamic, seenBy: dynamic ->
                 val floor: dynamic = scene.children.first()
                 val fog = sheetsOf(scene)
@@ -1208,8 +1211,7 @@ class StageSpec : StringSpec({
                 }
             }
 
-            val show = Show(seed = 1, switches = Switches.parse("?floor=mirror&fog=low"))
-            val stage = Stage(show = show, scene = scene, camera = camera, renderer = renderer, kick = KICK)
+            val stage = addressedStage(query = "?floor=mirror&fog=low", scene = scene, camera = camera, renderer = renderer)
 
             try {
                 val floor: dynamic = scene.children.first()
@@ -1242,8 +1244,12 @@ class StageSpec : StringSpec({
 
             val camera = three.createPerspectiveCamera(fov = 75.0, aspect = 1.5, near = 1.0, far = 1000.0)
             val scene = three.createScene()
-            val show = Show(seed = 1, switches = Switches.parse("?floor=mirror&reflections=off"))
-            val stage = Stage(show = show, scene = scene, camera = camera, renderer = standInRenderer(), kick = KICK)
+            val stage = addressedStage(
+                query = "?floor=mirror&reflections=off",
+                scene = scene,
+                camera = camera,
+                renderer = standInRenderer(),
+            )
 
             try {
                 val floor: dynamic = scene.children.first()
@@ -1283,8 +1289,7 @@ class StageSpec : StringSpec({
             r.setRenderTarget = { to: dynamic -> target = to }
             r.render = { _: dynamic, _: dynamic -> drawn.add(target) }
 
-            val show = Show(seed = 1, switches = Switches.parse("?floor=mirror"))
-            val stage = Stage(show = show, scene = scene, camera = camera, renderer = renderer, kick = KICK)
+            val stage = addressedStage(query = "?floor=mirror", scene = scene, camera = camera, renderer = renderer)
             val floor: dynamic = scene.children.first()
 
             fun frame(lookAt: Triple<Double, Double, Double>) {
@@ -1337,8 +1342,7 @@ class StageSpec : StringSpec({
             // (a Pair made by hand: `to` on a dynamic would be looked for on the object)
             r.render = { what: dynamic, _: dynamic -> drawn.add(Pair(target, what)) }
 
-            val show = Show(seed = 1, switches = Switches.parse("?floor=mirror"))
-            val stage = Stage(show = show, scene = scene, camera = camera, renderer = renderer, kick = KICK)
+            val stage = addressedStage(query = "?floor=mirror", scene = scene, camera = camera, renderer = renderer)
             val floor: dynamic = scene.children.first()
 
             fun frame() {
@@ -1420,8 +1424,7 @@ class StageSpec : StringSpec({
 
             val camera = three.createPerspectiveCamera(fov = 75.0, aspect = 1.5, near = 1.0, far = 1000.0)
             val scene = three.createScene()
-            val show = Show(seed = 1, switches = Switches.parse("?shadows=low"))
-            val stage = Stage(show = show, scene = scene, camera = camera, renderer = standInRenderer(), kick = KICK)
+            val stage = addressedStage(query = "?shadows=low", scene = scene, camera = camera, renderer = standInRenderer())
 
             try {
                 val spots = scene.children.filter { it.asDynamic().isSpotLight == true }.map { it.asDynamic() }
@@ -1440,8 +1443,12 @@ class StageSpec : StringSpec({
 
             val camera = three.createPerspectiveCamera(fov = 35.0, aspect = 1.6, near = 0.1, far = 110.0)
             val scene = three.createScene()
-            val show = Show(seed = 1, switches = Switches.parse("?stage=mesh&haze=parts&front=1"))
-            val stage = Stage(show = show, scene = scene, camera = camera, renderer = standInRenderer(), kick = KICK)
+            val stage = addressedStage(
+                query = "?stage=mesh&haze=parts&front=1",
+                scene = scene,
+                camera = camera,
+                renderer = standInRenderer(),
+            )
             val front: dynamic = scene.children.single { it.asDynamic().isSpotLight == true && it.position.z == 10.5 }
 
             /** How far each sheet of the haze has drawn back. */
@@ -1490,8 +1497,12 @@ class StageSpec : StringSpec({
 
             val camera = three.createPerspectiveCamera(fov = 35.0, aspect = 1.6, near = 0.1, far = 110.0)
             val scene = three.createScene()
-            val show = Show(seed = 1, switches = Switches.parse("?stage=mesh&haze=parts&front=1"))
-            val stage = Stage(show = show, scene = scene, camera = camera, renderer = standInRenderer(), kick = KICK)
+            val stage = addressedStage(
+                query = "?stage=mesh&haze=parts&front=1",
+                scene = scene,
+                camera = camera,
+                renderer = standInRenderer(),
+            )
             val front: dynamic = scene.children.single { it.asDynamic().isSpotLight == true && it.position.z == 10.5 }
 
             /** Whether three.js would draw the front lamp's shadow this frame. */
@@ -1528,26 +1539,23 @@ class StageSpec : StringSpec({
             Three.addon = three
 
             val camera = three.createPerspectiveCamera(fov = 35.0, aspect = 1.6, near = 0.1, far = 110.0)
-            val mirrored = Stage(
-                show = Show(seed = 1, switches = Switches.parse("?floor=mirror&underworld=on")),
+            val mirrored = addressedStage(
+                query = "?floor=mirror&underworld=on",
                 scene = three.createScene(),
                 camera = camera,
                 renderer = standInRenderer(),
-                kick = KICK,
             )
-            val plain = Stage(
-                show = Show(seed = 1, switches = Switches.parse("?underworld=on")),
+            val plain = addressedStage(
+                query = "?underworld=on",
                 scene = three.createScene(),
                 camera = camera,
                 renderer = standInRenderer(),
-                kick = KICK,
             )
-            val unreflected = Stage(
-                show = Show(seed = 1, switches = Switches.parse("?floor=mirror&underworld=on&reflections=off")),
+            val unreflected = addressedStage(
+                query = "?floor=mirror&underworld=on&reflections=off",
                 scene = three.createScene(),
                 camera = camera,
                 renderer = standInRenderer(),
-                kick = KICK,
             )
 
             try {
@@ -1620,8 +1628,7 @@ class StageSpec : StringSpec({
             for (query in listOf("?stage=mesh&front=1", "?haze=parts&front=1")) {
                 val camera = three.createPerspectiveCamera(fov = 35.0, aspect = 1.6, near = 0.1, far = 110.0)
                 val scene = three.createScene()
-                val show = Show(seed = 1, switches = Switches.parse(query))
-                val stage = Stage(show = show, scene = scene, camera = camera, renderer = standInRenderer(), kick = KICK)
+                val stage = addressedStage(query = query, scene = scene, camera = camera, renderer = standInRenderer())
                 val front: dynamic = scene.children.single { it.asDynamic().isSpotLight == true && it.position.z == 10.5 }
 
                 try {
@@ -1652,8 +1659,7 @@ class StageSpec : StringSpec({
 
             val camera = three.createPerspectiveCamera(fov = 35.0, aspect = 1.6, near = 0.1, far = 110.0)
             val scene = three.createScene()
-            val show = Show(seed = 1, switches = Switches.parse("?stage=mesh"))
-            val stage = Stage(show = show, scene = scene, camera = camera, renderer = standInRenderer(), kick = KICK)
+            val stage = addressedStage(query = "?stage=mesh", scene = scene, camera = camera, renderer = standInRenderer())
 
             try {
                 val back: dynamic = scene.children.map { it.asDynamic().material }.single { m ->
@@ -1684,8 +1690,7 @@ class StageSpec : StringSpec({
 
             for ((query, screen) in listOf("?stage=mesh&front=1" to 1.0, "?stage=mesh&vista=space&front=1" to 0.0, "" to 1.0)) {
                 val scene = three.createScene()
-                val show = Show(seed = 1, switches = Switches.parse(query))
-                val stage = Stage(show = show, scene = scene, camera = camera, renderer = standInRenderer(), kick = KICK)
+                val stage = addressedStage(query = query, scene = scene, camera = camera, renderer = standInRenderer())
 
                 try {
                     stage.light(t = 62.0, house = 1.0, waiting = false)
@@ -1703,8 +1708,7 @@ class StageSpec : StringSpec({
 
             val camera = three.createPerspectiveCamera(fov = 35.0, aspect = 1.6, near = 0.1, far = 110.0)
             val scene = three.createScene()
-            val show = Show(seed = 1, switches = Switches.parse("?stage=mesh&front=1"))
-            val stage = Stage(show = show, scene = scene, camera = camera, renderer = standInRenderer(), kick = KICK)
+            val stage = addressedStage(query = "?stage=mesh&front=1", scene = scene, camera = camera, renderer = standInRenderer())
             val front: dynamic = scene.children.single { it.asDynamic().isSpotLight == true && it.position.z == 10.5 }
 
             /** What each sheet of the haze reads as the lamp's map. */
@@ -1738,8 +1742,7 @@ class StageSpec : StringSpec({
 
             val camera = three.createPerspectiveCamera(fov = 35.0, aspect = 1.6, near = 0.1, far = 110.0)
             val scene = three.createScene()
-            val show = Show(seed = 1, switches = Switches.parse("?front=1"))
-            val stage = Stage(show = show, scene = scene, camera = camera, renderer = standInRenderer(), kick = KICK)
+            val stage = addressedStage(query = "?front=1", scene = scene, camera = camera, renderer = standInRenderer())
 
             try {
                 stage.shadowsAt shouldBe -8.0
@@ -1754,7 +1757,71 @@ class StageSpec : StringSpec({
             }
         }
     }
+
+    "the stage is handed the address's opening: the front lamp lights the walk-in (KLANG-00547)" {
+        withThree { three ->
+            Three.addon = three
+
+            // what the front lamp gives 7 s before the song, after the click, under each address
+            val levels = listOf("?opening=night", "?opening=off").map { query ->
+                val camera = three.createPerspectiveCamera(fov = 35.0, aspect = 1.6, near = 0.1, far = 110.0)
+                val stage = addressedStage(query = query, scene = three.createScene(), camera = camera, renderer = standInRenderer())
+
+                try {
+                    stage.light(t = -7.0, house = 1.0, waiting = false)
+                    stage.front
+                } finally {
+                    stage.dispose()
+                }
+            }
+
+            levels shouldBe listOf(FrontLight(level = 1.0, strobing = false), FrontLight.off)
+        }
+    }
+
+    "the stage is handed the address's ?nosky: the night sky is left out (KLANG-00547)" {
+        withThree { three ->
+            Three.addon = three
+
+            // what stands in the scene under each address: the sky is one group of its own
+            val counts = listOf("", "?nosky").map { query ->
+                val camera = three.createPerspectiveCamera(fov = 35.0, aspect = 1.6, near = 0.1, far = 110.0)
+                val scene = three.createScene()
+                val stage = addressedStage(query = query, scene = scene, camera = camera, renderer = standInRenderer())
+
+                try {
+                    scene.children.size
+                } finally {
+                    stage.dispose()
+                }
+            }
+
+            (counts[0] - counts[1]) shouldBe 1
+        }
+    }
 })
+
+/**
+ * A stage of a show of seed 1 under the address of [query], read as the live act reads it (KLANG-00547): the fog, the
+ * shadows, the reflections, the look, the opening and the tools for trials.
+ */
+private fun addressedStage(query: String, scene: Scene, camera: PerspectiveCamera, renderer: WebGLRenderer): Stage {
+    val switches = Switches.parse(query)
+
+    return Stage(
+        show = Show(seed = 1),
+        scene = scene,
+        camera = camera,
+        renderer = renderer,
+        kick = KICK,
+        fog = FogQuality.of(switches),
+        shadows = ShadowQuality.of(switches),
+        reflections = ReflectionQuality.of(switches),
+        variants = LookVariants.of(switches),
+        opensIn = WorldLook.opening(switches),
+        trials = Trials.of(switches),
+    )
+}
 
 /** The fog's sheets in [scene]: what reads the fog's maps, or works it out at its own height. */
 private fun sheetsOf(scene: Scene): List<Object3D> = scene.children.filter {

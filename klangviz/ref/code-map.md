@@ -24,7 +24,19 @@ Pages of `apps/notstrom` (`apps/notstrom/src/jsMain/kotlin/nav.kt`, object `Nav`
   come from `BuiltInSongs` (`apps/common`). The live engine music is `apps/common/src/jsMain/kotlin/liveact/PlayingMusic.kt`.
 
 Switches are read from the page's query string. `commonMain/.../Switch.kt` is the one list: enum `Switch(key)`, each entry has a KDoc.
-`Switches.parse(query)` gives a `Switches` (`has`, `get`, `double`, `triple`); a switch can only be read through its enum entry.
+`Switches.parse(query)` gives a `Switches` (`has`, `get`, `double`, `triple`, same file); a switch can only be read through its enum entry.
+Where they are read (KLANG-00547): once, at the edge, into plain values; no part of the show sees the bag.
+- The page (`klangviz-demo`'s `main.kt`, `apps/notstrom`'s `NotstromApp` with `_show_helpers.kt`): the seed, `meet`, `test`, and the
+  frozen time into `Show(frozen = ...)`; it hands the bag to the live act (`LiveAct(switches = ...)`, `Props.switches`).
+- `LiveAct`, as it is made: the look (`LookFlip.of`: `LookVariants` and its eleven looks), the picture's qualities (`FogQuality`,
+  `ShadowQuality`, `ReflectionQuality`, `Oversampling.parse`), the opening (`WorldLook.opening`), and the tools for trials,
+  `Trials.of` (`commonMain/.../Trials.kt`: `nohud`, `nosky`, `sharp`, `soft`, `drift`, and per part `CameraTrials` (`camera/`),
+  `LightTrials` (`lights/`), `BandTrials` (`band/`)).
+- Handed down as named parameters: `Stage(fog, shadows, reflections, variants, opensIn, trials)`, which gives `Lights` and
+  `LightPlan` `opens` and `trials.lights`; `View(trials = trials.camera)`; `Notstrom.load(trials = trials.band)`, which gives
+  `StringPlayer` `heldStraight`; `ShowClock(opens)`. A part made without them has the show as it is meant.
+- Two kinds: what a concert would choose (the look, the opening, the seed) and the tools for trials (`Trials`, the frozen time).
+  Which of them a concert's DSL takes over is KLANG-00535's question.
 The main ones:
 - Show: `seed=` (the performance's seed), `t=` (freeze the show at that second, for stills), `test` (test notes, no song),
   `meet=` (the Meet the Band view in the demo page).
@@ -50,8 +62,8 @@ Setup (`LiveAct.build`, `jsMain/.../LiveAct.kt`), in this order: `Stage` (made a
 figures load), `Notstrom.load` (band, loads the six `.glb` figures), `BandGlow`, `View` (camera), then `ShowClock` last, then
 `clock.start()`. The scene stays invisible until the band stands.
 
-Inputs: `Show` (`commonMain/.../Show.kt`) holds seed, `Switches`, the current `Music`, and `own(index, salt)` (a hash of the seed, so
-each seed is another performance and the same seed the same one). `Music` (`commonMain/.../sound/Music.kt`) is the interface to
+Inputs: `Show` (`commonMain/.../Show.kt`) holds seed, the frozen time (`?t=`, or null), the current `Music`, and
+`own(index, salt)` (a hash of the seed, so each seed is another performance and the same seed the same one). `Music` (`commonMain/.../sound/Music.kt`) is the interface to
 whoever plays: `song: Song?`, `energyAt(t)`, `listen(): Transport?`. `Song` (`commonMain/.../song/Song.kt`) holds events by tag, read ahead
 of the sound (a recording knows all; live it grows with `add` and forgets with `forget`). `Score` (see section 4) binds a song to the show.
 
@@ -83,8 +95,8 @@ of them. Four small back edges are left on purpose, each a real knot for the arc
 reads `stage` (`Stage.FAR`, `StageEdge`), `band` reads `camera` (where the total stands, `Orbit`), `stage` and `band`
 read each other (the dress patterns, `Fence.ORDER`), `stage` and `camera` too (`REVERSE`, `TOTAL_FROM`, `Fence.ORDER`).
 
-Top level (`commonMain/.../`): `Show.kt` (Show, Switches), `Switch.kt`, `LiveActMath.kt` (smooth, `hash01`, `valueNoise`, `Timed`,
-head reach helpers), `Oversampling.kt`, `PicturePreset.kt` (quality levels). Top level (`jsMain/.../`): `LiveAct.kt`, `ShowClock.kt`,
+Top level (`commonMain/.../`): `Show.kt` (Show), `Switch.kt` (Switch, Switches), `Trials.kt`, `LiveActMath.kt` (smooth,
+`hash01`, `valueNoise`, `Timed`, head reach helpers), `Oversampling.kt`, `PicturePreset.kt` (quality levels). Top level (`jsMain/.../`): `LiveAct.kt`, `ShowClock.kt`,
 `Picture.kt`, `SongChanges.kt`, `Score.kt`, `Three.kt` (vec/quat helpers, `disposeTree`, axes), `AudioFileTransport.kt` (a recording's
 audio as a Transport).
 

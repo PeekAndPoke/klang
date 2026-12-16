@@ -6,8 +6,8 @@
 package io.peekandpoke.klang.viz.liveact.stage
 
 import io.peekandpoke.klang.viz.liveact.Show
-import io.peekandpoke.klang.viz.liveact.Switch
 import io.peekandpoke.klang.viz.liveact.Three
+import io.peekandpoke.klang.viz.liveact.Trials
 import io.peekandpoke.klang.viz.liveact.band.dress.dressLevel
 import io.peekandpoke.klang.viz.liveact.camera.TOTAL_FROM
 import io.peekandpoke.klang.viz.liveact.lights.FrontFade
@@ -77,7 +77,9 @@ import kotlin.math.pow
  * ([AroundLook], and by turns in the new look) the surroundings frame the stage and the audience ([Around]). The look as [variants] says
  * (the address's, without them), the fog at [fog]'s quality, the lamps' shadows at [shadows]', the mirror floor's
  * reflections as [reflections] say (`?reflections=off`: the mirror floor drawn plain); the stroboscope on the song's
- * tag [kick] (see [Lights]). Sets on [renderer],
+ * tag [kick] (see [Lights]). The world the show opens in, [opensIn] ([WorldLook.Off]: none), and the tools for
+ * trials ([Trials]: the sky left out, the drift's round, the lamps' own) are read from the address by the live act,
+ * as the look and the qualities are; a stage given none has the show as it is meant. Sets on [renderer],
  * [scene] and [camera] what the show needs of them: the shadows, the tone mapping, the dark and the distance fog, the
  * camera's lens.
  *
@@ -99,10 +101,12 @@ class Stage(
     private val camera: PerspectiveCamera,
     private val renderer: WebGLRenderer,
     private val kick: String,
-    fog: FogQuality = FogQuality.of(show.switches),
-    shadows: ShadowQuality = ShadowQuality.of(show.switches),
-    reflections: ReflectionQuality = ReflectionQuality.of(show.switches),
-    variants: LookVariants = LookVariants.of(show.switches),
+    fog: FogQuality = FogQuality.High,
+    shadows: ShadowQuality = ShadowQuality.High,
+    reflections: ReflectionQuality = ReflectionQuality.Mid,
+    variants: LookVariants = LookVariants(),
+    opensIn: WorldLook = WorldLook.Off,
+    trials: Trials = Trials(),
 ) {
     /** What stands behind the band and the floor, as chosen now. */
     private var variants: LookVariants = variants
@@ -121,7 +125,7 @@ class Stage(
      * ([glow], the live act's BandGlow), but for Wucht's eyes: they stay lit, the first thing seen as the band walks in
      * out of the dark (the maintainer, 2026-12-11).
      */
-    private val opens: Boolean = WorldLook.opens(show.switches)
+    private val opens: Boolean = opensIn != WorldLook.Off
 
     /** The dark behind everything, and the distance's dark: in a show that opens they come up with the house ([light]). */
     private val dark = Three.addon.createColor(DARK)
@@ -201,7 +205,7 @@ class Stage(
      * for an opening (`?opening=ember`) the show opens in that world ([WorldCourse]); the drift's round as the address
      * asks (`?drift=30`).
      */
-    private val worldCourse = WorldCourse(opening = WorldLook.opening(show.switches), period = WorldLook.period(show.switches))
+    private val worldCourse = WorldCourse(opening = opensIn, period = trials.drift)
 
     /** The time of day of the two worlds as the last [light] set it ([WorldTime.OFF]: the stage as made). */
     var world: WorldTime = WorldTime.OFF
@@ -354,12 +358,12 @@ class Stage(
 
         buildBack()
 
-        lights = Lights(show = show, scene = scene, kick = kick, shadows = shadows)
+        lights = Lights(show = show, scene = scene, kick = kick, shadows = shadows, opens = opens, trials = trials.lights)
 
         riser = Riser(scene)
 
         crowd = Crowd(scene = scene, look = variants.theatre)
-        sky = if (show.switches.has(Switch.NoSky)) null else NightSky(scene)
+        sky = if (trials.noSky) null else NightSky(scene)
         fogAsChosen()
         mirrorAsChosen()
         aroundAsChosen()

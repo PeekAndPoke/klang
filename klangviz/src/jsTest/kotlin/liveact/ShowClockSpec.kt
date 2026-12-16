@@ -78,7 +78,7 @@ class ShowClockSpec : StringSpec({
     "a frozen show and a show without a song do not listen to the music at all" {
         val music = Counted(Asked())
 
-        ShowClock(show = Show(seed = 1, music = music, switches = Switches.parse("t=62.1")), notice = null, intro = 15.0).dispose()
+        ShowClock(show = Show(seed = 1, music = music, frozen = 62.1), notice = null, intro = 15.0).dispose()
         music.listeners shouldBe 0
 
         // music that could be listened to, but has no song
@@ -151,7 +151,7 @@ class ShowClockSpec : StringSpec({
     }
 
     "a frozen show's time is the frozen one" {
-        val clock = ShowClock(show = Show(seed = 1, music = Counted(Asked()), switches = Switches.parse("t=62.1")), notice = null, intro = 15.0)
+        val clock = ShowClock(show = Show(seed = 1, music = Counted(Asked()), frozen = 62.1), notice = null, intro = 15.0)
 
         try {
             clock.showTime() shouldBe 62.1
@@ -249,7 +249,7 @@ class ShowClockSpec : StringSpec({
 
     "a show that opens: pitch black until the walk-in begins, then the light comes up from nothing, without a flash" {
         val notice = document.createElement("div").unsafeCast<HTMLElement>()
-        val show = Show(seed = 1, music = Counted(Asked()), switches = Switches.parse("opening=ember"))
+        val show = Show(seed = 1, music = Counted(Asked()))
         val clock = ShowClock(show = show, notice = notice, intro = 15.0, begun = true, opens = true)
 
         try {
@@ -266,7 +266,7 @@ class ShowClockSpec : StringSpec({
 
     "a frozen show that opens stands at the light of its time: pitch black at the walk-in's start, up fifteen seconds on" {
         fun frozenAt(t: Double): Double {
-            val show = Show(seed = 1, music = Counted(Asked()), switches = Switches.parse("t=$t&opening=ember"))
+            val show = Show(seed = 1, music = Counted(Asked()), frozen = t)
             val clock = ShowClock(show = show, notice = null, intro = 15.0, opens = true)
 
             return clock.houseAt().also { clock.dispose() }
@@ -280,7 +280,7 @@ class ShowClockSpec : StringSpec({
     }
 
     "a show that opens without a song walks in on the page's clock: pitch black before the first frame, then rising" {
-        val show = Show(seed = 1, music = Counted(Asked(), song = null), switches = Switches.parse("opening=ember"))
+        val show = Show(seed = 1, music = Counted(Asked(), song = null))
         val clock = ShowClock(show = show, notice = null, intro = 15.0, opens = true)
 
         try {
@@ -296,7 +296,7 @@ class ShowClockSpec : StringSpec({
     }
 
     "a show that opens but follows music it does not move has no walk-in: its light is up at once" {
-        val show = Show(seed = 1, music = Counted(Asked(own = false)), switches = Switches.parse("opening=ember"))
+        val show = Show(seed = 1, music = Counted(Asked(own = false)))
         val clock = ShowClock(show = show, notice = null, intro = 15.0, opens = true)
 
         try {
@@ -364,7 +364,7 @@ class ShowClockSpec : StringSpec({
         }
 
         val frozenMusic = Counted(Asked())
-        val frozen = ShowClock(show = Show(seed = 1, music = frozenMusic, switches = Switches.parse("t=62.1")), notice = null, intro = 15.0)
+        val frozen = ShowClock(show = Show(seed = 1, music = frozenMusic, frozen = 62.1), notice = null, intro = 15.0)
 
         frozen.changeTo(music = Counted(Asked()), at = 100.0)
         frozen.showTime() shouldBe 62.1

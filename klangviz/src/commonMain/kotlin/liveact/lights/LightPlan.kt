@@ -6,7 +6,6 @@
 package io.peekandpoke.klang.viz.liveact.lights
 
 import io.peekandpoke.klang.viz.liveact.Show
-import io.peekandpoke.klang.viz.liveact.Switch
 import io.peekandpoke.klang.viz.liveact.hash01
 import io.peekandpoke.klang.viz.liveact.smooth
 import kotlin.math.PI
@@ -187,12 +186,16 @@ fun lampFlicker(t: Double, own: Double): Double {
 
 /**
  * The lights' plan for one [show]: the moods, the front lamp, the stroboscope. [kick]: the song's tag of the kick (the
- * score's, see `DrumTags`): where it runs fast, the stroboscope flashes.
+ * score's, see `DrumTags`): where it runs fast, the stroboscope flashes. [opens]: whether the show opens
+ * (`?opening=night`, [WorldLook.opens]): then the front lamp lights the walk-in ([frontAt]). [trials]: the lamps'
+ * tools for trials (`?rig=`, `?fcolor=`, `?front=`, `?nostrobe`), none where the show decides.
  */
-class LightPlan(private val show: Show, private val kick: String) {
-
-    /** Whether the show opens (`?opening=night`, [WorldLook.opens]): then the front lamp lights the walk-in ([frontAt]). */
-    private val opens: Boolean = WorldLook.opens(show.switches)
+class LightPlan(
+    private val show: Show,
+    private val kick: String,
+    private val opens: Boolean = false,
+    private val trials: LightTrials = LightTrials(),
+) {
 
     /** Where the bass drum runs fast: the stroboscope's stretches. */
     val runs: List<Run>
@@ -278,7 +281,7 @@ class LightPlan(private val show: Show, private val kick: String) {
     }
 
     /** `?rig=outer` (or inner, or all): the rig held all through, to look at it; null where the show decides. */
-    private val held: BackRig? = show.switches[Switch.Rig]?.let { name -> BackRig.entries.firstOrNull { it.name.lowercase() == name } }
+    private val held: BackRig? = trials.rig
 
     /**
      * The rigs at [t]: the one that holds, going over into the next in its last bars. Before the song: the first.
@@ -305,11 +308,12 @@ class LightPlan(private val show: Show, private val kick: String) {
             return FrontColors.TRY[tried]
         }
 
-        val chosen = show.switches[Switch.FrontColor]
+        val chosen = trials.frontColor
 
         if (chosen != null) {
             // as parseInt(..., 16) in the prototype; what is no number is black, as three.js makes of NaN
-            return chosen.toIntOrNull(16) ?: 0
+            // (LightTrials reads it so)
+            return chosen
         }
 
         if (opens && t < OPENING_FADE) {
@@ -349,9 +353,11 @@ class LightPlan(private val show: Show, private val kick: String) {
             return FrontLight(level = 1.0, strobing = false)
         }
 
-        if (show.switches.has(Switch.Front)) {
-            // as parseFloat in the prototype: what is no number stays no number
-            return FrontLight(level = show.switches.double(Switch.Front) ?: Double.NaN, strobing = false)
+        val asked = trials.front
+
+        if (asked != null) {
+            // as parseFloat in the prototype: what is no number stays no number (LightTrials reads it so)
+            return FrontLight(level = asked, strobing = false)
         }
 
         if (t < 0) {
@@ -369,7 +375,7 @@ class LightPlan(private val show: Show, private val kick: String) {
         // and full on was too hard, the maintainer, 2026-11-16). Flashing this fast over the whole picture can
         // trigger seizures in people with photosensitive epilepsy: a public showing needs a warning before it.
         // ?nostrobe switches it off.
-        if (!show.switches.has(Switch.NoStrobe) && strobes(runs = runs, t = t)) {
+        if (!trials.noStrobe && strobes(runs = runs, t = t)) {
             val sixteenth = (show.beatAt(t) * 4).mod(1.0)
 
             return FrontLight(level = if (sixteenth < 0.28) 1.0 else Strobe.LOW, strobing = true)

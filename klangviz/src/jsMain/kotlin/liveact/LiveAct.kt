@@ -65,7 +65,7 @@ import kotlin.math.sqrt
 
 /**
  * The live act: the band Notstrom on its stage, playing [show]'s song by its [score] (who plays what, and where each
- * one stands).
+ * one stands), as the page's [switches] ask (`?vista=sea&still`, [Switch]: read once, here, into plain values).
  *
  * [models] is the address of the folder that holds the figures (ending in a slash); [version] the figures' release,
  * asked for with each file (a release's figures may be cached for long, and a new release asks anew). The music is
@@ -78,6 +78,7 @@ import kotlin.math.sqrt
 fun Tag.LiveAct(
     show: Show,
     score: Score,
+    switches: Switches,
     models: String,
     version: String,
     walkInAtOnce: Boolean = false,
@@ -90,6 +91,7 @@ fun Tag.LiveAct(
     LiveAct.Props(
         show = show,
         score = score,
+        switches = switches,
         models = models,
         version = version,
         walkInAtOnce = walkInAtOnce,
@@ -141,6 +143,11 @@ class LiveAct(ctx: Ctx<Props>) : Component<LiveAct.Props>(ctx) {
         val show: Show,
         /** The song's score: the band is cast and placed by it, and the camera, the lights and the eye contact go by it. */
         val score: Score,
+        /**
+         * The page's switches ([Switch]): read once, as the live act is made, into the look, the picture's qualities,
+         * the opening and the tools for trials ([Trials]); no part of the show is handed them (KLANG-00547).
+         */
+        val switches: Switches,
         val models: String,
         /** The figures' release (see [LiveAct]): every page that shows the live act names its own. */
         val version: String,
@@ -180,6 +187,12 @@ class LiveAct(ctx: Ctx<Props>) : Component<LiveAct.Props>(ctx) {
         /** The change of song, asked for from outside ([SongChanges]): the show goes on with another one. Null: none. */
         val changes: SongChanges? = null,
     )
+
+    /** The tools for trials the page's switches ask for ([Trials]): read once, here; each part is handed its own. */
+    private val trials: Trials = Trials.of(props.switches)
+
+    /** The world the show opens in (`?opening=ember`, [WorldLook.opening]): read once, here; [WorldLook.Off]: none. */
+    private val opening: WorldLook = WorldLook.opening(props.switches)
 
     /** The score of the song that plays now: the props' until the show goes on with another ([change]). */
     private var taken: Score? = null
@@ -310,7 +323,7 @@ class LiveAct(ctx: Ctx<Props>) : Component<LiveAct.Props>(ctx) {
      * and faster. The cost in frames goes about with the samples. The key o steps through them; `?oversample=2`
      * starts with one.
      */
-    private var samples: Double = Oversampling.parse(props.show.switches[Switch.Oversample])
+    private var samples: Double = Oversampling.parse(props.switches[Switch.Oversample])
 
     /** The oversampling was chosen by hand (the key o, or [Props.picture]): it holds, no step down by itself. */
     private var byHand = false
@@ -320,20 +333,20 @@ class LiveAct(ctx: Ctx<Props>) : Component<LiveAct.Props>(ctx) {
      * key g steps through them. It does not step down by itself: where the frames are slow, [sharpness] and the
      * oversampling's step down are the safety net.
      */
-    private var fog: FogQuality = FogQuality.of(props.show.switches)
+    private var fog: FogQuality = FogQuality.of(props.switches)
 
     /**
      * How finely the lamps' shadows are drawn ([ShadowQuality]): `?shadows=low` starts with low. Changed only by hand
      * ([Props.picture]), no key.
      */
-    private var shadows: ShadowQuality = ShadowQuality.of(props.show.switches)
+    private var shadows: ShadowQuality = ShadowQuality.of(props.switches)
 
     /**
      * Whether and how finely the mirror floor's reflections are drawn ([ReflectionQuality]), where the look has the
      * mirror floor: mid, or as `?reflections=off` (low, high) says. Changed only by hand ([Props.picture]), no key;
      * the fog has no say in it.
      */
-    private var reflections: ReflectionQuality = ReflectionQuality.of(props.show.switches)
+    private var reflections: ReflectionQuality = ReflectionQuality.of(props.switches)
 
     /**
      * How finely the picture is drawn: it follows the frame rate (see [Sharpness]; a step up waits for a camera cut,
@@ -348,8 +361,7 @@ class LiveAct(ctx: Ctx<Props>) : Component<LiveAct.Props>(ctx) {
      * [Switch.Soft]; notstrom's picture test): at 1x and 0.5x, and not where `?sharp` keeps the screen's own.
      */
     private val soft: Boolean
-        get() = Oversampling.follows(samples) && props.show.switches.has(Switch.Soft) &&
-            !props.show.switches.has(Switch.Sharp)
+        get() = Oversampling.follows(samples) && trials.soft && !trials.sharp
 
     /** The pixels drawn for each of the page's, each way, before the oversampling: [sharpness]'s, or its floor where [soft]. */
     private val pixels: Double
@@ -359,14 +371,13 @@ class LiveAct(ctx: Ctx<Props>) : Component<LiveAct.Props>(ctx) {
     private val downshift = Downshift()
 
     private val adapts: Boolean
-        get() = Oversampling.follows(samples) && props.show.frozen == null && !props.show.switches.has(Switch.Sharp) &&
-            !props.show.switches.has(Switch.Soft)
+        get() = Oversampling.follows(samples) && props.show.frozen == null && !trials.sharp && !trials.soft
 
     /**
      * The whole look, today's and the new one ([LookFlip], `?look=new`, the key x), the one shown and the one kept for
      * the next x.
      */
-    private var look: LookFlip = LookFlip.of(props.show.switches)
+    private var look: LookFlip = LookFlip.of(props.switches)
 
     /**
      * The look's variants shown now ([LookVariants]): what stands behind the band (`?stage=mesh`, the key m), the floor
@@ -529,14 +540,14 @@ class LiveAct(ctx: Ctx<Props>) : Component<LiveAct.Props>(ctx) {
             div {
                 id = HUD_ID
                 style = "position: fixed; left: 12px; top: 8px; font: 12px monospace; color: #8a93a8; " +
-                    "pointer-events: none; white-space: pre;" + (if (props.show.switches.has(Switch.NoHud)) " display: none;" else "")
+                    "pointer-events: none; white-space: pre;" + (if (trials.noHud) " display: none;" else "")
             }
 
             div {
                 id = FLASH_ID
                 // below the top line's six lines
                 style = "position: fixed; left: 12px; top: 112px; font: 15px monospace; color: #d4dbea; " +
-                    "pointer-events: none; white-space: pre;" + (if (props.show.switches.has(Switch.NoHud)) " display: none;" else "")
+                    "pointer-events: none; white-space: pre;" + (if (trials.noHud) " display: none;" else "")
             }
         }
     }
@@ -567,6 +578,8 @@ class LiveAct(ctx: Ctx<Props>) : Component<LiveAct.Props>(ctx) {
             shadows = shadows,
             reflections = reflections,
             variants = variants,
+            opensIn = opening,
+            trials = trials,
         )
 
         stage.handScenery(next = score.scenery, from = Double.NEGATIVE_INFINITY)
@@ -602,6 +615,7 @@ class LiveAct(ctx: Ctx<Props>) : Component<LiveAct.Props>(ctx) {
                     version = props.version,
                     viewer = viewer,
                     idles = score.idles,
+                    trials = trials.band,
                     arrived = { count, of -> props.picture?.tellFigures(Picture.Figures(arrived = count, of = of, failed = false)) },
                 )
             } catch (e: CancellationException) {
@@ -634,6 +648,7 @@ class LiveAct(ctx: Ctx<Props>) : Component<LiveAct.Props>(ctx) {
                 cast = score.cast,
                 strolls = score.strolls,
                 sheet = score.camera,
+                trials = trials.camera,
             )
             // the show starts only once the stage has made all it makes before it (with a fast load, the figures can
             // stand before)
@@ -645,7 +660,7 @@ class LiveAct(ctx: Ctx<Props>) : Component<LiveAct.Props>(ctx) {
                 notice = element(NOTICE_ID),
                 intro = score.plot.intro,
                 begun = props.walkInAtOnce,
-                opens = WorldLook.opens(show.switches),
+                opens = opening != WorldLook.Off,
             )
 
             clock.start()
@@ -696,7 +711,7 @@ class LiveAct(ctx: Ctx<Props>) : Component<LiveAct.Props>(ctx) {
             skills = { player -> Members.of(player).skills },
         )
         // (`?warm=1` holds everyone's eyes at their full colour, `?warm=0` at rest: to look at them)
-        val held = show.switches.double(Switch.Warm)?.takeIf { it.isFinite() }?.coerceIn(0.0, 1.0)
+        val held = trials.band.warm
 
         eyesWarm(rigs = now.band.rigs) { player -> held ?: eyeWarmth.at(notes = now.band.playsAt(player), t = t) }
         eyesWaver(show = show, rigs = now.band.rigs, t = t)
@@ -813,7 +828,7 @@ class LiveAct(ctx: Ctx<Props>) : Component<LiveAct.Props>(ctx) {
         }
 
         // the line is written ten times a second, not with every frame: writing it makes the page lay itself out
-        if (nowMs - hudAt >= HUD_MS && !show.switches.has(Switch.NoHud)) {
+        if (nowMs - hudAt >= HUD_MS && !trials.noHud) {
             hudAt = nowMs
 
             val line = hud ?: element(HUD_ID).also { hud = it }

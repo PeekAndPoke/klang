@@ -85,7 +85,7 @@ fun main() {
         val music = RecordedMusic(song = song, loudness = loudness) {
             if (song != null) AudioFileTransport("$RECORDING.wav") else null
         }
-        val show = Show(seed = seed, music = music, switches = switches)
+        val show = Show(seed = seed, music = music, frozen = switches.double(Switch.Time))
 
         val changes = SongChanges()
 
@@ -96,7 +96,7 @@ fun main() {
             val kokon = window.location.search.contains("score=kokon")
             val own = if (kokon) KOKON else DER_SCHMETTERLING
 
-            LiveAct(show = show, score = own, models = MODELS, version = "dev", changes = changes)
+            LiveAct(show = show, score = own, switches = switches, models = MODELS, version = "dev", changes = changes)
         }
 
         // (`?change=20`: at that time on the show's clock the band goes on with the other song, to look at the change
