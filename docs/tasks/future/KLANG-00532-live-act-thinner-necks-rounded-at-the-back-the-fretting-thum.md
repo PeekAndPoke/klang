@@ -22,11 +22,15 @@ the thumbs of the fretting hand are sticking through the fretboard, we need to f
    really pressed. This should be max 2mm or so"): where a finger stops a string, the string bends down toward the
    fretboard under the fingertip, at most 2 mm, straight from there to the nut and to the bridge; only the strings
    really pressed, eased in and out with the finger.
-4. A spec on the thumb's clearance from the neck along the neck's length; close stills of each player's fretting hand.
+4. The strings wobble (the maintainer, 2026-12-16: "can the strings wobble slightly like real strings?"): a string
+   struck swings sideways between its ends (most in the middle of its sounding length, none at the finger and the
+   bridge), a millimetre or so, fast enough to read as a blur, fading as its note fades; each string only while its
+   own note sounds (the score says which string plays when).
+5. A spec on the thumb's clearance from the neck along the neck's length; close stills of each player's fretting hand.
 
 ## Acceptance
 
-- A pressed string dips under its finger, at most 2 mm.
+- A pressed string dips under its finger, at most 2 mm; a struck string wobbles and settles as its note fades.
 - No thumb shows through a neck in any close shot; the necks look slimmer and rounded; the maintainer's look.
 
 ## History
