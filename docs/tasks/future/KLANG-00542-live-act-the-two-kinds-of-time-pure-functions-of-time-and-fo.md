@@ -62,6 +62,12 @@ effect is redrawn). The gap is the followers that step by the frame's `dt` (the 
 opening, the theatre's crystals, the time of day's course, the front lamp's fade, the crowd): at 30 and at 120
 frames a second they can end a little apart, and after a jump they start from where they were.
 
+A check for the north star that does not exist yet (found 2026-12-16, taking stills for the cleanups): the app does
+not take `?t=` from the address (`showSwitches`: "a frozen show would never start"), so two stills of the same seed
+catch different moments and cannot be compared pixel by pixel. A way to draw a given second of a given seed through
+the app (or the demo host), twice, and compare the two pictures would be the north star's own test: same seed, same
+second, same picture, up to the picture's quality.
+
 Open: a show on live music that grows as it plays is the same for everyone only if the music is broadcast with it
 (KLANG-00535, KLANG-00540).
 
