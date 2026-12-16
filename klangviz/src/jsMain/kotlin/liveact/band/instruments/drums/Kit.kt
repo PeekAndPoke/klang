@@ -253,6 +253,13 @@ class Kit(rig: Rig, name: String) {
     val seat: Double = 0.50 * s
 
     /**
+     * How far before the figure's middle the stool stands, toward the drums: near enough that he reaches the hi-hat
+     * and the toms sitting upright (-0.02 until the maintainer, 2026-12-16: "Wucht needs to sit more upright. He is
+     * leaning forward too much. Maybe the stool should be closer the the drum set a bit").
+     */
+    val seatFore: Double = 0.05 * s
+
+    /**
      * The feet's places, the ankles: both on the kick's double pedal, the right one at the drum, the left one beside
      * it.
      */
@@ -280,13 +287,13 @@ class Kit(rig: Rig, name: String) {
             cylinder(radiusTop = 0.17 * s, radiusBottom = 0.17 * s, height = 0.07 * s, segments = 24),
             KitMaterials.shell,
         )
-        stool.position.set(0.0, seat - 0.035 * s, -0.02 * s)
+        stool.position.set(0.0, seat - 0.035 * s, seatFore)
 
         val leg = Three.addon.createMesh(
             cylinder(radiusTop = 0.03 * s, radiusBottom = 0.03 * s, height = seat, segments = 8),
             KitMaterials.steel,
         )
-        leg.position.set(0.0, seat / 2, -0.02 * s)
+        leg.position.set(0.0, seat / 2, seatFore)
         still.add(stool)
         still.add(leg)
 

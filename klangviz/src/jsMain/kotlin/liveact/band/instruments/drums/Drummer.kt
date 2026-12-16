@@ -200,16 +200,17 @@ class Drummer(
 
         rig.reset()
         rig.update()
-        // sitting: the pelvis onto the stool, the trunk leaning in, nodding with the kick and the snare
+        // sitting: the pelvis onto the stool, the trunk about upright (leaning in 0.25 rad until the maintainer,
+        // 2026-12-16: "He is leaning forward too much"), nodding with the kick and the snare
         val nod = mover.nod(show.beatAt(t))
         val body = nod + mover.burst()
         val parts = mover.parts
         val bob = 0.012 * s * body * parts.knees + 0.004 * s * snare
 
-        rig.moveHips(vec(0.0, kit.seat + 0.085 * s - rig.pelvis.y - bob, -0.02 * s))
-        rig.turn("belly", X_AXIS, 0.19 + 0.05 * body * parts.trunk + 0.015 * snare)
+        rig.moveHips(vec(0.0, kit.seat + 0.085 * s - rig.pelvis.y - bob, kit.seatFore))
+        rig.turn("belly", X_AXIS, LEAN + 0.05 * body * parts.trunk + 0.015 * snare)
         rig.turn("chest", Y_AXIS, 0.35 * (left.aim.x + right.aim.x) / s)
-        rig.turn("chest", X_AXIS, 0.06)
+        rig.turn("chest", X_AXIS, LEAN_CHEST)
         // he sways to the left and the right on the stool, very little (the maintainer, 2026-11-29): the trunk leans
         // from the belly, once in four beats as the string players sway, and the neck takes part of it back so the
         // head stays about upright
@@ -218,7 +219,7 @@ class Drummer(
         rig.turn("belly", Z_AXIS, sway)
         rig.turn("neck", Z_AXIS, -SWAY_HEAD_BACK * sway)
         rig.turn("neck", X_AXIS, 0.06 * nod * parts.head)
-        rig.turn("head", X_AXIS, -0.12 + 0.24 * nod * parts.head + 0.02 * snare)
+        rig.turn("head", X_AXIS, -HEAD_BACK * (LEAN + LEAN_CHEST) + 0.24 * nod * parts.head + 0.02 * snare)
 
         // at rest (a long silence in his part): the back comes up from the kit, and the head bows a little
         val (last, coming) = all.around(t)
@@ -228,7 +229,7 @@ class Drummer(
         )
 
         if (rest > 0) {
-            rig.turn("belly", X_AXIS, -REST_UPRIGHT * rest)
+            rig.turn("belly", X_AXIS, -min(REST_UPRIGHT, LEAN) * rest)
             rig.turn("head", X_AXIS, REST_BOW * rest)
         }
         mover.apply(rig, t)
@@ -477,6 +478,16 @@ class Drummer(
     }
 
     internal companion object {
+        /**
+         * How far his trunk leans in toward the drums from the belly and from the chest, radians (0.19 and 0.06 until
+         * 2026-12-16); at rest his back comes up by [REST_UPRIGHT], at most to upright.
+         */
+        const val LEAN = 0.08
+        const val LEAN_CHEST = 0.03
+
+        /** How much of the trunk's lean the head takes back, so he looks ahead (0.12 for the 0.25 it was). */
+        const val HEAD_BACK = 0.48
+
         /** How far he sways to the left and the right on the stool (the trunk's lean, radians), and the share of it the neck takes back. */
         const val SWAY = 0.035
         const val SWAY_HEAD_BACK = 0.5
@@ -500,9 +511,11 @@ class Drummer(
 
         /**
          * How far a stroke's wind-up turns the stick up about the elbow, in radians at the stroke's full lift (`strokeAt`'s
-         * lift, 1 for the hardest hit; the idle hover some 0.16 of it): see [swungUp].
+         * lift, 1 for the hardest hit; the idle hover some 0.16 of it): see [swungUp]. A third less than the 1.0 it was
+         * until the maintainer, 2026-12-16: "he winds up too much with his arms before hitting... this looks too hectic.
+         * Needs to be 1/3 less".
          */
-        const val LIFT_TURN = 1.0
+        const val LIFT_TURN = 0.67
 
         /**
          * Where the tip is with the stick turned up by [turn] radians about the [elbow] from where it lands, [down] (both
