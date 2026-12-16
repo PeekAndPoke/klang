@@ -459,9 +459,10 @@ class MarimbaPlayer(
          */
         fun idleMargin(bpm: Double, skills: List<Skill>): Double {
             val crossing = crossingOf(skills)
-            val crossed = if (crossing != null) crossing.hold + crossing.move else 0.0
-            val before = (READY + RISE) * 240 / bpm + crossed
-            val after = DONE + FALL + crossed
+            val into = if (crossing != null) crossing.hold + crossing.move else 0.0
+            val out = if (crossing != null) crossing.hold + crossing.lower else 0.0
+            val before = (READY + RISE) * 240 / bpm + into
+            val after = DONE + FALL + out
 
             return min(IDLE_MARGIN_MOST, max(before, after) + IDLE_MARGIN)
         }

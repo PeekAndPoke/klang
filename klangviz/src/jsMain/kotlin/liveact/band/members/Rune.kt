@@ -44,12 +44,13 @@ val RUNE: Member = Member(
     ),
     bearing = null,
     // she answers a look; before a phrase and after it her mallets cross, held a second and a half, a little more
-    // than a second into the pose and out of it; her head counts in the last bar before a phrase (a phrase begins
-    // after a pause of two bars or more); and where her part pauses she now and then stretches her neck, one slow
-    // stretch to a use (a chance every 29 s, a little under half of them taken)
+    // than a second into the pose and twice that out of it, slowly down (the maintainer, 2026-12-16); her head counts
+    // in the last bar before a phrase (a phrase begins after a pause of two bars or more); and where her part pauses
+    // she now and then stretches her neck, one slow stretch to a use (a chance every 29 s, a little under half of them
+    // taken)
     skills = listOf(
         EyeContact,
-        CrossedMallets(hold = 1.5, move = 1.2),
+        CrossedMallets(hold = 1.5, move = 1.2, lower = 2.4),
         CountIn(BeforePhrase(pause = 2.0)),
         NeckStretch(
             ChanceInSlots(

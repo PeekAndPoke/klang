@@ -25,7 +25,7 @@ away behind the fence". Concept art: `klang-ai/notstrom/concept-art/_vistas-2026
    the dunes as ridges behind each other, paler the farther (cards, as the peaks'); the statue a solid mesh some
    1,000 m off behind the stage, lit by the sun live (the four light colours), in the haze; its cloth a strip moving
    in the wind. Stills.
-2. **The wind**: one direction for all of it; sand blowing off the crests in thin veils, streaks racing low over the
+2. **The wind** (asked again by the maintainer, 2026-12-16: "we still need to sand blowing in the wind"): one direction for all of it; sand blowing off the crests in thin veils, streaks racing low over the
    ground (thicker near, thinning with distance), now and then a gust lifting a brighter veil across the view.
 3. Later, if the maintainer wants it: a few grains drifting through the theatre itself.
 4. **The statue with a body** (the maintainer, 2026-12-16: "can we give the status a real "body" with legs and arms...

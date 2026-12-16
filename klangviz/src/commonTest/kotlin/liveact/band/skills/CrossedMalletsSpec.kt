@@ -49,6 +49,40 @@ class CrossedMalletsSpec : StringSpec({
         }
     }
 
+    "down out of the pose over its own time, slower than into it, and into it as before" {
+        val slow = CrossedMallets(hold = 1.5, move = 1.2, lower = 2.4)
+
+        fun slowAt(t: Double): Double = slow.at(t = t, plays = part, rises = 4.9, falls = 2.6, arrives = -5.0)
+
+        // after the first phrase: held to 24.1 s, half way down at 25.3 s, hanging from 26.5 s
+        withClue("down after the first phrase") {
+            slowAt(24.0) shouldBe 1.0
+            slowAt(25.3) shouldBe (0.5 plusOrMinus 1e-9)
+            slowAt(26.4) shouldBeGreaterThan 0.0
+            slowAt(26.6) shouldBe 0.0
+        }
+
+        // before the second phrase: into the pose from 42.4 s as with the plain mallets, half way at 43.0 s
+        withClue("into the pose before the second phrase") {
+            slowAt(43.0) shouldBe (0.5 plusOrMinus 1e-9)
+        }
+
+        // the slower way down takes longer before the arms hang: from 106.5 s after a note at 100 s, so a pause needs
+        // 15.3 s now (not 14.1 s) before the mallets cross in it at all
+        withClue("a pause of 14.7 s, long enough only with the quicker way down") {
+            val plays = listOf(CrossPlay(100.0), CrossPlay(114.7))
+
+            (10000 until 11470).maxOf { slow.at(t = it / 100.0, plays = plays, rises = 4.9, falls = 2.6, arrives = -5.0) } shouldBe 0.0
+        }
+
+        withClue("a pause of 15.5 s, long enough with the slower way down") {
+            val plays = listOf(CrossPlay(100.0), CrossPlay(115.5))
+
+            slow.at(t = 102.0, plays = plays, rises = 4.9, falls = 2.6, arrives = -5.0) shouldBe 1.0
+            (10000..11550).minOf { slow.at(t = it / 100.0, plays = plays, rises = 4.9, falls = 2.6, arrives = -5.0) } shouldBe 0.0
+        }
+    }
+
     "before a phrase: from hanging into the pose, held, and crossed until the arms rise to play" {
         // into the pose from 42.4 s, all there at 43.6 s, the arms rising from it at 45.1 s, the note at 50 s
         withClue("before the second phrase") {
