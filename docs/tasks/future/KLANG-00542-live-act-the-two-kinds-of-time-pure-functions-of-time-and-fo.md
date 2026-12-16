@@ -40,6 +40,31 @@ be drawn without playing up to it, and that no part holds state that surprises a
 For every part that keeps state, one small contract instead of statelessness: it can say its settled value at a
 time and jump there, so a jump in time, a still or a song change never shows a half-done transition.
 
+## The north star (the maintainer, 2026-12-16)
+
+"Still the reproducibility must stay in the center of things. Image we were to broadcast a 'tv-show'. Then each user
+would download the code into their browser and we would send the seed. Then everyone should see the same show.
+Except for the little things that might differ, due to the different frame rates, resolution etc. But this needs to
+be the northstar!" Recorded in `klangviz/MEMORY.md`, "Decisions in force".
+
+What follows from it:
+
+- State is allowed, but what it shows at a time depends only on the seed, the song and the show's time: never on
+  how many frames were drawn, the wall clock or unseeded chance. The contract "settle at a time" is then required,
+  not a courtesy: a viewer who joins late sees the same show.
+- Only the picture may differ per viewer: resolution, sharpness, the fog's and shadows' quality, smoothness.
+- Outside the rule by design: a camera moved by hand, the trial switches.
+
+A first check of the code (2026-12-16, to be verified one by one in the round): no unseeded randomness in the live
+act (`GroundFog` uses a fixed seed); the wall clock is read in `LiveAct.kt`, `ShowClock.kt`, `FrameCost.kt`,
+`Stage.kt`, `Lacquer.kt` and `ShadowEyes.kt`, which look like picture matters (frame cost, how often a costly
+effect is redrawn). The gap is the followers that step by the frame's `dt` (the scenery and its fog, the wall's
+opening, the theatre's crystals, the time of day's course, the front lamp's fade, the crowd): at 30 and at 120
+frames a second they can end a little apart, and after a jump they start from where they were.
+
+Open: a show on live music that grows as it plays is the same for everyone only if the music is broadcast with it
+(KLANG-00535, KLANG-00540).
+
 ## Questions for the round
 
 - Which parts may keep state, and how each comes back after a jump (replay a short stretch, reset to a rest state,
@@ -49,4 +74,4 @@ time and jump there, so a jump in time, a still or a song change never shows a h
 
 ## History
 
-- 2026-12-16: created; the maintainer's first take and a three-way split added the same day.
+- 2026-12-16: created; the maintainer's first take, a three-way split and the north star added the same day.
