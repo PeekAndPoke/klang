@@ -13,19 +13,40 @@ ticket of its own; this one keeps the list.
 
 ## Topics
 
-1. Body motion by structure, no tick: KLANG-00533 (one head driver, or a shared contract every movement keeps).
-2. A whole concert in one DSL, the timeline as a reusable framework: KLANG-00535 (the maintainer's sketch,
-   `scenery<MortstonScenery> { ... }`).
-3. Orchestrating one character's body, a model of what it does and did that can be asked quickly: KLANG-00536.
-4. The vista framework: what every land implements, may do, cannot do yet, and how it touches the theatre:
-   KLANG-00537.
-5. Customization of the theatre, how a swap like torches to crystals is said: KLANG-00538.
-6. How vistas talk to the theatre: references, or a message bus: KLANG-00539.
-7. A music event analyzer (heavy bass drum runs and more) that the lights read: KLANG-00540.
+Numbered as they were raised; grouped into buckets, the foundation first, since the other buckets build on it.
 
-Topics 4 to 7 hang together (a land's contract, what it may change, how it says so, the music as a source), and so do
-1, 2 and 3 (the body, the concert's timeline, the model of what a body does).
+### A. Foundation: time, layers, the frame
+
+- 9. The two kinds of time, pure functions of time and followers: KLANG-00542. To be decided first.
+- 8. Which way dependencies point, layers instead of cycles: KLANG-00541.
+- 10. The order of a frame, who reads what when: KLANG-00543.
+- 6. How vistas talk to the theatre: references, or a message bus: KLANG-00539.
+
+### B. The band: bodies and characters
+
+- 3. Orchestrating one character's body, a model of what it does and did that can be asked quickly: KLANG-00536.
+- 1. Body motion by structure, no tick: KLANG-00533 (one head driver, or a shared contract every movement keeps).
+- 12. One player per instrument, or a shared body with instrument hands: KLANG-00545.
+- 11. Character traits on the sheet, no member named in shared code: KLANG-00544.
+
+### C. The world: lands and theatre
+
+- 4. The vista framework: what every land implements, may do, cannot do yet, and how it touches the theatre:
+  KLANG-00537.
+- 5. Customization of the theatre, how a swap like torches to crystals is said: KLANG-00538.
+- 13. The shaders, one program for all lands as Kotlin strings: KLANG-00546.
+
+### D. Direction: what drives the show
+
+- 2. A whole concert in one DSL, the timeline as a reusable framework: KLANG-00535 (the maintainer's sketch,
+  `scenery<MortstonScenery> { ... }`).
+- 7. A music event analyzer (heavy bass drum runs and more) that the lights read: KLANG-00540.
+
+### E. Tools and checks
+
+- 14. The trial switches, gathered in one place: KLANG-00547.
+- 15. Checks for what only the eye sees today, a small test rig: KLANG-00548.
 
 ## History
 
-- 2026-12-16: created with the first two topics; topics 3 to 7 the same day.
+- 2026-12-16: created with the first two topics; topics 3 to 7 the same day, and 8 to 15 (raised by the coordinator), grouped into buckets.
