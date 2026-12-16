@@ -90,7 +90,7 @@ class Klaue(Figure):
     forward under a broad chest, round shoulders, a broad face, a flat cap."""
     key = "klaue"
     frame = dict(
-        height=0.94, scale=dict(torso=1.25, waist=1.44, chest=1.18, shoulder=1.15, arm=1.2, hand=1.1, thigh=1.25,
+        height=0.94, scale=dict(torso=1.25, waist=1.34, chest=1.18, shoulder=1.15, arm=1.2, hand=1.1, thigh=1.25,
                                 leg=1.2, neck=0.95, head=1.08),
         move=dict(
             PICK_HAND,
@@ -103,7 +103,9 @@ class Klaue(Figure):
             # (a hint less of it than at first: the maintainer, the same day, "not so much waist fat")
             belly=(0, -0.036, -0.010), ribs=(0, -0.018, 0), hips=(0, -0.010, 0),
         ),
-        radius=dict(belly=1.12),
+        # the waist a notch slimmer than it was (1.44, the belly's round 1.12) (the maintainer, 2026-12-16: "Klaue is a
+        # little too "fat" around the waist... can we turn this back a notch?")
+        radius=dict(belly=1.07),
         # a bit of a neck, not as thick as it was
         hips=1.2, shoulders=1.06, neck=1.06, eye=(0.30, 1.0, 0.34),
         extras=[("cap", "crown", (0, 0.0, 0.035), 0.088, 1.15, False),
