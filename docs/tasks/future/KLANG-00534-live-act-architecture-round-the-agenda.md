@@ -17,7 +17,15 @@ ticket of its own; this one keeps the list.
 2. A whole concert in one DSL, the timeline as a reusable framework: KLANG-00535 (the maintainer's sketch,
    `scenery<MortstonScenery> { ... }`).
 3. Orchestrating one character's body, a model of what it does and did that can be asked quickly: KLANG-00536.
+4. The vista framework: what every land implements, may do, cannot do yet, and how it touches the theatre:
+   KLANG-00537.
+5. Customization of the theatre, how a swap like torches to crystals is said: KLANG-00538.
+6. How vistas talk to the theatre: references, or a message bus: KLANG-00539.
+7. A music event analyzer (heavy bass drum runs and more) that the lights read: KLANG-00540.
+
+Topics 4 to 7 hang together (a land's contract, what it may change, how it says so, the music as a source), and so do
+1, 2 and 3 (the body, the concert's timeline, the model of what a body does).
 
 ## History
 
-- 2026-12-16: created with the first two topics; the third the same day.
+- 2026-12-16: created with the first two topics; topics 3 to 7 the same day.
