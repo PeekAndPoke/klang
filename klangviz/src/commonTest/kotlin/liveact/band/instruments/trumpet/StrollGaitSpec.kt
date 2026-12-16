@@ -72,7 +72,7 @@ class StrollGaitSpec : StringSpec({
 
         for (seed in SEEDS) {
             // with the others to visit (see StrollRouteSpec), so every kind of round comes
-            val route = StrollRoute(seed = seed, restTurn = REST, closest = CLOSEST, others = OTHERS_OFF)
+            val route = StrollRoute(seed = seed, restTurn = REST, closest = CLOSEST, others = OTHERS_OFF, visits = VISITS)
 
             for (r in 0 until StrollRoute.FIRST_ROUNDS) {
                 val round = route.roundOf(r)

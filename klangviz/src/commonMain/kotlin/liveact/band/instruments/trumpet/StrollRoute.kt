@@ -54,8 +54,9 @@ import kotlin.math.sqrt
  *
  * Places are off her place, in her sizes: x across the stage, z toward the audience. [closest]: the nearest she may
  * come to the camera, off her place in her sizes (who knows the camera works it out); she never passes it. [others]:
- * where the others stand, off her place, in her sizes (who knows the stage plot hands them in); she visits those
- * given, beside them (see [VISIT_BESIDE]), and none where none are given.
+ * where the others stand, off her place, in her sizes (who knows the stage plot hands them in). [visits]: where she
+ * stands to visit whom, in what order, and between whom the way is clear (the stage plot's arrangement, see
+ * [Visits]); she visits those given in both, beside them, and none where none are given.
  *
  * A round is worked out once, when it is first asked for, and kept: a stroll begins with one of the first
  * [FIRST_ROUNDS] rounds (see [StrollHome]) and an hour holds some 63 of them, so the route keeps at most some 80,
@@ -66,10 +67,27 @@ class StrollRoute(
     private val restTurn: Double,
     private val closest: Offset,
     private val others: Map<Player, Offset> = emptyMap(),
+    private val visits: Visits = Visits.NONE,
 ) {
 
     /** Where she is, off her place: [x] across the stage, [z] toward the audience, in her sizes. */
     data class Offset(val x: Double, val z: Double)
+
+    /**
+     * Whom she may visit and how, as the stage plot's arrangement sets it (see `Arrangement`): where she stands to
+     * visit each one, off their place, in her sizes ([beside]); the order the roll picks the first of a visit from
+     * ([order]); whom she may go on to from whom on a visit ([pairs]: the ways between their spots are clear).
+     */
+    data class Visits(
+        val beside: Map<Player, Offset>,
+        val order: List<Player>,
+        val pairs: List<Pair<Player, Player>>,
+    ) {
+        companion object {
+            /** Nobody to visit. */
+            val NONE = Visits(beside = emptyMap(), order = emptyList(), pairs = emptyList())
+        }
+    }
 
     /** What a round does. */
     internal enum class Kind {
@@ -87,7 +105,7 @@ class StrollRoute(
 
         /**
          * To one of the others, past them with a look ([VISIT_STAY], [visitAt]), on to one next to them where the round has the
-         * time for it ([VISIT_PAIRS]), and home (the maintainer, 2026-11-21: 'And Sirene should "visit" her
+         * time for it ([Visits.pairs]), and home (the maintainer, 2026-11-21: 'And Sirene should "visit" her
          * band-members'). She stands there facing the audience, as at every standstill.
          */
         Visit,
@@ -149,8 +167,8 @@ class StrollRoute(
 
     private val worked = HashMap<Int, Round>()
 
-    /** Where she stands to visit each of the others given, off her place, in her sizes (see [VISIT_BESIDE]). */
-    internal val spots: Map<Player, Offset> = VISIT_BESIDE.filterKeys { it in others }.mapValues { (who, beside) ->
+    /** Where she stands to visit each of the others given, off her place, in her sizes (see [Visits.beside]). */
+    internal val spots: Map<Player, Offset> = visits.beside.filterKeys { it in others }.mapValues { (who, beside) ->
         val place = others.getValue(who)
 
         Offset(x = place.x + beside.x, z = place.z + beside.z)
@@ -374,12 +392,12 @@ class StrollRoute(
 
     /**
      * Whom she visits in the round [round]: one of the others (the roll says who), and where she may go on from
-     * them to another ([VISIT_PAIRS]), at most [most] in all.
+     * them to another ([Visits.pairs]), at most [most] in all.
      */
     private fun visitsOf(round: Int, most: Int): List<Player> {
-        val order = VISIT_ORDER.filter { it in spots }
+        val order = visits.order.filter { it in spots }
         val first = order[min(order.size - 1, floor(roll(round = round, leg = 95, k = 0) * order.size).toInt())]
-        val next = VISIT_PAIRS.mapNotNull { (a, b) ->
+        val next = visits.pairs.mapNotNull { (a, b) ->
             when (first) {
                 a -> b
                 b -> a
@@ -822,45 +840,6 @@ class StrollRoute(
          * where not even for one, the round is a plain one. Rounds of 47, 53 and 61 seconds have the time.
          */
         internal const val VISIT_PACE = 0.3
-
-        /**
-         * Where she stands to visit each of the others: off their place, in her sizes (some 0.98 m each), each
-         * spot chosen on the stage plot of 2026-11-21 (`StagePlot`). Beside them as the total sees them, so she hides
-         * nobody there (0.4 m or more off the total's line of sight to anyone behind her), and clear of their
-         * instruments: in front of the guitarists, on the side toward the middle (some 1.35 m from the left one and
-         * 1.27 m from the right one); before the bass player on the side toward the middle (1.57 m from him, his
-         * bass's head reaching out that way); left of the marimba (1.2 m from its player, 0.48 m from the marimba's
-         * end); and before the riser, right of its middle (0.55 m before it, 2.1 m from the drummer up on it, 1.03 m
-         * from the marimba player).
-         *
-         * The guitarists and the bass player she visits a fifth farther off than she did (the maintainer, 2026-11-27:
-         * "she get a little too close to the others and then she almost 'breaks her neck' trying to look at them"):
-         * some 1.14 m, 1.06 m and 1.31 m before; the left guitarist's spot a little more to the audience as well, so
-         * she keeps off the line of sight to the bass player. The marimba player's spot stays: farther left she stood
-         * in the line of sight to the drummer, and every spot farther off that does not (behind him) has her way
-         * there pass the marimba. The drummer's spot stays, as far off as it is.
-         */
-        internal val VISIT_BESIDE: Map<Player, Offset> = mapOf(
-            Player.Skalpell to Offset(x = 0.95, z = 1.0),
-            Player.Beben to Offset(x = 1.1, z = 1.16),
-            Player.Wucht to Offset(x = 0.71, z = 2.04),
-            Player.Rune to Offset(x = -1.22, z = 0.1),
-            Player.Klaue to Offset(x = -0.98, z = 0.85),
-        )
-
-        /** The others in the order the roll picks the first of a visit from. */
-        internal val VISIT_ORDER: List<Player> = listOf(Player.Klaue, Player.Skalpell, Player.Beben, Player.Wucht, Player.Rune)
-
-        /**
-         * Whom she may go on to from whom on a visit: the ways between their spots are clear of the others and their
-         * instruments (between the bass player's and the drummer's the bass's head stands in the way, and between the
-         * marimba's and the right guitarist's the marimba).
-         */
-        internal val VISIT_PAIRS: List<Pair<Player, Player>> = listOf(
-            Player.Skalpell to Player.Beben,
-            Player.Skalpell to Player.Klaue,
-            Player.Wucht to Player.Rune,
-        )
 
         /** The quarter turns into the edge's arc and out of it: their radius. */
         internal const val EDGE_TURN = 0.12

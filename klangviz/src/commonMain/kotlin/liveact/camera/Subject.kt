@@ -71,24 +71,32 @@ val SITTING_LOOKS: List<Placement> = listOf(
     Placement(pos = Triple(-1.8, 0.45, 1.3), at = Triple(0.0, 0.48, 0.2), fov = 40.0),      // from their right, low
 )
 
-/** Looks at the players who do not stand ([looksOf] gives everyone else [STANDING_LOOKS]), as [STANDING_LOOKS]. */
-val LOOKS: Map<Player, List<Placement>> = mapOf(
-    Player.Wucht to listOf(
-        Placement(pos = Triple(1.2, 1.0, 3.1), at = Triple(0.0, 0.95, 0.4), fov = 40.0),    // over the kick drum
-        Placement(pos = Triple(-1.1, 2.2, -1.5), at = Triple(0.0, 0.85, 0.7), fov = 55.0),  // over his shoulder, down on the kit
-        Placement(pos = Triple(2.4, 1.25, 0.7), at = Triple(0.0, 0.95, 0.4), fov = 38.0),   // from his left
-    ),
-    Player.Rune to listOf(
-        Placement(pos = Triple(0.2, 2.2, 2.3), at = Triple(0.0, 0.90, 0.5), fov = 42.0),    // down on the bars
-        // along the bars, low, from before the rhythm guitarist: his guitar at the picture's edge, and she is seen
-        // (from beside him he stood before her, and the camera in his guitar)
-        Placement(pos = Triple(1.6, 0.95, 2.1), at = Triple(0.0, 1.05, 0.5), fov = 38.0),
-        Placement(pos = Triple(-0.8, 1.5, 2.2), at = Triple(0.0, 1.25, 0.2), fov = 32.0),
-    ),
+/** Looks at the one behind the drum kit, as [STANDING_LOOKS]: they follow whoever the cast seats there. */
+val KIT_LOOKS: List<Placement> = listOf(
+    Placement(pos = Triple(1.2, 1.0, 3.1), at = Triple(0.0, 0.95, 0.4), fov = 40.0),        // over the kick drum
+    Placement(pos = Triple(-1.1, 2.2, -1.5), at = Triple(0.0, 0.85, 0.7), fov = 55.0),      // over the shoulder, down on the kit
+    Placement(pos = Triple(2.4, 1.25, 0.7), at = Triple(0.0, 0.95, 0.4), fov = 38.0),       // from their left
 )
 
-/** The looks at [player]. */
-fun looksOf(player: Player): List<Placement> = LOOKS[player] ?: STANDING_LOOKS
+/** Looks at the one at the marimba, as [STANDING_LOOKS]: they follow whoever the cast puts there. */
+val MARIMBA_LOOKS: List<Placement> = listOf(
+    Placement(pos = Triple(0.2, 2.2, 2.3), at = Triple(0.0, 0.90, 0.5), fov = 42.0),        // down on the bars
+    // along the bars, low, from before the rhythm guitarist (in Der Schmetterling's places): his guitar at the
+    // picture's edge, and the marimba's player is seen (from beside him he stood before them, and the camera in his
+    // guitar)
+    Placement(pos = Triple(1.6, 0.95, 2.1), at = Triple(0.0, 1.05, 0.5), fov = 38.0),
+    Placement(pos = Triple(-0.8, 1.5, 2.2), at = Triple(0.0, 1.25, 0.2), fov = 32.0),
+)
+
+/**
+ * The looks at [player] who stands: [KIT_LOOKS] where they are the drummer ([kit], the cast's), [MARIMBA_LOOKS] where
+ * they play the [marimba] (the cast's), else [STANDING_LOOKS].
+ */
+fun looksOf(player: Player, kit: Player?, marimba: Player?): List<Placement> = when (player) {
+    kit -> KIT_LOOKS
+    marimba -> MARIMBA_LOOKS
+    else -> STANDING_LOOKS
+}
 
 /** The stadium shot: from far back and high in the audience, the whole stage small above a field of held-up lights. */
 /**
@@ -136,5 +144,9 @@ val ANGLES: List<Placement> = listOf(
     Placement(pos = Triple(5.5, 2.2, 18.0), at = Triple(-3.0, 3.0, -8.0), fov = 35.0),      // wide, from the right
 )
 
-/** The players in the order the camera tries them, and the keys 1 to 6 choose them. */
+/**
+ * The players in the order the camera tries them, and the keys 1 to 6 choose them. A choice of the show, not of the
+ * stage plot: it names the members (one of the three orders, KLANG-00544), and a seed's choice goes by it, so it
+ * stays as it is.
+ */
 val ORDER: List<Player> = listOf(Player.Wucht, Player.Skalpell, Player.Sirene, Player.Beben, Player.Klaue, Player.Rune)

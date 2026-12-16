@@ -34,12 +34,15 @@ data class Entrance(
 
 /**
  * A stage plot: where each player stands ([places]) and how each walks in ([entrances]: in this order they are placed
- * each frame), the walk-in beginning [intro] seconds before the song (the stage's clock starts then).
+ * each frame), the walk-in beginning [intro] seconds before the song (the stage's clock starts then). [arrangement]:
+ * what follows from these places and who stands at them, set for this plot (the eye contact's pairs, the visits of
+ * the one who strolls, the camera's arcs; see [Arrangement]): a new plot brings its own.
  */
 data class StagePlot(
     val intro: Double,
     val places: Map<Player, Place>,
     val entrances: Map<Player, Entrance>,
+    val arrangement: Arrangement,
 )
 
 /** How a band changes from one song's places to the next one's ([StagePlot.after]), in seconds and metres a second. */

@@ -34,7 +34,7 @@ import kotlin.math.tan
  *
  * [home]: where they stand at their place, [homeTurn] which way they face there; [s]: their size. [seed]: the show's,
  * for the route; [closest]: the nearest they may come to the total's camera (see [closestToCamera]); [others]: where
- * the others stand in the stage plot, whom they visit on some rounds.
+ * the others stand in the stage plot, whom they visit on some rounds, as [visits] has it (the plot's arrangement).
  *
  * [slow]: how much slower the route's clock runs than the show's. Their place at a time t is the route's at t / [slow],
  * so the rounds, the legs, the pauses and the wait at home all stretch by it, and every turn with them: 1 is the
@@ -47,6 +47,7 @@ class Stroller(
     private val s: Double,
     closest: StrollRoute.Offset,
     others: Map<Player, Place>,
+    visits: StrollRoute.Visits,
     private val slow: Double = 1.0,
 ) {
     companion object {
@@ -130,6 +131,7 @@ class Stroller(
         others = others.mapValues { (_, place) ->
             StrollRoute.Offset(x = (place.x - home.x) / s, z = (place.z - home.z) / s)
         },
+        visits = visits,
     )
 
     /**

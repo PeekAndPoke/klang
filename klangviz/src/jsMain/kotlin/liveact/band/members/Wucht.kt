@@ -21,7 +21,9 @@ import io.peekandpoke.klang.viz.liveact.triggers.ChanceInSlots
  */
 val WUCHT: Member = Member(
     player = Player.Wucht,
-    dress = Dress(cloth = ClothPattern.Tiger, glitter = 0.14),
+    // his eyes lit from the first moment (the maintainer, 2026-12-11: "Only the eyes of Wucht must be full color all
+    // the time and the rest needs to slowly fade in")
+    dress = Dress(cloth = ClothPattern.Tiger, glitter = 0.14, litEyes = true),
     // the engine of the band: on every beat, steady, a touch ahead
     character = Character(
         seed = 11.0,

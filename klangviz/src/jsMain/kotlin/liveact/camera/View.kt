@@ -8,8 +8,9 @@ package io.peekandpoke.klang.viz.liveact.camera
 import io.peekandpoke.klang.viz.liveact.Show
 import io.peekandpoke.klang.viz.liveact.Switch
 import io.peekandpoke.klang.viz.liveact.Three
-import io.peekandpoke.klang.viz.liveact.band.Place
+import io.peekandpoke.klang.viz.liveact.band.Cast
 import io.peekandpoke.klang.viz.liveact.band.Player
+import io.peekandpoke.klang.viz.liveact.band.StagePlot
 import io.peekandpoke.klang.viz.liveact.band.figure.Rig
 import io.peekandpoke.klang.viz.liveact.fromTyping
 import io.peekandpoke.klang.viz.liveact.quat
@@ -43,10 +44,11 @@ import org.w3c.dom.events.KeyboardEvent
 /**
  * Places [camera] for each frame ([look]): a fixed look where the show's switches ask for one, else the
  * choreography (when the song is there; `?still`: the wide view only), else the total. The choreography goes by
- * where each player stands ([homes], the stage plot's), when they play ([activity]; none while they stroll, see
- * `Notstrom.seenAt`), who plays seldom ([seldom], the cast's) and who strolls ([strolls], the score's: see
- * `Score.strolls`), and what the song's camera sheet says ([sheet]; [hands]: the close shots of each player's hands,
- * by what they play): see [Choreography].
+ * where each player stands and the arcs round them ([plot], the song's stage plot and its arrangement), when they
+ * play ([activity]; none while they stroll, see `Notstrom.seenAt`), who plays what and who plays seldom ([cast]: the
+ * looks at the drummer and the marimba's player, the close shots of each player's hands) and who strolls
+ * ([strolls], the score's: see `Score.strolls`), and what the song's camera sheet says ([sheet]): see
+ * [Choreography].
  *
  * The camera by hand: a key takes it over from the choreography, until 0 or Escape gives it back (where Esc
  * also closes what the live act is shown in, as in the app, only 0 is of use).
@@ -68,12 +70,11 @@ class View(
     private val scene: Scene,
     private val camera: PerspectiveCamera,
     private val rigs: Map<Player, Rig>,
-    homes: Map<Player, Place>,
+    plot: StagePlot,
     activity: (Player) -> List<Double>,
-    seldom: List<Player>,
+    cast: Cast,
     strolls: Player?,
     sheet: CameraSheet,
-    hands: Map<Player, List<HandLook>>,
 ) {
     private val switches = show.switches
 
@@ -81,20 +82,20 @@ class View(
     private val handShots = HandShots(rigs)
 
     /** The close shots of each player's hands, by what they play in this song. */
-    private var hands: Map<Player, List<HandLook>> = hands
+    private var hands: Map<Player, List<HandLook>> = handLooksOf(cast)
 
     /** A bar, in seconds. */
     private var bar: Double = show.bar
 
     /** The looks at each player, clear of the others where they stand. */
-    private var looks: Map<Player, List<Placement>> = looksOn(homes)
+    private var looks: Map<Player, List<Placement>> = looksOn(homes = plot.places, cast = cast)
 
     /** The camera's choreography, when the song is there (`?still`: the wide view only). */
     private var choreography: Choreography? =
-        choreographyOf(homes = homes, activity = activity, seldom = seldom, strolls = strolls, after = 0.0, sheet = sheet)
+        choreographyOf(plot = plot, activity = activity, seldom = cast.seldom, strolls = strolls, after = 0.0, sheet = sheet)
 
     private fun choreographyOf(
-        homes: Map<Player, Place>,
+        plot: StagePlot,
         activity: (Player) -> List<Double>,
         seldom: List<Player>,
         strolls: Player?,
@@ -106,13 +107,14 @@ class View(
             show = show,
             rigs = rigs,
             looks = looks,
+            arcs = plot.arrangement.arcs,
             activity = activity,
             seldom = seldom,
             strolls = strolls,
             force = forcedKind(switches[Switch.Move]),
-            sitting = homes.filterValues { it.sits }.keys,
+            sitting = plot.places.filterValues { it.sits }.keys,
             after = after,
-            arcless = homes.keys.filterNot { arcHasRoom(player = it, homes = homes) }.toSet(),
+            arcless = plot.places.keys.filterNot { arcHasRoom(player = it, homes = plot.places, arcs = plot.arrangement.arcs) }.toSet(),
             sheet = sheet,
             hands = hands,
             handShots = handShots,
@@ -123,20 +125,19 @@ class View(
     }
 
     /**
-     * The show goes on with another song (KLANG-00481), whose band has the places [homes] and begins [after] that
-     * moment on the show's clock, with its camera sheet [sheet] and the close shots of its players' hands [hands];
-     * [t]: now. The camera's rounds are counted anew from the song's start, by the show's bar as it is now (call it
-     * once the show has taken the song), and go on from what the camera showed in the song before (KLANG-00489: the
-     * memory carries over, so no song begins with the order the last one did). Where the camera is on a look, it comes
-     * back to the total by the dolly zoom it has by hand ([Hand.Back]), and the rounds have it from there.
+     * The show goes on with another song (KLANG-00481), whose band has the stage plot [plot] and the [cast] and begins
+     * [after] that moment on the show's clock, with its camera sheet [sheet]; [t]: now. The camera's rounds are
+     * counted anew from the song's start, by the show's bar as it is now (call it once the show has taken the song),
+     * and go on from what the camera showed in the song before (KLANG-00489: the memory carries over, so no song
+     * begins with the order the last one did). Where the camera is on a look, it comes back to the total by the dolly
+     * zoom it has by hand ([Hand.Back]), and the rounds have it from there.
      */
     fun retake(
-        homes: Map<Player, Place>,
+        plot: StagePlot,
         activity: (Player) -> List<Double>,
-        seldom: List<Player>,
+        cast: Cast,
         strolls: Player?,
         sheet: CameraSheet,
-        hands: Map<Player, List<HandLook>>,
         after: Double,
         t: Double,
     ) {
@@ -148,12 +149,12 @@ class View(
         val memory = choreography?.memoryAt(t) ?: CameraMemory.NONE
 
         bar = show.bar
-        looks = looksOn(homes)
-        this.hands = hands
+        looks = looksOn(homes = plot.places, cast = cast)
+        this.hands = handLooksOf(cast)
         val made = choreographyOf(
-            homes = homes,
+            plot = plot,
             activity = activity,
-            seldom = seldom,
+            seldom = cast.seldom,
             strolls = strolls,
             after = after,
             sheet = sheet,
@@ -204,6 +205,7 @@ class View(
     /** Whether [shown] is a close shot of the hands: the way back from it is a cut (see [Choreography.close]). */
     private var shownClose: Boolean = false
     private var clock: Double = 0.0
+    // (the one the keys 7 and s act on before any key 1 to 6 chose one: a choice of the keys, KLANG-00544)
     private var player: Player = Player.Skalpell
     private val lookOf: MutableMap<Player, Int> = mutableMapOf()
 

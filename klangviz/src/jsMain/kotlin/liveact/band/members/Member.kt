@@ -62,13 +62,15 @@ data class Member(
  * in the light, combed straight back. [shadowSnakes]: hair seen only as a shadow, Medusa's snakes on the head (see
  * `ShadowHair`). The band makes them and sets them every frame, once the head is held at last. None with
  * `?nosnakes`; drawn as well, to look at them, with `?snakes`. (The eyes in the shadow are no dress: they are the
- * skill `GhostEyes`.)
+ * skill `GhostEyes`.) [litEyes]: the eyes glow at their full from the first moment, while the rest of the band's own
+ * light comes up with the stage's (`BandGlow`): the first thing seen as the band walks in.
  */
 data class Dress(
     val cloth: ClothPattern,
     val glitter: Double,
     val combedBack: Boolean = false,
     val shadowSnakes: Boolean = false,
+    val litEyes: Boolean = false,
 )
 
 /**

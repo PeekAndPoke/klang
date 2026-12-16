@@ -402,6 +402,7 @@ class Notstrom private constructor(
         looks = headLooksOf(seat.player),
         gait = character(seat.player).gait,
         others = plot.places.filterKeys { it != seat.player },
+        visits = plot.arrangement.visits,
         place = plot.places.getValue(seat.player),
     )
 
@@ -442,6 +443,7 @@ class Notstrom private constructor(
             part = stringPart(seat),
             place = plot.places.getValue(seat.player),
             others = plot.places.filterKeys { it != seat.player },
+            visits = plot.arrangement.visits,
         )
     }
 

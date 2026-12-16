@@ -1,6 +1,6 @@
 # KLANG-00549: Live act cleanup: misplaced types moved, the import cycles cut, the band's hub file split
 
-> **Status (2026-12-16): NOT STARTED.** A cleanup before the architecture round (KLANG-00534), third of five.
+> **Status (2026-12-16): IN PROGRESS.** A cleanup before the architecture round (KLANG-00534), third of five.
 >
 > **Part of:** KLANG-00447 (Live act: a band on a stage, played by the song)
 
@@ -118,3 +118,4 @@ packages only.
 ## History
 
 - 2026-12-16: created.
+- 2026-12-16: IN PROGRESS.

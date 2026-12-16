@@ -35,13 +35,18 @@ import kotlin.math.sin
 class LooksSpec : StringSpec({
 
     val homes = DER_SCHMETTERLING.plot.places
-    val looks = looksOn(homes)
+    val arcs = DER_SCHMETTERLING.plot.arrangement.arcs
+    val cast = DER_SCHMETTERLING.cast
+    val looks = looksOn(homes = homes, cast = cast)
+
+    /** The looks at [player] as they are set, by what they play in Der Schmetterling. */
+    fun setFor(player: Player) = looksOf(player = player, kit = cast.drums.player, marimba = cast.marimba?.player)
 
     "every player has their looks, as many as are set" {
         looks.keys shouldBe Player.entries.toSet()
 
         for (player in Player.entries) {
-            looks.getValue(player).size shouldBe looksOf(player).size
+            looks.getValue(player).size shouldBe setFor(player).size
         }
     }
 
@@ -52,7 +57,7 @@ class LooksSpec : StringSpec({
             val home = homes.getValue(player)
 
             for ((index, look) in theirs.withIndex()) {
-                val set = looksOf(player)[index]
+                val set = setFor(player)[index]
 
                 if (look != set) {
                     moved++
@@ -91,7 +96,7 @@ class LooksSpec : StringSpec({
 
     "no arc passes through another player: its camera is clear of where every other one stands, and so is its line of sight" {
         for ((player, home) in homes) {
-            val arc = arcOf(player)
+            val arc = arcOf(player = player, arcs = arcs)
 
             // an arc is a way round, not a place: it goes a fair part of the round
             (arc.to - arc.from) shouldBeGreaterThan 0.5
@@ -131,26 +136,29 @@ class LooksSpec : StringSpec({
     }
 
     "an arc's room is told by the places: all have it in Der Schmetterling, and in Kokon's half circle those who have none are left out" {
-        Player.entries.filterNot { arcHasRoom(player = it, homes = homes) } shouldBe emptyList()
+        Player.entries.filterNot { arcHasRoom(player = it, homes = homes, arcs = arcs) } shouldBe emptyList()
 
         val kokon = KOKON.plot.places
+        val kokonArcs = KOKON.plot.arrangement.arcs
 
         // (who exactly is the places' to say, and they move freely: only that the close half circle leaves some out)
-        Player.entries.all { arcHasRoom(player = it, homes = kokon) } shouldBe false
+        Player.entries.all { arcHasRoom(player = it, homes = kokon, arcs = kokonArcs) } shouldBe false
         // one who stands on the line of sight, clear of the camera all along the arc, takes the room too
         val alone = Place(x = 0.0, z = 0.0, turn = 0.0)
+        val far = mapOf(Player.Klaue to alone, Player.Beben to Place(x = 3.0, z = -3.0, turn = 0.0))
+        val near = mapOf(Player.Klaue to alone, Player.Beben to Place(x = 0.0, z = 1.3, turn = 0.0))
 
-        arcHasRoom(player = Player.Klaue, homes = mapOf(Player.Klaue to alone, Player.Beben to Place(x = 3.0, z = -3.0, turn = 0.0))) shouldBe true
-        arcHasRoom(player = Player.Klaue, homes = mapOf(Player.Klaue to alone, Player.Beben to Place(x = 0.0, z = 1.3, turn = 0.0))) shouldBe false
+        arcHasRoom(player = Player.Klaue, homes = far, arcs = arcs) shouldBe true
+        arcHasRoom(player = Player.Klaue, homes = near, arcs = arcs) shouldBe false
         // one without a place has no arc
-        arcHasRoom(player = Player.Wucht, homes = emptyMap()) shouldBe false
+        arcHasRoom(player = Player.Wucht, homes = emptyMap(), arcs = arcs) shouldBe false
     }
 
     "from an arc's end the straight way back to the total is clear of every other player, or that arc cuts back" {
         var cuts = 0
 
         for ((player, home) in homes) {
-            val arc = arcOf(player)
+            val arc = arcOf(player = player, arcs = arcs)
 
             if (arc.cutsBack) {
                 cuts++
@@ -187,7 +195,7 @@ class LooksSpec : StringSpec({
     }
 
     "an arc goes from its one end to its other, and back the other way" {
-        val arc = arcOf(Player.Wucht)
+        val arc = arcOf(player = Player.Wucht, arcs = arcs)
 
         arc.angle(way = 1, u = 0.0) shouldBe (arc.from plusOrMinus 1e-12)
         arc.angle(way = 1, u = 1.0) shouldBe (arc.to plusOrMinus 1e-12)

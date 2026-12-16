@@ -66,6 +66,11 @@ gates the band's shadows).
   the show's time alone; only the picture (resolution, quality, smoothness) may differ. State is allowed where it is
   deterministic in those and can settle at a time (a late viewer sees the same); nothing that happens may depend on
   the frame count, the wall clock or unseeded chance (KLANG-00542).
+- **Shared code reads traits, never names a member** (a review rule, KLANG-00544): what is a member's own is on their
+  sheet (`band/members/`), what follows an instrument is chosen by the cast's seat (`looksOf(player, kit, marimba)`),
+  what follows where they stand is the plot's arrangement (`band/Arrangement.kt`, `StagePlot.arrangement`: the eye
+  contact's pairs, the visits, the camera's arcs), handed in as parameters. Named on purpose, each with its reason:
+  the camera's `ORDER`, Meet the Band's `ORDER`, the keys' first player in `View`. An order that feeds a seed stays.
 - **The Mac mini is the baseline: everything runs at 60 fps there** (the maintainer, 2026-12-13).
 - Every land is drawn first by a camera of its own that reaches beyond a kilometre; the forest's trees become
   geometry, the far ones fading into the mist (2026-12-13, KLANG-00516).
@@ -144,6 +149,8 @@ gates the band's shadows).
 
 ## History
 
+- 2026-12-16: no member named in shared code: the arrangement on the stage plot, the looks by the cast's seat, Wucht's
+  lit eyes on his sheet (KLANG-00544).
 - 2026-12-16: the rig's conventions checked on a rig built in code, one `withThree` for the specs (KLANG-00548).
 - 2026-12-16: every look goes back more slowly than it came (the maintainer's rule): a look that wanders (`Look.atWhen`,
   Sirene's crowd gaze) is let go over 1.6 s by where it lay then, a look at the crowd or the camera over a wide edge

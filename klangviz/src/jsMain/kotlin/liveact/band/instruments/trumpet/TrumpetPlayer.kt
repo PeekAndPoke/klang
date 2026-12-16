@@ -157,10 +157,11 @@ private object Raise {
  * is not given, where the total stands): on a stroll to it she stares at it (see [StrollHome.stareAt]), over all her
  * other looks. [gait]: how she walks, how much her hips move (see [Gait]; as her stroll had them before there were
  * gaits unless given), on each kind of walk as much as its modifier says (see [StrollHome.hipsAt]). [others]: where
- * the others stand in the stage plot: she visits them on some strolls (see [StrollRoute]). [hands]: the figure's
- * hands with fingers (KLANG-00495): playing, the right one's index, middle and ring fingertips on the three valves,
- * pressing as they go down, the left one round the valves' casings; between phrases the right one round the casings,
- * the trumpet hanging from it, and the left one open while she raises that arm.
+ * the others stand in the stage plot: she visits them on some strolls, as [visits] has it (the plot's arrangement;
+ * see [StrollRoute]). [hands]: the figure's hands with fingers (KLANG-00495): playing, the right one's index, middle
+ * and ring fingertips on the three valves, pressing as they go down, the left one round the valves' casings; between
+ * phrases the right one round the casings, the trumpet hanging from it, and the left one open while she raises that
+ * arm.
  */
 class TrumpetPlayer(
     private val show: Show,
@@ -173,6 +174,7 @@ class TrumpetPlayer(
     private val camera: Vector3 = HOME.pos.clone(),
     private val gait: Gait = Gait(hips = 1.0),
     others: Map<Player, Place>,
+    visits: StrollRoute.Visits,
     /**
      * Her place in the song. At a change of song she is made while her figure is somewhere else and held some other
      * way: what she takes from it (where she stands to play, how her head rests, how high her chin is) is taken at
@@ -267,6 +269,7 @@ class TrumpetPlayer(
             s = s,
             closest = Stroller.closestToCamera(home = home, chin = chin, s = s, height = rig.height),
             others = others,
+            visits = visits,
         )
 
         part.refresh()

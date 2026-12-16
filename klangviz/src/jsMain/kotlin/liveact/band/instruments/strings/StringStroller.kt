@@ -12,6 +12,7 @@ import io.peekandpoke.klang.viz.liveact.band.figure.Rig
 import io.peekandpoke.klang.viz.liveact.band.figure.WalkIn
 import io.peekandpoke.klang.viz.liveact.band.figure.blend
 import io.peekandpoke.klang.viz.liveact.band.figure.capture
+import io.peekandpoke.klang.viz.liveact.band.instruments.trumpet.StrollRoute
 import io.peekandpoke.klang.viz.liveact.band.instruments.trumpet.StrollRoute.Offset
 import io.peekandpoke.klang.viz.liveact.band.instruments.trumpet.StrollTime
 import io.peekandpoke.klang.viz.liveact.band.instruments.trumpet.Stroller
@@ -31,12 +32,13 @@ import io.peekandpoke.kraft.addons.threejs.js.Vector3
  * play, on the trumpet player's route ([Stroller]) at two thirds of her pace ([SLOW]), when [planStringStrolls] says.
  * [show]: the show, for the route's seed and the bar; [rig]: the player's figure; [part]: their strums, read on their
  * own (refreshed here, apart from the ones they play from); [place]: where they stand in the stage plot; [others]:
- * where the others stand, whom they visit on some rounds. The instrument stays on its strap and the player plays on:
- * only where the figure stands, which way it faces, how its legs step and how its hips move change. The hips move
- * as the kind of walk has them on the route ([hips], as the trumpet player's do), not as on the walk-in. On a
- * stroll they look as the trumpet player does on hers ([looksAt]): at the one they visit, and at the [camera] they
- * walk to (as hers, where the total stands unless given); and every look of theirs, their skills' too, is let go
- * slowly where the stroll turns them away from it ([reach]), as hers are.
+ * where the others stand, whom they visit on some rounds, as [visits] has it (the plot's arrangement). The
+ * instrument stays on its strap and the player plays on: only where the figure stands, which way it faces, how its
+ * legs step and how its hips move change. The hips move as the kind of walk has them on the route ([hips], as the
+ * trumpet player's do), not as on the walk-in. On a stroll they look as the trumpet player does on hers ([looksAt]):
+ * at the one they visit, and at the [camera] they walk to (as hers, where the total stands unless given); and every
+ * look of theirs, their skills' too, is let go slowly where the stroll turns them away from it ([reach]), as hers
+ * are.
  */
 class StringStroller(
     private val show: Show,
@@ -44,6 +46,7 @@ class StringStroller(
     private val part: Part<Strum>,
     place: Place,
     others: Map<Player, Place>,
+    visits: StrollRoute.Visits,
     private val camera: Vector3 = HOME.pos.clone(),
 ) {
     private companion object {
@@ -90,6 +93,7 @@ class StringStroller(
             s = rig.s,
             closest = Stroller.closestToCamera(home = home, chin = chinAt(place), s = rig.s, height = rig.height),
             others = others,
+            visits = visits,
             slow = SLOW,
         )
         way = WayWalked { t -> stroller.walkAt(t).at.let { Offset(x = it.x, z = it.z) } }

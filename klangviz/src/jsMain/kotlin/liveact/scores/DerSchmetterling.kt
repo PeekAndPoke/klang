@@ -12,6 +12,7 @@ import io.peekandpoke.klang.viz.liveact.band.Entrance
 import io.peekandpoke.klang.viz.liveact.band.NoteSeat
 import io.peekandpoke.klang.viz.liveact.band.Place
 import io.peekandpoke.klang.viz.liveact.band.Player
+import io.peekandpoke.klang.viz.liveact.band.SCHMETTERLING_ARRANGEMENT
 import io.peekandpoke.klang.viz.liveact.band.StagePlot
 import io.peekandpoke.klang.viz.liveact.band.StringSeat
 import io.peekandpoke.klang.viz.liveact.band.instruments.bass.Bass
@@ -92,6 +93,8 @@ val DER_SCHMETTERLING: Score = Score(
             Player.Rune to Entrance(fromX = 8.5, fromZ = 0.9, start = -10.5, end = -4.8),
             Player.Sirene to Entrance(fromX = -8.5, fromZ = 2.9, start = -8.5, end = -2.4),
         ),
+        // who looks at whom, whom the frontwoman visits, the camera's arcs: set for these places
+        arrangement = SCHMETTERLING_ARRANGEMENT,
     ),
     // two of them look at each other: a chance every 11 s, two in five taken. Up to 4.3 s from the first one's glance
     // until both look (the other answers one to three seconds late), the look shared 0.7 to 1.6 s, and both back at

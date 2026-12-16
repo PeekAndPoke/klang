@@ -33,7 +33,10 @@ data class Spot(val x: Double, val z: Double, val facing: Double)
  * member stands at the front. The front member stands at the world's origin, the hexagon's middle [MIDDLE_Z] behind.
  */
 object MeetLayout {
-    /** The members round the hexagon, from the front to the right: Sirene first. */
+    /**
+     * The members round the hexagon, from the front to the right: Sirene first. A choice of the page, not of a stage
+     * plot: it names the members (one of the three orders, KLANG-00544).
+     */
     val ORDER: List<Player> = listOf(Player.Sirene, Player.Skalpell, Player.Beben, Player.Wucht, Player.Rune, Player.Klaue)
 
     /** The hexagon's sides, and the angle from one member to the next, in radians. */

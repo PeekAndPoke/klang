@@ -44,6 +44,7 @@ private fun stroller(
         s = 1.0,
         closest = Stroller.closestToCamera(home = home, chin = 1.45, s = 1.0, height = 1.7),
         others = DER_SCHMETTERLING.plot.places.filterKeys { it in others },
+        visits = DER_SCHMETTERLING.plot.arrangement.visits,
         slow = slow,
     ).apply {
         plan(times = listOf(time), now = Double.NEGATIVE_INFINITY)

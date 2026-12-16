@@ -27,6 +27,9 @@ private val SHOWN = listOf(3, 4, 0, 1, 2)
 /** The cast's: the marimba and the trumpet play seldom, and the frontwoman strolls. */
 private val SELDOM = listOf(Player.Rune, Player.Sirene)
 
+/** The looks at [player] as Der Schmetterling's cast seats the band: Wucht at the kit, Rune at the marimba (CameraSheetSpec too). */
+internal fun castLooksOf(player: Player): List<Placement> = looksOf(player = player, kit = Player.Wucht, marimba = Player.Rune)
+
 private fun rounds(
     seed: Int = 0,
     force: RoundKind? = null,
@@ -38,7 +41,7 @@ private fun rounds(
     memory = memory,
     after = after,
     bar = BAR,
-    looks = Player.entries.associateWith { looksOf(it) },
+    looks = Player.entries.associateWith { castLooksOf(it) },
     seldom = SELDOM,
     strolls = Player.Sirene,
     force = force,
@@ -364,7 +367,7 @@ class LookPlanSpec : StringSpec({
         val r = Rounds(
             seed = 1,
             bar = BAR,
-            looks = Player.entries.associateWith { looksOf(it) },
+            looks = Player.entries.associateWith { castLooksOf(it) },
             seldom = SELDOM,
             strolls = Player.Sirene,
             memory = given,
@@ -393,7 +396,7 @@ class LookPlanSpec : StringSpec({
         val r = Rounds(
             seed = 1,
             bar = BAR,
-            looks = Player.entries.associateWith { looksOf(it) },
+            looks = Player.entries.associateWith { castLooksOf(it) },
             seldom = SELDOM,
             strolls = Player.Sirene,
             after = 100.0,
@@ -417,7 +420,7 @@ class LookPlanSpec : StringSpec({
             val r = Rounds(
                 seed = 1,
                 bar = bar,
-                looks = Player.entries.associateWith { looksOf(it) },
+                looks = Player.entries.associateWith { castLooksOf(it) },
                 seldom = SELDOM,
                 strolls = Player.Sirene,
                 memory = given,
@@ -551,7 +554,7 @@ class LookPlanSpec : StringSpec({
             val film = Rounds(
                 seed = 0,
                 bar = BAR,
-                looks = Player.entries.associateWith { looksOf(it) },
+                looks = Player.entries.associateWith { castLooksOf(it) },
                 seldom = SELDOM,
                 strolls = Player.Sirene,
                 after = 100.0,
@@ -578,7 +581,7 @@ class LookPlanSpec : StringSpec({
         val film = Rounds(
             seed = 1,
             bar = BAR,
-            looks = Player.entries.associateWith { looksOf(it) },
+            looks = Player.entries.associateWith { castLooksOf(it) },
             seldom = SELDOM,
             strolls = Player.Sirene,
             memory = given,
@@ -689,7 +692,7 @@ class LookPlanSpec : StringSpec({
             val looks = (0 until LOOKS_A_ROUND).joinToString(separator = " ") { i ->
                 when (val what = look(r, n = n, i = i, now = now, playsAt = wholeAt).what) {
                     is Subject.Angle -> "stage/${ANGLES.indexOf(what.angle)}"
-                    is Subject.OnPlayer -> "${what.player.name}/${looksOf(what.player).indexOf(what.look)}"
+                    is Subject.OnPlayer -> "${what.player.name}/${castLooksOf(what.player).indexOf(what.look)}"
                     is Subject.OnHands -> "${what.player.name}/hands"
                 }
             }

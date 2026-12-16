@@ -1,6 +1,6 @@
 # KLANG-00544: Live act: character traits on the sheet, no member named in shared code
 
-> **Status (2026-12-16): IN PROGRESS.** A cleanup before the architecture round (KLANG-00534), second of five.
+> **Status (2026-12-16): DONE.** arrangement, seats and sheets; probe identical; blind review clean
 >
 > **Part of:** KLANG-00447 (Live act: a band on a stage, played by the song)
 
@@ -80,6 +80,30 @@ members. Values and behaviour stay as they are.
 5. **A light guard** (a check for the future, optional): shared code names no `Player.<Name>`. A review rule in
    `klangviz/MEMORY.md` may do; a spec that reads the sources only if it stays tiny.
 
+## The sorting (2026-12-16, before anything moved)
+
+Every place outside `band/members/` and `scores/` whose code names a member (`Player.<Name>`), found by a search of
+`klangviz/src/*Main`, with its home:
+
+| Find | What it follows | Home | Why |
+|------|-----------------|------|-----|
+| `Life.kt`, `PAIRS` | who stands next to whom and who plays with whom | the arrangement (`Arrangement.contacts`) | a relation of two, not anyone's own; its order feeds the seed's choice, so it stays one ordered list |
+| `StrollRoute.kt`, `VISIT_BESIDE` | the stage plot of 2026-11-21 and the instruments on it | the arrangement (`Arrangement.visits`) | the spots are set by where the others stand and what they hold |
+| `StrollRoute.kt`, `VISIT_ORDER` | the same visits | the arrangement, with the spots | it lists whom the spots name; a plot that brings its own spots brings its own order |
+| `StrollRoute.kt`, `VISIT_PAIRS` | the stage plot (whose ways are clear) | the arrangement, with the spots | as above |
+| `camera/Arcs.kt`, `ARCS` | where each stands and who is close by | the arrangement (`Arrangement.arcs`) | each arc's reason is a neighbour or the row before |
+| `camera/Subject.kt`, `LOOKS` | the instrument: over the kick drum, down on the bars | the instrument: `KIT_LOOKS`, `MARIMBA_LOOKS`, chosen by the cast's seats | they follow whoever sits at the kit or the marimba |
+| `LiveAct.kt`, Wucht's eyes kept lit as the band's light comes up | the member (the maintainer named him) | his sheet (`Dress.litEyes`) | his own, whatever he plays or wherever he stands |
+| `camera/Subject.kt`, `ORDER` | a choice of the show (the keys 1 to 6, the camera's tries) | stays beside its reader, with its reason | one of the three orders |
+| `meet/MeetLayout.kt`, `ORDER` | a choice of the show (round the hexagon) | stays beside its reader, with its reason | one of the three orders |
+| `camera/View.kt`, the player the keys 7 and s act on before any key 1 to 6 | a choice of the keys | stays, with its reason | a developer's key, not the show; changing it would change what a key does |
+
+Readers that take the moved facts as parameters: `contactAt` (already did: `eyeContact` now takes `pairs`),
+`StrollRoute` (`visits`, through `Stroller`, `TrumpetPlayer` and `StringStroller`), `arcOf` and `arcHasRoom`
+(`arcs`), `looksOf` and `looksOn` (the kit's and the marimba's players). The arrangement rides on the stage plot
+(`StagePlot.arrangement`, required), so a new plot brings its own; Kokon's plot carries the same one as Der
+Schmetterling's, which is what it used until now.
+
 ## Not in scope
 
 - Changing any value, pair, spot, arc or order.
@@ -99,3 +123,19 @@ members. Values and behaviour stay as they are.
 
 - 2026-12-16: created as a topic of the architecture round; the same day written out as a cleanup to do before it.
 - 2026-12-16: IN PROGRESS.
+- 2026-12-16: done as sorted above, values, orders and hash inputs unchanged (a JVM probe dumped the stroll's
+  rounds, visits and places over 60 rounds of seeds 1, 7 and 42, the eye contact's pairs and moments over 900 s, the
+  camera's looks and arcs per player, before and after: identical). Where it went otherwise than proposed: the
+  arrangement's home is a plain data class in commonMain (`band/Arrangement.kt`, the value
+  `SCHMETTERLING_ARRANGEMENT`), carried by the plot (`StagePlot.arrangement`), not a file in jsMain, so the JVM specs
+  read the real spots; the visit order moved with the spots rather than staying as one of the orders, since it lists
+  whom the spots name (what stays: the camera's `ORDER`, Meet the Band's `ORDER`, and the keys' first player in
+  `View`, each with its reason); the eye contact's pairs stay one ordered list in the arrangement, not split onto the
+  sheets, as their order feeds the seed's choice; the instrument's looks stay in the camera's file as `KIT_LOOKS` and
+  `MARIMBA_LOOKS` (a JVM spec reads them), chosen by the cast's seats through `looksOf(player, kit, marimba)`. Found
+  besides the table: Wucht's eyes kept lit in `LiveAct`, now his sheet's `Dress.litEyes`.
+- 2026-12-16: blind review clean (every moved table compared at every call site for the three scores: no behaviour
+  change). Added after it: `SubjectSpec`, which pins the camera's looks to the seat (two mutants killed). The
+  default `StrollRoute(visits = NONE)` stays: no production call can get it. The stills through the app cannot be
+  frozen (the app does not take `?t=`), so they compare by eye only; the proof is the probe's identical dump.
+- 2026-12-16: DONE. arrangement, seats and sheets; probe identical; blind review clean

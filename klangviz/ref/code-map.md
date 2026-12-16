@@ -84,7 +84,10 @@ head reach helpers), `Oversampling.kt`, `PicturePreset.kt` (quality levels). Top
 audio as a Transport).
 
 **band** (the six figures and what they play). `commonMain/.../band/`:
-- `Player.kt` enum `Player` (Wucht drums, Beben, Skalpell, Sirene frontwoman, Rune, Klaue); `GlowDim.kt`.
+- `Player.kt` enum `Player` (Wucht drums, Beben, Skalpell, Sirene frontwoman, Rune, Klaue); `GlowDim.kt`;
+  `Arrangement.kt` (what follows from a stage plot: the eye contact's pairs, the visits of the one who strolls, the
+  camera's arcs; `SCHMETTERLING_ARRANGEMENT`, carried by `StagePlot.arrangement`). Shared code names no member: it is
+  handed these.
 - `figure/`: skeleton motion as pure math: `Walker.kt`, `Wander.kt`, `HipMotion.kt`, `WalkArms.kt`, `Gait.kt`, `HangingTail.kt`.
 - `hand/`: hand skeleton, poses, grips, finger reach, presets (`HandSkeleton.kt`, `HandPose.kt`, `HandShape.kt`, `HandPreset.kt`, ...).
 - `dress/`: `Eyes.kt`, `EyesInShadow.kt`, `Medusa.kt` (snake logic).
@@ -97,7 +100,8 @@ audio as a Transport).
   `CountIn.kt`, `GuitarStroll.kt`, `_eye_contact.kt`.
 
 `jsMain/.../band/`:
-- `Cast.kt` (`Cast`, `DrumSeat`, `NoteSeat`, `StringSeat`), `StagePlot.kt` (`StagePlot`, `Place`, `Entrance`, `Changeover`), `BandGlow.kt`.
+- `Cast.kt` (`Cast`, `DrumSeat`, `NoteSeat`, `StringSeat`), `StagePlot.kt` (`StagePlot` with its `arrangement`, `Place`,
+  `Entrance`, `Changeover`), `BandGlow.kt`.
 - `members/`: one sheet per member (`Wucht.kt` ... `Klaue.kt`, `Member.kt`, `Members.kt`). A sheet is plain data: dress, character,
   bearing, skills.
 - `notstrom/Notstrom.kt`: the band put together (`Notstrom.load`, `play`, `reseat`, `seenAt`, `placeHands`); `Veil.kt`.
@@ -110,7 +114,8 @@ audio as a Transport).
 - `skills/`: `HandGoal.kt`, `Look.kt`.
 
 **camera**. Pure (`commonMain`): `CameraSheet.kt` (`CameraSheet`, `CueShot`, `Cue`, `CameraFilm`), `LookPlan.kt` (the looks of a round,
-the biggest file), `Subject.kt` (`Placement`, `looksOf`), `Arcs.kt`, `CrowdArc.kt`, `Flight.kt`, `Falcon.kt`, `Approach.kt`, `Clear.kt`,
+the biggest file), `Subject.kt` (`Placement`, `looksOf` by the cast's kit and marimba), `Arcs.kt` (`arcOf`, the plot's arcs),
+`CrowdArc.kt`, `Flight.kt`, `Falcon.kt`, `Approach.kt`, `Clear.kt`,
 `HandLook.kt`, `Hover.kt`, `LooksAway.kt`, `MoonStop.kt`. Drawing (`jsMain`): `Choreography.kt` (`Choreography`, `Shot`, `looksOn`: picks
 rounds by seed or plays a film), `View.kt` (`View`: places the real camera, keys by hand, fixed looks from switches), `HandShots.kt`.
 
@@ -159,7 +164,8 @@ Fields:
 - `cast: Cast`: who plays which instrument and which of the song's parts (tags). `drums` (`DrumSeat` with `DrumTags`), `marimba` and
   `trumpet`
   (nullable), `strings` (list of `StringSeat`, guitars and bass), `seldom` (players whose part rests a lot).
-- `plot: StagePlot`: a `Place` for each player, an `Entrance` (walk-in) for each, and `intro` seconds of walk-in before the song.
+- `plot: StagePlot`: a `Place` for each player, an `Entrance` (walk-in) for each, and `intro` seconds of walk-in before the song;
+  its `arrangement` (`band/Arrangement.kt`): the eye contact's pairs, the visits, the camera's arcs, set for these places.
 - `eyeContact: ChanceInSlots`: when two band members look at each other.
 - `idles` (0 to 1): how many idle moves happen. `resting: Set<Skill>`: skills on sheets that nobody uses in this song.
 - `camera: CameraSheet`: free rounds (kind weights, `handsAfter`) or the song's own `film` (a `CameraFilm` of `Cue(bar, CueShot)`).
@@ -179,7 +185,8 @@ Scores present, in `jsMain/.../scores/`:
 How a song gets its band, places and camera: the score's `Cast` names the song's tags, and `Notstrom.load` equips each player with the
 matching instrument and reads that part from `Song` (a tag with no player is not played). The `StagePlot` places them and times their
 walk-in.
-The camera reads `score.plot.places`, `score.cast.seldom`, `score.strolls` and `score.camera` through `View`. A film is by bar (the song's
+The camera reads `score.plot` (places and arcs), `score.cast` (seldom, the looks at the kit and the marimba, the hands),
+`score.strolls` and `score.camera` through `View`. A film is by bar (the song's
 cycle, 3 s in Kokon) and plays in place of the rounds. `?still` or a fixed-look switch beats both.
 
 ## 5. Tests

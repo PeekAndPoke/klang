@@ -15,6 +15,7 @@ import io.kotest.matchers.doubles.shouldBeLessThanOrEqual
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import io.peekandpoke.klang.viz.liveact.band.Player
+import io.peekandpoke.klang.viz.liveact.band.SCHMETTERLING_ARRANGEMENT
 import io.peekandpoke.klang.viz.liveact.band.instruments.trumpet.StrollRoute.Kind
 import io.peekandpoke.klang.viz.liveact.band.instruments.trumpet.StrollRoute.Offset
 import io.peekandpoke.klang.viz.liveact.camera.TOTAL_FROM
@@ -70,6 +71,9 @@ internal val OTHERS_OFF: Map<Player, Offset> = OTHERS.mapValues { (_, at) ->
     Offset(x = (at.first - PLACE_X) / SIZE, z = (at.second - PLACE_Z) / SIZE)
 }
 
+/** Whom she visits and how, as Der Schmetterling's stage plot arranges it (StrollGaitSpec too). */
+internal val VISITS: StrollRoute.Visits = SCHMETTERLING_ARRANGEMENT.visits
+
 /** The drummer's riser, in metres: from its left to its right, from its back to its front (as `Stage` stands it). */
 private const val RISER_LEFT = -1.45
 private const val RISER_RIGHT = 1.45
@@ -117,8 +121,10 @@ private class Sampled(val route: StrollRoute, val restTurn: Double) {
     fun kindAt(t: Double): Kind = route.roundOf(route.roundAt(t)).kind
 }
 
-private fun sampled(seed: Int, restTurn: Double): Sampled =
-    Sampled(route = StrollRoute(seed = seed, restTurn = restTurn, closest = CLOSEST, others = OTHERS_OFF), restTurn = restTurn)
+private fun sampled(seed: Int, restTurn: Double): Sampled = Sampled(
+    route = StrollRoute(seed = seed, restTurn = restTurn, closest = CLOSEST, others = OTHERS_OFF, visits = VISITS),
+    restTurn = restTurn,
+)
 
 private fun everyRoute(check: (Sampled, String) -> Unit) {
     for (seed in SEEDS) {
@@ -259,7 +265,7 @@ class StrollRouteSpec : StringSpec({
         var passed = 0
 
         for (seed in SEEDS) {
-            val route = StrollRoute(seed = seed, restTurn = 0.1, closest = CLOSEST, others = OTHERS_OFF)
+            val route = StrollRoute(seed = seed, restTurn = 0.1, closest = CLOSEST, others = OTHERS_OFF, visits = VISITS)
 
             for (round in 0 until 60) {
                 val worked = route.roundOf(round)
@@ -436,7 +442,7 @@ class StrollRouteSpec : StringSpec({
         // the marimba's front (0.66 m, beside its left end) and 0.25 m from the riser (0.32 m, before it); the others
         // 0.95 m as on every round. Off a visit she keeps 0.3 m from the riser too.
         for (seed in WORLD_SEEDS) {
-            val route = StrollRoute(seed = seed, restTurn = 0.1, closest = CLOSEST, others = OTHERS_OFF)
+            val route = StrollRoute(seed = seed, restTurn = 0.1, closest = CLOSEST, others = OTHERS_OFF, visits = VISITS)
             val end = route.startOf(60)
             var left = 0.0
             var right = 0.0
@@ -486,7 +492,7 @@ class StrollRouteSpec : StringSpec({
         val visited = mutableSetOf<Player>()
 
         for (seed in SEEDS) {
-            val route = StrollRoute(seed = seed, restTurn = 0.1, closest = CLOSEST, others = OTHERS_OFF)
+            val route = StrollRoute(seed = seed, restTurn = 0.1, closest = CLOSEST, others = OTHERS_OFF, visits = VISITS)
 
             for (round in 0 until 60) {
                 val worked = route.roundOf(round)
@@ -535,7 +541,7 @@ class StrollRouteSpec : StringSpec({
         val step = 0.01
 
         for (seed in SEEDS) {
-            val route = StrollRoute(seed = seed, restTurn = 0.1, closest = CLOSEST, others = OTHERS_OFF)
+            val route = StrollRoute(seed = seed, restTurn = 0.1, closest = CLOSEST, others = OTHERS_OFF, visits = VISITS)
             var toward = 0.0
             var back = 0.0
             var before = 0.0
@@ -562,7 +568,7 @@ class StrollRouteSpec : StringSpec({
         // total stands, each spot lies 0.4 m or more off the line of sight to every one of the band behind her. In
         // plan: her head is about as high as such a line where she stands (the total at 1.85 m, the eyes at 1.6 m,
         // the drummer's 1.65 m on his riser).
-        val route = StrollRoute(seed = 1, restTurn = 0.1, closest = CLOSEST, others = OTHERS_OFF)
+        val route = StrollRoute(seed = 1, restTurn = 0.1, closest = CLOSEST, others = OTHERS_OFF, visits = VISITS)
 
         for ((who, spot) in route.spots) {
             val x = PLACE_X + SIZE * spot.x
@@ -592,7 +598,7 @@ class StrollRouteSpec : StringSpec({
         var looked = 0
 
         for (seed in SEEDS.take(2)) {
-            val route = StrollRoute(seed = seed, restTurn = 0.1, closest = CLOSEST, others = OTHERS_OFF)
+            val route = StrollRoute(seed = seed, restTurn = 0.1, closest = CLOSEST, others = OTHERS_OFF, visits = VISITS)
 
             for (round in 0 until 24) {
                 val worked = route.roundOf(round)
@@ -668,7 +674,7 @@ class StrollRouteSpec : StringSpec({
     "a stroll lets go of a visit from where it turns home, as smoothly, and is done with it by its end" {
         // one stroll that turns home from beside one she visits (kept short: the specs run in the browser too)
         val frame = 1.0 / 60
-        val route = StrollRoute(seed = 1, restTurn = 0.1, closest = CLOSEST, others = OTHERS_OFF)
+        val route = StrollRoute(seed = 1, restTurn = 0.1, closest = CLOSEST, others = OTHERS_OFF, visits = VISITS)
         var cut = 0
         var k = 0
 
@@ -716,7 +722,7 @@ class StrollRouteSpec : StringSpec({
     "a visit takes the place of a plain round only: the rounds to the camera and the edge's stay as they were" {
         for (seed in WORLD_SEEDS) {
             val alone = StrollRoute(seed = seed, restTurn = 0.1, closest = CLOSEST)
-            val visiting = StrollRoute(seed = seed, restTurn = 0.1, closest = CLOSEST, others = OTHERS_OFF)
+            val visiting = StrollRoute(seed = seed, restTurn = 0.1, closest = CLOSEST, others = OTHERS_OFF, visits = VISITS)
             val visits = (0 until 60).count { visiting.roundOf(it).kind == Kind.Visit }
 
             for (round in 0 until 60) {

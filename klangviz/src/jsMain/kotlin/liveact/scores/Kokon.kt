@@ -164,6 +164,9 @@ val KOKON: Score = Score(
             Player.Rune to Entrance(fromX = 8.5, fromZ = 0.6, start = -10.5, end = -4.8),
             Player.Sirene to Entrance(fromX = -8.5, fromZ = 0.6, start = -8.5, end = -2.4),
         ),
+        // as in Der Schmetterling, until Kokon asks for its own (nobody strolls here, and an arc without room in
+        // this close half circle is left out by the rounds)
+        arrangement = DER_SCHMETTERLING.plot.arrangement,
     ),
     // as in Der Schmetterling, until Kokon asks for its own
     eyeContact = DER_SCHMETTERLING.eyeContact,

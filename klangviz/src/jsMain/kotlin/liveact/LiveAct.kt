@@ -6,7 +6,6 @@
 package io.peekandpoke.klang.viz.liveact
 
 import io.peekandpoke.klang.viz.liveact.band.BandGlow
-import io.peekandpoke.klang.viz.liveact.band.Player
 import io.peekandpoke.klang.viz.liveact.band.dress.EyeWarmth
 import io.peekandpoke.klang.viz.liveact.band.dress.Lacquer
 import io.peekandpoke.klang.viz.liveact.band.dress.ShadowEyes
@@ -18,7 +17,6 @@ import io.peekandpoke.klang.viz.liveact.band.members.Members
 import io.peekandpoke.klang.viz.liveact.band.notstrom.Notstrom
 import io.peekandpoke.klang.viz.liveact.camera.HOME
 import io.peekandpoke.klang.viz.liveact.camera.View
-import io.peekandpoke.klang.viz.liveact.camera.handLooksOf
 import io.peekandpoke.klang.viz.liveact.lights.ShadowQuality
 import io.peekandpoke.klang.viz.liveact.lights.WorldLight
 import io.peekandpoke.klang.viz.liveact.sound.CameraCut
@@ -211,12 +209,11 @@ class LiveAct(ctx: Ctx<Props>) : Component<LiveAct.Props>(ctx) {
         show.take(next = music, at = at)
         now.band.reseat(cast = next.cast, plot = next.plot, strolls = next.strolls, idles = next.idles, startsAt = at, t = t)
         now.view.retake(
-            homes = next.plot.places,
+            plot = next.plot,
             activity = now.band::seenAt,
-            seldom = next.cast.seldom,
+            cast = next.cast,
             strolls = next.strolls,
             sheet = next.camera,
-            hands = handLooksOf(next.cast),
             after = at,
             t = t,
         )
@@ -620,10 +617,11 @@ class LiveAct(ctx: Ctx<Props>) : Component<LiveAct.Props>(ctx) {
 
             stage.shade(band.drummer.kit.group)
 
-            // the band's own light comes up with the stage's, but Wucht's eyes, which glow from the first moment
+            // the band's own light comes up with the stage's, but the eyes of those whose sheet has them lit from the
+            // first moment
             val glow = BandGlow(
                 objects = ctx.scene.children.filter { it !in stageOnly },
-                kept = setOfNotNull(band.rigs[Player.Wucht]?.eyes),
+                kept = band.rigs.filterKeys { Members.of(it).dress.litEyes }.values.mapNotNull { it.eyes }.toSet(),
             )
 
             val view = View(
@@ -631,12 +629,11 @@ class LiveAct(ctx: Ctx<Props>) : Component<LiveAct.Props>(ctx) {
                 scene = ctx.scene,
                 camera = lens,
                 rigs = band.rigs,
-                homes = score.plot.places,
+                plot = score.plot,
                 activity = band::seenAt,
-                seldom = score.cast.seldom,
+                cast = score.cast,
                 strolls = score.strolls,
                 sheet = score.camera,
-                hands = handLooksOf(score.cast),
             )
             // the show starts only once the stage has made all it makes before it (with a fast load, the figures can
             // stand before)
@@ -691,6 +688,7 @@ class LiveAct(ctx: Ctx<Props>) : Component<LiveAct.Props>(ctx) {
         eyeContact(
             show = show,
             timing = score.eyeContact,
+            pairs = score.plot.arrangement.contacts,
             rigs = now.band.rigs,
             her = her,
             herNotes = her?.let { now.band.playsAt(it) }.orEmpty(),

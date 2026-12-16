@@ -26,7 +26,7 @@ private fun rounds(
 ) = Rounds(
     seed = seed,
     bar = BAR,
-    looks = Player.entries.associateWith { looksOf(it) },
+    looks = Player.entries.associateWith { castLooksOf(it) },
     seldom = emptyList(),
     strolls = null,
     kinds = kinds,

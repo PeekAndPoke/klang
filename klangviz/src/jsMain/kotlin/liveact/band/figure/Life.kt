@@ -27,35 +27,19 @@ import kotlin.math.sin
 // All three are applied after the players' own poses, in this order. None of them keeps anything between frames:
 // each frame is worked out from the time alone.
 
-/**
- * The pairs that have something to say to each other in an eye contact (see [contactAt]): the rhythm section,
- * neighbours, the frontwoman and whoever she passes. Each of the two turns only with the skill ([EyeContact]): one
- * without it does not answer, the other still offers the look.
- */
-val PAIRS: List<Pair<Player, Player>> = listOf(
-    Player.Beben to Player.Wucht,
-    Player.Skalpell to Player.Beben,
-    Player.Sirene to Player.Skalpell,
-    Player.Rune to Player.Klaue,
-    Player.Wucht to Player.Rune,
-    Player.Sirene to Player.Rune,
-    Player.Sirene to Player.Wucht,
-    Player.Beben to Player.Sirene,
-    Player.Klaue to Player.Wucht,
-    Player.Skalpell to Player.Klaue,
-)
-
 /** The salt of the band's chance for the eye contact: the show's chance under it (a member's own is under their seed). */
 private const val CONTACT_SALT = 311.7
 
 /**
  * Turns the heads of the two who look at each other at [t] (see [contactAt]), by the band's [timing] (the score's),
- * each only where their [skills] give them [EyeContact] (see [turning]). [her]: the trumpet player (the cast's), who
- * looks at nobody while she plays; [herNotes]: when she plays.
+ * one of the [pairs] (the stage plot's arrangement, `Arrangement.contacts`), each only where their [skills] give them
+ * [EyeContact] (see [turning]). [her]: the trumpet player (the cast's), who looks at nobody while she plays;
+ * [herNotes]: when she plays.
  */
 fun eyeContact(
     show: Show,
     timing: ChanceInSlots,
+    pairs: List<Pair<Player, Player>>,
     rigs: Map<Player, Rig>,
     her: Player?,
     herNotes: List<Double>,
@@ -66,7 +50,7 @@ fun eyeContact(
         t = t,
         timing = timing,
         roll = { index -> show.own(index, CONTACT_SALT) },
-        pairs = PAIRS,
+        pairs = pairs,
         her = her,
         herNotes = herNotes,
     )

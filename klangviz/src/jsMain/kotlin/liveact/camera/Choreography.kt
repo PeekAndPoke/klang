@@ -7,6 +7,7 @@ package io.peekandpoke.klang.viz.liveact.camera
 
 import io.peekandpoke.klang.viz.liveact.Show
 import io.peekandpoke.klang.viz.liveact.Y_AXIS
+import io.peekandpoke.klang.viz.liveact.band.Cast
 import io.peekandpoke.klang.viz.liveact.band.Place
 import io.peekandpoke.klang.viz.liveact.band.Player
 import io.peekandpoke.klang.viz.liveact.band.figure.Rig
@@ -70,15 +71,17 @@ const val TOTAL_DRIFT_Y = 0.04
 const val TOTAL_DRIFT_Z = 0.12
 
 /**
- * The looks at every player of a band that stands at [homes]: [looksOf], each camera moved where it would stand in
- * another player or their instrument, so that it is [CLEAR] m from where every other one stands (see [clearLook]).
- * A look from above the players' heads passes over them and stays as it is set.
+ * The looks at every player of a band that stands at [homes]: [looksOf], by what each plays ([cast]: who sits at the
+ * kit and at the marimba), each camera moved where it would stand in another player or their instrument, so that it
+ * is [CLEAR] m from where every other one stands (see [clearLook]). A look from above the players' heads passes over
+ * them and stays as it is set.
  */
-fun looksOn(homes: Map<Player, Place>): Map<Player, List<Placement>> = homes.mapValues { (player, home) ->
+fun looksOn(homes: Map<Player, Place>, cast: Cast): Map<Player, List<Placement>> = homes.mapValues { (player, home) ->
     val others = homes.filterKeys { it != player }.values.map { Ground(x = it.x, z = it.z) }
+    val set = looksOf(player = player, kit = cast.drums.player, marimba = cast.marimba?.player)
 
     // (one who sits on the floor is looked at as one who sits, whoever they are)
-    (if (home.sits) SITTING_LOOKS else looksOf(player)).map { look ->
+    (if (home.sits) SITTING_LOOKS else set).map { look ->
         when {
             look.pos.second + home.y >= OVERHEAD -> look
 
@@ -104,14 +107,14 @@ const val CLEAR = 1.3
 const val SIGHT = 0.6
 
 /**
- * Whether the arc round [player] has room on the stage as the band is placed ([homes]): all along it the camera is
- * [CLEAR] of where every other one stands, and its line of sight [SIGHT] of them. The arcs are set for Der
- * Schmetterling's places; in another song's places (Kokon's close half circle) one may pass through a neighbour, and
- * the rounds give that player no arc then (`Rounds.arcless`).
+ * Whether the arc round [player] has room on the stage as the band is placed ([homes]; [arcs]: the plot's, see
+ * [arcOf]): all along it the camera is [CLEAR] of where every other one stands, and its line of sight [SIGHT] of
+ * them. The arcs are set for Der Schmetterling's places; in another song's places (Kokon's close half circle) one may
+ * pass through a neighbour, and the rounds give that player no arc then (`Rounds.arcless`).
  */
-fun arcHasRoom(player: Player, homes: Map<Player, Place>): Boolean {
+fun arcHasRoom(player: Player, homes: Map<Player, Place>, arcs: Map<Player, Orbit>): Boolean {
     val home = homes[player] ?: return false
-    val arc = arcOf(player, sits = home.sits)
+    val arc = arcOf(player = player, arcs = arcs, sits = home.sits)
 
     // (a place in the player's space, on the stage)
     fun onStage(x: Double, z: Double) =
@@ -167,7 +170,8 @@ private const val OVERHEAD = 2.1
  * The camera's choreography under [show]: a bar is its cycle, and every seed gives another show (who is looked at,
  * from where, in which order, when, and how it comes back).
  *
- * [rigs]: the players' figures. [looks]: the looks at each player (see [looksOn]). [activity]: the times a player plays a note, sorted, as far as the song is known
+ * [rigs]: the players' figures. [looks]: the looks at each player (see [looksOn]). [arcs]: the camera's arcs round
+ * them, the stage plot's (see [arcOf]). [activity]: the times a player plays a note, sorted, as far as the song is known
  * (asked at every look; none while they stroll, see `Notstrom.seenAt`). [seldom]: the players who play seldom (the
  * cast's), and [strolls]: the one who strolls (the score's, see `Score.strolls`); see [Rounds]. [force]: makes every round that kind (to see one; else the seed decides).
  *
@@ -179,6 +183,7 @@ class Choreography(
     show: Show,
     private val rigs: Map<Player, Rig>,
     private val looks: Map<Player, List<Placement>>,
+    private val arcs: Map<Player, Orbit>,
     private val activity: (Player) -> List<Double>,
     seldom: List<Player>,
     strolls: Player?,
@@ -401,7 +406,7 @@ class Choreography(
 
     /** The way round [player], [u] of it, from one side ([way] 1) or the other (-1). */
     fun arcBy(player: Player, way: Int, u: Double): Shot {
-        val a = arcOf(player, sits = player in sitting)
+        val a = arcOf(player = player, arcs = arcs, sits = player in sitting)
         val angle = a.angle(way = way, u = u)
         val root = rigs.getValue(player).root
 
@@ -748,7 +753,8 @@ class Choreography(
         // back hangs on her place, and would jump. And from an arc that ends behind someone (see `Orbit.cutsBack`).
         // And from a close shot of the hands: the dolly keeps their size, so its lens would close to a narrow zoom
         val strolls = roundKind != RoundKind.Arc && rounds.strolls != null && subject(n, 2).player == rounds.strolls
-        val behind = roundKind == RoundKind.Arc && subject(n, 0).player?.let { arcOf(it, sits = it in sitting).cutsBack } == true
+        val behind = roundKind == RoundKind.Arc &&
+            subject(n, 0).player?.let { arcOf(player = it, arcs = arcs, sits = it in sitting).cutsBack } == true
         val close = roundKind != RoundKind.Arc && subject(n, 2) is Subject.OnHands
 
         if (away(shot) || strolls || behind || close) {
