@@ -9,49 +9,16 @@ import io.kotest.core.spec.style.StringSpec
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.peekandpoke.klang.viz.liveact.stage.farGround
-import io.peekandpoke.kraft.addons.registry.AddonRegistry.Companion.addons
-import io.peekandpoke.kraft.addons.registry.addons
-import io.peekandpoke.kraft.addons.threejs.ThreeJsAddon
 import io.peekandpoke.kraft.addons.threejs.js.MaterialSide
 import io.peekandpoke.kraft.addons.threejs.js.Object3D
-import io.peekandpoke.kraft.addons.threejs.threeJs
-import io.peekandpoke.kraft.components.NoProps
-import io.peekandpoke.kraft.components.PureComponent
-import io.peekandpoke.kraft.components.comp
-import io.peekandpoke.kraft.testing.TestBed
-import io.peekandpoke.kraft.testing.eventually
 import io.peekandpoke.kraft.utils.jsObject
-import io.peekandpoke.kraft.vdom.VDom
 import kotlinx.browser.document
 import kotlinx.browser.window
-import kotlinx.html.Tag
-import kotlinx.html.div
 import org.w3c.dom.Element
 import org.w3c.dom.HTMLCanvasElement
 import org.w3c.dom.events.Event
 import org.w3c.dom.events.KeyboardEvent
 import org.w3c.dom.events.KeyboardEventInit
-import kotlin.time.Duration.Companion.seconds
-
-private var loaded: ThreeJsAddon? = null
-
-@Suppress("TestFunctionName")
-private fun Tag.ThreeCatcher() = comp { ThreeCatcher(it) }
-
-private class ThreeCatcher(ctx: NoProps) : PureComponent(ctx) {
-    private val three by subscribingTo(addons.threeJs)
-
-    override fun VDom.render() {
-        loaded = three
-        div { }
-    }
-}
-
-private suspend fun withThree(block: suspend (ThreeJsAddon) -> Unit) {
-    TestBed.preact(appSetup = { addons { threeJs() } }, view = { ThreeCatcher() }) {
-        block(eventually(timeout = 5.seconds) { loaded.shouldNotBeNull() })
-    }
-}
 
 /** Whether a key pressed on [target] counts as typing, as a listener on the window sees it. */
 private fun typingOn(target: Element?): Boolean {

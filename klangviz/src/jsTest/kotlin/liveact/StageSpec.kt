@@ -40,45 +40,12 @@ import io.peekandpoke.klang.viz.liveact.theatre.CrowdPlaces
 import io.peekandpoke.klang.workshop.threejs.createWebGLRenderTarget
 import io.peekandpoke.klang.workshop.threejs.fog
 import io.peekandpoke.klang.workshop.threejs.isLight
-import io.peekandpoke.kraft.addons.registry.AddonRegistry.Companion.addons
-import io.peekandpoke.kraft.addons.registry.addons
-import io.peekandpoke.kraft.addons.threejs.ThreeJsAddon
 import io.peekandpoke.kraft.addons.threejs.js.Object3D
 import io.peekandpoke.kraft.addons.threejs.js.Scene
 import io.peekandpoke.kraft.addons.threejs.js.WebGLRenderer
-import io.peekandpoke.kraft.addons.threejs.threeJs
-import io.peekandpoke.kraft.components.NoProps
-import io.peekandpoke.kraft.components.PureComponent
-import io.peekandpoke.kraft.components.comp
-import io.peekandpoke.kraft.testing.TestBed
-import io.peekandpoke.kraft.testing.eventually
-import io.peekandpoke.kraft.vdom.VDom
 import kotlinx.browser.window
 import kotlinx.coroutines.delay
-import kotlinx.html.Tag
-import kotlinx.html.div
 import kotlin.js.Promise
-import kotlin.time.Duration.Companion.seconds
-
-private var loaded: ThreeJsAddon? = null
-
-@Suppress("TestFunctionName")
-private fun Tag.StageThreeCatcher() = comp { StageThreeCatcher(it) }
-
-private class StageThreeCatcher(ctx: NoProps) : PureComponent(ctx) {
-    private val three by subscribingTo(addons.threeJs)
-
-    override fun VDom.render() {
-        loaded = three
-        div { }
-    }
-}
-
-private suspend fun withThree(block: suspend (ThreeJsAddon) -> Unit) {
-    TestBed.preact(appSetup = { addons { threeJs() } }, view = { StageThreeCatcher() }) {
-        block(eventually(timeout = 5.seconds) { loaded.shouldNotBeNull() })
-    }
-}
 
 /**
  * A renderer that draws nothing: the test browser has no graphics card to draw on, and a stage only sets a few

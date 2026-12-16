@@ -1,6 +1,6 @@
 # KLANG-00548: Live act: checks for what only the eye sees today, a small test rig
 
-> **Status (2026-12-16): NOT STARTED.** A cleanup before the architecture round (KLANG-00534), the first of five.
+> **Status (2026-12-16): DONE.** the test rig and the rig's conventions spec; blind review clean
 >
 > **Part of:** KLANG-00447 (Live act: a band on a stage, played by the song)
 
@@ -91,3 +91,15 @@ that fail when a sign, an axis or a reach is wrong.
 ## History
 
 - 2026-12-16: created as a topic of the architecture round; the same day written out as a cleanup to do before it.
+- 2026-12-16: IN PROGRESS.
+- 2026-12-16: built. One `withThree` (jsTest `_three_test_helpers.kt`; the specs still set `Three.addon`
+  themselves, a pure move); `testRig()` (jsTest `band/figure/_test_rig.kt`), the base figure of figure.py built in
+  code, its root placed off the origin and turned; `RigConventionsSpec` with the checks of step 4; the mutants of
+  step 5 and four more (the elbow's side and the pole's projection in `Rig.reach`, `Rig.turn` in world axes, a wider
+  `MOST_YAW`) killed. Step 3 overruled: no `.glb` loaded in Karma and no table written by figure.py (the one needs
+  Karma to serve a resource, the other a Blender rebuild of every figure); the parity was compared by hand instead,
+  each member's `.glb` read as JSON against the test rig's table: the same bones and parents in all six (Rune has
+  eight bones of hair besides), every rest direction within 15 degrees, the toes within 30. Written in `testRig`'s
+  KDoc. The turns round y and z are checked on the chest (the shoulders) and the hips (the hip joints), not on every
+  bone.
+- 2026-12-16: DONE. the test rig and the rig's conventions spec; blind review clean

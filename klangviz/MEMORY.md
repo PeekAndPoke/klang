@@ -59,6 +59,13 @@ gates the band's shadows).
 
 ## Decisions in force
 
+- **The north star: the same code and the same seed give everyone the same show** (the maintainer, 2026-12-16: "Image
+  we were to broadcast a 'tv-show'. Then each user would download the code into their browser and we would send the
+  seed. Then everyone should see the same show. Except for the little things that might differ, due to the different
+  frame rates, resolution etc. But this needs to be the northstar!"). What happens depends on the seed, the song and
+  the show's time alone; only the picture (resolution, quality, smoothness) may differ. State is allowed where it is
+  deterministic in those and can settle at a time (a late viewer sees the same); nothing that happens may depend on
+  the frame count, the wall clock or unseeded chance (KLANG-00542).
 - **The Mac mini is the baseline: everything runs at 60 fps there** (the maintainer, 2026-12-13).
 - Every land is drawn first by a camera of its own that reaches beyond a kilometre; the forest's trees become
   geometry, the far ones fading into the mist (2026-12-13, KLANG-00516).
@@ -105,6 +112,11 @@ gates the band's shadows).
   JVM tests for an hour on 2026-12-15 when its timing was wrong (the fog thins over `Vista.VEIL_OUT`).
 - **Motion lives in a burst, not a still**: `tools/shots/burst.py` keeps every frame of a running show for some
   seconds (notstrom takes no `t=`); a snap or a jolt shows only there (`ref/shots.md`).
+- **The rig's conventions are checked** in `RigConventionsSpec` (KLANG-00548), on a rig built in code (`testRig()`,
+  jsTest `band/figure/_test_rig.kt`: figure.py's base figure, no file): a positive turn round the figure's x bends a
+  bone forward, round y turns it to its left, round z lifts its left side; `walkHips`' hollow back; `faceTo`'s limit;
+  the arm's reach. Its parity with the members' `.glb` was compared by hand: again when figure.py's skeleton changes.
+  A spec that needs three.js uses the one `withThree` (jsTest `_three_test_helpers.kt`).
 - **Plain data in jsMain**: `Score.kt`, `band/Cast.kt`, `band/StagePlot.kt`, `band/members/` hold no three.js but
   sit in `jsMain`, so their specs run only in the browser.
 
@@ -132,6 +144,7 @@ gates the band's shadows).
 
 ## History
 
+- 2026-12-16: the rig's conventions checked on a rig built in code, one `withThree` for the specs (KLANG-00548).
 - 2026-12-16: every look goes back more slowly than it came (the maintainer's rule): a look that wanders (`Look.atWhen`,
   Sirene's crowd gaze) is let go over 1.6 s by where it lay then, a look at the crowd or the camera over a wide edge
   (`TURNED_AWAY_EDGE`) as the figure turns its back to it, the eye contact back over 1.4 s; a hollow back as a trait of

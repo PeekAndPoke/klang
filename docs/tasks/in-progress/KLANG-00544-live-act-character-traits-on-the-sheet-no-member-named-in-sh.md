@@ -1,6 +1,6 @@
 # KLANG-00544: Live act: character traits on the sheet, no member named in shared code
 
-> **Status (2026-12-16): NOT STARTED.** A cleanup before the architecture round (KLANG-00534), second of five.
+> **Status (2026-12-16): IN PROGRESS.** A cleanup before the architecture round (KLANG-00534), second of five.
 >
 > **Part of:** KLANG-00447 (Live act: a band on a stage, played by the song)
 
@@ -98,3 +98,4 @@ members. Values and behaviour stay as they are.
 ## History
 
 - 2026-12-16: created as a topic of the architecture round; the same day written out as a cleanup to do before it.
+- 2026-12-16: IN PROGRESS.

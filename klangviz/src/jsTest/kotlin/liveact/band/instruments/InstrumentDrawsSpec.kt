@@ -8,50 +8,17 @@ package io.peekandpoke.klang.viz.liveact.band.instruments
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.StringSpec
 import io.kotest.matchers.doubles.plusOrMinus
-import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.peekandpoke.klang.viz.liveact.Three
 import io.peekandpoke.klang.viz.liveact.band.BandGlow
+import io.peekandpoke.klang.viz.liveact.withThree
 import io.peekandpoke.klang.workshop.threejs.createColor
-import io.peekandpoke.kraft.addons.registry.AddonRegistry.Companion.addons
-import io.peekandpoke.kraft.addons.registry.addons
-import io.peekandpoke.kraft.addons.threejs.ThreeJsAddon
 import io.peekandpoke.kraft.addons.threejs.js.BufferGeometry
 import io.peekandpoke.kraft.addons.threejs.js.MaterialParameters
 import io.peekandpoke.kraft.addons.threejs.js.Mesh
-import io.peekandpoke.kraft.addons.threejs.threeJs
-import io.peekandpoke.kraft.components.NoProps
-import io.peekandpoke.kraft.components.PureComponent
-import io.peekandpoke.kraft.components.comp
-import io.peekandpoke.kraft.testing.TestBed
-import io.peekandpoke.kraft.testing.eventually
-import io.peekandpoke.kraft.vdom.VDom
-import kotlinx.html.Tag
-import kotlinx.html.div
 import kotlin.math.PI
 import kotlin.math.sqrt
-import kotlin.time.Duration.Companion.seconds
-
-private var loaded: ThreeJsAddon? = null
-
-@Suppress("TestFunctionName")
-private fun Tag.DrawsThreeCatcher() = comp { DrawsThreeCatcher(it) }
-
-private class DrawsThreeCatcher(ctx: NoProps) : PureComponent(ctx) {
-    private val three by subscribingTo(addons.threeJs)
-
-    override fun VDom.render() {
-        loaded = three
-        div { }
-    }
-}
-
-private suspend fun withThree(block: suspend (ThreeJsAddon) -> Unit) {
-    TestBed.preact(appSetup = { addons { threeJs() } }, view = { DrawsThreeCatcher() }) {
-        block(eventually(timeout = 5.seconds) { loaded.shouldNotBeNull() })
-    }
-}
 
 /** The numbers of [geometry]'s attribute [name], in a row. */
 private fun valuesOf(geometry: BufferGeometry, name: String): List<Double> {

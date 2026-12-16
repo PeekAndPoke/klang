@@ -15,40 +15,8 @@ import io.peekandpoke.klang.viz.liveact.band.Player
 import io.peekandpoke.klang.viz.liveact.theatre.CrowdLight
 import io.peekandpoke.klang.viz.liveact.triggers.ChanceInSlots
 import io.peekandpoke.klang.viz.liveact.vec
+import io.peekandpoke.klang.viz.liveact.withThree
 import io.peekandpoke.klang.workshop.threejs.distanceTo
-import io.peekandpoke.kraft.addons.registry.AddonRegistry.Companion.addons
-import io.peekandpoke.kraft.addons.registry.addons
-import io.peekandpoke.kraft.addons.threejs.ThreeJsAddon
-import io.peekandpoke.kraft.addons.threejs.threeJs
-import io.peekandpoke.kraft.components.NoProps
-import io.peekandpoke.kraft.components.PureComponent
-import io.peekandpoke.kraft.components.comp
-import io.peekandpoke.kraft.testing.TestBed
-import io.peekandpoke.kraft.testing.eventually
-import io.peekandpoke.kraft.vdom.VDom
-import kotlinx.html.Tag
-import kotlinx.html.div
-import kotlin.time.Duration.Companion.seconds
-
-private var loaded: ThreeJsAddon? = null
-
-@Suppress("TestFunctionName")
-private fun Tag.GazeThreeCatcher() = comp { GazeThreeCatcher(it) }
-
-private class GazeThreeCatcher(ctx: NoProps) : PureComponent(ctx) {
-    private val three by subscribingTo(addons.threeJs)
-
-    override fun VDom.render() {
-        loaded = three
-        div { }
-    }
-}
-
-private suspend fun withThree(block: suspend (ThreeJsAddon) -> Unit) {
-    TestBed.preact(appSetup = { addons { threeJs() } }, view = { GazeThreeCatcher() }) {
-        block(eventually(timeout = 5.seconds) { loaded.shouldNotBeNull() })
-    }
-}
 
 class CrowdGazeLookSpec : StringSpec({
 

@@ -6,7 +6,6 @@
 package io.peekandpoke.klang.viz.liveact
 
 import io.kotest.core.spec.style.StringSpec
-import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.string.shouldContain
@@ -16,41 +15,9 @@ import io.peekandpoke.klang.viz.liveact.band.dress.HairPart
 import io.peekandpoke.klang.viz.liveact.band.dress.INLAY_GLSL
 import io.peekandpoke.klang.viz.liveact.band.dress.Lacquer
 import io.peekandpoke.klang.viz.liveact.band.dress.pattern
-import io.peekandpoke.kraft.addons.registry.AddonRegistry.Companion.addons
-import io.peekandpoke.kraft.addons.registry.addons
 import io.peekandpoke.kraft.addons.threejs.ThreeJsAddon
 import io.peekandpoke.kraft.addons.threejs.js.Material
 import io.peekandpoke.kraft.addons.threejs.js.MaterialParameters
-import io.peekandpoke.kraft.addons.threejs.threeJs
-import io.peekandpoke.kraft.components.NoProps
-import io.peekandpoke.kraft.components.PureComponent
-import io.peekandpoke.kraft.components.comp
-import io.peekandpoke.kraft.testing.TestBed
-import io.peekandpoke.kraft.testing.eventually
-import io.peekandpoke.kraft.vdom.VDom
-import kotlinx.html.Tag
-import kotlinx.html.div
-import kotlin.time.Duration.Companion.seconds
-
-private var loaded: ThreeJsAddon? = null
-
-@Suppress("TestFunctionName")
-private fun Tag.LacquerThreeCatcher() = comp { LacquerThreeCatcher(it) }
-
-private class LacquerThreeCatcher(ctx: NoProps) : PureComponent(ctx) {
-    private val three by subscribingTo(addons.threeJs)
-
-    override fun VDom.render() {
-        loaded = three
-        div { }
-    }
-}
-
-private suspend fun withThree(block: suspend (ThreeJsAddon) -> Unit) {
-    TestBed.preact(appSetup = { addons { threeJs() } }, view = { LacquerThreeCatcher() }) {
-        block(eventually(timeout = 5.seconds) { loaded.shouldNotBeNull() })
-    }
-}
 
 /** The shader sources [material]'s change makes of three.js's own physical shader: (vertex, fragment). */
 private fun compiled(three: ThreeJsAddon, material: Material): Pair<String, String> {

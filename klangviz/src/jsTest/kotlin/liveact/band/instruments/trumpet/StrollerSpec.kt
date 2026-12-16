@@ -8,7 +8,6 @@ package io.peekandpoke.klang.viz.liveact.band.instruments.trumpet
 import io.kotest.assertions.withClue
 import io.kotest.core.spec.style.StringSpec
 import io.kotest.matchers.ints.shouldBeGreaterThan
-import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.peekandpoke.klang.viz.liveact.TURNED_AWAY_EDGE
 import io.peekandpoke.klang.viz.liveact.Three
@@ -18,45 +17,13 @@ import io.peekandpoke.klang.viz.liveact.headReach
 import io.peekandpoke.klang.viz.liveact.overShoulder
 import io.peekandpoke.klang.viz.liveact.scores.DER_SCHMETTERLING
 import io.peekandpoke.klang.viz.liveact.vec
-import io.peekandpoke.kraft.addons.registry.AddonRegistry.Companion.addons
-import io.peekandpoke.kraft.addons.registry.addons
-import io.peekandpoke.kraft.addons.threejs.ThreeJsAddon
+import io.peekandpoke.klang.viz.liveact.withThree
 import io.peekandpoke.kraft.addons.threejs.js.Vector3
-import io.peekandpoke.kraft.addons.threejs.threeJs
-import io.peekandpoke.kraft.components.NoProps
-import io.peekandpoke.kraft.components.PureComponent
-import io.peekandpoke.kraft.components.comp
-import io.peekandpoke.kraft.testing.TestBed
-import io.peekandpoke.kraft.testing.eventually
-import io.peekandpoke.kraft.vdom.VDom
-import kotlinx.html.Tag
-import kotlinx.html.div
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.sin
-import kotlin.time.Duration.Companion.seconds
-
-private var loaded: ThreeJsAddon? = null
-
-@Suppress("TestFunctionName")
-private fun Tag.StrollerThreeCatcher() = comp { StrollerThreeCatcher(it) }
-
-private class StrollerThreeCatcher(ctx: NoProps) : PureComponent(ctx) {
-    private val three by subscribingTo(addons.threeJs)
-
-    override fun VDom.render() {
-        loaded = three
-        div { }
-    }
-}
-
-private suspend fun withThree(block: suspend (ThreeJsAddon) -> Unit) {
-    TestBed.preact(appSetup = { addons { threeJs() } }, view = { StrollerThreeCatcher() }) {
-        block(eventually(timeout = 5.seconds) { loaded.shouldNotBeNull() })
-    }
-}
 
 /**
  * Sirene's stroll in Der Schmetterling's stage plot, at the pace [slow], with its route's clock begun at the stroll
