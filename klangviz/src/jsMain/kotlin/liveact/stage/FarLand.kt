@@ -37,8 +37,9 @@ import kotlin.math.sin
  * standing in it needs none (space: the pass draws it whole, all of it at the sky's distance or the dome's simple
  * shape). The things are the far scene's: it shows those of the land shown and frees them with itself.
  *
- * A new land: its kind in [VistaLook], its pass in `vLand` (`VISTA_GLSL`), and a file of its own with its [FarLand]
- * (its constants, its things' shader code), listed in [FarScene].
+ * A new land: its kind in [VistaLook], its pass in a piece of [VISTA_GLSL] beside it (`_vista_<land>.kt`) with its
+ * branch in `vLand`, and a file of its own with its [FarLand] (its constants, its things' shader code), listed in
+ * [FarScene].
  */
 internal interface FarLand {
 

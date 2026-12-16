@@ -46,14 +46,15 @@ gates the band's shadows).
   drawn into, by the far scene (`stage/FarScene.kt`, KLANG-00516), with a depth of its own (2 m to 50 km); the opened
   back wall (`stage/Fence.kt`) and the band round the audience (`stage/PlaceBand.kt`) read it. Every land in one shape
   (step 4, `stage/FarLand.kt`): the pass draws what has no outline (sky, ground, water, deck: `vLand` in `VISTA_GLSL`,
-  `stage/_vista_painting.kt`), each land's `FarLand` (one file each: `Sea`, `Peaks`, `Wood`, `Abbey`, `Desert`; space
+  put together in `stage/_vista_painting.kt` from the shared head, one piece per land beside it in
+  `_vista_<land>.kt`, and the switch; KLANG-00550), each land's `FarLand` (one file each: `Sea`, `Peaks`, `Wood`, `Abbey`, `Desert`; space
   has none) adds its things: outline cards laid far to near (`FarDraw.OVER`, mostly on `FarRing`s round the stage) and
   solid meshes with depth and live light (`FarDraw.SOLID`: the peaks' ground, the desert's sand and statue, the sea's
   shore and its rocks built of worn layers, `SeaRocks`, KLANG-00528). The peaks
   are triangles lit as bodies by a land's light from the side (`vPeakFace`), the river on a flat valley floor; the
   desert's dunes a lifted mesh in sediment bands (`ref/scenery.md`). One program per land by a `VISTA` define, none
   for the closed wall, all compiled ahead (`Fence.warm`, KLANG-00515). They are the dearest thing on the screen. A new
-  land: its kind, its pass, its file, `FarScene`'s list.
+  land: its kind, its piece (`_vista_<land>.kt`) and its branch in `vLand`, its file, `FarScene`'s list.
 - **What burns at the aisles** (KLANG-00526): the land says it (`VistaLook.lights`, `TheatreLights`): fire, or on the
   space ship blue crystals, whose light the stone, the walls and the water take on (`LIGHTS_GLSL`); the pond there is
   black glass over the ship's depth. The fires stand before the fence, where no fog hides a change, so it is eased
@@ -160,6 +161,8 @@ gates the band's shadows).
 
 ## History
 
+- 2026-12-16: the vista's shader cut into one piece per land (`_vista_<land>.kt`), the source unchanged to the byte
+  (KLANG-00550).
 - 2026-12-16: the switches read once, at the edge, into plain values handed to each part (`Trials`; KLANG-00547).
 - 2026-12-16: the world's types in `lights`, `SceneryQueue` in `stage`, `TheatreLights` in `theatre`; the knots
   left listed in KLANG-00541 (KLANG-00549).

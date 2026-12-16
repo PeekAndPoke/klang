@@ -46,7 +46,10 @@ Everything the band casts on the back: the lit windows, the ghosts, the band's s
   `SeaRocks` (KLANG-00528), and its lighthouse, whose beam is light in the air (`FarDraw.ADD`); the desert's stone,
   two meshes by `farMerged` (the statue with its ruins, the pyramids), and its cape). Space has no things: its pass
   draws it
-  whole. A new land: its kind in `VistaLook`, its pass in `vLand`, its file with its `FarLand`, listed in `FarScene`.
+  whole. A new land: its kind in `VistaLook`; its pass in a piece of its own,
+  `stage/_vista_<land>.kt` (`VISTA_<LAND>_GLSL`), put into `VISTA_GLSL` before the switch, and its branch in `vLand`
+  (`VISTA_SWITCH_GLSL`); its file with its `FarLand`, listed in `FarScene`. `jsTest/.../VistaSourceSpec.kt` checks
+  that every land has its branch, that the function it calls is defined before it, and that nothing is defined twice.
 - The peaks (`stage/Peaks.kt`, 2026-12-15): rows of single triangular peaks (`vRidge`, one in each of `RIDGE_CELLS`
   cells round a ring), each lit as a body (`vPeakFace`): a pyramid with its summit, its foot's corners on the ring and
   a front corner set to one side, so the arete leans; the point's face gives the normal, ridges and gullies on it
@@ -72,15 +75,24 @@ Everything the band casts on the back: the lit windows, the ghosts, the band's s
   row before the band, and beside the stage the first row bounds it.
 - `stage/Wood.kt` (KLANG-00516, step 2, the first `FarLand`): the forest's trees, one card for each stem and conifer
   where the painting's rings stood them (`Wood.plan`), facing the stage's middle, its shader drawing that one tree
-  (`vStem`, `vFirCard` in `VISTA_GLSL`); the eyes as cards among them at their own distance, placed from `uWoodEyes`.
-  All in one draw, far to near, laid over each other in the picture (they write no depth, and are tested against
-  what is solid); the shafts of light a ring segment drawn last. Pinned by `jsTest/.../WoodSpec.kt`.
+  (`vStem`, `vFirCard` in the forest's piece, `_vista_forest.kt`); the eyes as cards among them at their own
+  distance, placed from `uWoodEyes`. All in one draw, far to near, laid over each other in the picture (they write no
+  depth, and are tested against what is solid); the shafts of light a ring segment drawn last. Pinned by
+  `jsTest/.../WoodSpec.kt`.
 - `stage/PlaceBand.kt`: the band of land round the audience, read from the far scene's picture so the two meet; every
   land is drawn all round (`VistaLook.LANDS`, the abbey too since step 4).
-- `stage/_vista_painting.kt`: `VISTA_GLSL`, the lands' passes as functions (`vLand`, `vSky`, `vistaOpen`), pure: no globals
-  written. `stage/_around_painting.kt` paints the shapes round the audience.
+- `stage/_vista_painting.kt`: `VISTA_GLSL`, the lands' passes as functions, pure: no globals written. Put together
+  (KLANG-00550) from the shared head (`VISTA_COMMON_GLSL`: the uniforms, the toolbox, the noise, `vistaOpen`, the
+  floor's edge, the shore, the theatre's floor, `vSky`, `vShape`, `vSun`, `vRound`), each land's piece in today's
+  order (the peaks, the sea, the forest, space, the abbey, the desert; each in `_vista_<land>.kt` with the land's
+  measures) and the switch `vLand` (`VISTA_SWITCH_GLSL`). A function two lands use stays in the head; GLSL wants it
+  before its use, and the source stayed the same to the byte, so the head keeps what stood in it (`vRound` and
+  `uWoodEyes` too, which only the forest reads). The plateau's and the cliffs' measures, `FLOOR_EDGE_GLSL` and
+  `NOISE_GLSL` stay shared there; `SHORE_GLSL` lives with the sea and is read by the head. `stage/_around_painting.kt`
+  paints the shapes round the audience.
 - One program per land: `vLand()` picks the land by the `VISTA` define (its `VistaLook.kind`; 0 the
-  closed wall, no land code at all), so each program holds only its land's code; a land's things are made with
+  closed wall, which calls no land), so each program runs only its land's code (every program's source holds all
+  the lands' functions; the others are never called); a land's things are made with
   `farMaterial` for the same define. `Fence.programFor` switches the
   wall's and the band's material when the land shown changes; `Fence.warm` compiles all of them ahead, one a frame,
   from `Stage.prepare`, in the scene's lamps and fog and, with a mirror, into a picture as the mirror draws.

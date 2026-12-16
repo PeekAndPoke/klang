@@ -1,0 +1,205 @@
+/*
+ * Copyright (C) 2025-2026 The Klangmotor Authors (see AUTHORS.MD)
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+
+package io.peekandpoke.klang.viz.liveact.stage
+
+import io.peekandpoke.klang.viz.liveact.theatre.Sky
+import io.peekandpoke.klang.viz.liveact.theatre.TheatreTiers
+import io.peekandpoke.klang.viz.liveact.toFixed
+import kotlin.math.PI
+
+/**
+ * The dome over the theatre afloat in space ([VistaLook.Space]): its radius round the stage's middle, in metres (wide
+ * enough that every camera stands inside it); how many ribs rise from its rim; each rib's half width, in metres; how
+ * high up they end, in a ring, as an angle over the horizon from the middle (radians: the crown above stays open, the
+ * sky always seen); and how bright the deck inside it is (its blue a little more).
+ */
+internal const val DOME = 150.0
+internal const val RIBS = 16.0
+internal const val RIB = 1.4
+internal const val CROWN = 1.05
+
+internal const val SPACE_DECK = 0.012
+
+/**
+ * How high space's dome is, as a share of its radius [DOME] (the maintainer, 2026-12-14: "maybe 75%"; 2026-12-15: "The
+ * spaceships 'roof' is still too high", so a half).
+ */
+internal const val DOME_HIGH = 0.5
+
+/**
+ * The sun's rays on space's deck, behind the stage (the maintainer, 2026-12-14): each line's half width, in metres, and
+ * how bright it is, in the crowd's warm light.
+ */
+internal const val SUN_RAY = 0.35
+internal const val SUN_LIGHT = 0.9
+
+/** The planet in space ([VistaLook.Space]): how large it looks, its radius as an angle (radians). */
+internal const val PLANET = 0.10
+
+/** How often a shooting star may cross space ([VistaLook.Space]): one span in two of so many seconds has one. */
+internal const val METEOR = 9.0
+
+/**
+ * Space's piece of [VISTA_GLSL] (KLANG-00550): the stars, the planet, the shooting stars and the dome with its deck
+ * (`vSpaceLand`). Space has no [FarLand]: its pass draws it whole.
+ */
+internal val VISTA_SPACE_GLSL = """
+// 5: space all round, seen through the glass of a dome: a nebula of magenta and deep blue, stars, a white dwarf where
+// the moon would be, a red planet low on the left, now and then a shooting star; the dome's dark ribs with cool
+// running lights rise from its rim and end in a ring of light short of the top, the crown open (the sky always seen, no
+// roof), a lit bar at the foot from rib to rib; inside it a dark deck (VistaLook.Space)
+// the gas, made once into the toolbox's picture (NEBULA_GLSL); the noise for the stars' random numbers
+$NOISE3_GLSL
+
+// a layer of stars: one at most in each cell of a grid [k] cells to the radian, [share] of the cells without one;
+// each a soft point a pixel or two wide, of its own brightness and colour (most white, some warm, some blue),
+// twinkling a little
+vec3 vStarLayer(vec3 dir, float k, float share) {
+  vec3 p = dir * k;
+  vec3 cell = floor(p);
+  float h = vHash3(cell);
+  if (h < share) {
+    return vec3(0.0);
+  }
+  // at least 0.3 of a cell from its edges, where a star of the widest is under 1 percent of its peak: none is cut
+  vec3 at = vec3(vHash3(cell + 1.3), vHash3(cell + 2.7), vHash3(cell + 4.1)) * 0.4 + 0.3;
+  float d = length(fract(p) - at) / k;
+  float b = 0.25 + 0.75 * vHash3(cell + 8.9);
+  // as wide as a star of the coarse layer at most, narrower in a finer one
+  float wide = 2.2e-6 * min(1.0, (90.0 / k) * (90.0 / k));
+  float hue = vHash3(cell + 5.5);
+  vec3 tint = hue < 0.15 ? vec3(1.0, 0.78, 0.55) : (hue > 0.85 ? vec3(0.65, 0.78, 1.0) : vec3(0.88, 0.92, 1.0));
+  return tint * b * exp(-d * d / wide) * (0.85 + 0.15 * sin(uVistaTime * (1.0 + 3.0 * h) + h * 60.0));
+}
+
+// a planet, large and low behind the stage on the left, lit by the white dwarf where the night's moon stands (the
+// maintainer, 2026-12-15: "the lighting of the planet has to match the position where the 'sun' ... stands"; the
+// dwarf so far off that its light comes along one direction), its night side turned away from it: a red desert
+// world, no ring (the maintainer, 2026-12-15: "I also would somehow prefer Mars of Saturn (which is too clichee i
+// find)"): rust and ochre plains with darker lands, a white cap at its pole, a thin dusty rim of air on its day side;
+// its light and how much of the pixel it covers
+vec4 vPlanet(vec3 dir) {
+  vec3 at = normalize(vec3(-0.42, 0.14, -0.9));
+  vec3 light = normalize(vec3(${Sky.MOON.x.toFixed(4)}, ${Sky.MOON.y.toFixed(4)}, ${Sky.MOON.z.toFixed(4)}));
+  float sinR = sin(${PLANET.toFixed(3)});
+  float cosA = dot(dir, at);
+  // the pixel's place on the planet's disc, 0 in its middle, 1 at its edge, and the planet's normal there (the planet
+  // so far off that its disc is flat to the eye; its near side faces the eye, along -at)
+  vec3 o = (dir - at * cosA) / sinR;
+  float q = length(o);
+  float aa = fwidth(q) + 1e-4;
+  float inside = (1.0 - smoothstep(1.0 - aa, 1.0, q)) * step(0.0, cosA);
+  vec3 nrm = normalize(o - at * sqrt(max(1.0 - q * q, 0.0)));
+  // its lands, worked out on the sphere (no seam): broad plains, darker uplands, finer marks the farther in
+  float land = vNoise3(nrm * 2.3 + 1.7) * 0.65 + vNoise3(nrm * 6.1 + 4.2) * 0.35;
+  vec3 ground = mix(vec3(0.20, 0.075, 0.035), vec3(0.30, 0.14, 0.065), smoothstep(0.30, 0.62, land));
+  ground = mix(ground, vec3(0.10, 0.05, 0.035), smoothstep(0.62, 0.80, land) * 0.7);
+  // the cap at its pole, its edge ragged
+  float lat = dot(nrm, normalize(vec3(0.2, 1.0, 0.15)));
+  float cap = smoothstep(0.84, 0.88, lat + 0.05 * (vNoise3(nrm * 9.0) - 0.5));
+  ground = mix(ground, vec3(0.42, 0.40, 0.39), cap);
+  float sun = smoothstep(-0.1, 0.45, dot(nrm, light));
+  vec3 planet = ground * (0.04 + 0.9 * sun);
+  planet += vec3(1.0, 0.60, 0.40) * pow(1.0 - max(dot(nrm, -at), 0.0), 3.0) * 0.22 * sun;
+  return vec4(planet * inside, inside);
+}
+
+// now and then a shooting star: in one span of [METEOR] seconds in two, high in the sky, a short streak that fades
+float vMeteor(vec3 dir) {
+  float cell = floor(uVistaTime / ${METEOR.toFixed(1)});
+  float s = uVistaTime - cell * ${METEOR.toFixed(1)};
+  float on = step(0.5, vHash(vec2(cell, 3.3))) * step(s, 0.9);
+  // mostly over the stage's side, where most eyes look
+  vec3 from = normalize(vec3(vHash(vec2(cell, 1.1)) * 2.0 - 1.0, 0.35 + 0.5 * vHash(vec2(cell, 2.2)), -0.2 - 0.8 * vHash(vec2(cell, 4.4))));
+  vec3 way = normalize(cross(from, vec3(0.0, 1.0, 0.0)) * (vHash(vec2(cell, 5.5)) < 0.5 ? -1.0 : 1.0) + vec3(0.0, -0.4, 0.0));
+  vec3 head = normalize(from + way * s * 0.5);
+  vec3 tail = normalize(from + way * max(s - 0.25, 0.0) * 0.5);
+  vec3 seg = head - tail;
+  float u = clamp(dot(dir - tail, seg) / max(dot(seg, seg), 1e-8), 0.0, 1.0);
+  float d = length(dir - (tail + seg * u));
+  return on * exp(-d * d / 1.5e-6) * u * (1.0 - s / 0.9) * step(0.0, dot(dir, from));
+}
+
+vec3 vSpaceLand(vec3 eye, vec3 dir, out float cover) {
+  vec3 c = vNebulaAt(dir, uVistaTime);
+  vec3 stars = vStarLayer(dir, 90.0, 0.93) + 0.5 * vStarLayer(dir, 220.0, 0.97) + 2.5 * vStarLayer(dir, 28.0, 0.985);
+  c += (stars + vec3(0.9, 0.95, 1.0) * 1.5 * vMeteor(dir)) * (1.0 - 0.6 * clamp(length(c) * 3.0, 0.0, 1.0));
+  // the white dwarf where the night's moon stands (Sky.MOON, where the flight's stop looks up): a hard white disc and
+  // a wide cold glare
+  vec3 toDwarf = normalize(vec3(${Sky.MOON.x.toFixed(4)}, ${Sky.MOON.y.toFixed(4)}, ${Sky.MOON.z.toFixed(4)}));
+  float a = acos(clamp(dot(dir, toDwarf), -1.0, 1.0));
+  float disc = 1.0 - smoothstep(0.030, 0.034, a);
+  c += vec3(0.9, 0.95, 1.0) * (disc * 3.0 + 0.5 * exp(-a * 16.0) + 0.12 * exp(-a * 3.5));
+  // the planet before all of it
+  vec4 planet = vPlanet(dir);
+  c = c * (1.0 - planet.a) + planet.rgb;
+  vec3 lit = vec3(0.6, 0.8, 1.0);
+  // (all worked out for every pixel and only then chosen between: a derivative inside a branch is not defined)
+  // where the ray leaves the dome, a half sphere round the stage's middle with its foot on the deck, flattened to
+  // DOME_HIGH of its width (the maintainer, 2026-12-14: "the roof of the spaceship is too high, maybe 75%", then a
+  // half); worked out on the sphere it is when its height is stretched back
+  vec3 squash = vec3(1.0, 1.0 / ${DOME_HIGH.toFixed(3)}, 1.0);
+  vec3 se = eye * squash;
+  vec3 sd = dir * squash;
+  float sa = dot(sd, sd);
+  float b = dot(se, sd);
+  float q = dot(se, se) - ${(DOME * DOME).toFixed(1)};
+  float out_ = (-b + sqrt(max(b * b - sa * q, 0.0))) / sa;
+  vec3 on = eye + dir * out_;
+  float up = asin(clamp(on.y / ${(DOME * DOME_HIGH).toFixed(1)}, -1.0, 1.0));
+  // the ribs, along the dome's meridians, as wide all the way up, with a running light along each edge
+  float step_ = 6.2831853 / ${RIBS.toFixed(1)};
+  float off = abs(mod(atan(on.x, -on.z) + step_ * 0.5, step_) - step_ * 0.5) * length(on.xz);
+  float px = fwidth(off) + 1e-4;
+  float rib = (1.0 - smoothstep(${RIB.toFixed(2)} - px, ${RIB.toFixed(2)} + px, off)) * step(up, ${CROWN.toFixed(3)});
+  float edgeLight = (1.0 - smoothstep(0.12, 0.12 + px, abs(off - ${(RIB - 0.2).toFixed(2)}))) * rib;
+  // the ring where the ribs end, short of the top, and the band at the dome's foot
+  float across = abs(up - ${CROWN.toFixed(3)}) * ${DOME.toFixed(1)};
+  float qx = fwidth(across) + 1e-4;
+  float ring = 1.0 - smoothstep(${RIB.toFixed(2)} - qx, ${RIB.toFixed(2)} + qx, across);
+  float ringLight = 1.0 - smoothstep(0.15, 0.15 + qx, abs(across - ${(RIB * 0.5).toFixed(2)}));
+  float fx = fwidth(on.y) + 1e-4;
+  float foot = 1.0 - smoothstep(2.5 - fx, 2.5 + fx, on.y);
+  float frame = max(max(rib, ring), foot);
+  // just over the deck, a bar of the running lights' own width and light from each rib's edge light across the
+  // wide gap to the next rib, none across a rib between its own two lights; the sun's rays on the deck run into it
+  // (the maintainer, 2026-12-15: "the same thickness as the vertical lines to avoid aliassing ... the same color",
+  // and 2026-12-16: "not in between them. So the short distance must not have them, but the long one does"; upright
+  // on the dome as the ribs' lights are, so it is as thick on the screen, never a deck line seen edge on)
+  float between_ribs = smoothstep(${(RIB - 0.32).toFixed(2)} - px, ${(RIB - 0.32).toFixed(2)} + px, off);
+  float footBar = (1.0 - smoothstep(0.24 - fx, 0.24 + fx, on.y)) * between_ribs;
+  // the glass darkens a little what lies behind it, below the ring only: the crown is open
+  vec3 dome = c * (1.0 - 0.1 * step(up, ${CROWN.toFixed(3)}));
+  dome = mix(dome, vec3(0.008, 0.009, 0.013), frame) + lit * 2.0 * max(max(edgeLight, ringLight * ring), footBar);
+  // the deck, dark, where the ray meets it before the dome (its ring of lights where the plateau ends crossed the sun's
+  // rays: the maintainer, 2026-12-15, "can the light ring connect with the vertical bars instead of crossing the sun
+  // rays?"; now the bars from rib to rib above)
+  float down = -eye.y / min(dir.y, -1e-4);
+  vec3 hit = eye + dir * down;
+  float r = length(hit.xz);
+  // (the deck on the plateau is the theatre's floor, beyond it the deck's own dark: vFloorBeyond)
+  vec3 dark = vec3(${SPACE_DECK.toFixed(3)}, ${SPACE_DECK.toFixed(3)}, ${(SPACE_DECK * 1.6).toFixed(4)});
+  vec3 deckFloor = vFloorBeyond(down, hit.xz, dark, 20.0, 2.0);
+  vec3 deck = deckFloor;
+  // the sun's rays behind the stage: lit lines out from the stage's middle along the deck, one at each of the
+  // audience's aisles' angles all the way round, so the crowd's half of the sun is made whole behind the band (the
+  // maintainer, 2026-12-14: "the lit lines that complete the sun together with the audience"); a pulse of light
+  // runs out along them, and they fade toward the dome's foot; the
+  // theatre's floor ends at the surface behind the fence here too (floorEdge), so they run out from there
+  float sector = ${(PI / TheatreTiers.LOWER).toFixed(5)};
+  float across_ = abs(mod(atan(hit.x, hit.z) + sector * 0.5, sector) - sector * 0.5) * r;
+  float ax = fwidth(across_) + 1e-4;
+  float sunRay = 1.0 - smoothstep(${SUN_RAY.toFixed(2)} - ax, ${SUN_RAY.toFixed(2)} + ax, across_);
+  float halo = exp(-across_ / ${(SUN_RAY * 4.0).toFixed(2)}) * 0.25;
+  float pulse = 0.7 + 0.3 * sin(r * 0.08 - uVistaTime * 1.2);
+  // each runs to the dome's foot, into a rib's foot between its two running lights, where the bars from rib to rib
+  // end (the rays stand at the aisles' angles, the ribs at the same: 2 x LOWER of each)
+  float reach = mix(1.0, 0.25, smoothstep(20.0, ${DOME.toFixed(1)}, r));
+  deck += vec3(1.0, 0.78, 0.45) * ${SUN_LIGHT.toFixed(2)} * (sunRay + halo) * pulse * reach;
+  float onDeck = step(dir.y, 0.0) * step(down, out_);
+  cover = 1.0;
+  return mix(dome, deck, onDeck);
+}"""

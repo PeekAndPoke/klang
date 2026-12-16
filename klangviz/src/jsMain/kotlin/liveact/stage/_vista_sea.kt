@@ -1,0 +1,176 @@
+/*
+ * Copyright (C) 2025-2026 The Klangmotor Authors (see AUTHORS.MD)
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+
+package io.peekandpoke.klang.viz.liveact.stage
+
+import io.peekandpoke.klang.viz.liveact.toFixed
+import kotlin.math.cos
+import kotlin.math.hypot
+import kotlin.math.sin
+
+/**
+ * How steep the sea's big swell is (vWater): the slope of its long rollers (the maintainer, 2026-12-14: "the waves can
+ * still be much bigger"); and how bright the foam on their crests.
+ */
+private const val WAVES = 0.45
+private const val FOAM = 0.6
+
+/** The waves on the swell (vWater): how steep, and how much darker their troughs are than their crests. */
+private const val SWELL = 0.32
+private const val SWELL_SHADE = 0.35
+
+/**
+ * The surf round the sea's rocks (KLANG-00528): `vSeaSurf(at, wave)`, how white the water is at [at] (x, z) for the wave's
+ * phase [wave]: a band about [SURF_REACH] metres out from each rock standing in the water (its waterline taken as its
+ * ellipse cut in to [SURF_INSIDE], about where the notch and the ragged line leave it, so the clefts fill with foam),
+ * torn, swelling as each wave comes in. One line a rock, made from [SeaRocks.ALL]; the water nearer the middle than
+ * any rock ([SURF_NEAREST] m) skips them.
+ */
+private const val SURF_REACH = 9.0
+private const val SURF_INSIDE = 0.7
+private val SURF_NEAREST: Double
+    get() = SeaRocks.ALL.filter { it.foot == 0.0 }.minOf { hypot(it.x, it.z) - SeaRocks.spread(it) } - SURF_REACH
+
+private val SURF_GLSL: String
+    get() {
+        val lines = SeaRocks.ALL.filter { it.foot == 0.0 }.joinToString("\n") { rock ->
+            "  d = min(d, vEllipseOut(at, vec2(${rock.x.toFixed(1)}, ${rock.z.toFixed(1)}), " +
+                "vec2(${cos(rock.turn).toFixed(4)}, ${sin(rock.turn).toFixed(4)}), " +
+                "vec2(${(rock.wide * SURF_INSIDE).toFixed(1)}, ${(rock.deep * SURF_INSIDE).toFixed(1)})));"
+        }
+
+        return """
+// how far [at] lies outside the ellipse round [c], its long axis along [axis], [size] its half lengths: in metres, about
+float vEllipseOut(vec2 at, vec2 c, vec2 axis, vec2 size) {
+  vec2 q = at - c;
+  vec2 local = vec2(dot(q, axis), dot(q, vec2(-axis.y, axis.x)));
+  return (length(local / size) - 1.0) * min(size.x, size.y);
+}
+
+float vSeaSurf(vec2 at, float wave) {
+  if (length(at) < ${SURF_NEAREST.toFixed(1)}) {
+    return 0.0;
+  }
+  float d = 1e4;
+$lines
+  float band = 1.0 - smoothstep(0.0, ${SURF_REACH.toFixed(1)}, d);
+  float torn = smoothstep(0.3, 0.7, vNoise(at * 0.3 + uVistaTime * 0.4));
+  return band * band * torn * (0.5 + 0.5 * sin(wave + d * 0.25));
+}"""
+    }
+
+/**
+ * The sea's shore (KLANG-00528; the maintainer, 2026-12-16: "the ocean scene needs a little shore behind the fence...
+ * now the water is a little too close to the stage"): past the plateau's edge (the sea's, [FLOOR_EDGE_GLSL]'s 1) the
+ * ground rises in a grassy berm, then runs down, grass falling gently, then a bank of rock, then a beach of pebbles
+ * going under the water, the waterline wandering (only outward: the shore never begins inside the floor's edge);
+ * `vShore(at)` the ground's height at [at] (x, z), in metres (below the sea's level out at sea).
+ * Read by the shore's mesh ([Sea]) and by the water, whose surf breaks where the shore comes up under it. After
+ * [NOISE_GLSL] and [FLOOR_EDGE_GLSL].
+ */
+internal val SHORE_GLSL = """
+float vShoreOut(vec2 at) {
+  // how far out from the edge, the waterline wandering with it, outward only
+  return vPastFloor(at, 1.0) - ${SHORE_WANDER.toFixed(1)} * vNoise(at * 0.025);
+}
+
+float vShore(vec2 at) {
+  float p = vShoreOut(at);
+  if (p <= 0.0) {
+    return 0.0;
+  }
+  // a grassy berm first, rising a little, so the shore shows from the stage over the floor's edge
+  float h = ${SHORE_BERM.toFixed(1)} * smoothstep(0.0, 12.0, p) * (1.0 - smoothstep(18.0, ${SHORE_BANK.toFixed(1)}, p));
+  h -= ${SHORE_FALL.toFixed(3)} * p;
+  h -= ${SHORE_BANK_DROP.toFixed(1)} * smoothstep(${SHORE_BANK.toFixed(1)}, ${(SHORE_BANK + 10.0).toFixed(1)}, p);
+  h -= ${SHORE_BEACH_DROP.toFixed(1)} * smoothstep(${SHORE_BEACH.toFixed(1)}, ${(SHORE_BEACH + 22.0).toFixed(1)}, p);
+  // lumps of rock and tussocks, more on the bank
+  // (rising from nothing at the shore's start, so it meets the floor's level without a step)
+  float lumps = 0.25 + 0.6 * smoothstep(${(SHORE_BANK - 4.0).toFixed(1)}, ${(SHORE_BANK + 8.0).toFixed(1)}, p);
+  h += lumps * smoothstep(0.0, 4.0, p) * vNoise(at * 0.18);
+  return h;
+}"""
+
+/**
+ * The shore's shape ([SHORE_GLSL]), in metres out from the plateau's edge: how high its berm rises, how much the grass
+ * falls each metre, where the bank begins and how far it drops, where the beach begins going under and how far it
+ * drops in all; how far the waterline wanders outward. The water meets it some [SHORE_BEACH] + 6 to 20 m out.
+ */
+internal const val SHORE_BERM = 2.0
+internal const val SHORE_FALL = 0.06
+internal const val SHORE_BANK = 30.0
+internal const val SHORE_BANK_DROP = 5.0
+internal const val SHORE_BEACH = 46.0
+internal const val SHORE_BEACH_DROP = 4.0
+internal const val SHORE_WANDER = 14.0
+
+/** The farthest the shore reaches from the stage's middle, under the water: the plateau, the whole shore, its wander. */
+internal const val SHORE_FARTHEST = PLATEAU + SHORE_BEACH + 22.0 + SHORE_WANDER
+
+/**
+ * The sea's piece of [VISTA_GLSL] (KLANG-00550): the open water all round the plateau, `vWater`, `vSeaSurf` and
+ * `vSeaLand`.
+ */
+internal val VISTA_SEA_GLSL = """
+// 1: the sea all round the plateau, below its shore: open water to a flat horizon, the moon's path on it behind the
+// drummer (the shore, the rocks and the lighthouse are [Sea]'s things)
+const float SEA = ${Sea.LEVEL.toFixed(1)};
+
+$SURF_GLSL
+
+vec3 vWater(vec3 eye, vec3 dir, vec3 sun, out float t) {
+  t = (SEA - eye.y) / dir.y;
+  vec2 at = eye.xz + dir.xz * t;
+  // the swell, calmer to the eye the farther it lies; big long waves rolling in under the smaller ones (the
+  // maintainer, 2026-12-14: "show bigger waves")
+  float calm = exp(-t / 700.0);
+  // the big swell: long rollers coming in from behind, their crests a line across the sea
+  float roll = at.y * 0.018 + at.x * 0.006 + uVistaTime * 0.28 + 0.8 * sin(at.x * 0.011);
+  // and the waves on it, some 45 m from crest to crest, steep, their crests bent by a noise (the maintainer,
+  // 2026-12-16: "the waves can still be bigger")
+  float wave = at.y * 0.14 + at.x * 0.035 + uVistaTime * 0.9 + 2.0 * vNoise(at * 0.012);
+  vec2 slope = calm * (${WAVES.toFixed(2)} * vec2(0.3 * cos(roll), cos(roll))
+    + ${SWELL.toFixed(2)} * vec2(0.25 * cos(wave), cos(wave))
+    + 0.10 * vec2(sin(at.x * 0.07 + uVistaTime * 0.5), sin(at.y * 0.11 - uVistaTime * 0.4))
+    + 0.05 * vec2(sin(at.x * 0.31 + at.y * 0.2 + uVistaTime * 1.1), sin(at.y * 0.37 - at.x * 0.13 + uVistaTime * 0.9)));
+  vec3 n = normalize(vec3(-slope.x, 1.0, -slope.y));
+  vec3 r = reflect(dir, n);
+  r.y = abs(r.y);
+  float fresnel = 0.04 + 0.96 * pow(1.0 - max(-dot(dir, n), 0.0), 5.0);
+  vec3 water = uVistaMist * 0.05 + vSky(r, sun) * fresnel;
+  // the troughs darker than the crests, so a wave shows its height
+  water *= 1.0 - ${SWELL_SHADE.toFixed(2)} * calm * (0.5 - 0.5 * sin(wave));
+  // foam breaking along the rollers' crests, torn by a noise, fading with the swell into the distance
+  float crest = max(smoothstep(0.75, 0.98, sin(roll)), 0.7 * smoothstep(0.88, 0.99, sin(wave)))
+    * smoothstep(0.35, 0.75, vNoise(at * vec2(0.05, 0.2) + uVistaTime * 0.1));
+  water += (uVistaMist * 0.6 + uSunGlow * 0.15) * crest * calm * ${FOAM.toFixed(2)};
+  // the surf breaking white round the rocks' feet and up the beach, as each wave comes in
+  // (the shore lies under the water only so far out: past it, the beach is not worked out)
+  float beach = 0.0;
+  if (length(at) < ${SHORE_FARTHEST.toFixed(1)}) {
+    beach = smoothstep(SEA - 1.6, SEA, vShore(at)) * smoothstep(0.25, 0.65, vNoise(at * 0.2 + uVistaTime * 0.3));
+  }
+  float surf = max(vSeaSurf(at, wave), beach * (0.55 + 0.45 * sin(wave)));
+  water += (uVistaMist * 0.7 + uSunGlow * 0.2) * surf * (0.4 + 0.6 * calm);
+  // the moon's path: a glitter of small waves under it
+  float glint = pow(max(dot(r, sun), 0.0), 220.0) * (0.6 + 0.8 * vNoise(at * vec2(0.6, 0.15) + uVistaTime * 0.7));
+  water += uSunGlow * glint * 3.0;
+  water = mix(water, uVistaMist * 0.9, vMisty(t, 900.0));
+  // a mist lying on the water toward the horizon
+  return water + uVistaMist * 0.35 * exp(-abs(dir.y) * 60.0);
+}
+
+vec3 vSeaLand(vec3 eye, vec3 dir, vec3 sun, out float cover) {
+  vec3 land = vec3(0.0);
+  float a = 0.0;
+  if (dir.y < -0.0005) {
+    float t;
+    land = vWater(eye, dir, sun, t);
+    a = 1.0;
+  }
+  // the shore, the rocks and the lighthouse stand in the far scene ([Sea])
+  cover = a;
+  return land;
+}"""

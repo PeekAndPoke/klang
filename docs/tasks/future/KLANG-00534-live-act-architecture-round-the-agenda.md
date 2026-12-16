@@ -24,6 +24,19 @@ out of scope and the acceptance. Nothing seen on stage changes. In this order:
 4. KLANG-00547: the switches read once at the edge (the whole of topic 14; smaller than first thought).
 5. KLANG-00550: the vista shader split into one piece per land (the easy half of topic 13).
 
+All five are done (2026-12-16), each by an Opus worker, reviewed blind, clean. What they found for the round:
+
+- KLANG-00549 cut one cycle of three (lights and stage). The others are real knots, listed in KLANG-00541 with what
+  imports what: the band reads the camera's measures, the theatre reads the stage's edge, and `Fence.ORDER` (the draw
+  order) sits behind two of them. `Notstrom.kt` and `LiveAct.kt` could not be split by moves: every concern in them
+  reads the class's private state (topics 6 and 10).
+- KLANG-00544: of what looked like traits, most was the band's arrangement (who looks at whom, where the frontwoman
+  visits, the camera's arcs); it is one value on the stage plot now. The plain data still lives in the browser half.
+- KLANG-00547: the trial tools are one value (`Trials`); the stage is still handed all of it.
+- KLANG-00550: every vista program's source still holds every land's functions, only the call is chosen (topic 13).
+- A test the north star lacks (KLANG-00542): the app takes no frozen time from the address, so two stills of one
+  seed cannot be compared pixel by pixel.
+
 ## Topics
 
 Numbered as they were raised; grouped into buckets, the foundation first, since the other buckets build on it.

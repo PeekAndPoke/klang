@@ -1,6 +1,6 @@
 # KLANG-00550: Live act cleanup: the vista shader split into one piece per land
 
-> **Status (2026-12-16): IN PROGRESS.** A cleanup before the architecture round (KLANG-00534), fifth of five.
+> **Status (2026-12-16): DONE.** one piece per land, the source byte-identical; blind review clean
 >
 > **Part of:** KLANG-00447 (Live act: a band on a stage, played by the song)
 
@@ -97,3 +97,37 @@ together from the pieces and is, character for character, what it was.
 
 - 2026-12-16: created.
 - 2026-12-16: IN PROGRESS.
+- 2026-12-16: split. `VISTA_GLSL` is put together in `stage/_vista_painting.kt` from `VISTA_COMMON_GLSL` (the head:
+  uniforms, toolbox, noise, `vistaOpen`, `vCover`, `vMisty`, the floor's edge, the shore, the theatre's floor, `vSky`,
+  `vShape`, `vSun`, `vRound`), one piece per land in today's order (`VISTA_PEAKS_GLSL`, `VISTA_SEA_GLSL`,
+  `VISTA_FOREST_GLSL`, `VISTA_SPACE_GLSL`, `VISTA_ABBEY_GLSL`, `VISTA_DESERT_GLSL`, each in `_vista_<land>.kt`) and
+  `VISTA_SWITCH_GLSL` (`vLand`), one raw string template. The sea's measures (the waves, the surf, the shore with
+  `SHORE_GLSL`) moved to `_vista_sea.kt`, space's (the dome, the rays, the planet, the meteor) to `_vista_space.kt`;
+  the plateau and the cliffs, `FLOOR_EDGE_GLSL`, `floorEdge` and `NOISE_GLSL` stayed shared.
+- 2026-12-16: the pin held. Captured without a GPU: a scaffolding jsTest printed each source as it is built (Kotlin's
+  interpolation done) and the bytes were compared outside. Variants: `VISTA_GLSL` is one string (the land is chosen
+  by three.js's `VISTA` define, which is not part of it), so one capture of it, plus `NOISE_GLSL`, `FLOOR_EDGE_GLSL`,
+  `SHORE_GLSL` and every shader string reachable from a test that includes them (`Peaks.GROUND_VERTEX`,
+  `GROUND_FRAGMENT`, `RIDGE_FRAGMENT`, `Desert.SAND_VERTEX`, `SAND_FRAGMENT`, `STONE_FRAGMENT`, `CLOTH_FRAGMENT`,
+  `Wood.CARD_FRAGMENT`, `SHAFT_FRAGMENT`, `Abbey.HILLS_FRAGMENT`, `RUIN_FRAGMENT`, `FarScene.FRAGMENT`): 16, all
+  byte-identical before and after. SHA-256 of `VISTA_GLSL` (34648 bytes) before and after
+  `6770368c485cddf53b103ea27ef5d7f8c6bf9a9d3684d66ce3cf335129a22f47`; `NOISE_GLSL` `fc89a594...`, `FLOOR_EDGE_GLSL`
+  `4143c7dc...`, `SHORE_GLSL` `7830af07...`, the others likewise unchanged. Not captured: the private strings of
+  `Sea`, `PlaceBand` and `Fence`, which only interpolate the pieces above and were not edited. The capture spec
+  (scaffolding) went in this change.
+- 2026-12-16: kept, a check for the future: `jsTest/.../VistaSourceSpec.kt` (every land of `VistaLook.LANDS` has one
+  branch in the switch; the function each branch calls is defined once, before the switch; no function is defined
+  twice in the assembled source). It reads no formula, so it stays green through any edit of a land's GLSL.
+  Mutation-checked (four mutants, all killed for the reason named).
+- 2026-12-16: overruled from the proposal: the pieces are named `VISTA_<LAND>_GLSL`, not `SEA_GLSL` and the like
+  (`Peaks` already has a `PEAKS_GLSL` of its own in its companion: two declarations of one name would mislead),
+  and each sits in a helper file beside its land (`_vista_<land>.kt`), not in the land's file: the same shape for
+  every land, space included, and the land's files untouched. `SHORE_GLSL`, `vRound` and the `uWoodEyes` uniform stay
+  where they stood in the head (the sea's and the forest's, but moving them would change the order and the source).
+  The unused `kotlin.math.floor` import went. Stills (step 5) are the coordinator's.
+- 2026-12-16: blind review clean; the reviewer proved the byte identity on its own (the Kotlin strings evaluated as
+  text, HEAD against the tree, and the compiled JS read for the order the files' constants are set in). Applied
+  after it: `VistaSourceSpec` now also holds that the switch closes the source and that a kind calls its own land's
+  function (the two mutants the reviewer had surviving). `ref/scenery.md` no longer says a program holds only its
+  land's code: its source holds every land's functions, only the call is chosen.
+- 2026-12-16: DONE. one piece per land, the source byte-identical; blind review clean

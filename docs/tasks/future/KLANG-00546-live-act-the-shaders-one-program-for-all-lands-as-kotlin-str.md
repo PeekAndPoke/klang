@@ -31,3 +31,7 @@ The source is split into one piece per land, unchanged when assembled, in KLANG-
 ## History
 
 - 2026-12-16: created.
+
+Noted by KLANG-00550 (2026-12-16): the GLSL comment in `vLand` (`stage/_vista_painting.kt`) still says each program
+holds only its land's code. Every program's source holds all the lands' functions, only the call is behind the
+`VISTA` define. The comment is part of the pinned source, so it was left; correct it with the first real edit there.

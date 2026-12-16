@@ -152,7 +152,10 @@ Pure: `LightPlan.kt` (back rigs, `Strobe`), `WorldLook.kt` (the worlds, `?world=
 Drawing: `Stage.kt` (`Stage`: builds and runs it all), `Wall.kt`, `Fence.kt`, `Riser.kt`, `GroundFog.kt`,
 `MirrorFloor.kt`, `Around.kt`, `PlaceBand.kt`, `PlaceShapes.kt`, `Toolbox.kt`, `FarScene.kt` (the land drawn once a
 picture), `FarLand.kt` (the lands' shared shape: `FarLand`, `farMaterial`, `FarRing`), one file per land (`Sea.kt`,
-`Peaks.kt`, `Wood.kt`, `Abbey.kt`, `Desert.kt`), `ShadowSilhouette.kt`, `_around_painting.kt`, `_vista_painting.kt`.
+`Peaks.kt`, `Wood.kt`, `Abbey.kt`, `Desert.kt`), `ShadowSilhouette.kt`, `_around_painting.kt`, `_vista_painting.kt` (the
+vista's shared shader head, the switch `vLand` and `VISTA_GLSL` put together), and each land's piece of it beside
+(`_vista_sea.kt`, `_vista_peaks.kt`, `_vista_forest.kt`, `_vista_space.kt` with space's measures, `_vista_abbey.kt`,
+`_vista_desert.kt`; the sea's with its water's, its surf's and its shore's measures).
 
 **theatre** (audience and sky). Pure: `CrowdPlaces.kt` (where the audience stands), `Sky.kt`, `TheatreTiers.kt` (`TheatreLook`),
 `TheatreLights.kt` (fire or crystals at the aisles, `TheatreLightsFade`). Drawing:
