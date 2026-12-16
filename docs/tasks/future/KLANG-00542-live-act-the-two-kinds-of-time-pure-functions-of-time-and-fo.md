@@ -62,14 +62,86 @@ effect is redrawn). The gap is the followers that step by the frame's `dt` (the 
 opening, the theatre's crystals, the time of day's course, the front lamp's fade, the crowd): at 30 and at 120
 frames a second they can end a little apart, and after a jump they start from where they were.
 
-A check for the north star that does not exist yet (found 2026-12-16, taking stills for the cleanups): the app does
-not take `?t=` from the address (`showSwitches`: "a frozen show would never start"), so two stills of the same seed
-catch different moments and cannot be compared pixel by pixel. A way to draw a given second of a given seed through
-the app (or the demo host), twice, and compare the two pictures would be the north star's own test: same seed, same
-second, same picture, up to the picture's quality.
+The check for the north star (2026-12-16): `klangviz/tools/shots/same.py`, in the fact sheet below. It draws through
+the demo host, since the app does not take `?t=` from the address (`showSwitches`: "a frozen show would never start").
 
 Open: a show on live music that grows as it plays is the same for everyone only if the music is broadcast with it
 (KLANG-00535, KLANG-00540).
+
+## Fact sheet for the round (2026-12-16, read from the code and measured)
+
+### The test: the same seed and second, drawn again
+
+`klangviz/tools/shots/same.py` (see `klangviz/ref/shots.md`) draws one seed at one frozen second three times through
+the demo host, each from a page opened anew, and compares pixel by pixel: a and b after the same wait, c after a
+longer one. Measured on this machine, 1600 by 900, GPU, seed 7:
+
+| Run | Lands | a against b | a against c |
+|-----|-------|-------------|-------------|
+| t 62.1, wait 12 s and 36 s | sea, forest | identical (0.000) | identical (0.000) |
+| t 120, wait 2 s and 14 s | sea, peaks, forest, abbey, space, desert | 0.000 to 0.001 | 0.000 to 0.002 |
+| t 120, wait 2 s and 14 s | the closed wall | 0.000 to 0.009 | 0.12 to 0.16 |
+
+(Mean difference per pixel on a scale of 0 to 255; no pixel far off anywhere.) So a frozen show is the same picture
+every time, down to the last bit on most lands. The one difference found is on the closed wall: the eyes on the
+band's shadows come in over a second or so of the page's clock (`ShadowEyes`, below), so a still taken early lacks
+them.
+
+What this test cannot show: a running show. A frozen show lets every follower run until it rests; two machines that
+play up to the same second at different frame rates are not compared by it. That needs a way to play to a second
+and hold there, which is a question for the round (below).
+
+### Who steps by what
+
+Chance: none outside the seed (no `Random` without one, no `Math.random` in the live act).
+
+The clock itself (`ShowClock.showTime`): with a song, the music's transport; between two songs and in a show
+without music, the page's clock from where it was. So the show's time is the music's time while a song plays.
+
+Followers that step by the page's clock. One step is made in `Stage.light`: the milliseconds since the last frame,
+at most 0.25 s, 0 on the first frame. It drives:
+
+| Follower | What it remembers | Could it say where it rests at a time t? |
+|----------|-------------------|------------------------------------------|
+| The time of day (`WorldCourse`, `WorldTime.follow`) | the world's light as shown | yes: its target is a function of t and the seed (`WorldVisits`) |
+| The scenery (`SceneryManager`: the land shown, the fog, the veil, the wall's opening) | how far each has come, which land is behind the fog | its targets yes; the tour's swap depends on when the fog stood thick, so on the path |
+| The ghosts' creep and ease (`WorldLight.ghostCreep`, `ghostEase`) | how near they have come | yes while the look holds; after a change, on when it changed |
+| The haze's parting, the underworld's fade, what stands round the audience (`aroundSwap`) | a share each | yes: each follows a target that is a function of t |
+| The theatre's lights, fire or crystals (`TheatreLights.follow`, in the crowd) | how far each has turned | yes for the target; the turn itself is the maintainer's example of state that is fine |
+| The front lamp's fade (`FrontFade`) | its level | yes: the plan (`LightPlan.frontAt`) is a function of t |
+
+With a step of its own from the page's clock: the eyes on the shadows (`ShadowEyes`, its `crossing`), the one
+follower the test caught. The walk-in's house lights count frames of at most 0.25 s (`LightsUp.advance`).
+
+What follows from the 0.25 s cap and the page's clock, read from the code, not measured: a page that was hidden, or
+a machine below four frames a second, has its followers fall behind the music, since the music's time runs on and
+their steps are capped. They catch up afterwards, at their own pace.
+
+Followers that step by the show's time (the same on every machine, apart from where the frames fall):
+
+| Follower | After a jump in time |
+|----------|----------------------|
+| Tails that hang (`HangingTail.follow`), hair (`Medusa`, `ShadowHair`, `sinceLast`) | put at rest |
+| The camera's approach to someone walking at it (`Approach.next`) | begins anew |
+| The way a string player has walked (`WayWalked`) | measured anew from the stroll's start in steps of 0.1 s: this one already settles at a time |
+| The string players' strolls planned ahead (`planStringStrolls`) | a stroll that has begun stays; the plan grows with the time it is asked at |
+| The loudness heard on live music (`LiveLoudness`) | none: it has only what it heard |
+
+Memory that is a decision, not a motion: the changeover between songs (`Notstrom`: who leaves, who arrives, the
+poses eased from) and the camera's memory across songs (`CameraMemory`, a function of the songs played before).
+
+The picture only, by the page's clock, as the north star allows: the frame rate's judge and the sharpness steps
+(`LiveAct`, `CameraCut`, `FrameCost`), and how often the lacquer's room is drawn anew (`Lacquer`).
+
+### What this adds to the questions
+
+- Most followers on the page's clock follow a target that is already a function of the show's time. Stepping them by
+  the show's time instead (the difference of t between two frames) would take the wall clock out with no new model.
+  Unverified: whether any of them must go on while the show's time stands (a pause, the wait before the click).
+- The ones that depend on the path are few: the tour's swap of lands behind the fog, the ghosts after a change of
+  look, the planned strolls, the changeover. These are where "settle at a time" needs an answer each.
+- A test of a running show needs a switch that plays to a second and holds (or draws a fixed list of frame times).
+  The demo host is the place: it already takes the frozen time.
 
 ## Questions for the round
 
@@ -81,3 +153,5 @@ Open: a show on live music that grows as it plays is the same for everyone only 
 ## History
 
 - 2026-12-16: created; the maintainer's first take, a three-way split and the north star added the same day.
+- 2026-12-16: the fact sheet for the round and the first test of the north star (`same.py`): a frozen show is the
+  same picture every time; the followers listed by what they step by.

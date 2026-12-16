@@ -45,6 +45,17 @@ $PWD/tmp/<dir> 40 3 'seed=7&world=day&vista=sea&cam=-1.9,1.7,-1.9&at=0.1,1.3,-2.
 start, seconds kept, the query). The frames are `f-<n>-<ms>.jpg`; lay every second or fourth on a contact sheet,
 cropped to what moves. Wucht from his right side: the `cam` and `at` above (KLANG-00524).
 
+## The same show: one seed and second, drawn again
+
+`klangviz/tools/shots/same.py <absolute out dir> <land>...` is the north star's own test (KLANG-00542): three stills
+of one seed at one frozen second, each from a page opened anew, compared pixel by pixel. a and b wait the same time
+(what differs is chance the seed does not hold); c waits longer (what differs from a has not settled at the show's
+time). It prints the mean difference and the share of pixels far off, and writes `<land>-<cam>-ab.png` and `-ac.png`
+(a, the other, the difference four times brighter). `SEED`, `T`, `WAIT`, `LONG`, `WORLD`, `CAMS`, `EXTRA` in the
+environment. It draws through the demo host, which takes `?t=`: build it first
+(`console/with-build-lock.sh ./gradlew :klangviz-demo:jsBrowserDistribution`); it needs the recording beside it. It
+keeps the render rules itself. A frozen show only: it does not compare two running shows.
+
 ## Reading a still
 
 Switches for stills are in `ref/code-map.md` section 1 (`t=` freezes the show, but not in the notstrom app, `seed=` picks the performance, `nohud`).
