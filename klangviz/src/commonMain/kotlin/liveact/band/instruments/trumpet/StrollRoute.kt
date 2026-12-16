@@ -309,10 +309,10 @@ class StrollRoute(
      * null but while she passes one (since 2026-11-21: a visit without a glance at the one she visits is no visit).
      * She does not really stop beside them: the eye contact is made walking by (the maintainer, 2026-11-29: "she
      * should not really stop. eye contact while walking by"). So the look begins up to [VISIT_LEAD] seconds before
-     * she is beside them, while she still walks there, and ends as long
-     * after she has walked on (never longer than a little under half of the leg on that side, so two visits of a
-     * round keep apart), eased in and out over [VISIT_EASE] seconds. With the look her shoulders turn a little to
-     * them, at the most by [VISIT_TURN] (where they stand behind her, to the side they are on).
+     * she is beside them, while she still walks there, and ends as long after she has walked on (never longer than a
+     * little under half of the leg on that side, so two visits of a round keep apart), eased in over [VISIT_EASE]
+     * seconds and out over [VISIT_FALL]. With the look her shoulders turn a little to them, at the most by
+     * [VISIT_TURN] (where they stand behind her, to the side they are on).
      */
     internal fun visitAt(x: Double): Visiting? {
         if (x <= 0.0) {
@@ -328,7 +328,7 @@ class StrollRoute(
             val end = worked.walks[i + 1].start + min(VISIT_LEAD, VISIT_LEG_SHARE * worked.walks[i + 1].time)
 
             if (into >= start && into <= end) {
-                val share = smooth((into - start) / VISIT_EASE) * smooth((end - into) / VISIT_EASE)
+                val share = smooth((into - start) / VISIT_EASE) * smooth((end - into) / VISIT_FALL)
 
                 return Visiting(who = who, share = share, turn = share * turns.getValue(who))
             }
@@ -802,8 +802,14 @@ class StrollRoute(
         internal const val VISIT_LEAD = 2.5
         internal const val VISIT_LEG_SHARE = 0.45
 
-        /** She turns to the one she visits and looks at them over this many seconds, and away again (see [visitAt]). */
+        /** She turns to the one she visits and looks at them over this many seconds (see [visitAt]). */
         internal const val VISIT_EASE = 1.0
+
+        /**
+         * And turns away again over this many, more slowly than she turned to them (the maintainer, 2026-12-16: "The
+         * backward movement has to always be slower than the movement turning to"), as her other looks let go.
+         */
+        internal const val VISIT_FALL = 1.6
 
         /**
          * The most she turns to the one she visits, in radians: 15 degrees, her shoulders only, as she walks by (it

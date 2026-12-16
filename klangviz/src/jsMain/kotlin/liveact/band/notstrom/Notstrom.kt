@@ -41,7 +41,9 @@ import io.peekandpoke.klang.viz.liveact.band.instruments.marimba.MarimbaPlayer
 import io.peekandpoke.klang.viz.liveact.band.instruments.strings.StringMaterials
 import io.peekandpoke.klang.viz.liveact.band.instruments.strings.StringPlayer
 import io.peekandpoke.klang.viz.liveact.band.instruments.strings.StringStroller
+import io.peekandpoke.klang.viz.liveact.band.instruments.trumpet.Stroller
 import io.peekandpoke.klang.viz.liveact.band.instruments.trumpet.TrumpetPlayer
+import io.peekandpoke.klang.viz.liveact.band.instruments.trumpet.lookReach
 import io.peekandpoke.klang.viz.liveact.band.members.Members
 import io.peekandpoke.klang.viz.liveact.band.skills.IDLE_MARGIN
 import io.peekandpoke.klang.viz.liveact.band.skills.IdleInUse
@@ -63,6 +65,7 @@ import io.peekandpoke.klang.viz.liveact.song.testCall
 import io.peekandpoke.klang.viz.liveact.song.testRiff
 import io.peekandpoke.klang.viz.liveact.song.testTune
 import io.peekandpoke.klang.viz.liveact.theatre.CrowdPlaces
+import io.peekandpoke.klang.viz.liveact.turnedAwayEdge
 import io.peekandpoke.klang.viz.liveact.vec
 import io.peekandpoke.klang.workshop.threejs.Gltf
 import io.peekandpoke.klang.workshop.threejs.asMeshStandardMaterial
@@ -72,16 +75,18 @@ import io.peekandpoke.klang.workshop.threejs.lerp
 import io.peekandpoke.klang.workshop.threejs.materials
 import io.peekandpoke.klang.workshop.threejs.name
 import io.peekandpoke.klang.workshop.threejs.quaternion
+import io.peekandpoke.klang.workshop.threejs.worldToLocal
 import io.peekandpoke.kraft.addons.threejs.js.Object3D
 import io.peekandpoke.kraft.addons.threejs.js.Scene
 import io.peekandpoke.kraft.addons.threejs.js.Vector3
-import kotlin.math.atan2
-import kotlin.math.cos
-import kotlin.math.max
-import kotlin.math.sin
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlin.math.atan2
+import kotlin.math.cos
+import kotlin.math.floor
+import kotlin.math.max
+import kotlin.math.sin
 
 /**
  * Notstrom, the band: it loads the six figures by their sheets (see [Members]), dresses them, places them by the
@@ -704,7 +709,32 @@ class Notstrom private constructor(
      */
     private fun stringReachOf(player: Player): (Look, Double, Double) -> Double = { look, yaw, t ->
         strolling?.takeIf { it.first == player }?.second?.reach(look = look, yaw = yaw, t = t)
-            ?: headReach(angle = yaw, behind = look.behind)
+            ?: wanderingReach(player = player, look = look, yaw = yaw, t = t)
+    }
+
+    /**
+     * How far [player]'s head takes [look] off the stroll, at [yaw] off the way they face, at [t]: as far as a head
+     * takes a look there (`headReach`), and where the look wanders out of sight ([Look.atWhen]), letting go of it over
+     * [Stroller.LOOK_LET_GO] seconds, by where it lay then as seen the way they face now (see [lookReach]).
+     */
+    private fun wanderingReach(player: Player, look: Look, yaw: Double, t: Double): Double {
+        val atWhen = look.atWhen ?: return headReach(angle = yaw, behind = look.behind)
+        val root = rig(player).root
+        val grid = floor(t / Stroller.LOOK_STEP) * Stroller.LOOK_STEP
+
+        return lookReach(
+            t = t,
+            yaw = yaw,
+            reach = { angle -> headReach(angle = angle, behind = look.behind) },
+            yawBefore = { k ->
+                val then = root.worldToLocal(atWhen(grid - k * Stroller.LOOK_STEP).clone())
+
+                atan2(then.x, then.z)
+            },
+            fall = Stroller.LOOK_LET_GO,
+            step = Stroller.LOOK_STEP,
+            edge = turnedAwayEdge(behind = look.behind),
+        )
     }
 
     /**
@@ -831,7 +861,13 @@ class Notstrom private constructor(
             val gait = character(player).gait
             // (on a stroll the hips move as the kind of walk has them, as the trumpet player's do)
             val hips = stroll?.hips?.let { kind ->
-                strollHips(rig = rig(player), stride = strideOf(rig(player), walk), going = walk.going, amount = gait.hipsWith(kind))
+                strollHips(
+                    rig = rig(player),
+                    stride = strideOf(rig(player), walk),
+                    going = walk.going,
+                    amount = gait.hipsWith(kind),
+                    hollow = gait.hollow,
+                )
             } ?: walkInHips(rig = rig(player), walk = walk, gait = gait)
             // one whose place is on the floor sits down over the first SIT seconds after arriving there
             val down = if (plot.places.getValue(player).sits) smooth(walk.since / SIT) else 0.0

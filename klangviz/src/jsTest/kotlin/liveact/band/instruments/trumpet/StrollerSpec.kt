@@ -10,6 +10,7 @@ import io.kotest.core.spec.style.StringSpec
 import io.kotest.matchers.ints.shouldBeGreaterThan
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
+import io.peekandpoke.klang.viz.liveact.TURNED_AWAY_EDGE
 import io.peekandpoke.klang.viz.liveact.Three
 import io.peekandpoke.klang.viz.liveact.band.Player
 import io.peekandpoke.klang.viz.liveact.band.skills.Look
@@ -20,6 +21,7 @@ import io.peekandpoke.klang.viz.liveact.vec
 import io.peekandpoke.kraft.addons.registry.AddonRegistry.Companion.addons
 import io.peekandpoke.kraft.addons.registry.addons
 import io.peekandpoke.kraft.addons.threejs.ThreeJsAddon
+import io.peekandpoke.kraft.addons.threejs.js.Vector3
 import io.peekandpoke.kraft.addons.threejs.threeJs
 import io.peekandpoke.kraft.components.NoProps
 import io.peekandpoke.kraft.components.PureComponent
@@ -29,6 +31,8 @@ import io.peekandpoke.kraft.testing.eventually
 import io.peekandpoke.kraft.vdom.VDom
 import kotlinx.html.Tag
 import kotlinx.html.div
+import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.sin
@@ -179,6 +183,63 @@ class StrollerSpec : StringSpec({
 
             stares shouldBeGreaterThan 10
             visited shouldBe setOf(Player.Wucht, Player.Rune)
+        }
+    }
+
+    "a look that wanders out of sight by itself is let go as slowly, by where it lay before (Look.atWhen)" {
+        withThree { three ->
+            Three.addon = three
+
+            val slow = stroller(slow = 1.5, time = StrollTime(from = 30.0, to = 630.0))
+
+            // a place going round the stage, 15 m out, once in 4 s: it leaves her sight whichever way she faces, and
+            // nears straight behind her while the look is still held
+            fun round(at: Double): Vector3 = vec(15.0 * sin(at * PI / 2), 1.5, 15.0 * cos(at * PI / 2))
+
+            val dt = 1.0 / 30
+            val most = 1.5 / 1.6 * dt
+            var before = Double.NaN
+            var yawBefore = Double.NaN
+            var plainBefore = Double.NaN
+            var snaps = 0
+            var t = 30.0
+
+            while (t < 640.0) {
+                val look = Look(share = 1.0, at = round(t), atWhen = ::round)
+                val walk = slow.walkAt(t)
+                val off = atan2(look.at.x - walk.at.x, look.at.z - walk.at.z) - walk.turn
+                val yaw = atan2(sin(off), cos(off))
+                val held = slow.reach(look = look, yaw = yaw, t = t)
+                val plain = headReach(angle = yaw, behind = false)
+
+                // (where it nears straight behind, the wide edge ends it: not a fall of the look's own)
+                if (before == before && overShoulder(angle = yaw, edge = TURNED_AWAY_EDGE) >= 1.0) {
+                    withClue("at $t") {
+                        (held >= before - most - 1e-9) shouldBe true
+                    }
+                }
+
+                // and there, never faster than the wide edge falls as the place goes round her (its soft S's slope is
+                // 1.5 at the most, over TURNED_AWAY_EDGE radians), with the let-go on top
+                if (before == before) {
+                    val turned = abs(atan2(sin(yaw - yawBefore), cos(yaw - yawBefore)))
+
+                    withClue("at $t, near behind her (yaw $yaw)") {
+                        (held >= before - most - turned * 1.5 / TURNED_AWAY_EDGE - 1e-9) shouldBe true
+                    }
+                }
+
+                if (plainBefore == plainBefore && plain < plainBefore - most) {
+                    snaps++
+                }
+
+                before = held
+                yawBefore = yaw
+                plainBefore = plain
+                t += dt
+            }
+
+            snaps shouldBeGreaterThan 0
         }
     }
 

@@ -8,6 +8,8 @@ Opens [url] of the built notstrom app with app-shot's own pieces (its server, it
 priority; app_shot.py stays as it is), presses "Start the show", waits [wait] seconds, then keeps every frame Chrome's
 screencast sends for [seconds] seconds, as <out>/f-<nnn>-<ms>.jpg (ms since the first frame), and a contact sheet.
 Usage: burst.py <absolute out dir> <wait s> <seconds> '<query, e.g. seed=7&cam=..&at=..>'
+With BURST_DUMP=<a JavaScript expression> in the environment, its value at the end (as JSON) goes to <out>/dump.json:
+for a debugging build that gathers numbers in the page, frame by frame.
 """
 import base64
 import json
@@ -109,6 +111,21 @@ def main():
 
         ws.send(json.dumps({"id": next(ids), "method": "Page.stopScreencast", "params": {}}))
         print(f"burst: {len(frames)} frames in {out}", flush=True)
+
+        # what a debugging build gathered in the page while the burst ran: BURST_DUMP names a JavaScript expression,
+        # its value (as JSON) goes to <out>/dump.json
+        dump = os.environ.get("BURST_DUMP")
+
+        if dump:
+            got = call("Runtime.evaluate", expression=f"JSON.stringify({dump})", returnByValue=True)
+
+            if "exceptionDetails" in got or "result" not in got:
+                print(f"burst: {dump} failed: {got.get('exceptionDetails', got)}", flush=True)
+
+            with open(os.path.join(out, "dump.json"), "w") as f:
+                f.write(got.get("result", {}).get("value") or "null")
+
+            print(f"burst: {dump} in {os.path.join(out, 'dump.json')}", flush=True)
     finally:
         os.killpg(chrome.pid, 15)
 

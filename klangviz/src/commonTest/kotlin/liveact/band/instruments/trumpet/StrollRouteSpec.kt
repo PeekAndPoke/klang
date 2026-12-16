@@ -529,6 +529,34 @@ class StrollRouteSpec : StringSpec({
         visited shouldBe OTHERS.keys
     }
 
+    "she looks away from the one she visits more slowly than she turned to them" {
+        // (the maintainer, 2026-12-16: "The backward movement has to always be slower than the movement turning to")
+        // the steepest the look rises and falls over every visit of the first 60 rounds of a few seeds
+        val step = 0.01
+
+        for (seed in SEEDS) {
+            val route = StrollRoute(seed = seed, restTurn = 0.1, closest = CLOSEST, others = OTHERS_OFF)
+            var toward = 0.0
+            var back = 0.0
+            var before = 0.0
+            var x = 0.0
+
+            while (x < route.startOf(60)) {
+                val share = route.visitAt(x)?.share ?: 0.0
+
+                toward = max(toward, (share - before) / step)
+                back = max(back, (before - share) / step)
+                before = share
+                x += step
+            }
+
+            withClue("seed $seed: toward at most $toward a second, back at most $back") {
+                (toward > 0.0) shouldBe true
+                (back < toward) shouldBe true
+            }
+        }
+    }
+
     "where she stands to visit one, she hides nobody from the total" {
         // (the spots' own word: "beside them as the total sees them, so she hides nobody there") Seen from where the
         // total stands, each spot lies 0.4 m or more off the line of sight to every one of the band behind her. In
@@ -616,6 +644,12 @@ class StrollRouteSpec : StringSpec({
                     }
 
                     val middle = route.visitAt(0.5 * (from + to))
+
+                    // (full in the middle where the look has turned to them and not yet begun to go back: the way
+                    // back, slower, may reach into a stay that a short leg follows)
+                    if (0.5 * (to - from) + lead < StrollRoute.VISIT_EASE || 0.5 * (to - from) + trail < StrollRoute.VISIT_FALL) {
+                        continue
+                    }
 
                     withClue("seed $seed, round $round: in the middle of her stay beside $who (toward them $toward)") {
                         middle?.share shouldBe (1.0 plusOrMinus 1e-9)

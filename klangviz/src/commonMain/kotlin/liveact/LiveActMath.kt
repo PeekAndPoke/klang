@@ -38,10 +38,26 @@ fun inSight(angle: Double): Double = smooth((cos(angle) + 0.1) / 0.4)
 
 /**
  * How far someone looks over their shoulder at one who stands at [angle] off straight ahead of them (radians,
- * either side): all the way (1) but for the last half radian, and not at all (0) at one straight behind them. There
- * the nearer shoulder changes sides, so a look let go of in between never jumps from one shoulder to the other.
+ * either side): all the way (1) but for the last [edge] radians (half a radian unless given), and not at all (0) at
+ * one straight behind them. There the nearer shoulder changes sides, so a look let go of in between never jumps from
+ * one shoulder to the other.
  */
-fun overShoulder(angle: Double): Double = smooth((PI - abs(angle)) / 0.5)
+fun overShoulder(angle: Double, edge: Double = 0.5): Double = smooth((PI - abs(angle)) / edge)
+
+/**
+ * How wide the last stretch before straight behind is over which a look that is no look over the shoulder (at the
+ * crowd, at the camera) is let go of as the figure turns away (radians, from some 94 degrees on): where it is held
+ * out of sight a while (see `lookReach`), it never goes all at once as the figure turns its back to it (the
+ * maintainer, 2026-12-16: "The backward movement has to always be slower than the movement turning to").
+ */
+const val TURNED_AWAY_EDGE = 1.5
+
+/**
+ * Over how much of the last stretch before straight behind a look is let go of as the figure turns away from it
+ * (radians): half a radian for a look over the shoulder at one of the band ([behind]), [TURNED_AWAY_EDGE] for any
+ * other (see `lookReach`).
+ */
+fun turnedAwayEdge(behind: Boolean): Double = if (behind) 0.5 else TURNED_AWAY_EDGE
 
 /**
  * How far a head takes a look at what stands at [angle] off straight ahead (radians, either side), 0 to 1: a look

@@ -426,7 +426,7 @@ class TrumpetPlayer(
         val step = min(0.8 * s, walk.speed * 0.6 * 4 * 60 / bpm)
         val swing = cos(2 * PI * stride)                        // 1 as the left foot lands ahead
         val dip = going * (0.5 + 0.5 * cos(2 * PI * beat))      // 1 on the beat
-        val motion = hips ?: strollHips(rig = rig, stride = stride, going = going, amount = gait.hipsWith(walk.hips))
+        val motion = hips ?: strollHips(rig = rig, stride = stride, going = going, amount = gait.hipsWith(walk.hips), hollow = gait.hollow)
 
         rig.reset()
         rig.update()

@@ -15,11 +15,22 @@ import io.peekandpoke.kraft.addons.threejs.js.Vector3
  * way), toward [at], a place in the world. [at] may be a live vector (the camera's place, which the show keeps up to
  * date): it is read when the head turns. [behind]: the place may lie behind the member (another member), and the
  * head turns toward it as far as a neck turns comfortably (`COMFORTABLE_YAW`), over the shoulder (not at one
- * straight behind); else the look lets go where the place is out of sight (see `headReach`). [still]: a stare, which calms the nod and the wander while
- * it lasts, as far as it is taken (the trumpet player's whole nod; a string player's head's). How the head turns to
- * it is the pose's own.
+ * straight behind); else the look lets go where the place is out of sight (see `headReach`). [still]: a stare, which
+ * calms the nod and the wander while it lasts, as far as it is taken (the trumpet player's whole nod; a string
+ * player's head's). [atWhen]: where a look that wanders lay at another moment (seconds on the show's clock), so that
+ * a head lets go of it slowly where it wanders out of sight, as it lets go of one it turns away from (see
+ * `Stroller.reach`); null for one that stays (the maintainer, 2026-12-16: "The backward movement has to always be
+ * slower than the movement turning to"). The camera is the known exception: it moves on a flight, and a look at it
+ * has no past of its own yet, so a camera that flies out of sight is still let go as fast as it goes (KLANG-00533,
+ * the architecture round on the band's motion). How the head turns to it is the pose's own.
  */
-class Look(val share: Double, val at: Vector3, val behind: Boolean = false, val still: Boolean = false)
+class Look(
+    val share: Double,
+    val at: Vector3,
+    val behind: Boolean = false,
+    val still: Boolean = false,
+    val atWhen: ((Double) -> Vector3)? = null,
+)
 
 /**
  * Where a look can go, built once by the band: the [camera]'s place (the vector the show keeps up to date), where a
@@ -57,13 +68,17 @@ fun lookAt(who: Player, skills: List<Skill>, t: Double, roll: (Double) -> Double
             is CrowdGaze -> when {
                 places.crowd.isEmpty() -> null
                 else -> {
-                    val move = skill.spotAt(t = t, roll = roll, spots = places.crowd.size)
-                    val from = places.crowd[move.from]
-                    val to = places.crowd[move.to]
-                    val w = move.share
-                    val at = vec(x = from.x + (to.x - from.x) * w, y = from.y + (to.y - from.y) * w, z = from.z + (to.z - from.z) * w)
+                    // where the gaze lies at a moment: on its way from one spot to the next, or on one
+                    fun gazeAt(at: Double): Vector3 {
+                        val move = skill.spotAt(t = at, roll = roll, spots = places.crowd.size)
+                        val from = places.crowd[move.from]
+                        val to = places.crowd[move.to]
+                        val w = move.share
 
-                    Look(share = used.share, at = at)
+                        return vec(x = from.x + (to.x - from.x) * w, y = from.y + (to.y - from.y) * w, z = from.z + (to.z - from.z) * w)
+                    }
+
+                    Look(share = used.share, at = gazeAt(t), atWhen = ::gazeAt)
                 }
             }
         }

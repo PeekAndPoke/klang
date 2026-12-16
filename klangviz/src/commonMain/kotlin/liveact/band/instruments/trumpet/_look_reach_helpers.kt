@@ -5,6 +5,7 @@
 
 package io.peekandpoke.klang.viz.liveact.band.instruments.trumpet
 
+import io.peekandpoke.klang.viz.liveact.TURNED_AWAY_EDGE
 import io.peekandpoke.klang.viz.liveact.overShoulder
 import io.peekandpoke.klang.viz.liveact.smooth
 import kotlin.math.floor
@@ -47,9 +48,10 @@ fun heldReach(t: Double, now: Double, before: List<Pair<Double, Double>>, fall: 
  * seconds before [t] ([yawBefore]: where the place lay at the grid's [k]th moment back, k from 0, at
  * `floor(t / step) * step - k * step`; null where her way before is not known, and the look is as far as it is now).
  *
- * Never more than a look over the shoulder goes ([overShoulder]): nothing straight behind her, so a look that
- * crosses behind her (where the head's turn changes from one shoulder to the other) goes to nothing there, and
- * the share never jumps.
+ * Never more than a look over the shoulder goes ([overShoulder], over its last [edge] radians): nothing straight
+ * behind her, so a look that crosses behind her (where the head's turn changes from one shoulder to the other) goes
+ * to nothing there, and the share never jumps. [edge]: half a radian for a look over the shoulder at one of the band;
+ * [TURNED_AWAY_EDGE] for any other, so it is let go of slowly as she turns her back to it.
  */
 fun lookReach(
     t: Double,
@@ -58,6 +60,7 @@ fun lookReach(
     yawBefore: ((Int) -> Double)?,
     fall: Double,
     step: Double,
+    edge: Double = 0.5,
 ): Double {
     val now = reach(yaw)
 
@@ -69,5 +72,5 @@ fun lookReach(
     // the moments that can count: younger than the fall
     val before = (0 until (fall / step).roundToInt()).map { k -> (grid - k * step) to reach(yawBefore(k)) }
 
-    return min(heldReach(t = t, now = now, before = before, fall = fall), overShoulder(yaw))
+    return min(heldReach(t = t, now = now, before = before, fall = fall), overShoulder(angle = yaw, edge = edge))
 }

@@ -524,6 +524,10 @@ class StringPlayer(
                 // toward one of the band the head turns as far as a neck turns comfortably, no farther (as the eye
                 // contact and the trumpet player's looks at the band do)
                 toward = comfortableYaw(toward)
+            } else {
+                // any other only as far as a head turns (a look held a while out of sight, see `Look.atWhen`, never
+                // turns it further; as the trumpet player's)
+                toward = max(-Rig.MOST_YAW, min(Rig.MOST_YAW, toward))
             }
 
             yaw += (toward - 0.18 * mirror - yaw) * share     // the chest is turned 0.18 already
@@ -540,9 +544,9 @@ class StringPlayer(
         rig.turn("neck", X_AXIS, bang * 0.4 * held * parts.head * (1 - 0.7 * look))
         rig.turn("head", X_AXIS, (0.12 - 0.18 * up + bang * held * parts.head) * (1 - 0.8 * look) - pitch)
 
-        if (look < 0.5) {
-            mover.apply(rig = rig, t = t, calm = 0.8 * calm)
-        }
+        // the wander fades out as the head takes a look and back in as it lets go, never switched at once (a switch
+        // at half a look gave the head's way back a jolt)
+        mover.apply(rig = rig, t = t, calm = max(0.8 * calm, smooth((look - 0.3) / 0.4)))
 
         rig.turn("head", Y_AXIS, yaw)
 

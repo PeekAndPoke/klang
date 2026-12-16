@@ -70,6 +70,8 @@ gates the band's shadows).
   geometry where something moves, must be lit or needs parallax, even far away: a pure split by distance was rejected
   ("the desert and giant statue vista would need a statue 1km far away or so which should also be lit").
 - The crowd and the theatre's interior stay as they are unless the maintainer asks.
+- A head goes back from a look more slowly than it turned toward it, always (the maintainer, 2026-12-16: "The
+  backward movement has to always be slower than the movement turning to"); a new look or turn keeps to it.
 - The vistas so far read sinister; new ones should also be triumphant, "yes to life" (2026-12-13). Concept art in
   `klang-ai/notstrom/concept-art/` (`_vistas-2026-12-13/`: the desert with the statue, the palace, four bright lands).
 - Songs are scores the live act reads; it never edits a song's code ("Please do nothing to the code of Schmetterling").
@@ -130,6 +132,12 @@ gates the band's shadows).
 
 ## History
 
+- 2026-12-16: every look goes back more slowly than it came (the maintainer's rule): a look that wanders (`Look.atWhen`,
+  Sirene's crowd gaze) is let go over 1.6 s by where it lay then, a look at the crowd or the camera over a wide edge
+  (`TURNED_AWAY_EDGE`) as the figure turns its back to it, the eye contact back over 1.4 s; a hollow back as a trait of
+  each member (`Gait.hollow`, Sirene's 1.0: the pelvis tipped, the hips back, the upper body upright over the feet);
+  Rune's crossed mallets down over 2.4 s; the lighthouse at two thirds, turning in 14 s; space's foot bars from rib to
+  rib (KLANG-00533 for the looks' rule, KLANG-00528 for the sea).
 - 2026-12-16: the sea's rocks as bodies of worn layers, a lighthouse turning its beam, the sea open behind the stage,
   bigger waves with surf, a shore behind the fence (KLANG-00528); Wucht upright, a third less wind-up.
 - 2026-12-16: the riser's glow in the drums' highlight colour (`DRUM_GLOW_COLOR`), reaching 0.35 m with a crisp edge;

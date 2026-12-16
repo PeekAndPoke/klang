@@ -14,6 +14,7 @@ import io.peekandpoke.klang.viz.liveact.camera.TOTAL_DRIFT_Y
 import io.peekandpoke.klang.viz.liveact.camera.TOTAL_DRIFT_Z
 import io.peekandpoke.klang.viz.liveact.headReach
 import io.peekandpoke.klang.viz.liveact.smooth
+import io.peekandpoke.klang.viz.liveact.turnedAwayEdge
 import io.peekandpoke.klang.viz.liveact.vec
 import io.peekandpoke.kraft.addons.threejs.js.Vector3
 import kotlin.math.PI
@@ -263,25 +264,30 @@ class Stroller(
      * the way the figure faces now (radians, either side): as far as a head takes a look there (`headReach`), and
      * where the stroll has turned the figure away from it, letting go of it slowly, over [LOOK_LET_GO] seconds, as a
      * look falls (see [lookReach]), by where the stroll had the figure and which way it faced at the moments
-     * [LOOK_STEP] apart before [t] (see [walkAt]). [past]: those moments' walks by their number back, kept by the
-     * caller for one frame, so that several looks share them. As the trumpet player's looks on her strolls go.
+     * [LOOK_STEP] apart before [t] (see [walkAt]), and where the look wanders ([Look.atWhen]) by where it lay then:
+     * so a look that wanders out of sight is let go as slowly. [past]: those moments' walks by their number back,
+     * kept by the caller for one frame, so that several looks share them. As the trumpet player's looks on her
+     * strolls go.
      */
     fun reach(look: Look, yaw: Double, t: Double, past: MutableMap<Int, TrumpetPlayer.Walk> = HashMap()): Double {
         val grid = floor(t / LOOK_STEP) * LOOK_STEP
 
-        fun yawFrom(from: TrumpetPlayer.Walk): Double {
-            val off = atan2(look.at.x - from.at.x, look.at.z - from.at.z) - from.turn
+        fun yawFrom(from: TrumpetPlayer.Walk, at: Vector3): Double {
+            val off = atan2(at.x - from.at.x, at.z - from.at.z) - from.turn
 
             return atan2(sin(off), cos(off))
         }
+
+        fun lookAt(k: Int): Vector3 = look.atWhen?.invoke(grid - k * LOOK_STEP) ?: look.at
 
         return lookReach(
             t = t,
             yaw = yaw,
             reach = { angle -> headReach(angle = angle, behind = look.behind) },
-            yawBefore = { k -> yawFrom(past.getOrPut(k) { walkAt(grid - k * LOOK_STEP) }) },
+            yawBefore = { k -> yawFrom(from = past.getOrPut(k) { walkAt(grid - k * LOOK_STEP) }, at = lookAt(k)) },
             fall = LOOK_LET_GO,
             step = LOOK_STEP,
+            edge = turnedAwayEdge(behind = look.behind),
         )
     }
 

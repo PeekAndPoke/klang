@@ -52,6 +52,40 @@ class EyeContactSpec : StringSpec({
         with: List<Pair<Player, Player>> = pairs,
     ): ContactInUse? = contactAt(t = t, timing = TIMING, roll = roll, pairs = with, her = Player.Sirene, herNotes = herNotes)
 
+    "every head goes back more slowly than it turned toward the other" {
+        // the steepest turn toward and the steepest turn back of each head, over uses with the other answering as
+        // soon as it can and as late (the maintainer, 2026-12-16: "The backward movement has to always be slower than
+        // the movement turning to")
+        for (late in listOf(0.0, 0.5, 1.0)) {
+            val roll = rolls(late = late)
+            val times = (0..800).map { it / 100.0 }
+            val turns = times.map { contact(t = it, roll = roll) }
+
+            val heads = listOf<Pair<String, (ContactInUse) -> Double>>("first" to { c -> c.firstTurn }, "second" to { c -> c.secondTurn })
+
+            for ((name, of) in heads) {
+                val shares = turns.map { c -> if (c == null) 0.0 else of(c) }
+                val steps = shares.zipWithNext { a, b -> (b - a) / 0.01 }
+                val toward = steps.max()
+                val back = -steps.min()
+
+                withClue("the $name head, answered at late $late: toward at most $toward a second, back at most $back") {
+                    (back < toward) shouldBe true
+                }
+            }
+        }
+
+        // the first one's glance on its own: answered as late as can be, it is back before the first looks again
+        val glance = (0..800).map { contact(t = it / 100.0, roll = rolls(late = 1.0))?.firstTurn ?: 0.0 }
+        val from = glance.indexOfFirst { it > 0 }
+        val until = (from until glance.size).first { glance[it] == 0.0 }
+        val steps = glance.subList(from - 1, until + 1).zipWithNext { a, b -> (b - a) / 0.01 }
+
+        withClue("the first one's glance: toward at most ${steps.max()} a second, back at most ${-steps.min()}") {
+            (-steps.min() < steps.max()) shouldBe true
+        }
+    }
+
     "a use: the first glances, the other answers late, they share the look with a nod, and both are back by its end" {
         // every draw 0: the slot from 0 s, its use from 0.2 s to 7.35 s; both look from 4.5 s to 5.2 s; the other
         // answers one second after the glance, which so comes at 2.2 s

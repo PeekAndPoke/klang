@@ -151,7 +151,7 @@ class StrollHome(
     /**
      * Whom she visits at [t] (seconds into the show), and how far she looks and turns to them: her route's (see
      * [StrollRoute.visitAt]), and where she leaves it while she looks at one (her way home begins there), let go over
-     * [StrollRoute.VISIT_EASE] seconds from then. Null but while she passes one. It goes by the time, the route
+     * [StrollRoute.VISIT_FALL] seconds from then. Null but while she passes one. It goes by the time, the route
      * and when she left it alone, so a replaced stroll visits as the one it replaces did.
      */
     fun visitAt(t: Double): StrollRoute.Visiting? {
@@ -167,7 +167,7 @@ class StrollHome(
             return on
         }
 
-        val stays = 1 - smooth((x - leftRoute) / StrollRoute.VISIT_EASE)
+        val stays = 1 - smooth((x - leftRoute) / StrollRoute.VISIT_FALL)
 
         return StrollRoute.Visiting(who = on.who, share = on.share * stays, turn = on.turn * stays)
     }

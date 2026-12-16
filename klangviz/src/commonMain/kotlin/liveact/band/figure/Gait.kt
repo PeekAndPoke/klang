@@ -13,9 +13,16 @@ package io.peekandpoke.klang.viz.liveact.band.figure
  * knees stay bent as they walk, 0 a stork's straight legs to 1 a cat's sneaking ([WalkStyle.sneak]); each member
  * their own, round a person's ([WalkStyle.HUMAN]; the maintainer, 2026-11-29: "the default would vary per person and
  * would center around a human like default"). [elbows]: likewise how far their elbows stay bent as the arms swing
- * ([WalkStyle.elbows]).
+ * ([WalkStyle.elbows]). [hollow]: how hollow their back is as they walk, the pelvis tipped forward and the hips a
+ * little back ([HipMotion.tip], [HipMotion.seat]), 0 straight to 1 Sirene's; each member their own (the maintainer,
+ * 2026-12-16: "Maybe the "hollow back"-nes should be a trait of each character").
  */
-data class Gait(val hips: Double, val sneak: Double = WalkStyle.HUMAN, val elbows: Double = WalkStyle.HUMAN_ELBOWS) {
+data class Gait(
+    val hips: Double,
+    val sneak: Double = WalkStyle.HUMAN,
+    val elbows: Double = WalkStyle.HUMAN_ELBOWS,
+    val hollow: Double = HipMotion.HOLLOW_HUMAN,
+) {
     /** How much the hips move on a walk of the [kind]: the member's own times the kind's. */
     fun hipsOn(kind: WalkKind): Double = hips * kind.hips
 

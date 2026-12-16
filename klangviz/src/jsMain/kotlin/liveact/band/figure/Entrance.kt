@@ -5,6 +5,7 @@
 
 package io.peekandpoke.klang.viz.liveact.band.figure
 
+import io.peekandpoke.klang.viz.liveact.X_AXIS
 import io.peekandpoke.klang.viz.liveact.Y_AXIS
 import io.peekandpoke.klang.viz.liveact.Z_AXIS
 import io.peekandpoke.klang.viz.liveact.band.Entrance
@@ -87,14 +88,15 @@ fun walkInHips(rig: Rig, walk: WalkIn, gait: Gait): HipMotion = HipMotion.at(
     amount = gait.hipsOn(WalkKind.WalkIn),
     s = rig.s,
     hipHalf = rig.hipHalf,
+    hollow = gait.hollow,
 )
 
 /**
  * The hips' motion of a stroll at [stride] (see [HipMotion.at]) for [rig]: [going] how far it walks, [amount] how
- * much its hips move.
+ * much its hips move, [hollow] how hollow its back is ([Gait.hollow]).
  */
-fun strollHips(rig: Rig, stride: Double, going: Double, amount: Double): HipMotion =
-    HipMotion.at(stride = stride, going = going, amount = amount, s = rig.s, hipHalf = rig.hipHalf)
+fun strollHips(rig: Rig, stride: Double, going: Double, amount: Double, hollow: Double): HipMotion =
+    HipMotion.at(stride = stride, going = going, amount = amount, s = rig.s, hipHalf = rig.hipHalf, hollow = hollow)
 
 /**
  * Moves the hips of [rig] by [motion] (see [HipMotion]), and the belly and the chest answer: called after the
@@ -102,8 +104,14 @@ fun strollHips(rig: Rig, stride: Double, going: Double, amount: Double): HipMoti
  * turn against the legs, where the walk has one (see [HipMotion.SHOULDERS]), turned with the chest's answer.
  */
 fun walkHips(rig: Rig, motion: HipMotion, shoulders: Double = 0.0) {
-    rig.moveHips(vec(motion.sway, -motion.lower, 0.0))
+    rig.moveHips(vec(motion.sway, -motion.lower, -motion.seat))
     rig.turn("hips", Y_AXIS, motion.yaw)
+    // a hollow back: the pelvis tipped forward, the belly and the chest bending back above it as far as it tipped,
+    // and the chest leaning forward a little on top, so the upper body stands upright over the feet with the hips
+    // back (a turn round the figure's x, to its left, bends a bone forward where it is positive, as `SIT_BEND` does)
+    rig.turn("hips", X_AXIS, motion.tip)
+    rig.turn("belly", X_AXIS, -0.6 * motion.tip)
+    rig.turn("chest", X_AXIS, -0.4 * motion.tip + motion.lean)
     rig.turn("hips", Z_AXIS, motion.roll)
     rig.turn("belly", Z_AXIS, motion.waist)
     rig.turn("chest", Y_AXIS, motion.chestYaw + shoulders)
