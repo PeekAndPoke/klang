@@ -1,0 +1,29 @@
+# KLANG-00532: Live act: thinner necks rounded at the back, the fretting thumb behind the neck
+
+> **Status (2026-12-16): IDEA.** 
+>
+> **Part of:** KLANG-00447 (Live act: a band on a stage, played by the song)
+
+## Why this exists
+
+The maintainer, 2026-12-16: "the fretboards are too thick, or at least they should be a little rounded on the back. And
+the thumbs of the fretting hand are sticking through the fretboard, we need to fix this."
+
+## Decide before implementing
+
+## The work
+
+1. The necks of the guitars and the bass (and Sirene's and Rune's strung instruments where they share the build):
+   thinner, the back rounded (a C or D profile) instead of a flat slab.
+2. The fretting hand's thumb: it rests on the back of the neck, never through it; find where the grip places it
+   (`FigureHands.kt`, `StringPlayer.kt`, the fret wiggle) and keep it a skin's width behind the neck's back, also
+   while the hand slides and wiggles.
+3. A spec on the thumb's clearance from the neck along the neck's length; close stills of each player's fretting hand.
+
+## Acceptance
+
+- No thumb shows through a neck in any close shot; the necks look slimmer and rounded; the maintainer's look.
+
+## History
+
+- 2026-12-16: created.
