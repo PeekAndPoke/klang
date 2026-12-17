@@ -293,7 +293,24 @@ class TrumpetPlayer(
      * while before the next round), and in time a planned way home, so she is at her place, facing the front, as the
      * stroll ends (see [StrollHome], [Stroller]).
      */
-    fun walkAt(t: Double): Walk = stroller.walkAt(t)
+    fun walkAt(t: Double): Walk {
+        val walk = stroller.walkAt(t)
+
+        if (walk.at.z <= reach) {
+            return walk
+        }
+
+        val held = walk.at.clone().also { it.z = reach }
+
+        return Walk(at = held, turn = walk.turn, speed = walk.speed, going = walk.going, hips = walk.hips)
+    }
+
+    /**
+     * How near the audience she may walk, a place along z in metres (no limit as made): her way goes no farther,
+     * she waits there until it comes back. Set each frame by the show (the stage's `shadowReach`: she does not step
+     * over the front lamp while the dark shadows show).
+     */
+    var reach: Double = Double.POSITIVE_INFINITY
 
     /** What sounds at [t]: the note, whether it sounds (fading shortly after it ends), how high it is, how hard it is blown. */
     fun soundAt(t: Double): Sound {

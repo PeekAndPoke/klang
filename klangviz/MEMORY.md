@@ -164,6 +164,9 @@ gates the band's shadows).
 
 ## History
 
+- 2026-12-17: the frontwoman does not step over the front lamp while the dark shadows show
+  (`WorldLight.shadowReach`, `LAMP_ROOM`; the lamp's creep is as it was, and in the ghosts she may pass it); the
+  spaceship's windows have rounded corners (`WINDOW_ROUND`), one running light round each, the sill lower (`SILL`).
 - 2026-12-17: the peaks: crags on every outline and each peak's flanks bent its own way; three far ranges to 27 km,
   lower to the eye than the ridges before them, so they rise into view with the eye; the haze thinner higher up
   (`HAZE_LIFT`); a giant with a cap of snow to the left (`GIANT`); the valley a little wider and the river

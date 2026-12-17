@@ -254,6 +254,13 @@ class Stage(
     private var ghostNear = 0.0
 
     /**
+     * How near the audience one of the band may walk this frame, along z in metres, so nobody steps over the front
+     * lamp while the dark shadows show ([WorldLight.shadowReach]): after [light]; no limit before the first.
+     */
+    var shadowReach: Double = Double.POSITIVE_INFINITY
+        private set
+
+    /**
      * How far the band's shadows show the ghosts now, 0 to 1 ([WorldLight.ghostShare]), for what belongs to them (the
      * eyes in a shadow); none before the wall, which shows no ghosts, and none where the haze stays whole
      * ([LookVariants.partsHaze], which holds only with the fence): it hides the figures, and the eyes drawn after it
@@ -637,8 +644,7 @@ class Stage(
 
     /**
      * Sets every lamp for this frame at [t]: [house] 0 dark to 1; [waiting]: before the click; all at the time of day
-     * ([world]). Then the fence and its sun, where it stands, the fog, which the lamps (and the sun) light, and the
-     * crowd.
+     * ([world]). Then the fence and its sun, where it stands, the fog, which the lamps (and the sun) light, and the crowd.
      */
     fun light(t: Double, house: Double, waiting: Boolean) {
         val nowMs = window.performance.now()
@@ -691,6 +697,7 @@ class Stage(
         )
         ghostNear = WorldLight.ghostEase(from = ghostNear, to = ghostCreep, dt = dt)
         lights.approach(by = ghostNear, surface = shadowsAt, wider = Fence.GHOST_WIDER)
+        shadowReach = WorldLight.shadowReach(lamp = lights.frontStands - ghostNear, ghosts = WorldLight.ghostShare(world))
 
         this.front = front
         this.world = world

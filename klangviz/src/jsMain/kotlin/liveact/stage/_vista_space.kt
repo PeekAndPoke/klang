@@ -21,6 +21,12 @@ internal const val RIBS = 16.0
 internal const val RIB = 1.4
 internal const val CROWN = 1.05
 
+/** How round the corners of the dome's windows are, where a rib meets the sill at the foot or the ring: metres. */
+internal const val WINDOW_ROUND = 4.0
+
+/** How high the sill at the dome's foot stands under the windows, in metres: room for the running light on it. */
+internal const val SILL = 0.44
+
 internal const val SPACE_DECK = 0.012
 
 /**
@@ -155,25 +161,31 @@ vec3 vSpaceLand(vec3 eye, vec3 dir, out float cover) {
   float off = abs(mod(atan(on.x, -on.z) + step_ * 0.5, step_) - step_ * 0.5) * length(on.xz);
   float px = fwidth(off) + 1e-4;
   float rib = (1.0 - smoothstep(${RIB.toFixed(2)} - px, ${RIB.toFixed(2)} + px, off)) * step(up, ${CROWN.toFixed(3)});
-  float edgeLight = (1.0 - smoothstep(0.12, 0.12 + px, abs(off - ${(RIB - 0.2).toFixed(2)}))) * rib;
-  // the ring where the ribs end, short of the top, and the band at the dome's foot
+  // the ring where the ribs end, short of the top, and the sill at the dome's foot
   float across = abs(up - ${CROWN.toFixed(3)}) * ${DOME.toFixed(1)};
   float qx = fwidth(across) + 1e-4;
   float ring = 1.0 - smoothstep(${RIB.toFixed(2)} - qx, ${RIB.toFixed(2)} + qx, across);
-  float ringLight = 1.0 - smoothstep(0.15, 0.15 + qx, abs(across - ${(RIB * 0.5).toFixed(2)}));
   float fx = fwidth(on.y) + 1e-4;
-  float foot = 1.0 - smoothstep(2.5 - fx, 2.5 + fx, on.y);
-  float frame = max(max(rib, ring), foot);
-  // just over the deck, a bar of the running lights' own width and light from each rib's edge light across the
-  // wide gap to the next rib, none across a rib between its own two lights; the sun's rays on the deck run into it
-  // (the maintainer, 2026-12-15: "the same thickness as the vertical lines to avoid aliassing ... the same color",
-  // and 2026-12-16: "not in between them. So the short distance must not have them, but the long one does"; upright
-  // on the dome as the ribs' lights are, so it is as thick on the screen, never a deck line seen edge on)
-  float between_ribs = smoothstep(${(RIB - 0.32).toFixed(2)} - px, ${(RIB - 0.32).toFixed(2)} + px, off);
-  float footBar = (1.0 - smoothstep(0.24 - fx, 0.24 + fx, on.y)) * between_ribs;
+  float foot = 1.0 - smoothstep(${SILL.toFixed(2)} - fx, ${SILL.toFixed(2)} + fx, on.y);
+  // the frame round each window, its corners rounded: how deep inside a pane the point lies, from the rib beside
+  // it and from the sill or the ring above, whichever is nearer, and in a corner from the round that fills it
+  // (the maintainer, 2026-12-17: "The space-ship is a pressurized vessel and should not have any such corner any
+  // where. They need to be rounded, not too much though"); above the ring the crown is open
+  float below = (${CROWN.toFixed(3)} - up) * ${DOME.toFixed(1)} - ${RIB.toFixed(2)};
+  vec2 inPane = vec2(off - ${RIB.toFixed(2)}, min(on.y - ${SILL.toFixed(2)}, below));
+  float deep = ${WINDOW_ROUND.toFixed(1)} - length(max(vec2(${WINDOW_ROUND.toFixed(1)}) - inPane, 0.0));
+  float dx = fwidth(deep) + 1e-4;
+  float framed = max(1.0 - smoothstep(-dx, dx, deep), max(rib, foot));
+  float frame = mix(ring, max(framed, ring), step(up, ${CROWN.toFixed(3)}));
+  // one running light round each window, in the frame a hand's width off the glass, round the corners with it: up
+  // each rib's edge, along the ring, and just over the deck from rib to rib, where the sun's rays on the deck run
+  // into it; none across a rib between its own two lights (the maintainer, 2026-12-15: "the same thickness as the
+  // vertical lines to avoid aliassing ... the same color", and 2026-12-16: "not in between them. So the short
+  // distance must not have them, but the long one does"; upright on the dome, so it is as thick on the screen)
+  float paneLight = (1.0 - smoothstep(0.12, 0.12 + dx, abs(deep + 0.2))) * step(up, ${CROWN.toFixed(3)});
   // the glass darkens a little what lies behind it, below the ring only: the crown is open
   vec3 dome = c * (1.0 - 0.1 * step(up, ${CROWN.toFixed(3)}));
-  dome = mix(dome, vec3(0.008, 0.009, 0.013), frame) + lit * 2.0 * max(max(edgeLight, ringLight * ring), footBar);
+  dome = mix(dome, vec3(0.008, 0.009, 0.013), frame) + lit * 2.0 * paneLight;
   // the deck, dark, where the ray meets it before the dome (its ring of lights where the plateau ends crossed the sun's
   // rays: the maintainer, 2026-12-15, "can the light ring connect with the vertical bars instead of crossing the sun
   // rays?"; now the bars from rib to rib above)

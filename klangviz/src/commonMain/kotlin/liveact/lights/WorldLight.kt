@@ -43,10 +43,11 @@ import kotlin.math.tan
  */
 object WorldLight {
     /**
-     * How far the front lamp creeps toward the band in the ghosts, in metres (it stays well before where the trumpet
-     * player strolls), in how many seconds it comes that far (a visit's length), and in how many it goes back (the
-     * stage's turn back from the ghosts). It was 2.4 m in the same time; faster since the camera goes back with it
-     * ([ghostPull]; the maintainer, 2026-11-22: "if you do make the ghost approach faster").
+     * How far the front lamp creeps toward the band in the ghosts, in metres (past where the trumpet player strolls
+     * up to the camera: while the dark shadows show she is held back from it, [shadowReach]), in how many seconds it
+     * comes that far (a visit's length), and in how many it goes back (the stage's turn back from the ghosts). It
+     * was 2.4 m in the same time; faster since the camera goes back with it ([ghostPull]; the maintainer,
+     * 2026-11-22: "if you do make the ghost approach faster").
      */
     const val GHOST_APPROACH = 3.0
     const val GHOST_APPROACH_SECONDS = WorldVisits.HOLD
@@ -412,6 +413,37 @@ object WorldLight {
 
         return (was + (to - was) * (1 - exp(-dt / GHOST_EASE_SECONDS))).coerceIn(0.0, GHOST_APPROACH)
     }
+
+    /**
+     * How near the audience one of the band may walk, a place along z in metres, while the front lamp stands at
+     * [lamp] (along z, where it is now, crept or not) and the time has gone over to the ghosts as far as [ghosts]
+     * (0 to 1, [ghostShare]): while the band's dark shadows show, never nearer the lamp than [LAMP_ROOM], so nobody
+     * steps over it and out of its light, and their shadow on the surface behind is as large as it can be with all
+     * of them still in the cone. In the ghosts the lamp creeps toward the band and they may pass it, as they did:
+     * the limit lifts with the ghosts, by all the lamp creeps and its room. (The maintainer, 2026-12-17, of Sirene
+     * far forward: "she must not step over the light that casts the shadows/ghost of the band ... she needs to
+     * appear as giant as possible on the back wall, but should not vanish"; and: "the ghosts is fine and we keep the
+     * movement of the 'shadow-lamp' ... But for the shadows she should not step over that shadow-lamp".) Where the
+     * lamp stands at rest the limit lies beyond every walk, so it holds only in the seconds after the ghosts, while
+     * the lamp is still on its way back.
+     */
+    fun shadowReach(lamp: Double, ghosts: Double): Double {
+        // NaN-guard: no number for the lamp or the ghosts is no limit
+        if (lamp != lamp || ghosts != ghosts) {
+            return Double.POSITIVE_INFINITY
+        }
+
+        val g = ghosts.coerceIn(0.0, 1.0)
+        val lifted = g * g * (3 - 2 * g)
+
+        return lamp - LAMP_ROOM + (GHOST_APPROACH + LAMP_ROOM) * lifted
+    }
+
+    /**
+     * How near the front lamp one of the band may come while their dark shadows show, in metres: from there its cone
+     * (aimed a little up, 0.62 wide) still holds a standing figure up to the top of the head.
+     */
+    const val LAMP_ROOM = 1.8
 
     /**
      * How wide the front lamp's cone is (half its opening, in radians) while it has crept [creep] metres toward the

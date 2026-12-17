@@ -695,6 +695,8 @@ class LiveAct(ctx: Ctx<Props>) : Component<LiveAct.Props>(ctx) {
         now.band.falcon = now.view.calls(t)
         // (the hands and the strings glow where the stage has gone dark for it: by the world as it stood last frame)
         now.band.glow(WorldLight.glowShare(now.stage.world))
+        // (how near the audience the frontwoman may walk: as the stage's lamp stood at the last frame)
+        now.band.frontwoman?.reach = now.stage.shadowReach
         now.band.play(t)
 
         // she who plays the trumpet looks at nobody while she plays

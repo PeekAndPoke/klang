@@ -399,4 +399,20 @@ class WorldLightSpec : StringSpec({
         WorldLight.drift(t = 60.0, period = 0.0) shouldBe WorldLight.drift(t = 60.0)
         WorldLight.drift(t = 60.0, period = Double.POSITIVE_INFINITY) shouldBe WorldLight.drift(t = 60.0)
     }
+
+    "while the dark shadows show nobody walks nearer the front lamp than its room; in the ghosts they may pass it" {
+        // (the maintainer, 2026-12-17: "the ghosts is fine and we keep the movement of the 'shadow-lamp' ... But for
+        // the shadows she should not step over that shadow-lamp")
+        // the lamp at rest, at 10.5: the limit at 8.7, beyond every walk (hers ends at about 8.1)
+        WorldLight.shadowReach(lamp = 10.5, ghosts = 0.0) shouldBe (8.7 plusOrMinus 1e-12)
+        // the ghosts gone and the lamp still where it crept to, at 7.5: she comes no nearer than 5.7
+        WorldLight.shadowReach(lamp = 7.5, ghosts = 0.0) shouldBe (5.7 plusOrMinus 1e-12)
+        // in the ghosts, the lamp crept all its way: the limit lies where the lamp stands at rest, beyond every walk
+        WorldLight.shadowReach(lamp = 7.5, ghosts = 1.0) shouldBe (10.5 plusOrMinus 1e-12)
+        // between them it comes down evenly, never by a jump: half way, half the lift
+        WorldLight.shadowReach(lamp = 7.5, ghosts = 0.5) shouldBe (5.7 + 2.4 plusOrMinus 1e-12)
+        // no number is no limit
+        WorldLight.shadowReach(lamp = Double.NaN, ghosts = 0.0) shouldBe Double.POSITIVE_INFINITY
+        WorldLight.shadowReach(lamp = 7.5, ghosts = Double.NaN) shouldBe Double.POSITIVE_INFINITY
+    }
 })
