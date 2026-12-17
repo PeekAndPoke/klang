@@ -96,8 +96,8 @@ class AroundCourseSpec : StringSpec({
     }
 
     "in a visit of either world the surroundings are all but gone, so its turn is unseen; by night they are there" {
-        AroundLight.shown(WorldLook.Ghosts.target(t = 0.0)) shouldBeLessThan 0.15
-        AroundLight.shown(WorldLook.Glow.target(t = 0.0)) shouldBeLessThan 0.15
+        AroundLight.shown(WorldLook.Ghosts.target(t = 0.0)) shouldBeLessThan AroundLight.TRACE
+        AroundLight.shown(WorldLook.Glow.target(t = 0.0)) shouldBeLessThan AroundLight.TRACE
         AroundLight.shown(WorldLook.Night.target(t = 0.0)) shouldBe 1.0
     }
 

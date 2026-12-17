@@ -611,7 +611,7 @@ class Around(private val scene: Scene) {
       // (only the deep of a cut, not its soft slopes: the lines stay fine, the maintainer, 2026-12-17: "a little finer
       // lines")
       float groove = uPick.b * near.z * smoothstep(0.44, 1.0, cut(vUv));
-      light += vec3(1.0, 0.72, 0.30) * groove * uGold * dot(light, vec3(0.3333)) * smoothstep(0.15, 0.6, uShow);
+      light += vec3(1.0, 0.72, 0.30) * groove * uGold * dot(light, vec3(0.3333)) * smoothstep(${AroundLight.TRACE.toFixed(2)}, 0.6, uShow);
     }
     gl_FragColor = vec4(light * uGain * uShow, there * uShow);
     #include <tonemapping_fragment>

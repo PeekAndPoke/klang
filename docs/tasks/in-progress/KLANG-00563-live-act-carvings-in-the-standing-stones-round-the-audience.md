@@ -53,4 +53,7 @@ makers may have seen it (rings on water, a string's harmonics, sand on a soundin
 ## History
 
 - 2026-12-17: built, gold added at the maintainer's word; stills close, middle, from behind the band, front, stadium.
+- 2026-12-17: review round 3 (opus max) clean. Its two small points taken: the gold's gate starts at
+  `AroundLight.TRACE`, the bound `AroundCourseSpec` holds a visit's surroundings under (mutation-checked both ways);
+  the runes' staves and Mesoamerica's bar and dot numerals credited too. Open: the hewn facets, the place's lore.
 

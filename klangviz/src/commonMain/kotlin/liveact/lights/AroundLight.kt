@@ -45,4 +45,11 @@ object AroundLight {
      * strings are. So a turn of the surroundings in a visit of either is unseen (`AroundCourse`).
      */
     fun shown(world: WorldTime): Double = 1.0 - 0.9 * max(WorldLight.ghostShare(world), WorldLight.glowShare(world))
+
+    /**
+     * Below this much of [shown] the shapes are only a trace: a visit of the ghosts or the glow leaves less. What is
+     * far brighter than the shapes themselves (the gold in the stones' carvings) starts from here, or it would be seen
+     * where they are not.
+     */
+    const val TRACE = 0.15
 }

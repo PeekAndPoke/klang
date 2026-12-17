@@ -213,9 +213,9 @@ Visuals and editor effects are powered by these libraries (integrated via Kraft 
   and reaches every standstill facing the way she stands and never turns on the spot
 - **Chladni figures**, after Ernst Chladni, *Entdeckungen über die Theorie des Klanges* (1787): the lines sand settles
   in on a sounding plate are among the carvings in the standing stones round the band's stage
-- **Megalith art and Ogham**: the cup and ring marks and the spirals of Europe's old stones (the triple spiral of
-  Newgrange among them), and the strokes along a stone's edge of Ireland's Ogham stones, stand behind other carvings
-  there; their makers are not known by name
+- **Megalith art and old scripts**: the cup and ring marks and the spirals of Europe's old stones (the triple spiral
+  of Newgrange among them), the strokes along a stone's edge of Ireland's Ogham stones, the staves of the runes and
+  the bars and dots of Mesoamerica's numerals stand behind other carvings there; their makers are not known by name
 
 ## The Hands
 
