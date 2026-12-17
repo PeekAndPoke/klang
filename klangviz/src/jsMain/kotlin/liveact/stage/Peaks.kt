@@ -19,6 +19,14 @@ import kotlin.math.pow
  * the fence and the ridges of mountains beyond them are cards ([ridges]), one upright ring for each, whose shader draws the ridge's
  * outline where the eye meets the ring (as the painting did, one ring at a pixel instead of eight), hidden by the
  * ground before them through the far picture's depth. The pass draws the sky.
+ *
+ * **Cost** (the ways are numbered in KLANG-00551; this land's ticket is KLANG-00554):
+ * - As drawn: the twelve rings of [ridges] lie over each other far to near, see-through at their outlines and
+ *   writing no depth, so a pixel pays for every ring that stands on it, the hidden ones too. That is this land's
+ *   largest cost, and it is NOT taken care of yet (way 9; a first pass that writes only the rings' depth is the
+ *   plan in the ticket).
+ * - 2026-12-17, in: the faces' relief (`vGullies`) with its slope in closed form, three noises for nine (way 3).
+ * - 2026-12-17, in: a face all but lost in the haze is not worked out (way 5, `vPeakFace`).
  */
 internal class Peaks(uniforms: Uniforms) : FarLand {
 
@@ -343,12 +351,21 @@ vec3 vPeakSun() {
 
 // a peak's relief on its face at [t] m round and [y] m up: gullies and spurs running down it, steeper than its edge;
 // 0 to about 1
-float vGullies(float t, float y, float wide, float seed) {
-  vec2 q = vec2(t / (wide * 0.16), y / (wide * 0.5)) + seed * 13.0;
-  float g = 1.0 - abs(2.0 * vNoise(q) - 1.0);
-  float g2 = 1.0 - abs(2.0 * vNoise(q * 2.7 + 4.0) - 1.0);
-  float g3 = 1.0 - abs(2.0 * vNoise(q * 6.9 + 9.0) - 1.0);
-  return g * g * 0.7 + g2 * g2 * 0.3 + g3 * g3 * 0.12;
+// and its slope along the two, in closed form (three noises; till 2026-12-17 nine, by differences over 2% of
+// the peak's width, which blurred the finest gullies along the face: so their slope that way counts less here)
+vec3 vGullies(float t, float y, float wide, float seed) {
+  vec2 per = vec2(1.0 / (wide * 0.16), 1.0 / (wide * 0.5));
+  vec2 q = vec2(t, y) * per + seed * 13.0;
+  vec3 n1 = vNoiseSlope(q);
+  vec3 n2 = vNoiseSlope(q * 2.7 + 4.0);
+  vec3 n3 = vNoiseSlope(q * 6.9 + 9.0);
+  float g = 1.0 - abs(2.0 * n1.x - 1.0);
+  float g2 = 1.0 - abs(2.0 * n2.x - 1.0);
+  float g3 = 1.0 - abs(2.0 * n3.x - 1.0);
+  vec2 d = 0.7 * 2.0 * g * -2.0 * sign(2.0 * n1.x - 1.0) * n1.yz
+    + 0.3 * 2.0 * g2 * -2.0 * sign(2.0 * n2.x - 1.0) * n2.yz * 2.7 * vec2(0.9, 1.0)
+    + 0.12 * 2.0 * g3 * -2.0 * sign(2.0 * n3.x - 1.0) * n3.yz * 6.9 * vec2(0.4, 1.0);
+  return vec3(g * g * 0.7 + g2 * g2 * 0.3 + g3 * g3 * 0.12, d * per);
 }
 
 // the light of a peak's face at [at] on ring [i] (its [dist], its [slope]), from the peak it lies on ([peak], vRidge),
@@ -358,6 +375,13 @@ float vGullies(float t, float y, float wide, float seed) {
 // ([vGullies]) on it; under [snow] (0 to 1) where it lies; lit by the land's sun ([vPeakSun]) and the sky, in the
 // haze of its distance, thinner the higher the point stands (HAZE_LIFT)
 vec3 vPeakFace(vec3 at, float angle, float dist, float slope, float i, vec4 peak, float above, float snow) {
+  // (a face all but lost in the haze is the haze: its light is not worked out; KLANG-00551, way 5)
+  float misty = vMisty(dist, 1300.0 + ${HAZE_LIFT.toFixed(1)} * max(at.y, 0.0));
+
+  if (misty > 0.985) {
+    return uVistaMist * 0.95;
+  }
+
   float top = dist * slope * (1.3 * peak.z - 0.3);
   float foot = dist * slope * -0.3;
   float wide = peak.y * dist;
@@ -375,12 +399,9 @@ vec3 vPeakFace(vec3 at, float angle, float dist, float slope, float i, vec4 peak
     n = -n;
   }
   // (the relief: its slope across and down the face, as a tilt of the face's normal)
-  float e = wide * 0.02;
-  float g = vGullies(t, y, wide, peak.w);
-  float gt = (vGullies(t + e, y, wide, peak.w) - g) / e;
-  float gy = (vGullies(t, y + e, wide, peak.w) - g) / e;
+  vec3 g = vGullies(t, y, wide, peak.w);
   float relief = wide * 0.085;
-  n = normalize(n - vec3(gt, gy, 0.0) * relief);
+  n = normalize(n - vec3(g.yz, 0.0) * relief);
   // (from the summit's frame, round the ring and in toward the stage, to the world's)
   float a0 = angle - peak.x;
   vec3 round_ = vec3(cos(a0), 0.0, sin(a0));
@@ -398,7 +419,7 @@ vec3 vPeakFace(vec3 at, float angle, float dist, float slope, float i, vec4 peak
   light += snow * vec3(dot(uSkyLow + uVistaMist, vec3(0.3333))) * 1.05 * (0.55 + 0.45 * sun);
   float rim = exp(-max(-above, 0.0) * 30.0 / dist);
   light += uSunGlow * 0.04 * rim;
-  return mix(light, uVistaMist * 0.95, vMisty(dist, 1300.0 + ${HAZE_LIFT.toFixed(1)} * max(at.y, 0.0)));
+  return mix(light, uVistaMist * 0.95, misty);
 }
 
 // the giant's outline where its ring is met at [xz], as vRidge's: one great summit to the left with a shoulder at

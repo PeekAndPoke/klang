@@ -491,19 +491,6 @@ $PYRAMID_SIGHTS
   return ((great + dunes) * low + small * mix(0.5, 1.0, sightNear) + range) * keep;
 }
 
-// (the noise with its slope: the value, and how it changes along x and along z of [p])
-vec3 vNoiseSlope(vec2 p) {
-  vec2 i = floor(p);
-  vec2 f = fract(p);
-  vec2 u = f * f * (3.0 - 2.0 * f);
-  vec2 du = 6.0 * f * (1.0 - f);
-  float a = vHash(i);
-  float b = vHash(i + vec2(1.0, 0.0));
-  float c = vHash(i + vec2(0.0, 1.0));
-  float k = a - b - c + vHash(i + vec2(1.0, 1.0));
-  return vec3(a + (b - a) * u.x + (c - a) * u.y + k * u.x * u.y, du.x * (b - a + k * u.y), du.y * (c - a + k * u.x));
-}
-
 // (`vCrests` with its slope, in closed form: the height 0 to 1, and how it changes along x and z, a metre. At the
 // crest the windward slope turns into the slip face's over [soft] metres, a pixel's width there, so the edge of
 // light and shade along a crest is as soft as a pixel and does not show as steps)

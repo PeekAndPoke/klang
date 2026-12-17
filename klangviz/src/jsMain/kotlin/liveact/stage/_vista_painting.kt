@@ -65,7 +65,8 @@ internal fun floorEdge(look: VistaLook): Double = when (look) {
 }
 
 /**
- * The lands' random numbers and noise (`vHash`, `vNoise`, `vFbm`): no derivatives, so a vertex shader can take them too
+ * The lands' random numbers and noise (`vHash`, `vNoise`, `vFbm`, `vNoiseSlope`): none asks the card for a pixel's
+ * neighbours, so a vertex shader can take them too
  * (the peaks' ground is lifted by them in its vertex shader, so the ground and the ridges' feet follow one law on the
  * card; the sin hash in floats is not the same number as in doubles, [VistaNoise]).
  */
@@ -77,7 +78,20 @@ float vNoise(vec2 p) {
   f = f * f * (3.0 - 2.0 * f);
   return mix(mix(vHash(i), vHash(i + vec2(1.0, 0.0)), f.x), mix(vHash(i + vec2(0.0, 1.0)), vHash(i + vec2(1.0, 1.0)), f.x), f.y);
 }
-float vFbm(vec2 p) { return 0.55 * vNoise(p) + 0.3 * vNoise(p * 2.1 + 3.1) + 0.15 * vNoise(p * 4.3 + 7.7); }"""
+float vFbm(vec2 p) { return 0.55 * vNoise(p) + 0.3 * vNoise(p * 2.1 + 3.1) + 0.15 * vNoise(p * 4.3 + 7.7); }
+// `vNoise` with its slope, in closed form: the value, and how it changes along the two directions of [p]; a slope
+// worked out so costs one noise, where differences between neighbouring places cost three (KLANG-00551, way 3)
+vec3 vNoiseSlope(vec2 p) {
+  vec2 i = floor(p);
+  vec2 f = fract(p);
+  vec2 u = f * f * (3.0 - 2.0 * f);
+  vec2 du = 6.0 * f * (1.0 - f);
+  float a = vHash(i);
+  float b = vHash(i + vec2(1.0, 0.0));
+  float c = vHash(i + vec2(0.0, 1.0));
+  float k = a - b - c + vHash(i + vec2(1.0, 1.0));
+  return vec3(a + (b - a) * u.x + (c - a) * u.y + k * u.x * u.y, du.x * (b - a + k * u.y), du.y * (c - a + k * u.x));
+}"""
 
 /**
  * The head of [VISTA_GLSL] every land shares (KLANG-00550): its uniforms, the toolbox, the noise, how far the wall is
