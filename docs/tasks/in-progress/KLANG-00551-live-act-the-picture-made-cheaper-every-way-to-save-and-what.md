@@ -21,6 +21,11 @@ KLANG-00556 (the abbey), KLANG-00557 (the spaceship); the theatre itself is KLAN
 
 - **The order** (agreed 2026-12-17): what needs no restructuring now; what changes how the frame is put together
   after the architecture round (KLANG-00534, the frame's order is KLANG-00543). The list below says which is which.
+- **Every saving is written where the thing is drawn** (the maintainer, 2026-12-17: "it is also important to
+  mention the optimizations in the code as comments, so that a later session sees what is already tried /
+  implemented. In the code of each land i mean... or any other 'thing' that is rendered"): the class of a land, or
+  of anything else that is drawn, carries a paragraph "Cost" in its KDoc: which of the ways below are in, which
+  were tried and dropped and why, each with its date and this ticket's number for the way.
 - **The Macs' tables** (`?bench` on the MacBook Pro M5 and the Mac mini) decide the order within "now". Until they
   are here, the first table (this Linux machine, KLANG-00493) is all there is, and it is a trial of the tool.
 
