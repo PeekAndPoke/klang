@@ -164,6 +164,9 @@ gates the band's shadows).
 
 ## History
 
+- 2026-12-17: the sea: its level 11 m lower (`Sea.LEVEL` -20) with a long beach of sand down to it, every part of the
+  shore falling steeper than the total looks down, so it never stands before the water (the berm did); big waves far
+  apart over the others; a sun's disc in the sky and its glittering path on the water (`_vista_sea.kt`).
 - 2026-12-17: the hollow back bends below the ribs only (`hollowBack` in `figure/Entrance.kt`): the pelvis tips, the
   small of the back half as far, the foot of the chest is held, so nothing from the ribs up moves. Before, the chest
   leaned forward to make up for hips moved back (the maintainer: "looks like an old lady walking").

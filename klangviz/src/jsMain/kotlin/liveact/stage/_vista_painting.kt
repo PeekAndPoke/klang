@@ -139,6 +139,11 @@ vec3 vSky(vec3 dir, vec3 sun) {
   vec3 c = mix(uSkyHigh, uSkyLow, band) + uVistaMist * exp(-up * 9.0);
   float s = max(dot(dir, sun), 0.0);
   c += uSunGlow * (2.5 * pow(s, 1800.0) + 0.5 * pow(s, 120.0) + 0.1 * pow(s, 18.0));
+#if VISTA == 1
+  // over the sea the sun (or the moon) is a disc with an edge, about three degrees across, in a halo; it stands
+  // in the sky's own pale light too, so it is there while the show's lights have its glow turned down
+  c += (uSunGlow * 3.0 + uSkyLow * 1.3) * smoothstep(0.99962, 0.99974, s) + uSkyLow * (0.35 * pow(s, 400.0) + 0.12 * pow(s, 40.0));
+#endif
   return c;
 }
 

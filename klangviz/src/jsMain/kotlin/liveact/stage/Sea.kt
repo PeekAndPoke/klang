@@ -21,7 +21,7 @@ import kotlin.math.PI
 /**
  * The sea (`?vista=sea`) in the far scene, a [FarLand] (KLANG-00516, step 4c; its rocks and shore KLANG-00528): the
  * water and the moon's path on it are the pass's (they have no outline of their own); round the plateau a shore runs
- * down to it ([SHORE_GLSL]: grass, a bank of rock, a beach), the theatre's floor fading into it; the rocks standing in
+ * down to it ([SHORE_GLSL]: a dry turf, a bank of rock, a long beach of sand), the theatre's floor fading into it; the rocks standing in
  * the sea are bodies lit by the land's light ([SeaRocks]: stacks, an arch, skerries and headlands, each built of worn
  * layers), and the lighthouse on the left headland's point turns its beam through the haze.
  */
@@ -75,8 +75,11 @@ internal class Sea(uniforms: Uniforms) : FarLand {
     override val things = listOf(shore, rocks, tower, beam)
 
     companion object {
-        /** The sea's level, in metres: far below the plateau (the shaders' `SEA` is made from it). */
-        const val LEVEL = -9.0
+        /**
+         * The sea's level, in metres: far below the plateau, a long beach running down to it (the shaders' `SEA` is
+         * made from it; -9 till 2026-12-17, the maintainer: "lower the water level").
+         */
+        const val LEVEL = -20.0
 
         /** The shore's disc: how far out from the stage's middle (past where the water covers it all round), its rings and steps round. */
         const val SHORE_R = 260.0
@@ -264,9 +267,9 @@ void main() {
 }"""
 
         /**
-         * The shore's light: grass running down, the bank's dark stone where it is steep, pebbles along the water, wet
-         * and dark where the waves reach; out of the theatre's dark from the floor's edge; under the sea it is not
-         * drawn (the water is the pass's, which lies below every solid thing).
+         * The shore's light: a dry turf running down, the bank's dark stone where it is steep, the beach's sand,
+         * pebbles along the water, wet and dark where the waves reach; out of the theatre's dark from the floor's
+         * edge; under the sea it is not drawn (the water is the pass's, which lies below every solid thing).
          */
         private val SHORE_FRAGMENT = """
 ${Fence.SUN_GLOW}
@@ -282,10 +285,14 @@ void main() {
   vec3 n = normalize(vUp);
   vec2 xz = vWorld.xz;
   float above = vWorld.y - SEA;
-  vec3 grass = mix(vec3(0.26, 0.34, 0.14), vec3(0.36, 0.38, 0.2), vNoise(xz * 0.08));
+  // a dry turf, more straw than green (the maintainer, 2026-12-17: "somehow tinted green")
+  vec3 grass = mix(vec3(0.25, 0.25, 0.17), vec3(0.36, 0.32, 0.22), vNoise(xz * 0.08));
   vec3 stone = vec3(0.24, 0.23, 0.2) * (0.8 + 0.4 * vNoise(xz * 0.3));
   vec3 pebbles = vec3(0.55, 0.52, 0.46) * (0.75 + 0.5 * vNoise(xz * 1.3));
   vec3 ground = mix(grass, stone, smoothstep(0.75, 0.55, n.y));
+  // the beach's sand below the bank, pale and even, pebbles along the water
+  vec3 sand = vec3(0.6, 0.54, 0.42) * (0.88 + 0.24 * vNoise(xz * 0.45));
+  ground = mix(ground, sand, smoothstep(${(SHORE_BEACH - 4.0).toFixed(1)}, ${(SHORE_BEACH + 3.0).toFixed(1)}, vShoreOut(xz)));
   ground = mix(ground, pebbles, 1.0 - smoothstep(1.2, 2.4, above));
   ground = mix(ground, ground * 0.45, 1.0 - smoothstep(0.1, 0.7, above));
   gl_FragColor = vec4(vFloorBeyond(t, xz, vSolidLitN(vWorld, n, ground), 6.0, 1.0), 1.0);
