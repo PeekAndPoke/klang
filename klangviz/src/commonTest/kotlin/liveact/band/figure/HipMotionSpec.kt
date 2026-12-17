@@ -206,7 +206,7 @@ class HipMotionSpec : StringSpec({
         }
     }
 
-    "a hollow back goes with the walk alone: the pelvis tipped and the hips back as far as the walker's back is hollow" {
+    "a hollow back goes with the walk alone: the pelvis tipped as far as the walker's back is hollow" {
         // (the maintainer, 2026-12-16, of Sirene: "walk a little more duck-like, shifting the hip backward, very
         // slight hollow back"; and "the "hollow back"-nes should be a trait of each character")
         for (stride in STRIDES) {
@@ -216,20 +216,14 @@ class HipMotionSpec : StringSpec({
 
             withClue("at stride $stride, walking with a back as hollow as Sirene's, whatever the hips' swing") {
                 full.tip shouldBe (HipMotion.TIP plusOrMinus 1e-12)
-                full.seat shouldBe (HipMotion.SEAT * S plusOrMinus 1e-12)
-                full.lean shouldBe (HipMotion.LEAN plusOrMinus 1e-12)
             }
 
             withClue("at stride $stride, half walking, a back not so hollow") {
                 half.tip shouldBe (HipMotion.TIP * 0.3 plusOrMinus 1e-12)
-                half.seat shouldBe (HipMotion.SEAT * S * 0.3 plusOrMinus 1e-12)
-                half.lean shouldBe (HipMotion.LEAN * 0.3 plusOrMinus 1e-12)
             }
 
             withClue("at stride $stride, standing") {
                 standing.tip shouldBe 0.0
-                standing.seat shouldBe 0.0
-                standing.lean shouldBe 0.0
             }
         }
 

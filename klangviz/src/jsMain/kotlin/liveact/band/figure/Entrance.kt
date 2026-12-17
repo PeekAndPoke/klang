@@ -10,11 +10,14 @@ import io.peekandpoke.klang.viz.liveact.Y_AXIS
 import io.peekandpoke.klang.viz.liveact.Z_AXIS
 import io.peekandpoke.klang.viz.liveact.band.Entrance
 import io.peekandpoke.klang.viz.liveact.band.Place
+import io.peekandpoke.klang.viz.liveact.quat
 import io.peekandpoke.klang.viz.liveact.smooth
 import io.peekandpoke.klang.viz.liveact.vec
 import io.peekandpoke.klang.workshop.threejs.Quaternion
+import io.peekandpoke.klang.workshop.threejs.applyQuaternion
 import io.peekandpoke.klang.workshop.threejs.distanceTo
 import io.peekandpoke.klang.workshop.threejs.getWorldPosition
+import io.peekandpoke.klang.workshop.threejs.getWorldQuaternion
 import io.peekandpoke.klang.workshop.threejs.lerp
 import io.peekandpoke.klang.workshop.threejs.quaternion
 import io.peekandpoke.kraft.addons.threejs.js.Vector3
@@ -104,18 +107,39 @@ fun strollHips(rig: Rig, stride: Double, going: Double, amount: Double, hollow: 
  * turn against the legs, where the walk has one (see [HipMotion.SHOULDERS]), turned with the chest's answer.
  */
 fun walkHips(rig: Rig, motion: HipMotion, shoulders: Double = 0.0) {
-    rig.moveHips(vec(motion.sway, -motion.lower, -motion.seat))
+    rig.moveHips(vec(motion.sway, -motion.lower, 0.0))
     rig.turn("hips", Y_AXIS, motion.yaw)
-    // a hollow back: the pelvis tipped forward, the belly and the chest bending back above it as far as it tipped,
-    // and the chest leaning forward a little on top, so the upper body stands upright over the feet with the hips
-    // back (a turn round the figure's x, to its left, bends a bone forward where it is positive, as `SIT_BEND` does)
-    rig.turn("hips", X_AXIS, motion.tip)
-    rig.turn("belly", X_AXIS, -0.6 * motion.tip)
-    rig.turn("chest", X_AXIS, -0.4 * motion.tip + motion.lean)
+    hollowBack(rig = rig, tip = motion.tip)
     rig.turn("hips", Z_AXIS, motion.roll)
     rig.turn("belly", Z_AXIS, motion.waist)
     rig.turn("chest", Y_AXIS, motion.chestYaw + shoulders)
     rig.turn("chest", Z_AXIS, motion.chestRoll)
+}
+
+/**
+ * A hollow back: the pelvis of [rig] tipped forward by [tip] (radians), the small of the back (the belly's bone)
+ * half as far, and the chest not at all: the bend is all below the ribs, in two joints. The foot of the chest stays
+ * where it is, so nothing from the ribs up moves: the upper body stands as upright over the feet as it did, and the
+ * bottom goes back and up beneath it. (The maintainer, 2026-12-17, of the first try, which let the chest lean
+ * forward to make up for hips moved back: "the upper body is leaning forward, which looks like an old lady walking.
+ * So the arch of the back has to be in the lower back".) A turn round the figure's x, to its left, bends a bone
+ * forward where it is positive, as `SIT_BEND` does.
+ */
+fun hollowBack(rig: Rig, tip: Double) {
+    if (tip == 0.0) {
+        return
+    }
+
+    val ribs = rig.at("chest")
+
+    rig.turn("hips", X_AXIS, tip)
+    rig.turn("belly", X_AXIS, -0.5 * tip)
+    rig.turn("chest", X_AXIS, -0.5 * tip)
+
+    // the tip carried the foot of the chest ahead and down: the hips go back by as much, in the figure's space
+    val back = ribs.sub(rig.at("chest")).applyQuaternion(rig.root.getWorldQuaternion(quat()).invert())
+
+    rig.moveHips(back)
 }
 
 /** The legs step by the way made ([walk] from [enter]); the feet the pose had are kept as far as it stands. */

@@ -21,12 +21,12 @@ import kotlin.math.sin
  * [roll] back so the trunk above stands as it would without it; [chestYaw]: the chest's turn, which takes the [yaw]
  * back (the shoulders' own swing against the legs is the walk's, [SHOULDERS]: not the hips'); [chestRoll]: the
  * chest's tilt against the [sway], so the head stays over the middle. [tip]: the pelvis tipped forward as one walks
- * with a hollow back (radians; see [Gait.hollow]), the belly and the chest taking it back above, so the small of the
- * back is hollow and the upper body upright; [seat]: how far the hips go back with it, in the figure's measures;
- * [lean]: how far the chest leans forward on top (radians), so the shoulders stay over the feet as the hips go back
- * and the figure never leans back (the maintainer, 2026-12-16, of Sirene: "walk a little more duck-like, shifting
- * the hip backward, very slight hollow back", and then: "When the back is arched the upper body needs to stay
- * upright, the figure should not lean back").
+ * with a hollow back (radians; see [Gait.hollow]). The small of the back tips half as far and the chest not at all, so
+ * the bend is below the ribs, the bottom goes back beneath it and the upper body stays where it was, upright over
+ * the feet (the maintainer, 2026-12-16, of Sirene: "walk a little more duck-like, shifting the hip backward, very
+ * slight hollow back", then: "When the back is arched the upper body needs to stay upright, the figure should not
+ * lean back", and 2026-12-17, of a chest that leaned forward to make up for it: "looks like an old lady walking. So
+ * the arch of the back has to be in the lower back").
  */
 data class HipMotion(
     val sway: Double,
@@ -37,8 +37,6 @@ data class HipMotion(
     val chestYaw: Double,
     val chestRoll: Double,
     val tip: Double = 0.0,
-    val seat: Double = 0.0,
-    val lean: Double = 0.0,
 ) {
     companion object {
         /** How far the hips sway onto the standing leg, in the figure's size (the rig's `s`), where the hips move as 1. */
@@ -63,17 +61,11 @@ data class HipMotion(
          */
         const val SHOULDERS = 0.16
 
-        /** How far the pelvis tips forward on a walk with a hollow back, in radians, where the back is hollow as 1. */
-        const val TIP = 0.12
-
-        /** How far the hips go back with it, in the figure's size (the rig's `s`), where the back is hollow as 1. */
-        const val SEAT = 0.05
-
         /**
-         * How far the chest leans forward with it, in radians, where the back is hollow as 1: about the seat over the
-         * trunk's length, so the shoulders stay over the feet.
+         * How far the pelvis tips forward on a walk with a hollow back, in radians, where the back is hollow as 1:
+         * about 13 degrees, which takes the bottom some 4 cm back beneath ribs that stay.
          */
-        const val LEAN = 0.10
+        const val TIP = 0.22
 
         /** How hollow a person's back is as they walk, where none is set: a hint (see [Gait.hollow]). */
         const val HOLLOW_HUMAN = 0.2
@@ -86,7 +78,7 @@ data class HipMotion(
          * whole number and the right one half a step later; each stays on the floor for 0.6 of a step), as far as
          * the figure walks ([going], 0 standing to 1 walking), as much as the hips move ([amount], see [Gait]; 1 as
          * Sirene's stroll had them), for a figure of the size [s] whose hip joints stand [hipHalf] from its middle,
-         * with a back as [hollow] as the walker's ([Gait.hollow]; the [tip] and the [seat] go with [going] alone).
+         * with a back as [hollow] as the walker's ([Gait.hollow]; the [tip] goes with [going] alone).
          * Nothing where [going] is 0, no swing where [amount] is; the same to the right half a step later as to the
          * left.
          */
@@ -107,8 +99,6 @@ data class HipMotion(
                 chestYaw = -YAW * k * swing,
                 chestRoll = TILT * k * onLeft,
                 tip = TIP * going * hollow,
-                seat = SEAT * s * going * hollow,
-                lean = LEAN * going * hollow,
             )
         }
     }

@@ -164,6 +164,9 @@ gates the band's shadows).
 
 ## History
 
+- 2026-12-17: the hollow back bends below the ribs only (`hollowBack` in `figure/Entrance.kt`): the pelvis tips, the
+  small of the back half as far, the foot of the chest is held, so nothing from the ribs up moves. Before, the chest
+  leaned forward to make up for hips moved back (the maintainer: "looks like an old lady walking").
 - 2026-12-17: the north star's first test: one seed and second drawn three times and compared
   (`klangviz/tools/shots/same.py`, `ref/shots.md`); a frozen show is the same picture on six lands (KLANG-00542).
 - 2026-12-16: the vista's shader cut into one piece per land (`_vista_<land>.kt`), the source unchanged to the byte
@@ -177,7 +180,7 @@ gates the band's shadows).
 - 2026-12-16: every look goes back more slowly than it came (the maintainer's rule): a look that wanders (`Look.atWhen`,
   Sirene's crowd gaze) is let go over 1.6 s by where it lay then, a look at the crowd or the camera over a wide edge
   (`TURNED_AWAY_EDGE`) as the figure turns its back to it, the eye contact back over 1.4 s; a hollow back as a trait of
-  each member (`Gait.hollow`, Sirene's 1.0: the pelvis tipped, the hips back, the upper body upright over the feet);
+  each member (`Gait.hollow`, Sirene's 1.0: the pelvis tipped, the hips back, the upper body upright over the feet; reworked 2026-12-17);
   Rune's crossed mallets down over 2.4 s; the lighthouse at two thirds, turning in 14 s; space's foot bars from rib to
   rib (KLANG-00533 for the looks' rule, KLANG-00528 for the sea).
 - 2026-12-16: the sea's rocks as bodies of worn layers, a lighthouse turning its beam, the sea open behind the stage,

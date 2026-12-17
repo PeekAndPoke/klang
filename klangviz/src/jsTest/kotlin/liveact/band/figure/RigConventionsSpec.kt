@@ -136,56 +136,72 @@ class RigConventionsSpec : StringSpec({
         }
     }
 
-    "a hollow back (walkHips with tip > 0): the pelvis tips forward, the hips go back, the head stays over the feet" {
+    "a hollow back (walkHips with tip > 0): the pelvis tips, the small of the back half as far, the ribs stay" {
         withThree { three ->
             Three.addon = three
 
-            // Sirene's hollow back (1.0) as the walk has it: tip 0.12, the hips back 5 cm, the chest leaning 0.10
+            // (the maintainer, 2026-12-17: "the upper body is leaning forward, which looks like an old lady walking.
+            // So the arch of the back has to be in the lower back")
             val hollow = HipMotion(
                 sway = 0.0, lower = 0.0, yaw = 0.0, roll = 0.0, waist = 0.0, chestYaw = 0.0, chestRoll = 0.0,
-                tip = 0.12, seat = 0.05, lean = 0.10,
+                tip = 0.2,
             )
             val rig = placedRig()
             // a point 12 cm ahead of where the hips' bone ends (the pelvis), held by the hips' bone
             val front = rig.bone("hips").worldToLocal(rig.root.localToWorld(rig.pelvis.clone().add(vec(0.0, 0.0, 0.12))))
             val frontBefore = rig.pointOf("hips", front)
             val hipsBefore = rig.startOf("hips")
-            val headBefore = rig.tipOf("head", along = 0.11)
+            val above = listOf("chest", "neck", "head", "shoulderL", "shoulderR")
+            val aboveBefore = above.map { rig.startOf(it) }
+            val beltBefore = rig.startOf("belly")
+            val crownBefore = rig.tipOf("head", along = 0.11)
+            val chestUpBefore = rig.tipOf("chest", along = 0.1)
 
             walkHips(rig = rig, motion = hollow)
 
             val frontAfter = rig.pointOf("hips", front)
             val hipsAfter = rig.startOf("hips")
-            val headAfter = rig.tipOf("head", along = 0.11)
 
-            withClue("the front of the pelvis drops: 12 cm ahead of a turn 10 cm below it, by 0.12: about 1.5 cm") {
-                (frontAfter.y - frontBefore.y) shouldBe (-0.015 plusOrMinus 0.004)
+            withClue("the front of the pelvis drops, the pelvis tipped forward") {
+                (frontAfter.y - frontBefore.y) shouldBeLessThan -0.015
             }
 
-            withClue("the hips go back by the seat, 5 cm, and nowhere else") {
-                (hipsAfter.z - hipsBefore.z) shouldBe (-0.05 plusOrMinus 1e-6)
+            withClue("the bottom goes back: the hips' bone of 10 cm turned by 0.2, the belly's of 14 cm by 0.1: 3.4 cm") {
+                (hipsAfter.z - hipsBefore.z) shouldBe (-0.034 plusOrMinus 0.002)
                 (hipsAfter.x - hipsBefore.x) shouldBe (0.0 plusOrMinus 1e-6)
-                (hipsAfter.y - hipsBefore.y) shouldBe (0.0 plusOrMinus 1e-6)
             }
 
-            withClue("the head stays over the feet: within 3 cm ahead or back of where it stood (by hand: 2 cm ahead)") {
-                (headAfter.z - headBefore.z) shouldBe (0.0 plusOrMinus 0.03)
+            withClue("the small of the back leans half as far: its 14 cm by 0.1, the waist 1.4 cm behind the ribs' foot") {
+                (rig.startOf("belly").z - beltBefore.z) shouldBe (-0.014 plusOrMinus 0.001)
+            }
+
+            for ((i, name) in above.withIndex()) {
+                withClue("the $name stays where it stood: the bend is all below the ribs") {
+                    rig.startOf(name).distanceTo(aboveBefore[i]) shouldBeLessThan 1e-6
+                }
+            }
+
+            withClue("the chest and the head stand as upright as they did") {
+                rig.tipOf("chest", along = 0.1).distanceTo(chestUpBefore) shouldBeLessThan 1e-6
+                rig.tipOf("head", along = 0.11).distanceTo(crownBefore) shouldBeLessThan 1e-6
             }
         }
     }
 
-    "the hollow back as the walk works it out (HipMotion.at, the back as hollow as 1) keeps the head over the feet" {
+    "the hollow back as the walk works it out (HipMotion.at, the back as hollow as 1) leaves the head where it stood" {
         withThree { three ->
             Three.addon = three
 
             val rig = placedRig()
             val motion = HipMotion.at(stride = 0.0, going = 1.0, amount = 0.0, s = rig.s, hipHalf = rig.hipHalf, hollow = 1.0)
             val headBefore = rig.tipOf("head", along = 0.11)
+            val hipsBefore = rig.startOf("hips")
 
             walkHips(rig = rig, motion = motion)
 
-            withClue("the head within 3 cm ahead or back of where it stood (the maintainer, 2026-12-16)") {
-                (rig.tipOf("head", along = 0.11).z - headBefore.z) shouldBe (0.0 plusOrMinus 0.03)
+            withClue("the head over the feet as before, the hips behind where they were") {
+                rig.tipOf("head", along = 0.11).distanceTo(headBefore) shouldBeLessThan 1e-6
+                (rig.startOf("hips").z - hipsBefore.z) shouldBeLessThan -0.03
             }
         }
     }
