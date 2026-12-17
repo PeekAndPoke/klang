@@ -46,12 +46,40 @@ enum class ShirtPart(val key: String, val words: String) {
 
     /** The shadow close: head and chest. */
     Chest(key = "chest", words = "close"),
+
+    /**
+     * The whole wall, Sirene close to the lamp and so towering over the band's shadows, Wucht between her lower legs
+     * (the maintainer, 2026-12-17: "what is really projected onto the wall when Sirene moves forward on the stage"):
+     * with empty hands, looking at us, her eyes in her shadow.
+     */
+    Giant(key = "giant", words = "towering"),
+
+    /** The same with a guitar. */
+    GiantGuitar(key = "giant-guitar", words = "towering, guitar"),
+
+    /** The same with her trumpet, turned away. */
+    GiantTrumpet(key = "giant-trumpet", words = "towering, trumpet"),
 }
 
 /** A shirt's colour, its key in the file names and its word in the shirt's name. */
 enum class ShirtColour(val key: String) {
     White(key = "white"),
     Black(key = "black"),
+
+    /**
+     * The back wall's own colour under the band's dark shadows (the maintainer, 2026-12-17: "The shirt colors could be
+     * the back wall colors").
+     */
+    Slate(key = "slate"),
+
+    /** The back wall's colour in the red ghost world. */
+    Red(key = "red"),
+}
+
+/** The colours there are of [part]: white and black, but the whole wall on the wall's own colours. */
+fun shirtColoursOf(part: ShirtPart): List<ShirtColour> = when (part) {
+    ShirtPart.Full, ShirtPart.Waist, ShirtPart.Chest -> listOf(ShirtColour.White, ShirtColour.Black)
+    ShirtPart.Giant, ShirtPart.GiantGuitar, ShirtPart.GiantTrumpet -> listOf(ShirtColour.Slate, ShirtColour.Red)
 }
 
 /** A shirt's cut: each shirt has a picture of each. */
@@ -82,16 +110,21 @@ data class Shirt(val player: Player, val part: ShirtPart, val colour: ShirtColou
 /** The band in the shop's order. */
 val MERCH_BAND: List<Player> = listOf(Player.Skalpell, Player.Beben, Player.Sirene, Player.Wucht, Player.Rune, Player.Klaue)
 
-/** What of [player]'s shadow there is on shirts: the whole shadow for everyone, for Sirene also waist up and close. */
+/**
+ * What of [player]'s shadow there is on shirts: the whole shadow for everyone, for Sirene also waist up, close, and
+ * towering over the band on the whole wall.
+ */
 fun shirtPartsOf(player: Player): List<ShirtPart> = when (player) {
-    Player.Sirene -> listOf(ShirtPart.Full, ShirtPart.Waist, ShirtPart.Chest)
+    Player.Sirene -> listOf(
+        ShirtPart.Full, ShirtPart.Waist, ShirtPart.Chest, ShirtPart.Giant, ShirtPart.GiantGuitar, ShirtPart.GiantTrumpet,
+    )
     Player.Wucht, Player.Beben, Player.Skalpell, Player.Rune, Player.Klaue -> listOf(ShirtPart.Full)
 }
 
-/** The shop's shirts: each member, each part of their shadow, each colour. */
+/** The shop's shirts: each member, each part of their shadow, each of its colours ([shirtColoursOf]). */
 val SHIRTS: List<Shirt> = MERCH_BAND.flatMap { player ->
     shirtPartsOf(player).flatMap { part ->
-        ShirtColour.entries.map { colour -> Shirt(player = player, part = part, colour = colour) }
+        shirtColoursOf(part).map { colour -> Shirt(player = player, part = part, colour = colour) }
     }
 }
 

@@ -11,9 +11,9 @@ import io.peekandpoke.klang.viz.liveact.band.Player
 
 class MerchSpec : StringSpec({
 
-    "16 shirts: each member's shadow in white and black, Sirene's also waist up and close" {
-        SHIRTS.size shouldBe 16
-        SHIRTS.distinct().size shouldBe 16
+    "22 shirts: each member's shadow in white and black, Sirene's also waist up, close, and towering in the wall's colours" {
+        SHIRTS.size shouldBe 22
+        SHIRTS.distinct().size shouldBe 22
 
         SHIRTS.map { it.name } shouldBe listOf(
             "Skalpell, shadow tee, white",
@@ -26,6 +26,12 @@ class MerchSpec : StringSpec({
             "Sirene, waist up, black",
             "Sirene, close, white",
             "Sirene, close, black",
+            "Sirene, towering, slate",
+            "Sirene, towering, red",
+            "Sirene, towering, guitar, slate",
+            "Sirene, towering, guitar, red",
+            "Sirene, towering, trumpet, slate",
+            "Sirene, towering, trumpet, red",
             "Wucht, shadow tee, white",
             "Wucht, shadow tee, black",
             "Rune, shadow tee, white",
@@ -53,7 +59,7 @@ class MerchSpec : StringSpec({
             each.pictures.map { it.src }.distinct().size shouldBe 2
         }
 
-        SHIRTS.flatMap { it.pictures }.map { it.src }.distinct().size shouldBe 32
+        SHIRTS.flatMap { it.pictures }.map { it.src }.distinct().size shouldBe 44
     }
 
     "the gallery steps round at both ends" {
