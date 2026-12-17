@@ -18,7 +18,7 @@
   small light of the theatre's own kind (a torch, or a crystal where the theatre wears crystals, as on the
   spaceship), and the tunnel's walls catch a slight glow from it. Not built yet.
 - 2026-12-17: built (the maintainer: "Please continue with open points"). Each doorway of the wall behind the walkway
-  opens into a tunnel 9 m deep, with a small light 6 m in, a fire's or a crystal's as the theatre's lights are, and
+  opens into a tunnel 13 m deep, with a small light 9.5 m in (first 9 m and 6 m; deeper and lower at the maintainer's word, 2026-12-17), a fire's or a crystal's as the theatre's lights are, and
   its glow on the walls, the floor and the roof. Nothing is built for it: the wall's shader works the tunnel out from
   the look through the doorway (`tunnel` in `StoneTheatre.wall`, `TUNNEL_*`), so it has depth as the camera moves.
   From far to the side a tunnel shows only its near wall, as a real one would.

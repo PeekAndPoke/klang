@@ -768,9 +768,9 @@ $NUMBERS
          * A doorway's tunnel: how deep it is, how far in and how high its light stands, in metres; how bright the
          * light is and how bright its glow on the walls.
          */
-        const val TUNNEL_DEEP = 9.0
-        const val TUNNEL_LIGHT_AT = 6.0
-        const val TUNNEL_LIGHT_UP = 0.9
+        const val TUNNEL_DEEP = 13.0
+        const val TUNNEL_LIGHT_AT = 9.5
+        const val TUNNEL_LIGHT_UP = 0.65
         const val TUNNEL_LIGHT = 1.4
         const val TUNNEL_GLOW = 0.3
 
