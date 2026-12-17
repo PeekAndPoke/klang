@@ -94,21 +94,7 @@ fun main() {
             // (`?score=kokon`: Kokon's band and places, to look at them; its song is not recorded here, so with
             // `?test` they play the test notes, and without it they stand)
             val kokon = window.location.search.contains("score=kokon")
-            // TMP-SHIRT: `?score=shirt`: Sirene stands with Skalpell's guitar, no trumpet (for the shirt's outline)
-            val shirt = window.location.search.contains("score=shirt")
-            val cast = DER_SCHMETTERLING.cast
-            val own = when {
-                shirt -> DER_SCHMETTERLING.copy(
-                    cast = cast.copy(
-                        trumpet = null,
-                        strings = cast.strings.map { if (it.player == Player.Skalpell) it.copy(player = Player.Sirene) else it },
-                        seldom = listOf(Player.Rune),
-                    ),
-                )
-
-                kokon -> KOKON
-                else -> DER_SCHMETTERLING
-            }
+            val own = if (kokon) KOKON else DER_SCHMETTERLING
 
             LiveAct(show = show, score = own, switches = switches, models = MODELS, version = "dev", changes = changes)
         }

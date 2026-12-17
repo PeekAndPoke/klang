@@ -579,12 +579,7 @@ class View(
                 if (light != null) {
                     light.intensity = 0.0
                 } else if (o.isMesh && o.asSkinnedMesh == null) {
-                    // TMP-SHIRT: with &withprop, what the figure holds stays (whatever lies within reach of its chest)
-                    val near = js("window.location.search").unsafeCast<String>().contains("withprop") &&
-                        o.asDynamic().castShadow == true &&
-                        o.getWorldPosition(vec()).distanceTo(rig.bone("chest").getWorldPosition(vec())) < 1.2
-
-                    o.visible = near
+                    o.visible = false
                 }
             }
 

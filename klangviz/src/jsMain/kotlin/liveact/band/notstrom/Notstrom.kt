@@ -949,37 +949,6 @@ class Notstrom private constructor(
 
         swap(t = t, walks = walks)
 
-        // TMP-SHIRT: `&sireneat=x,z` stands Sirene there, facing the audience; `&noprop` takes her trumpet away
-        run {
-            val search = js("window.location.search").unsafeCast<String>()
-            val at = Regex("[?&]sireneat=(-?[0-9.]+),(-?[0-9.]+)(?:,(-?[0-9.]+))?").find(search)?.groupValues
-
-            if (at != null) {
-                val her = rig(Player.Sirene).root
-                val from = her.position.clone()
-                val by = (at[3].toDoubleOrNull() ?: 0.0) - her.rotation.y
-                val up = vec(0.0, 1.0, 0.0)
-                her.position.x = at[1].toDouble()
-                her.position.z = at[2].toDouble()
-                her.rotation.y = her.rotation.y + by
-
-                // what she holds goes with her
-                val all: List<dynamic> = listOfNotNull(
-                    frontwoman?.trumpet?.group,
-                    strings.firstOrNull { it.first == Player.Sirene }?.second?.instrument?.group,
-                )
-
-                for (held in all) {
-                    held.position.sub(from).applyAxisAngle(up, by).add(her.position)
-                    held.rotateOnWorldAxis(up, by)
-                }
-            }
-
-            if (search.contains("noprop")) {
-                frontwoman?.trumpet?.group?.visible = false
-            }
-        }
-
         // after a change of song, who has another instrument now eases from how they were held into this
         eased?.let { from ->
             val w = smooth((t - easedAt) / EASE)
