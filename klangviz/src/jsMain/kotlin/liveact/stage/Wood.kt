@@ -39,6 +39,14 @@ import kotlin.math.sin
  *
  * The wood is a [FarLand] (step 4), the first in the lands' shared shape. Its cards write no depth: the order far to
  * near is the buffer's; they are tested against the depth of what is solid, as every card is ([FarDraw.OVER]).
+ *
+ * **Cost** (the ways are numbered in KLANG-00551; this land's ticket is KLANG-00555):
+ * - As drawn: 8 ranks of stems and 14 of conifers lie over each other far to near, see-through and writing no depth,
+ *   a stem's card three times as wide as its cell: a pixel behind the stage pays for some 20 cards, most of them
+ *   empty there. NOT taken care of yet (way 9: narrower cards, or the far ranks as one band).
+ * - 2026-12-17, in: a stem's own numbers (its width, its lean, its three branches: 20 random numbers) are worked
+ *   out at its card's corners, not at every pixel (way 4; CARD_VERTEX). The picture is the same to the pixel.
+ * - Not tried: the same for a conifer's own numbers (8 of its 26; the rest change from tier to tier).
  */
 internal class Wood(uniforms: Uniforms) : FarLand {
 
@@ -295,6 +303,7 @@ internal class Wood(uniforms: Uniforms) : FarLand {
          * to 50 km, [FarScene.farDepth]): tested against a solid thing's, as every card's.
          */
         val CARD_VERTEX = """
+$NOISE_GLSL
 uniform vec4 uWoodEyes[${WoodEyes.PAIRS}];
 attribute vec4 aFoot;
 attribute vec4 aTree;
@@ -303,7 +312,38 @@ varying vec3 vWorld;
 varying vec2 vCardOn;
 varying vec4 vCardTree;
 varying vec2 vCardShape;
+flat varying vec2 vStemSize;
+flat varying vec4 vBough0;
+flat varying vec4 vBough1;
+flat varying vec4 vBough2;
+flat varying vec3 vBoughThick;
+
+// a stem's branch [fb] (0 to 2): to which side it grows (0: none), from how high, how steeply it rises (from some 20
+// to 55 degrees), how long; each its own (the maintainer, 2026-12-12: "individual for each tree ... slight
+// differences in angles"); and [thick] it is
+vec4 stemBough(float id, float i, float fb, out float thick) {
+  float side = vHash(vec2(id, i + 20.0 + fb)) < 0.5 ? -1.0 : 1.0;
+  float from = 4.0 + fb * 6.0 + 4.0 * vHash(vec2(id, i + 30.0 + fb));
+  float rise = 0.35 + 1.05 * vHash(vec2(id, i + 50.0 + fb));
+  float long_ = (2.6 - fb * 0.5) * (0.6 + 0.7 * vHash(vec2(id, i + 60.0 + fb)));
+  thick = 0.05 + 0.05 * vHash(vec2(id, i + 70.0 + fb));
+  return vec4(vHash(vec2(id, i + 40.0 + fb)) <= 0.55 ? 0.0 : side, from, rise, long_);
+}
+
 void main() {
+  // (a stem's own numbers, the same at every pixel of its card: worked out here, at its six corners, where till
+  // 2026-12-17 every pixel of the card drew 20 random numbers for them; KLANG-00551, way 4)
+  vStemSize = vec2(0.0);
+  vBough0 = vec4(0.0);
+  vBough1 = vec4(0.0);
+  vBough2 = vec4(0.0);
+  vBoughThick = vec3(0.0);
+  if (aTree.x < 0.5) {
+    vStemSize = vec2(0.2 + 0.4 * vHash(vec2(aTree.z, aTree.y + 3.0)), (vHash(vec2(aTree.z, aTree.y + 6.0)) - 0.5) * 0.06);
+    vBough0 = stemBough(aTree.z, aTree.y, 0.0, vBoughThick.x);
+    vBough1 = stemBough(aTree.z, aTree.y, 1.0, vBoughThick.y);
+    vBough2 = stemBough(aTree.z, aTree.y, 2.0, vBoughThick.z);
+  }
   vec2 foot = aFoot.xy;
   vec2 along = aFoot.zw;
   float up = 0.0;
@@ -331,11 +371,16 @@ varying vec3 vWorld;
 varying vec2 vCardOn;
 varying vec4 vCardTree;
 varying vec2 vCardShape;
+flat varying vec2 vStemSize;
+flat varying vec4 vBough0;
+flat varying vec4 vBough1;
+flat varying vec4 vBough2;
+flat varying vec3 vBoughThick;
 void main() {
   float px = fwidth(vCardOn.y);
   vec4 c;
   if (vCardTree.x < 0.5) {
-    c = vStem(vWorld, vCardOn.x, vCardOn.y, px, vCardTree.z, vCardTree.y, vCardTree.w);
+    c = vStem(vWorld, vCardOn.x, vCardOn.y, px, vCardTree.y, vCardTree.w, vStemSize, vBough0, vBough1, vBough2, vBoughThick);
   } else if (vCardTree.x < 1.5) {
     c = vFirCard(vWorld, vCardOn.x, vCardOn.y, px, vCardTree.z, vCardTree.y, vCardTree.w, vCardShape.x, vCardShape.y);
   } else {

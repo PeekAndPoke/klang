@@ -37,32 +37,31 @@ vec3 vWoodGround(float t, vec2 at, vec3 far_) {
   return vFloorBeyond(t, at, far_, WOOD_MIST * 0.5, 2.0);
 }
 
-// one dead stem of the wood ([Wood]'s cards), the [id]th of its rank [i] at [r] m round the stage's middle: at [x] m
+// one bare branch of a stem at [across] m from its (leaning) middle and [y] m up: how far outside it the point is;
+// [b]: to which side it grows (-1 or 1; 0: none), from how high, how steeply it rises, how long; [thick] it is
+float vBough(float across, float y, vec4 b, float thick) {
+  float reach = across * b.x;
+  float bough = abs(y - b.y - reach * b.z) / sqrt(1.0 + b.z * b.z) - thick * (1.0 - 0.6 * reach / b.w);
+  return max(bough, max(-reach, reach - b.w)) + (1.0 - abs(b.x)) * 1e3;
+}
+
+// one dead stem of the wood ([Wood]'s cards), one of its rank [i] at [r] m round the stage's middle: at [x] m
 // across from its foot and [y] m up its card, [world] that point; its light times how much of the pixel it covers, and
 // that cover. Tall, their tops out of every camera's sight, so only the stems are seen, as standing before a forest
 // (the maintainer, 2026-12-12: "much taller ... and a bit denser ... you only see the stems not the crowns ... some
 // more branches, not a lot, some")
-vec4 vStem(vec3 world, float x, float y, float px, float id, float i, float r) {
+// Its own numbers come from its card's corners ([Wood]'s CARD_VERTEX): [size] how wide it is and how it leans, [b0] to
+// [b2] and [thick] its branches (vBough)
+vec4 vStem(vec3 world, float x, float y, float px, float i, float r, vec2 size, vec4 b0, vec4 b1, vec4 b2, vec3 thick) {
   float flare = 1.0 + 0.6 * exp(-max(y, 0.0) * 0.8);
-  float wide = 0.2 + 0.4 * vHash(vec2(id, i + 3.0));
-  float lean = (vHash(vec2(id, i + 6.0)) - 0.5) * 0.06;
+  float wide = size.x;
+  float lean = size.y;
   // thinning a little as it rises, out of sight above
   float d = abs(x - lean * y) - wide * flare * (1.0 - 0.3 * smoothstep(0.0, 60.0, y));
   // up to three bare branches, each to one side, reaching up and out, the higher ones shorter
-  for (int b = 0; b < 3; b++) {
-    float fb = float(b);
-    float side = vHash(vec2(id, i + 20.0 + fb)) < 0.5 ? -1.0 : 1.0;
-    float from = 4.0 + fb * 6.0 + 4.0 * vHash(vec2(id, i + 30.0 + fb));
-    float reach = (x - lean * y) * side;
-    // each branch its own: how steeply it rises (from some 20 to 55 degrees), how long, how thick (the maintainer,
-    // 2026-12-12: "individual for each tree ... slight differences in angles")
-    float rise = 0.35 + 1.05 * vHash(vec2(id, i + 50.0 + fb));
-    float long_ = (2.6 - fb * 0.5) * (0.6 + 0.7 * vHash(vec2(id, i + 60.0 + fb)));
-    float thick = 0.05 + 0.05 * vHash(vec2(id, i + 70.0 + fb));
-    float bough = abs(y - from - reach * rise) / sqrt(1.0 + rise * rise) - thick * (1.0 - 0.6 * reach / long_);
-    bough = max(bough, max(-reach, reach - long_)) + step(vHash(vec2(id, i + 40.0 + fb)), 0.55) * 1e3;
-    d = min(d, bough);
-  }
+  d = min(d, vBough(x - lean * y, y, b0, thick.x));
+  d = min(d, vBough(x - lean * y, y, b1, thick.y));
+  d = min(d, vBough(x - lean * y, y, b2, thick.z));
   float round_ = atan(world.x, -world.z) * r;
   // standing on the ground: nothing below it; and gone into the sky above some 8 to 30 m, each stretch of the rank at
   // a height of its own, so the sky stays open over the wood in the total (the maintainer, 2026-12-12: "fade them out
