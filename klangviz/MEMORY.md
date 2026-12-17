@@ -164,6 +164,10 @@ gates the band's shadows).
 
 ## History
 
+- 2026-12-17: the peaks: crags on every outline and each peak's flanks bent its own way; three far ranges to 27 km,
+  lower to the eye than the ridges before them, so they rise into view with the eye; the haze thinner higher up
+  (`HAZE_LIFT`); a giant with a cap of snow to the left (`GIANT`); the valley a little wider and the river
+  meandering more far out. The marimba: two hands on one bar land in lanes of their own (`SIDE_BY_SIDE`).
 - 2026-12-17: the sea: its level 11 m lower (`Sea.LEVEL` -20) with a long beach of sand down to it, every part of the
   shore falling steeper than the total looks down, so it never stands before the water (the berm did); big waves far
   apart over the others; a sun's disc in the sky and its glittering path on the water (`_vista_sea.kt`).

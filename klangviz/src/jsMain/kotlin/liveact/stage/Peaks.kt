@@ -64,8 +64,12 @@ internal class Peaks(uniforms: Uniforms) : FarLand {
          */
         const val OPEN = 0.45
 
-        /** How fast the valley's opening closes with distance: its angle as (150 m / distance) to this power. */
-        const val NARROWING = 0.75
+        /**
+         * How fast the valley's opening closes with distance: its angle as (150 m / distance) to this power. In metres
+         * the valley widens a little into the distance (0.75 till 2026-12-17, the maintainer: "the valley should
+         * slightly widen in the distance").
+         */
+        const val NARROWING = 0.62
 
         /**
          * The valleys (`vPeaksGround`): how far past the surface behind the fence the land stays level with the theatre,
@@ -86,9 +90,45 @@ internal class Peaks(uniforms: Uniforms) : FarLand {
         const val GROUND_RINGS = 112
         const val GROUND_ROUND = 512
 
-        /** The hills (the nearest two rings) and the ridges beyond them: eight rings in all, the last at 4.8 km. */
-        const val RINGS = 8
+        /**
+         * The hills (the nearest two rings), the ridges beyond them to 4.8 km, and three far ranges behind those, to
+         * 27 km: eleven rings in all. The far ranges stand lower to the eye than every ridge before them, so from
+         * the stage they are hidden and they rise into view as the eye rises (the maintainer, 2026-12-17: "more
+         * mountains in the distance, especially some that only become visible when the camera moves up to the FoH").
+         */
+        const val RINGS = 11
         const val HILLS = 2
+        const val RIDGES_END = 8
+
+        /** The far ranges' radii and how steep they stand, in metres and as [ringSlope]: some 720, 1190 and 1870 m high. */
+        private val FAR_R = listOf(9_000.0, 16_000.0, 27_000.0)
+        private val FAR_SLOPE = listOf(0.075, 0.07, 0.065)
+
+        /**
+         * The giant: one mountain to the left, behind the ridges, with a cap of snow (the maintainer, 2026-12-17: "a
+         * giant mountain with snow-cap on the left side"): its ring's number in the shader, how far off it stands,
+         * how steep (its summit some 3600 m up, so it stands over every ridge before it), and how far round to the
+         * left of straight behind the stage, in radians.
+         */
+        const val GIANT = 20
+        const val GIANT_R = 9_500.0
+        const val GIANT_SLOPE = 0.38
+        const val GIANT_AT = -0.5
+
+        /** Above how many metres the giant's snow lies. */
+        const val GIANT_SNOW = 1700.0
+
+        /** Above how many metres the snow lies, and how far its line wanders up and down. */
+        const val SNOW_LINE = 820.0
+        const val SNOW_WANDER = 150.0
+
+        /**
+         * How much thinner the haze is higher up: a point's haze hides all at 1300 m plus this many metres for each
+         * metre it stands above the theatre, so the summits of the far ranges stand pale above the haze their feet
+         * are lost in, almost imperceptible at the farthest (the maintainer, 2026-12-17: "The mountains 'just stop'
+         * in the distance... they need to fade more into the far haze").
+         */
+        const val HAZE_LIFT = 4.0
 
         /** How many peaks a ridge has round its ring at most ([PEAKS_GLSL]'s `vRidge`, each in a cell of its own). */
         const val RIDGE_CELLS = 30
@@ -113,19 +153,33 @@ internal class Peaks(uniforms: Uniforms) : FarLand {
 
         /**
          * The radius of ring [i] ([RINGS]), in metres: the hills at 28 and 62 (nearer since 2026-12-15, the maintainer:
-         * "the hills start earlier"), the ridges from 150 doubling.
+         * "the hills start earlier"), the ridges from 150 doubling, then the far ranges ([FAR_R]).
          */
-        fun ringR(i: Int): Double = if (i < HILLS) 28.0 + 34.0 * i else 150.0 * 2.0.pow(i - HILLS)
+        fun ringR(i: Int): Double = when {
+            i < HILLS -> 28.0 + 34.0 * i
+            i < RIDGES_END -> 150.0 * 2.0.pow(i - HILLS)
+            else -> FAR_R[i - RIDGES_END]
+        }
 
         /** How steep ring [i] stands at most: its highest point over its radius. */
-        fun ringSlope(i: Int): Double = if (i < HILLS) 0.07 else 0.24 * 0.8.pow(i - HILLS)
+        fun ringSlope(i: Int): Double = when {
+            i < HILLS -> 0.07
+            i < RIDGES_END -> 0.24 * 0.8.pow(i - HILLS)
+            else -> FAR_SLOPE[i - RIDGES_END]
+        }
 
         /** The radius of the ground's ring [k] ([GROUND_RINGS]): the first at the middle, then ever wider to [GROUND_R]. */
         fun groundRingR(k: Int): Double = farDiscRingR(k = k, rings = GROUND_RINGS, reach = GROUND_R)
 
-        /** The rings' cards, far to near, from under the valleys up past each ring's highest ridge. */
-        fun rings(): List<FarRing> = (RINGS - 1 downTo 0).map { i ->
-            FarRing(id = i, r = ringR(i), foot = RIDGE_FOOT, top = ringR(i) * ringSlope(i) * RIDGE_HIGHEST + 5.0, shape = ringSlope(i))
+        /** The rings' cards and the giant's among them, far to near, from under the valleys up past each one's highest ridge. */
+        fun rings(): List<FarRing> {
+            val ranges = (0 until RINGS).map { i ->
+                FarRing(id = i, r = ringR(i), foot = RIDGE_FOOT, top = ringR(i) * ringSlope(i) * RIDGE_HIGHEST + 5.0, shape = ringSlope(i))
+            }
+            val giantTop = GIANT_R * GIANT_SLOPE * RIDGE_HIGHEST + 5.0
+            val giant = FarRing(id = GIANT, r = GIANT_R, foot = RIDGE_FOOT, top = giantTop, shape = GIANT_SLOPE)
+
+            return (ranges + giant).sortedByDescending { it.r }
         }
 
         /**
@@ -140,6 +194,14 @@ float vValley(float d) { return ${OPEN.toFixed(2)} * pow(150.0 / max(d, 150.0), 
 // where the valley's floor winds at [d] m out, round from straight behind the stage, in radians: the river runs on it
 float vValleyBend(float d) { return vValley(d) * (0.2 * sin(d * 0.0021 + 0.7) + 0.12 * sin(d * 0.0057 + 2.1)); }
 
+// how far the river lies to the side of the valley floor's middle at [d] m out, in metres: it meanders on the floor,
+// the more the farther out, where the floor is wide (the maintainer, 2026-12-17: "the river should meander more
+// strongly in the distance")
+float vRiverAside(float d) {
+  float far = smoothstep(300.0, 4000.0, d);
+  return (40.0 + d * 0.035) * 0.75 * far * (0.6 * sin(d * 0.0034 + 1.3) + 0.4 * sin(d * 0.0079 + 4.0));
+}
+
 float vPeaksGround(vec2 xz) {
   float past = length(xz - vec2(0.0, ${Fence.CURVE_MIDDLE_Z.toFixed(1)})) - ${BACK_R.toFixed(1)};
   float fall = smoothstep(${LEVEL.toFixed(1)}, ${(LEVEL + FALL).toFixed(1)}, past);
@@ -149,20 +211,33 @@ float vPeaksGround(vec2 xz) {
   // descending slightly into the distance")
   float d = length(xz);
   float off = d * (atan(xz.x, -xz.y) - vValleyBend(d));
-  float wide = 40.0 + d * 0.02;
+  float wide = 40.0 + d * 0.035;
   float fallen = smoothstep(${(LEVEL + FALL * 0.5).toFixed(1)}, ${(LEVEL + FALL).toFixed(1)}, past);
   float onFloor = (1.0 - smoothstep(wide, wide * 3.0, abs(off))) * fallen;
   float level = -${(DROP * 1.4).toFixed(1)} - ${(RIVER_FALL / 1000.0).toFixed(4)} * max(d - 400.0, 0.0);
   return mix(land, level, onFloor);
 }
 
+// the crags on an outline that stands [high] (0 to 1) where its ring is met at [xz]: three sizes of broken rock, up
+// and down round nothing, larger the higher the outline (round the ring by the direction, so there is no seam)
+float vCrags(vec2 xz, float seed, float high) {
+  vec2 q = normalize(xz);
+  vec2 s = vec2(seed, seed * 0.37);
+  float c = (1.0 - abs(2.0 * vNoise(q * 14.0 + s) - 1.0)) * 0.5
+    + (1.0 - abs(2.0 * vNoise(q * 37.0 + s * 1.7) - 1.0)) * 0.3
+    + (1.0 - abs(2.0 * vNoise(q * 95.0 + s * 2.9) - 1.0)) * 0.2;
+  return (0.035 + 0.13 * high) * (c - 0.42);
+}
+
 // a ridge round the theatre: its height where its ring is met at [xz], 0 to about 1: single peaks, triangles with
-// straight flanks and a sharp summit, each its own height and width, overlapping in a row as in the Himalaya (the
-// maintainer, 2026-12-15); RIDGE_CELLS to the round, so the cells tile the circle and the ring has no seam; a little
-// rock on the flanks, so they are not ruled lines; [peak] gets the peak the point lies on: how far round from its
+// flanks and a sharp summit, each its own height and width, overlapping in a row as in the Himalaya (the
+// maintainer, 2026-12-15); RIDGE_CELLS to the round (half as many again on the far ranges), so the cells tile the
+// circle and the ring has no seam; each peak's flanks bent its own way, hollow or bellied, and crags over all of it
+// in three sizes, the larger the higher the outline stands, so no edge is a ruled line (the maintainer, 2026-12-17:
+// "a bit too geometric and the edges are too smooth"); [peak] gets the peak the point lies on: how far round from its
 // summit (radians, below zero to its left), its flank's width (radians), its height (0 to 1), and a number of its own
 float vRidge(vec2 xz, float seed, out vec4 peak) {
-  float n = ${RIDGE_CELLS}.0;
+  float n = seed > 55.0 ? ${RIDGE_CELLS * 3 / 2}.0 : ${RIDGE_CELLS}.0;
   float w = 6.2831853 / n;
   float a = atan(xz.x, -xz.y);
   float c = floor(a / w);
@@ -174,15 +249,14 @@ float vRidge(vec2 xz, float seed, out vec4 peak) {
     float tall = 0.3 + 0.7 * vHash(vec2(id, seed));
     float centre = (cell + 0.2 + 0.6 * vHash(vec2(id + 0.5, seed + 3.1))) * w;
     float flank = w * (0.9 + 0.9 * vHash(vec2(id + 0.25, seed + 7.7))) * tall;
-    float h = tall * (1.0 - abs(a - centre) / flank);
+    float bend = 0.75 + 0.7 * vHash(vec2(id + 0.6, seed + 5.9));
+    float h = tall * (1.0 - pow(abs(a - centre) / flank, bend));
     if (h > high) {
       high = h;
       peak = vec4(a - centre, flank, tall, vHash(vec2(id + 0.75, seed + 1.3)));
     }
   }
-  vec2 q = normalize(xz) * 9.0 + vec2(seed, seed * 0.37);
-  float rock = 1.0 - abs(2.0 * vNoise(q) - 1.0);
-  return max(high, 0.0) + 0.05 * rock * rock;
+  return max(high, 0.0) + vCrags(xz, seed, max(high, 0.0));
 }"""
 
         /**
@@ -217,7 +291,7 @@ void main() {
   // it (the maintainer, 2026-12-15: "features in the central valley like a river ... that gives it even more depth")
   float d = length(vWorld.xz);
   // (it winds within the valley's floor, which narrows into the distance, vValleyBend)
-  float off = d * (atan(vWorld.x, -vWorld.z) - vValleyBend(d));
+  float off = d * (atan(vWorld.x, -vWorld.z) - vValleyBend(d)) - vRiverAside(d);
   float deep = 1.0 - smoothstep(-0.6 * ${DROP.toFixed(1)}, -0.4 * ${DROP.toFixed(1)}, vWorld.y);
   // (some 5 m wide where it starts, hardly wider far out, so to the eye it thins to a line in the distance; the
   // maintainer, 2026-12-15: "only as a thin line in the far distance")
@@ -273,15 +347,17 @@ float vGullies(float t, float y, float wide, float seed) {
   vec2 q = vec2(t / (wide * 0.16), y / (wide * 0.5)) + seed * 13.0;
   float g = 1.0 - abs(2.0 * vNoise(q) - 1.0);
   float g2 = 1.0 - abs(2.0 * vNoise(q * 2.7 + 4.0) - 1.0);
-  return g * g * 0.7 + g2 * g2 * 0.3;
+  float g3 = 1.0 - abs(2.0 * vNoise(q * 6.9 + 9.0) - 1.0);
+  return g * g * 0.55 + g2 * g2 * 0.3 + g3 * g3 * 0.15;
 }
 
 // the light of a peak's face at [at] on ring [i] (its [dist], its [slope]), from the peak it lies on ([peak], vRidge),
 // [above] m above its outline (below it, so negative): the peak as a body, a pyramid with its summit, the corners of
 // its foot left and right on the ring, and a front corner toward the stage, set to one side, so the arete from the
 // summit to it leans as a mountain's does; the point lies on the face left or right of that arete, its relief
-// ([vGullies]) on it; lit by the land's sun ([vPeakSun]) and the sky, in the haze of its distance
-vec3 vPeakFace(vec3 at, float angle, float dist, float slope, float i, vec4 peak, float above) {
+// ([vGullies]) on it; under [snow] (0 to 1) where it lies; lit by the land's sun ([vPeakSun]) and the sky, in the
+// haze of its distance, thinner the higher the point stands (HAZE_LIFT)
+vec3 vPeakFace(vec3 at, float angle, float dist, float slope, float i, vec4 peak, float above, float snow) {
   float top = dist * slope * (1.3 * peak.z - 0.3);
   float foot = dist * slope * -0.3;
   float wide = peak.y * dist;
@@ -303,30 +379,55 @@ vec3 vPeakFace(vec3 at, float angle, float dist, float slope, float i, vec4 peak
   float g = vGullies(t, y, wide, peak.w);
   float gt = (vGullies(t + e, y, wide, peak.w) - g) / e;
   float gy = (vGullies(t, y + e, wide, peak.w) - g) / e;
-  float relief = wide * 0.06;
+  float relief = wide * 0.085;
   n = normalize(n - vec3(gt, gy, 0.0) * relief);
   // (from the summit's frame, round the ring and in toward the stage, to the world's)
   float a0 = angle - peak.x;
   vec3 round_ = vec3(cos(a0), 0.0, sin(a0));
   vec3 inward = vec3(-sin(a0), 0.0, cos(a0));
   vec3 nw = normalize(n.x * round_ + vec3(0.0, n.y, 0.0) + n.z * inward);
-  vec3 rock = vec3(0.4, 0.37, 0.35);
+  vec3 rock = mix(vec3(0.4, 0.37, 0.35), vec3(0.9, 0.92, 0.97), snow);
   float sun = max(dot(nw, vPeakSun()), 0.0);
   vec3 sky = mix(uSkyLow, uSkyHigh, 0.5 + 0.5 * nw.y);
   vec3 light = rock * (sky * 0.45 + uVistaMist * 0.12) + rock * uSunGlow * vec3(1.0, 0.72, 0.45) * 2.4 * sun;
+  // (snow is bright in the sky's light alone, and white whatever tint the sky has: as bright as the sky, no colour)
+  light += snow * vec3(dot(uSkyLow + uVistaMist, vec3(0.3333))) * 1.05 * (0.55 + 0.45 * sun);
   float rim = exp(-max(-above, 0.0) * 30.0 / dist);
   light += uSunGlow * 0.04 * rim;
-  return mix(light, uVistaMist * 0.95, vMisty(dist, 1300.0));
+  return mix(light, uVistaMist * 0.95, vMisty(dist, 1300.0 + ${HAZE_LIFT.toFixed(1)} * max(at.y, 0.0)));
+}
+
+// the giant's outline where its ring is met at [xz], as vRidge's: one great summit to the left with a shoulder at
+// either side, its flanks a little hollow, crags over it; [peak] as vRidge's
+float vGiant(vec2 xz, out vec4 peak) {
+  float a = atan(xz.x, -xz.y);
+  // (each: how far round from the giant's middle, its flank's width, its height)
+  vec3 parts[3];
+  parts[0] = vec3(0.0, 0.40, 1.0);
+  parts[1] = vec3(0.23, 0.22, 0.6);
+  parts[2] = vec3(-0.28, 0.19, 0.44);
+  float high = -1.0;
+  peak = vec4(0.0, 1.0, 0.0, 0.0);
+  for (int k = 0; k < 3; k++) {
+    float centre = ${GIANT_AT.toFixed(2)} + parts[k].x;
+    float h = parts[k].z * (1.0 - pow(abs(a - centre) / parts[k].y, k == 0 ? 0.85 : 1.1));
+    if (h > high) {
+      high = h;
+      peak = vec4(a - centre, parts[k].y, parts[k].z, 0.3 + 0.2 * float(k));
+    }
+  }
+  return max(high, 0.0) + (high > 0.0 ? vCrags(xz, 91.0, high) * 0.6 : 0.0);
 }
 
 void main() {
   float i = floor(vRing.x + 0.5);
   bool hill = i < ${HILLS}.0 - 0.5;
+  bool giant = i > ${GIANT}.0 - 0.5;
   float dist = vRing.y;
   float slope = vRing.z;
   vec3 at = vWorld;
   vec4 peak;
-  float high = dist * slope * (1.3 * vRidge(at.xz, i * 7.3, peak) - 0.3);
+  float high = dist * slope * (1.3 * (giant ? vGiant(at.xz, peak) : vRidge(at.xz, i * 7.3, peak)) - 0.3);
   float base = vPeaksGround(at.xz);
   // (the valley's sides: each ring's spur reaches in from one side, the next ring's from the other, so they overlap
   // as a river's valley does, and hide its floor in places; the maintainer, 2026-12-15)
@@ -337,7 +438,7 @@ void main() {
   float reach = side * spur > 0.0 ? 0.05 : 0.5;
   // (down to the valley's floor in a straight flank, as steep as a peak's, so the valley is a V, not a row of domes)
   float wall = base + max(abs(side) - opening * reach, 0.0) * dist * 1.1;
-  high = hill ? base + max(high, 0.0) : min(max(high, base), wall);
+  high = hill ? base + max(high, 0.0) : (giant ? max(high, base) : min(max(high, base), wall));
   float above = at.y - max(high, base);
   // (for a mirror's eye below the floor, outside the nearest hills' ring, cut at its own ground too, or it would see
   // the card's foot as a dark hill; an eye above the land has the ground's depth for that; and the hills only behind
@@ -352,7 +453,11 @@ void main() {
   vec3 shape = vShape(dist, 800.0, exp(-max(-above, 0.0) * 30.0 / dist));
   float down = clamp(-above / max(high - base, 1.0), 0.0, 1.0);
   if (!hill) {
-    shape = vPeakFace(at, angle, dist, slope, i, peak, above);
+    // (snow above its line, the line wandering with the rock: down the gullies, off the spurs)
+    float wander = 2.0 * vNoise(vec2(angle * dist * 0.006, at.y * 0.004) + i) - 1.0;
+    float line = (giant ? ${GIANT_SNOW.toFixed(1)} : ${SNOW_LINE.toFixed(1)}) + ${SNOW_WANDER.toFixed(1)} * wander;
+    float snow = smoothstep(line - 40.0, line + 40.0, at.y);
+    shape = vPeakFace(at, angle, dist, slope, i, peak, above, snow);
     // (each range paler down to its foot, where the mist lies between the ranges, so they stand behind each other in
     // layers; the maintainer's pictures, 2026-12-15)
     shape = mix(shape, uVistaMist * 0.9, 0.65 * pow(down, 0.7));

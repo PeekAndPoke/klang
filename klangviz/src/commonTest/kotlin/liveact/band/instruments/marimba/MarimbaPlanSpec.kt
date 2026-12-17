@@ -508,6 +508,30 @@ class MarimbaPlanSpec : StringSpec({
         plan(listOf(note(0.0, 60), note(0.03, 72))).blows.map { it.t } shouldBe listOf(0.0, 0.03)
     }
 
+    "one note from hand to hand: each hand lands in its own lane along the bar, so two heads never strike one spot" {
+        // (the maintainer, 2026-12-17, of the morse in "Noch seltsamere Dinge": "she hits the same spot with two
+        // mallets, making the 'merge'")
+        // (a d right of her middle: the left hand reaches it with its inner mallet, and so does the right one)
+        val p = plan((0 until 6).map { note(it * 0.2, 74) })
+        val bar = place(74)
+
+        p.sides() shouldBe listOf(Side.L, Side.R, Side.L, Side.R, Side.L, Side.R)
+        // the first blow finds the bar free; then the right hand's lane lies farther from her, the left one's nearer
+        p.blows.map { it.at.z - bar.z }.zip(listOf(0.0, 0.04, -0.04, 0.04, -0.04, 0.04)).forEach { (got, want) ->
+            got shouldBe (want plusOrMinus 1e-12)
+        }
+
+        // every blow still strikes that bar, and no two blows in a row land nearer than a mallet's head is wide
+        p.blows.forEach { it.barX shouldBe bar.x }
+        p.blows.zipWithNext().forEach { (a, b) -> (abs(a.at.z - b.at.z) >= 0.039) shouldBe true }
+
+        // a bar the other hand left long ago is free again: the bar's own place
+        plan(listOf(note(0.0, 74), note(2.0, 74))).blows.map { it.at.z } shouldBe listOf(bar.z, bar.z)
+
+        // and the other hand on the bar beside it shares nothing
+        plan(listOf(note(0.0, 74), note(0.2, 76))).blows.map { it.at.z } shouldBe listOf(bar.z, bar.z)
+    }
+
     "notes that lie on one bar are one note: a note doubled an octave above the bars" {
         // 86 lies on the bar of 74: one note, the left hand's as the first of all
         val p = plan(listOf(note(0.0, 74), note(0.01, 86)))

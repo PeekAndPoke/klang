@@ -39,6 +39,14 @@ private const val RUN = 0.6
 private const val STAYS = 1.5
 
 /**
+ * How far from a bar's own place, along the bar, a hand's mallet lands while the other hand's is on the same bar, in
+ * the figure's measure: each hand in its own lane, the left one nearer her, the right one farther, so two heads
+ * never strike one spot (the maintainer, 2026-12-17, of the morse in "Noch seltsamere Dinge": "she hits the same
+ * spot with two mallets, making the 'merge'. So the planer must include logic to avoid mallet-collisions").
+ */
+const val SIDE_BY_SIDE = 0.04
+
+/**
  * Which of a hand's mallets a blow lands on the bars: the inner one (the one nearer her middle), the outer one, or
  * both (two notes at once).
  */
@@ -133,6 +141,10 @@ data class MarimbaPlan(
  * mallet's width past that note). A note the other hand takes so lies within half a bar of its inner mallet, or on
  * its side of it, and where this hand's inner mallet rides too, that one is a bar or more further on: so no hand
  * strikes within half a bar of the other's riding mallet, whichever hand the note goes to.
+ *
+ * Where a hand plays a bar the other hand played less than [STAYS] seconds ago, its mallet lands [SIDE_BY_SIDE] to
+ * its own side along the bar, not on the bar's place itself: two hands on one bar (a note repeated hand to hand, a
+ * roll) strike side by side, as a player's do, and their heads never meet.
  *
  * So both mallets of a hand take turns in a line of single notes that turns, and the hands in turn make all four go,
  * as a player with four mallets in the Stevens grip does. Like the hands, the choice is told from the notes alone: from
@@ -276,7 +288,11 @@ fun planMarimba(
                 hand = other
             }
 
-            blow(hand = hand, struck = struck, t = t, v = v, lands = malletFor(hand = hand, at = at, t = t))
+            // the other hand's mallet still on this bar: this one lands beside it, in its own lane along the bar
+            val shared = where[hand.other]?.let { t - it.t < STAYS && abs(it.barX - at.x) < barWidth / 4 } ?: false
+            val spot = if (shared) at.copy(z = at.z - hand.sign * SIDE_BY_SIDE * s) else at
+
+            blow(hand = hand, struck = listOf(spot), t = t, v = v, lands = malletFor(hand = hand, at = at, t = t))
 
             continue
         }

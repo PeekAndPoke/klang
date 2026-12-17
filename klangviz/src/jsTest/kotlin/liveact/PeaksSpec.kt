@@ -31,13 +31,23 @@ class PeaksSpec : StringSpec({
         }
     }
 
-    "two rings of hills and six of ridges, from 28 m to 4.8 km, the farther ones flatter, far to near, each its shader's numbers" {
-        (0 until Peaks.RINGS).map { Peaks.ringR(it) } shouldBe listOf(28.0, 62.0, 150.0, 300.0, 600.0, 1200.0, 2400.0, 4800.0)
-        Peaks.rings().map { it.id } shouldBe listOf(7, 6, 5, 4, 3, 2, 1, 0)
-        Peaks.rings().map { it.r } shouldBe listOf(4800.0, 2400.0, 1200.0, 600.0, 300.0, 150.0, 62.0, 28.0)
-        // the hills all 0.07, the nearest ridge 0.24, each farther one 0.8 of the one before (higher since 2026-12-15)
-        val slopes = listOf(0.0786, 0.0983, 0.1229, 0.1536, 0.192, 0.24, 0.07, 0.07)
+    "two rings of hills, six of ridges to 4.8 km and three far ranges to 27 km, the giant among them, far to near" {
+        (0 until Peaks.RINGS).map { Peaks.ringR(it) } shouldBe
+            listOf(28.0, 62.0, 150.0, 300.0, 600.0, 1200.0, 2400.0, 4800.0, 9000.0, 16000.0, 27000.0)
+        Peaks.rings().map { it.id } shouldBe listOf(10, 9, Peaks.GIANT, 8, 7, 6, 5, 4, 3, 2, 1, 0)
+        Peaks.rings().map { it.r } shouldBe
+            listOf(27000.0, 16000.0, 9500.0, 9000.0, 4800.0, 2400.0, 1200.0, 600.0, 300.0, 150.0, 62.0, 28.0)
+        // the hills all 0.07, the nearest ridge 0.24, each farther one 0.8 of the one before (higher since 2026-12-15);
+        // the far ranges and the giant their own
+        val slopes = listOf(0.065, 0.07, 0.38, 0.075, 0.0786, 0.0983, 0.1229, 0.1536, 0.192, 0.24, 0.07, 0.07)
         Peaks.rings().map { it.shape }.zip(slopes).forEach { (got, want) -> got shouldBe (want plusOrMinus 1e-4) }
+    }
+
+    "every far range stands lower to the eye than the ridge before it, so it shows only as the eye rises" {
+        // (the maintainer, 2026-12-17: "some that only become visible when the camera moves up to the FoH")
+        (Peaks.RIDGES_END until Peaks.RINGS).forEach { i ->
+            Peaks.ringSlope(i) shouldBeLessThan Peaks.ringSlope(i - 1)
+        }
     }
 
     "the far camera's depth runs from NEAR to FAR, whatever the lens had" {
