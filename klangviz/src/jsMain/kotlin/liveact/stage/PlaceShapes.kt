@@ -83,11 +83,11 @@ internal class PlaceShapes(scene: Scene) {
         const val STONE = 0x2b2126
 
         /**
-         * How far out to either side the shapes stand, and where along z: at the curved fence's ends (±29 m, -1 to
-         * -3), far enough back to stay clear of the audience's last places at the ends of their rows.
+         * How far out to either side the shapes stand, and where along z: at the curved fence's ends
+         * ([Fence.END_X], [Fence.END_Z]), a little outside and behind them.
          */
-        const val X = 32.5
-        const val Z = -5.0
+        const val X = Fence.END_X + 3.5
+        const val Z = Fence.END_Z - 4.0
 
         /**
          * A crag: a ball of facets drawn up [high] m tall and [wide] m wide, [narrow] narrower toward its top, each

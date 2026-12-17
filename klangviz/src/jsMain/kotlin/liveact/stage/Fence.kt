@@ -15,6 +15,7 @@ import io.peekandpoke.klang.viz.liveact.mat4
 import io.peekandpoke.klang.viz.liveact.quat
 import io.peekandpoke.klang.viz.liveact.toFixed
 import io.peekandpoke.klang.viz.liveact.vec
+import io.peekandpoke.klang.viz.liveact.theatre.TheatreTiers
 import io.peekandpoke.klang.workshop.threejs.CompiledShader
 import io.peekandpoke.klang.workshop.threejs.RenderTargetOptions
 import io.peekandpoke.klang.workshop.threejs.Uniform
@@ -46,6 +47,7 @@ import io.peekandpoke.kraft.utils.jsObject
 import org.khronos.webgl.Float32Array
 import org.khronos.webgl.set
 import kotlin.math.PI
+import kotlin.math.asin
 import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.math.sqrt
@@ -683,11 +685,22 @@ class Fence internal constructor(scene: Scene, toolbox: Toolbox) {
         const val BACK_Z = -10.5
 
         /**
-         * How the fence curves (the maintainer, 2026-12-12: "the fence should be curved ... like a giant monitor"): a
-         * piece of a ring of this radius in metres, its middle where the flat fence stood ([MESH_Z], [BACK_Z]), its ends
-         * bent some 8 m toward the audience; the curve's middle lies [CURVE_MIDDLE_Z] along z.
+         * Where the fence ends to either side: where the theatre does, at its rim ([TheatreTiers.TOP] out), a little
+         * behind the line through the stage's middle. The maintainer, 2026-12-17: "When the camera rotates it becomes
+         * too obvious that the fence acts like a 'screen' ... On the left and the right the fence should end where the
+         * spectator stand / theater also ends. Meaning the bend of the fence needs to be a little less." Till then
+         * it was 60 m wide along a curve of 60 m, its ends 29 m out, between the stage and the stands.
          */
-        const val CURVE = 60.0
+        const val END_X = TheatreTiers.TOP
+        const val END_Z = -1.0
+
+        /**
+         * How the fence curves (the maintainer, 2026-12-12: "the fence should be curved ... like a giant monitor"): a
+         * piece of a ring of this radius in metres, its middle where the flat fence stood ([MESH_Z], [BACK_Z]), bent
+         * toward the audience just so far that it ends at [END_X], [END_Z]; the curve's middle lies
+         * [CURVE_MIDDLE_Z] along z.
+         */
+        const val CURVE = (END_X * END_X + (END_Z - MESH_Z) * (END_Z - MESH_Z)) / (2 * (END_Z - MESH_Z))
 
         const val CURVE_MIDDLE_Z = MESH_Z + CURVE
 
@@ -726,8 +739,8 @@ class Fence internal constructor(scene: Scene, toolbox: Toolbox) {
          */
         private const val BAND_GAP = 4.0
 
-        /** The mesh and the surface: as wide as the wall was, and as high. */
-        private const val WIDE = 60.0
+        /** The mesh and the surface: how wide along the curve, from end to end ([END_X]), in metres. */
+        private val WIDE = 2 * CURVE * asin(END_X / CURVE)
         private const val HIGH = 16.0
 
         /** The posts: how many, how far apart, how thick, and how far out to either side the nearest two stand. */
@@ -737,7 +750,7 @@ class Fence internal constructor(scene: Scene, toolbox: Toolbox) {
         // the ghosts grow as the front lamp creeps. So none stands behind the band any more (the maintainer,
         // 2026-12-11: "move it even further... or no bars at all?"): the nearest two at 13 m to either side, out of
         // the total's picture, the chain link spanning the band unbroken)
-        private const val POSTS = 4
+        private const val POSTS = 12
         private const val POST_EVERY = 9.6
         private const val POST_FIRST = 13.0
 

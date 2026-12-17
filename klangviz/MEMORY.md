@@ -164,6 +164,7 @@ gates the band's shadows).
 
 ## History
 
+- 2026-12-17: the fence ends at the theatre's rim (`Fence.END_X`, `END_Z`), its curve flatter for it (`CURVE` about 250 m, was 60); the sky's hard edge beside it is KLANG-00562.
 - 2026-12-17: the desert's statue is a figure of its own from a file (`statue.glb`, made by `figures/statue.py` in Blender; `Desert.stand`).
 - 2026-12-17: the picture made cheaper (KLANG-00551): the desert's sand, the peaks' outlines from a picture made once (`FarLand.prepare`), the forest's stems. Every drawn thing's class KDoc has a "Cost" paragraph: read it before trying a saving.
 - 2026-12-17: the measuring run (`?bench`, `Bench`, `FrameCost`'s whole frame): every land as it is and with one
