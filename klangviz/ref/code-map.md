@@ -15,7 +15,8 @@ box and takes the page for its own: keys, a click anywhere, one per page.
 It is hosted by `apps/notstrom` (module `:apps:notstrom`, depends on `:klangviz`). A small second host is `klangviz-demo`.
 Pages of `apps/notstrom` (`apps/notstrom/src/jsMain/kotlin/nav.kt`, object `Nav`):
 - `/` start screen with the machine test (`NotstromApp`); `/show` the show itself (start screen first, since sound needs a click).
-- `/band` "Meet the Band" (`MeetTheBandPage`, wraps `meet/MeetTheBand`); `/merch` pretend shop (`MerchPage`).
+- `/band` "Meet the Band" (`MeetTheBandPage`, wraps `meet/MeetTheBand`); `/merch` pretend shop (`MerchPage`); `/meet-the-team` the team and its open
+  positions (`TeamPage`).
 - `/dev` index of dev pages and switches (`DevIndexPage`); `/dev/hands` and `/dev/hands/{preset}` (`HandsPage`, wraps `hands/HandsBench`);
   `/dev/guitar-hand` (`GuitarHandPage`, wraps `hands/FrettingBench`); `/dev/walk` (`WalkPage`, wraps `walk/WalkBench`).
 - Other files there: `ShowDrawer.kt` (drawer while the show plays), `DrawerShowing.kt` (when it shows), `OpeningFade.kt` (black to

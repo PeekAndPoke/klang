@@ -122,7 +122,8 @@ fun Tag.NotstromApp(query: String, meet: Boolean = false, show: Boolean = false)
  * there again; where its figures do not load, the start screen says so ([MEET_FAILED]). Its "Start the show" unmounts
  * it as well and starts the show ([showFromMeet], [start]): what stops the start (an address that is not secure,
  * a browser to warn about) is said on the start screen. Beside it, "Buy Merch" goes to the merch page ([MerchPage],
- * by its path [Nav.merch]): the band's shirts, pretend for now.
+ * by its path [Nav.merch]): the band's shirts, pretend for now; and "Meet the team" to the team's page ([TeamPage],
+ * [Nav.team]).
  *
  * The address's switches are the live act's ([Switch]: `?seed=7`, `?still`, `?oversample=2`, `?fog=low` and the rest);
  * `?nostrobe` presets the choice for the stroboscope. The line of text at the top is hidden for visitors; `?dev` shows
@@ -654,6 +655,15 @@ class NotstromApp(ctx: Ctx<Props>) : Component<NotstromApp.Props>(ctx) {
         }
 
         router.navToUri(Nav.merch().withQueryParams(switchesKept()))
+    }
+
+    /** The quiet link beside "Buy Merch": the team's page ([TeamPage]), a page of its own ([Nav.team]). */
+    private fun team() {
+        if (phase != Phase.Start || checking) {
+            return
+        }
+
+        router.navToUri(Nav.team().withQueryParams(switchesKept()))
     }
 
     /**
@@ -1334,6 +1344,7 @@ class NotstromApp(ctx: Ctx<Props>) : Component<NotstromApp.Props>(ctx) {
             actions(gap = "calc(18 * var(--u))") {
                 quietLink(text = MEET_THE_BAND) { meet() }
                 quietLink(text = BUY_MERCH) { merch() }
+                quietLink(text = MEET_THE_TEAM) { team() }
             }
 
             footNote("The show has sound and flashing lights.")

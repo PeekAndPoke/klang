@@ -38,6 +38,9 @@ object Nav {
     /** The merch page, pretend for now ([MerchPage]): opened by "Buy Merch" on the start screen. */
     val merch = Static("/merch")
 
+    /** The team's page ([TeamPage]): who is behind the band, and the open positions; from the start screen's link. */
+    val team = Static("/meet-the-team")
+
     /** The pages for working on the band, all under one base. */
     const val DEV_BASE = "/dev"
 
@@ -66,6 +69,7 @@ fun RootRouterBuilder.mountNav() {
     mount(Nav.show) { NotstromApp(query = window.location.search, show = true) }
     mount(Nav.band) { NotstromApp(query = window.location.search, meet = true) }
     mount(Nav.merch) { MerchPage() }
+    mount(Nav.team) { TeamPage() }
 
     mount(Nav.devIndex) { DevIndexPage() }
     mount(Nav.devIndexSlash) { DevIndexPage() }
