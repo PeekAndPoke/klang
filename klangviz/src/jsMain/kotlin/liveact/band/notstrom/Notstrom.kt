@@ -51,6 +51,7 @@ import io.peekandpoke.klang.viz.liveact.band.skills.crowdSpots
 import io.peekandpoke.klang.viz.liveact.band.skills.idlesAt
 import io.peekandpoke.klang.viz.liveact.band.skills.keepsIdle
 import io.peekandpoke.klang.viz.liveact.band.skills.lookAt
+import io.peekandpoke.klang.viz.liveact.files.FetchedFiles
 import io.peekandpoke.klang.viz.liveact.headReach
 import io.peekandpoke.klang.viz.liveact.smooth
 import io.peekandpoke.klang.viz.liveact.song.DrumHit
@@ -212,6 +213,8 @@ class Notstrom private constructor(
          * Fetches the six figures' files from [models] (a folder's address ending in a slash), all together, each
          * asked for with the release [version] (`<key>.glb?v=<version>`); gives them in the players' order.
          * [arrived] is told how many of how many files have arrived, as each one does. Also for "Meet the Band".
+         * A file is fetched once a page ([FetchedFiles]): the measuring run, the show and "Meet the Band" each read
+         * the same bytes into figures of their own.
          */
         internal suspend fun fetch(models: String, version: String, arrived: (count: Int, of: Int) -> Unit): List<Gltf> {
             val loader = Three.addon.gltfLoader()
@@ -223,7 +226,7 @@ class Notstrom private constructor(
             return coroutineScope {
                 Player.entries.map { player ->
                     async {
-                        loader.load("$models${Members.of(player).figure}$query").also {
+                        loader.load(FetchedFiles.local("$models${Members.of(player).figure}$query")).also {
                             count++
                             arrived(count, Player.entries.size)
                         }

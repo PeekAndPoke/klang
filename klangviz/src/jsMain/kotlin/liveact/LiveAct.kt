@@ -18,6 +18,7 @@ import io.peekandpoke.klang.viz.liveact.band.notstrom.Notstrom
 import io.peekandpoke.klang.viz.liveact.band.skills.GhostEyes
 import io.peekandpoke.klang.viz.liveact.camera.HOME
 import io.peekandpoke.klang.viz.liveact.camera.View
+import io.peekandpoke.klang.viz.liveact.files.FetchedFiles
 import io.peekandpoke.klang.viz.liveact.lights.ShadowQuality
 import io.peekandpoke.klang.viz.liveact.lights.WorldLight
 import io.peekandpoke.klang.viz.liveact.lights.WorldLook
@@ -625,7 +626,7 @@ class LiveAct(ctx: Ctx<Props>) : Component<LiveAct.Props>(ctx) {
         scope.launch {
             try {
                 val query = "?v=" + js("encodeURIComponent")(props.version).unsafeCast<String>()
-                val file = Three.addon.gltfLoader().load("${props.models}${Desert.STATUE_FILE}$query")
+                val file = Three.addon.gltfLoader().load(FetchedFiles.local("${props.models}${Desert.STATUE_FILE}$query"))
                 var shape: BufferGeometry? = null
 
                 file.scene.traverse { o ->

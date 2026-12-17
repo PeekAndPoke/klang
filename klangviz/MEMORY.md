@@ -164,6 +164,9 @@ gates the band's shadows).
 
 ## History
 
+- 2026-12-17: the figures' files and the statue's are fetched once a page and kept in memory (`files/FetchedFiles`); every use reads its own shapes from them.
+- 2026-12-17: the sea's waves run in toward +z (behind the band); the peaks' ridge cards reach under the valley's floor at the ground's rim, and the river fades into the haze from 4 to 12 km.
+- 2026-12-17: Rune's mallets give way to each other (KLANG-00560, open points there), the open hi-hat stands before Wucht (KLANG-00561), the toms light up.
 - 2026-12-17: the fence ends at the theatre's rim (`Fence.END_X`, `END_Z`), its curve flatter for it (`CURVE` about 250 m, was 60); the sky's hard edge beside it is KLANG-00562.
 - 2026-12-17: the desert's statue is a figure of its own from a file (`statue.glb`, made by `figures/statue.py` in Blender; `Desert.stand`).
 - 2026-12-17: the picture made cheaper (KLANG-00551): the desert's sand, the peaks' outlines from a picture made once (`FarLand.prepare`), the forest's stems. Every drawn thing's class KDoc has a "Cost" paragraph: read it before trying a saving.
