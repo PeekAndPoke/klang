@@ -73,7 +73,7 @@ float vSeaSurf(vec2 at, float wave) {
 $lines
   float band = 1.0 - smoothstep(0.0, ${SURF_REACH.toFixed(1)}, d);
   float torn = smoothstep(0.3, 0.7, vNoise(at * 0.3 + uVistaTime * 0.4));
-  return band * band * torn * (0.5 + 0.5 * sin(wave + d * 0.25));
+  return band * band * torn * (0.5 + 0.5 * sin(wave - d * 0.25));
 }"""
     }
 
@@ -149,13 +149,15 @@ vec3 vWater(vec3 eye, vec3 dir, vec3 sun, out float t) {
   // the swell, calmer to the eye the farther it lies; big long waves rolling in under the smaller ones (the
   // maintainer, 2026-12-14: "show bigger waves")
   float calm = exp(-t / 700.0);
-  // the big swell: long rollers coming in from behind, their crests a line across the sea
-  float roll = at.y * 0.018 + at.x * 0.006 + uVistaTime * 0.28 + 0.8 * sin(at.x * 0.011);
+  // the big swell: long rollers coming in from behind, their crests a line across the sea. All three trains run
+  // toward +z (time is taken off the phase): in from the open sea behind the band, where the eye mostly is (the
+  // maintainer, 2026-12-17: "the waves move away from the shore, so the direction needs to be inverted")
+  float roll = at.y * 0.018 + at.x * 0.006 - uVistaTime * 0.28 + 0.8 * sin(at.x * 0.011);
   // and the waves on it, some 45 m from crest to crest, steep, their crests bent by a noise (the maintainer,
   // 2026-12-16: "the waves can still be bigger")
-  float wave = at.y * 0.14 + at.x * 0.035 + uVistaTime * 0.9 + 2.0 * vNoise(at * 0.012);
+  float wave = at.y * 0.14 + at.x * 0.035 - uVistaTime * 0.9 + 2.0 * vNoise(at * 0.012);
   // and the big ones, far apart: a narrow crest and a wide trough (the height goes as the square of a raised sine)
-  float big = at.y * 0.042 + at.x * 0.011 + uVistaTime * 0.45 + 1.5 * vNoise(at * 0.006);
+  float big = at.y * 0.042 + at.x * 0.011 - uVistaTime * 0.45 + 1.5 * vNoise(at * 0.006);
   float high = 0.5 + 0.5 * sin(big);
   vec2 slope = calm * (${WAVES.toFixed(2)} * vec2(0.3 * cos(roll), cos(roll))
     + ${BIG.toFixed(2)} * high * cos(big) * vec2(0.26, 1.0)

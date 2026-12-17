@@ -200,6 +200,10 @@ internal class Peaks(uniforms: Uniforms) : FarLand {
         /** How far the valley's floor and the river on it fall, in metres a kilometre ([PEAKS_GLSL]'s `vPeaksGround`). */
         const val RIVER_FALL = 3.0
 
+        /** From how far out the river and its banks fade into the haze, and where they are gone, in metres. */
+        const val RIVER_LOST_FROM = 4_000.0
+        const val RIVER_LOST_AT = 12_000.0
+
         /** The ground's mesh: its rings out from the plateau's middle, and its steps round. */
         const val GROUND_RINGS = 112
         const val GROUND_ROUND = 512
@@ -266,8 +270,14 @@ internal class Peaks(uniforms: Uniforms) : FarLand {
         /** How high a ridge stands at most, over its ring's slope times its radius: `vRidge`'s 1.05 times 1.3, less 0.3. */
         const val RIDGE_HIGHEST = 1.05 * 1.3 - 0.3
 
-        /** How far below the theatre a ring's card reaches: under the deepest valley, where the ground hides it. */
-        private const val RIDGE_FOOT = -(DROP * 1.4 + 40.0)
+        /**
+         * How far below the theatre a ring's card reaches: under the valley's floor where it lies deepest, at the
+         * ground's rim ([RIVER_FALL] a kilometre out to [GROUND_R]), where the ground hides it. Till 2026-12-17 only
+         * under the floor near the theatre, so past some 14 km the floor lay deeper than the far ranges' feet and
+         * the sky showed between them (the maintainer: "a bright horizontal line beneath the last mountain on the
+         * right in the valley").
+         */
+        private const val RIDGE_FOOT = -(DROP * 1.4 + RIVER_FALL / 1000.0 * GROUND_R + 40.0)
 
         /**
          * The radius of ring [i] ([RINGS]), in metres: the hills at 28 and 62 (nearer since 2026-12-15, the maintainer:
@@ -456,9 +466,13 @@ void main() {
   // (some 5 m wide where it starts, hardly wider far out, so to the eye it thins to a line in the distance; the
   // maintainer, 2026-12-15: "only as a thin line in the far distance")
   float wide = (5.0 + d * 0.0008) * (0.8 + 0.4 * vNoise(vec2(d * 0.004, 3.0)));
-  float river = vCover(abs(off) - wide) * deep;
+  // (lost in the haze far out: its reaches run across the view where it meanders widely, and seen so flat they
+  // stood as pale lines under the last mountains, the farthest a bright one at the valley's end; the maintainer,
+  // 2026-12-17: "a bright horizontal line beneath the last mountain on the right in the valley")
+  float lost = 1.0 - smoothstep(${RIVER_LOST_FROM.toFixed(1)}, ${RIVER_LOST_AT.toFixed(1)}, d);
+  float river = vCover(abs(off) - wide) * deep * lost;
   // (pale gravel banks either side, so it reads as a river, not a road)
-  float bank = vCover(abs(off) - wide * 1.4) * deep * (1.0 - river);
+  float bank = vCover(abs(off) - wide * 1.4) * deep * lost * (1.0 - river);
   // (the water: the sky mirrored, darker than the haze in its middle, brighter at its edges; the sun's glints on its
   // waves, moving downstream, thickest in the path where the sun's light comes off the water to the eye; their size
   // grows with the distance, so they stay glints, not noise)

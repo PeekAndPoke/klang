@@ -79,3 +79,6 @@ about 2.9 ms on the Linux machine). Each land's ticket says which of these fit i
 ## History
 
 - 2026-12-17: created.
+- 2026-12-17: the maintainer's figures from the Mac mini (quality high, 1x): forest 60 fps behind the theatre, 55
+  behind the band; desert 60; space 60; peaks 60 behind the theatre, 55 behind the band. "So almost there": the
+  forest and the peaks behind the band are what is left under the 60 fps baseline.

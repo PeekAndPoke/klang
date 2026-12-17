@@ -106,3 +106,5 @@ Numbered as they were raised; grouped into buckets, the foundation first, since 
 
 - 2026-12-16: created with the first two topics; topics 3 to 7 the same day, and 8 to 15 (raised by the coordinator), grouped into buckets; the five cleanups before the round written out.
 - 2026-12-17: where we stand written down: the five cleanups done, the north star's test and the fact sheet for time ready, the round not started.
+- 2026-12-17: the maintainer's observation that a vista's change and the shadows' pass overlap went into KLANG-00537
+  (one owner for a frame's passes during a change).

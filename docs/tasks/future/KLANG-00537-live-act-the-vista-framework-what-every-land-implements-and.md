@@ -34,8 +34,19 @@ implement / is able to implement, and what will they not be able to do for now. 
   over an enum, a shader and a list.
 - What a land cannot do for now (said out loud, so nobody tries): reach into the band, change the song, own the
   camera, cost more than its share of the frame on the Mac mini.
+- Who decides what is drawn in a frame while one thing goes and another comes (the maintainer, 2026-12-17, from the
+  Mac mini: "we need a better mechanism for switching vista and enabling the shadow wall... there seems to be
+  overlapping work happening, when the shadows / ghosts are calculated while the vista is also still rendering... one
+  thing the "SceneManager" or how ever we will call it needs to take care of"). Today each pass has a gate of its own:
+  the land's pass draws while the wall is open onto it, the shadows' pass (`Fence.makeSilhouette`) draws while the
+  cold world or the ghosts show or a land is shaded by the band's shadows; nothing owns the sum, so in a change both
+  are paid in the same frames. UNVERIFIED: which frames overlap and what they cost; measure before deciding. The
+  round decides one owner of a frame's budget: it knows every pass, what each costs, and staggers or thins a change
+  (the outgoing one at half size, the incoming one compiled and warmed before it shows) so a switch never costs more
+  than the dearest steady state.
 - How it influences the theatre: topic 5 (KLANG-00538) and topic 6 (KLANG-00539).
 
 ## History
 
 - 2026-12-16: created from the maintainer's question.
+- 2026-12-17: the question of one owner for a frame's passes during a change (vista and shadow wall overlapping).
