@@ -34,8 +34,35 @@ All five are done (2026-12-16), each by an Opus worker, reviewed blind, clean. W
   visits, the camera's arcs); it is one value on the stage plot now. The plain data still lives in the browser half.
 - KLANG-00547: the trial tools are one value (`Trials`); the stage is still handed all of it.
 - KLANG-00550: every vista program's source still holds every land's functions, only the call is chosen (topic 13).
-- A test the north star lacks (KLANG-00542): the app takes no frozen time from the address, so two stills of one
-  seed cannot be compared pixel by pixel.
+- A test the north star lacked (KLANG-00542): the app takes no frozen time from the address, so two stills of one
+  seed could not be compared pixel by pixel. The test exists since 2026-12-17 (below).
+
+## Where we stand (2026-12-17)
+
+The round has not started; it waits for the maintainer. Ready for it:
+
+- **The north star's first test** (`klangviz/tools/shots/same.py`, through the demo host, which takes a frozen
+  second): one seed at one second, drawn three times from freshly opened pages, is the same picture on six lands. The
+  one difference is on the closed wall: the eyes on the band's shadows come in by the page's clock (`ShadowEyes`).
+  It tests a frozen show only. Two running shows at different frame rates need a way to play to a second and hold
+  there: a question for the round.
+- **The fact sheet for time** (in KLANG-00542): who steps by the show's time, who by the page's clock, what is
+  memory, what is picture only. Its finding: most followers on the page's clock chase a target that is already a
+  function of the show's time; only a few depend on the path taken (the tour's swap of lands, the ghosts after a
+  change of look, the planned strolls, the changeover between songs).
+- **The architecture document** (an artifact, "Live act architecture today"): the parts, how they interact, what
+  holds up, where it rubs. Up to date with the five cleanups and the north star's test.
+
+Offered and not written yet, all read-only: fact sheets for the frame's order (KLANG-00543), the four knots
+(KLANG-00541) and the music (KLANG-00540). Two small leftovers: an unnecessary `lateinit` the compiler warns about
+(`theatre/StoneTheatre.kt`), and the stage being handed all of `Trials` though it reads three values.
+
+The order of the round: time first (KLANG-00542), then the rest of bucket A.
+
+Waiting until after the round, by the maintainer's word ("stop before going into the details of the sceneries"):
+the birds over the sea (KLANG-00528, step 6), the abbey as a ruin (KLANG-00529), the palace (KLANG-00530), the
+forest's frame rate (KLANG-00516), the desert statue's body and the blowing sand (KLANG-00519), the crowd's dancing
+(KLANG-00531), necks, thumbs and strings (KLANG-00532), and the older KLANG-00483 and KLANG-00520.
 
 ## Topics
 
@@ -78,3 +105,4 @@ Numbered as they were raised; grouped into buckets, the foundation first, since 
 ## History
 
 - 2026-12-16: created with the first two topics; topics 3 to 7 the same day, and 8 to 15 (raised by the coordinator), grouped into buckets; the five cleanups before the round written out.
+- 2026-12-17: where we stand written down: the five cleanups done, the north star's test and the fact sheet for time ready, the round not started.

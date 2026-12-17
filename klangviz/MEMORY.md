@@ -139,6 +139,9 @@ gates the band's shadows).
 
 ## Open threads
 
+- **The architecture round** (KLANG-00534, the agenda and where it stands): not started, held with the maintainer,
+  time first (KLANG-00542, with its fact sheet). The five cleanups before it are done. Scenery and feature work
+  waits until after it (the list is in the agenda).
 - KLANG-00516: the far scene, the wood's cards and every land in one shape (steps 1, 2, 4) are built; the Mac mini's
   numbers next. Step 3 (the farthest trees in a skybox) waits for them. KLANG-00515's steps 2 and 3 are taken over by
   it. KLANG-00519, the desert: its dunes still read pale from the stage in the haze. Open with the maintainer: the
@@ -161,6 +164,8 @@ gates the band's shadows).
 
 ## History
 
+- 2026-12-17: the north star's first test: one seed and second drawn three times and compared
+  (`klangviz/tools/shots/same.py`, `ref/shots.md`); a frozen show is the same picture on six lands (KLANG-00542).
 - 2026-12-16: the vista's shader cut into one piece per land (`_vista_<land>.kt`), the source unchanged to the byte
   (KLANG-00550).
 - 2026-12-16: the switches read once, at the edge, into plain values handed to each part (`Trials`; KLANG-00547).
