@@ -90,7 +90,8 @@ Everything the band casts on the back: the lit windows, the ghosts, the band's s
   before its use, and the source stayed the same to the byte, so the head keeps what stood in it (`vRound` and
   `uWoodEyes` too, which only the forest reads). The plateau's and the cliffs' measures, `FLOOR_EDGE_GLSL` and
   `NOISE_GLSL` stay shared there; `SHORE_GLSL` lives with the sea and is read by the head. `stage/_around_painting.kt`
-  paints the shapes round the audience.
+  paints the shapes round the audience; `stage/_around_carvings.kt` cuts the standing stones' carvings (KLANG-00563:
+  26 patterns, each stone its own draw; a picture of their own, gold in the grooves).
 - One program per land: `vLand()` picks the land by the `VISTA` define (its `VistaLook.kind`; 0 the
   closed wall, which calls no land), so each program runs only its land's code (every program's source holds all
   the lands' functions; the others are never called); a land's things are made with

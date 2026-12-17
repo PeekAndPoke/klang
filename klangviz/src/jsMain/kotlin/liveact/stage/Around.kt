@@ -15,6 +15,7 @@ import io.peekandpoke.klang.workshop.threejs.BlendFactor
 import io.peekandpoke.klang.workshop.threejs.Blending
 import io.peekandpoke.klang.workshop.threejs.ShaderMaterial
 import io.peekandpoke.klang.workshop.threejs.ShaderMaterialParameters
+import io.peekandpoke.klang.workshop.threejs.TextureFormat
 import io.peekandpoke.klang.workshop.threejs.createColor
 import io.peekandpoke.klang.workshop.threejs.createCylinderGeometry
 import io.peekandpoke.klang.workshop.threejs.createShaderMaterial
@@ -58,7 +59,9 @@ import kotlin.math.hypot
  * Their light: dim, from below, fading upward into the dark ([AroundLight]), with a lit edge where a shape has nothing
  * below it (beside the stage also where it has nothing toward the stage). The horizon's shapes have a relief: rounded
  * from their edge to their middle and rough with a grain (bark, courses of stone), lit from below and from either side
- * ([FAR_ROUND], [FAR_ROUGH]).
+ * ([FAR_ROUND], [FAR_ROUGH]). The standing stones are carved besides (KLANG-00563, [paintStoneCarvings]): fine lines
+ * cut into their faces, from a finer picture of their own, with gold in the grooves (the maintainer, 2026-12-17:
+ * "Gold"), which gives back the light on its stone far stronger than the stone does ([CARVINGS_GOLD]).
  *
  * Hidden and shown again with [show] (the look turned off and on again: kept). [dispose] takes it out of the scene and
  * frees what it holds.
@@ -74,6 +77,11 @@ class Around(private val scene: Scene) {
 
     /** The relief of the horizon's near shapes (see [paintFarRelief]). */
     private val farReliefPicture: CanvasTexture = picture(paintFarRelief(width = FAR_PIXELS_WIDE, height = FAR_PIXELS_HIGH))
+
+    /** The carvings in the standing stones round the audience (see [paintStoneCarvings]): one number a pixel. */
+    private val carvingsPicture: CanvasTexture =
+        picture(paintStoneCarvings(width = CARVINGS_PIXELS_WIDE, height = CARVINGS_PIXELS_HIGH))
+            .also { it.asDynamic().format = TextureFormat.RedFormat }
 
     /** Which surrounding is shown: one of the channels, 1. */
     private val pick = vec(1.0, 0.0, 0.0)
@@ -177,6 +185,7 @@ class Around(private val scene: Scene) {
         farPicture.dispose()
         farDeepPicture.dispose()
         farReliefPicture.dispose()
+        carvingsPicture.dispose()
     }
 
     /** The plane on the audience's left ([way] -1) or right (1): the rows of shapes behind one another are seen in it. */
@@ -298,6 +307,10 @@ class Around(private val scene: Scene) {
             "uRelief" to uniform(farReliefPicture),
             "uTexel" to uniform(Three.addon.createVector2(x = 1.0 / FAR_PIXELS_WIDE, y = 1.0 / FAR_PIXELS_HIGH)),
             "uCarve" to uniform(FAR_CARVE),
+            "uCarvings" to uniform(carvingsPicture),
+            "uCarvingsTexel" to uniform(Three.addon.createVector2(x = 1.0 / CARVINGS_PIXELS_WIDE, y = 1.0 / CARVINGS_PIXELS_HIGH)),
+            "uCut" to uniform(CARVINGS_DEEP),
+            "uGold" to uniform(CARVINGS_GOLD),
         )
 
         return Three.addon.createShaderMaterial(jsObject<ShaderMaterialParameters> {
@@ -403,6 +416,27 @@ class Around(private val scene: Scene) {
         const val FAR_ROUND = 0.9
         const val FAR_ROUGH = 0.8
 
+        /**
+         * The standing stones' carvings (the maintainer, 2026-12-17: "more deliberate and finer carvings in the
+         * stones"): their picture's size, twice as fine each way as the horizon's so a cut line of some 6 cm is a pixel and
+         * a third wide; how deep a line is cut, in metres; and the grey of a plain face in the picture (the
+         * byte the painter's level of 0.5 comes out as, 127 of 255: a face reads as cut 0 exactly).
+         *
+         * Cost: one more picture read five times a pixel of the near row, and only while the stones are the
+         * surrounding shown (the shader steps over it for the forest and the ruins); some 11 MB on the graphics
+         * card with its smaller copies (one number a pixel), and the canvas it was painted on, 32 MB, which the
+         * texture keeps for as long as the surroundings stand (so it can be sent again after a lost context);
+         * painted and sent once, when the surroundings are built. Its smaller copies fade the lines out with
+         * distance, so they do not shimmer.
+         */
+        const val CARVINGS_PIXELS_WIDE = 8192
+        const val CARVINGS_PIXELS_HIGH = 1024
+        const val CARVINGS_DEEP = 0.04
+        const val CARVINGS_LEVEL = 127.0 / 255.0
+
+        /** The gold in the carvings: how many times the light on its stone a groove gives back. */
+        const val CARVINGS_GOLD = 20.0
+
         /** How deep the near shapes' painted relief is from its lowest to its highest, in metres (see [paintFarRelief]). */
         const val FAR_CARVE = 0.7
         val FAR_GRAINS: Map<Surrounding, Pair<Double, Double>> = mapOf(
@@ -486,10 +520,10 @@ class Around(private val scene: Scene) {
         // upward; an edge with nothing below it catches more. The colour leans cold on the
         // audience's left, warm on its right.
         private val FRAGMENT = """
-  uniform sampler2D uMap, uDeep, uRelief;
+  uniform sampler2D uMap, uDeep, uRelief, uCarvings;
   uniform vec3 uPick, uCold, uWarm;
-  uniform vec2 uMetres, uGrain, uTexel;
-  uniform float uBelow, uShow, uFoot, uFall, uGain, uSpread, uRound, uRough, uCarve;
+  uniform vec2 uMetres, uGrain, uTexel, uCarvingsTexel;
+  uniform float uBelow, uShow, uFoot, uFall, uGain, uSpread, uRound, uRough, uCarve, uCut, uGold;
   varying vec2 vUv;
   varying vec3 vWorld;
   float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -507,6 +541,8 @@ class Around(private val scene: Scene) {
   }
   // The painted relief at [uv], 0 to 1.
   float carved(vec2 uv) { return dot(texture2D(uRelief, uv).rgb, uPick); }
+  // The standing stones' carvings at [uv]: how deep the stone is cut, 0 (its face) to 1 (the deepest, [Carver.DEEP]).
+  float cut(vec2 uv) { return (1.0 - texture2D(uCarvings, uv).r / ${CARVINGS_LEVEL.toFixed(5)}) / ${Carver.DEEP.toFixed(3)}; }
   // A row's light from the cold side (x), from the warm side (y), and how much of it is there (z); [dim] how dark
   // it is against the near row; [painted]: it wears the painted relief (1), else a grain slid by [shift]; [side],
   // [up_], [face]: along the band, up, and out of it.
@@ -529,6 +565,13 @@ class Around(private val scene: Scene) {
       vec2 ty = vec2(0.0, uTexel.y);
       along += uCarve * (carved(vUv + tx) - carved(vUv - tx)) / (2.0 * uTexel.x * uMetres.x);
       rise += uCarve * (carved(vUv + ty) - carved(vUv - ty)) / (2.0 * uTexel.y * uMetres.y);
+      // the standing stones' carvings (uPick.b: how far the stones are the surrounding shown): their walls lean
+      if (uPick.b > 0.0) {
+        vec2 cx = vec2(uCarvingsTexel.x, 0.0);
+        vec2 cy = vec2(0.0, uCarvingsTexel.y);
+        along -= uPick.b * uCut * (cut(vUv + cx) - cut(vUv - cx)) / (2.0 * uCarvingsTexel.x * uMetres.x);
+        rise -= uPick.b * uCut * (cut(vUv + cy) - cut(vUv - cy)) / (2.0 * uCarvingsTexel.y * uMetres.y);
+      }
     } else {
       along += uRough * (rough(vUv + ex, shift) - rough(vUv - ex, shift)) / 0.7;
       rise += uRough * (rough(vUv + ey, shift) - rough(vUv - ey, shift)) / 0.7;
@@ -559,6 +602,17 @@ class Around(private val scene: Scene) {
     // each side's light where it stands, a little of it everywhere
     float warmth = smoothstep(-uSpread, uSpread, vWorld.x);
     vec3 light = uCold * lit.x * mix(1.0, 0.3, warmth) + uWarm * lit.y * mix(0.3, 1.0, warmth);
+    // gold in the standing stones' carvings (the maintainer, 2026-12-17: "Gold"): the grooves give back the light that
+    // falls on their stone, far stronger than the stone does and in gold's colour; as dark as the stone where the
+    // light is all but gone (the ghosts), since it is the stone's own light they give back; and gone with the stones
+    // where these are only a trace (a visit of the ghosts or the glow, a turn of the surroundings: uShow), where the
+    // far stronger gold would still be seen when the stone is not
+    if (uPick.b > 0.0) {
+      // (only the deep of a cut, not its soft slopes: the lines stay fine, the maintainer, 2026-12-17: "a little finer
+      // lines")
+      float groove = uPick.b * near.z * smoothstep(0.44, 1.0, cut(vUv));
+      light += vec3(1.0, 0.72, 0.30) * groove * uGold * dot(light, vec3(0.3333)) * smoothstep(0.15, 0.6, uShow);
+    }
     gl_FragColor = vec4(light * uGain * uShow, there * uShow);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>

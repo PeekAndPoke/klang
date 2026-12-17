@@ -493,6 +493,12 @@ class CreditsPage(ctx: NoProps) : PureComponent(ctx) {
                         Mathematics, 1957): the frontwoman's strolls go from place to place by the shortest way of a bend, a
                         straight and a bend, so she leaves and reaches every standstill facing the way she stands and never
                         turns on the spot
+                        - **Chladni figures**, after Ernst Chladni, *Entdeckungen über die Theorie des Klanges* (1787): the
+                        lines sand settles in on a sounding plate are among the carvings in the standing stones round the
+                        band's stage
+                        - **Megalith art and Ogham**: the cup and ring marks and the spirals of Europe's old stones (the
+                        triple spiral of Newgrange among them), and the strokes along a stone's edge of Ireland's Ogham
+                        stones, stand behind other carvings there; their makers are not known by name
                     """.trimIndent()
                 )
             }

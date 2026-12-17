@@ -104,31 +104,70 @@ internal fun paintFar(row: Row, width: Int, height: Int): HTMLCanvasElement =
  * The relief of the horizon's near shapes, a picture laid out as [paintFar]'s: how far a shape's surface stands out,
  * place by place, from 0 (deep in a joint) to 1, [LEVEL] where it is plain and where nothing is. Painted, not worked
  * out (the maintainer, 2026-11-22: "painted maps would be better"): a wall's courses of blocks and the stones round
- * its arches, a column's flutes, a standing stone in facets with cracks.
+ * its arches, a column's flutes, a standing stone in facets (its carvings: [paintStoneCarvings]).
  */
 internal fun paintFarRelief(width: Int, height: Int): HTMLCanvasElement =
     far(row = Row.Near, relief = true, width = width, height = height)
+
+/**
+ * The carvings in the standing stones round the audience, a picture laid out as [paintFar]'s but finer (a cut line
+ * is a pixel and a third of it wide): how deep the stone is cut, place by place, [LEVEL] where its face is plain and
+ * where nothing is. A picture of its own, with the stones alone: the other surroundings have no such lines, and at
+ * the fineness these need, a third channel each would be paid for nothing. See [Carver].
+ */
+internal fun paintStoneCarvings(width: Int, height: Int): HTMLCanvasElement {
+    val out = canvas(width = width, height = height)
+    val g = out.getContext("2d") as CanvasRenderingContext2D
+
+    g.fillStyle = grey(LEVEL)
+    g.fillRect(0.0, 0.0, width.toDouble(), height.toDouble())
+
+    // the same stones at the same places as [far] draws them: the same painter
+    farPainter(g = g, surrounding = Surrounding.Stones, row = Row.Near, relief = true, carvings = true, width = width, height = height)
+        .stonesFar(Horizon(reach = Around.FAR_WRAP * Around.FAR_RADIUS))
+
+    return out
+}
+
+/**
+ * The painter of [surrounding]'s shapes round the audience on [g], a picture of [width] by [height]: drawn in metres
+ * along the ring (s, 0 straight ahead of the band, to the audience's right for more) and up (y), by the surrounding's
+ * own dice. One place for both the shapes and the stones' carvings, so the two lie on each other.
+ */
+private fun farPainter(
+    g: CanvasRenderingContext2D,
+    surrounding: Surrounding,
+    row: Row,
+    relief: Boolean,
+    carvings: Boolean,
+    width: Int,
+    height: Int,
+): Painter {
+    val reach = Around.FAR_WRAP * Around.FAR_RADIUS
+    val perX = width / (2 * reach)
+    val perY = height / Around.FAR_SPAN
+
+    g.setTransform(perX, 0.0, 0.0, -perY, reach * perX, height + Around.FAR_FLOOR * perY)
+
+    return Painter(
+        g = g,
+        dice = Dice(salt = 101.0 * (surrounding.ordinal + 1)),
+        pixels = min(perX, perY),
+        only = row,
+        relief = relief,
+        carvings = carvings,
+    )
+}
 
 private fun far(row: Row, relief: Boolean, width: Int, height: Int): HTMLCanvasElement = packed(
     width = width,
     height = height,
     ground = if (relief) grey(LEVEL) else "#000000",
 ) { g, surrounding ->
-    val reach = Around.FAR_WRAP * Around.FAR_RADIUS
-    val perX = width / (2 * reach)
-    val perY = height / Around.FAR_SPAN
-
-    // drawn in metres along the ring (s, 0 straight ahead of the band, to the audience's right for more) and up (y)
-    g.setTransform(perX, 0.0, 0.0, -perY, reach * perX, height + Around.FAR_FLOOR * perY)
-
-    val painter = Painter(
-        g = g,
-        dice = Dice(salt = 101.0 * (surrounding.ordinal + 1)),
-        pixels = min(perX, perY),
-        only = row,
-        relief = relief,
+    val painter = farPainter(
+        g = g, surrounding = surrounding, row = row, relief = relief, carvings = false, width = width, height = height,
     )
-    val horizon = Horizon(reach = reach)
+    val horizon = Horizon(reach = Around.FAR_WRAP * Around.FAR_RADIUS)
 
     when (surrounding) {
         Surrounding.Forest -> painter.forestFar(horizon)
@@ -261,7 +300,8 @@ private class Horizon(val reach: Double) {
  * Draws shapes onto [g] in metres, by the numbers of [dice]; [pixels] is how many of the picture's pixels a metre is at
  * least, so the finest limbs stay some pixels wide. Of the shapes just those of the row [only] are drawn, whole and
  * at full strength; the other row's leave no mark. With [relief], not the shapes are drawn but how far their
- * surfaces stand out (see [paintFarRelief]): the same shapes at the same places, plain at [LEVEL], their detail on them.
+ * surfaces stand out (see [paintFarRelief]): the same shapes at the same places, plain at [LEVEL], their detail on them;
+ * with [carvings] as well, a standing stone's detail is not its facets but the lines cut into it ([paintStoneCarvings]).
  */
 private class Painter(
     val g: CanvasRenderingContext2D,
@@ -269,6 +309,7 @@ private class Painter(
     val pixels: Double,
     val only: Row,
     val relief: Boolean = false,
+    val carvings: Boolean = false,
 ) {
     /** Whether the shapes drawn just now leave no mark. */
     private var unseen = false
@@ -660,8 +701,17 @@ private class Painter(
 
         polygon(xy)
 
-        // the relief: hewn in a few large faces, each leaning its own way, and a crack or two down it
+        // the relief: hewn in a few large faces, each leaning its own way; or the lines cut into it, in a picture of
+        // their own (the cracks it once had went with them: they read as carvings without a hand behind them)
         within(xy) {
+            if (carvings) {
+                // (what the audience's rows hide is left uncut)
+                Carver(g = g, dice = detail, line = CARVED_PIXELS / pixels, level = LEVEL)
+                    .stone(x = x, base = base, width = width, height = height, lean = lean, from = CARVED_FROM)
+
+                return@within
+            }
+
             lean(x0 = x - half, y0 = base, from = detail.between(0.3, 0.5), x1 = x + half, y1 = base + height * 0.3, to = detail.between(0.55, 0.75))
             g.fillRect(x - width, base, width * 2, height * 1.1)
 
@@ -677,24 +727,6 @@ private class Painter(
                     x1 = ax + wide * detail.between(-1.0, 1.0), y1 = ay + high, to = detail.between(0.25, 0.75),
                 )
                 polygon(listOf(ax, ay, ax + wide, ay + high * detail.between(0.1, 0.5), ax + wide * 0.6, ay + high, ax - wide * 0.3, ay + high * 0.7))
-            }
-
-            g.strokeStyle = grey(0.12)
-            g.lineWidth = JOINT
-
-            repeat(2) {
-                var (cx, cy) = at(detail.between(-0.35, 0.35) * width, detail.between(0.5, 1.0))
-
-                g.beginPath()
-                g.moveTo(cx, cy)
-
-                repeat(5) {
-                    cx += detail.between(-0.18, 0.18) * width
-                    cy -= detail.between(0.04, 0.12) * height
-                    g.lineTo(cx, cy)
-                }
-
-                g.stroke()
             }
         }
     }
@@ -1080,6 +1112,13 @@ private class Painter(
         const val COURSE = 0.95
         const val BLOCK = 2.1
         const val JOINT = 0.13
+
+        /**
+         * A standing stone's carvings: how wide a cut line is, in the picture's pixels (as fine as the picture carries:
+         * some 6 cm at its size), and from how far up the stones are cut, in metres.
+         */
+        const val CARVED_PIXELS = 1.35
+        const val CARVED_FROM = 12.0
 
         /** The standing stones beside the stage: where, how wide and how tall, in metres out from its middle. */
         val STONES = listOf(
