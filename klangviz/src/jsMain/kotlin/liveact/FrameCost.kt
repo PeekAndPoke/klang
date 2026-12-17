@@ -24,7 +24,7 @@ import kotlin.js.Promise
  *
  * Cpu and gpu are the mean of the frames since [read] last, in milliseconds; NaN where none was measured.
  */
-internal class FrameCost(private val gl: dynamic, cardClock: Boolean, private val whole: ((Double) -> Unit)? = null) {
+internal class FrameCost(private val gl: dynamic, cardClock: Boolean, private val whole: ((whole: Double, cpu: Double) -> Unit)? = null) {
 
     // only where asked: the card's clock was suspected of slowing Apple's cards ([LiveAct.Props.cardClock])
     private val clock: dynamic = if (cardClock) gl.getExtension("EXT_disjoint_timer_query_webgl2") else null
@@ -48,13 +48,15 @@ internal class FrameCost(private val gl: dynamic, cardClock: Boolean, private va
         val started = window.performance.now()
 
         Promise.resolve(Unit).then {
-            cpuSum += window.performance.now() - started
+            val cpu = window.performance.now() - started
+
+            cpuSum += cpu
             cpuCount++
 
             whole?.let { tell ->
                 // one pixel read back: the call returns only when the card has drawn all that was handed over
                 gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel)
-                tell(window.performance.now() - started)
+                tell(window.performance.now() - started, cpu)
             }
         }
 

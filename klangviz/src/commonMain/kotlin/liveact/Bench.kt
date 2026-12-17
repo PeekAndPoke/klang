@@ -29,7 +29,8 @@ data class BenchStep(val vista: VistaLook, val cut: BenchCut)
  *
  * Each step is shown for [settle] ms first (programs compile, pictures are made anew), then every frame's cost is
  * taken for [measure] ms ([took]: the whole frame, until the card is done with it, [FrameCost]), and the mean is the
- * step's line. The live act asks each frame whether the step changed ([frame]) and turns the picture to [current].
+ * step's line; below it the processor's share (until the frame's work is handed to the card), so a floor no cut
+ * moves can be told as the processor's or the card's. The live act asks each frame whether the step changed ([frame]) and turns the picture to [current].
  */
 class Bench(
     lands: List<VistaLook>,
@@ -40,9 +41,11 @@ class Bench(
     val steps: List<BenchStep> = lands.flatMap { land -> BenchCut.entries.map { BenchStep(vista = land, cut = it) } }
 
     private val means = ArrayList<Double>()
+    private val cpuMeans = ArrayList<Double>()
     private var startedAt = Double.NaN
     private var measuring = false
     private var sum = 0.0
+    private var cpuSum = 0.0
     private var count = 0
 
     /** The step shown now; null before the first frame and when all are done. */
@@ -74,7 +77,9 @@ class Bench(
 
         // NaN-guard: a step in which no frame was measured has no mean, and shows as "-"
         means.add(if (count > 0) sum / count else Double.NaN)
+        cpuMeans.add(if (count > 0) cpuSum / count else Double.NaN)
         sum = 0.0
+        cpuSum = 0.0
         count = 0
         measuring = false
         startedAt = nowMs
@@ -82,14 +87,18 @@ class Bench(
         return true
     }
 
-    /** A frame took [ms] to the end: counted while the step is measured, not while it settles. */
-    fun took(ms: Double) {
+    /**
+     * A frame took [ms] to the end, [cpu] ms of it until its work was handed to the card: counted while the step is
+     * measured, not while it settles.
+     */
+    fun took(ms: Double, cpu: Double = 0.0) {
         // NaN-guard: a frame without a time is not counted
-        if (!measuring || done || !ms.isFinite()) {
+        if (!measuring || done || !ms.isFinite() || !cpu.isFinite()) {
             return
         }
 
         sum += ms
+        cpuSum += cpu
         count++
     }
 
@@ -103,15 +112,17 @@ class Bench(
     fun table(head: String): String {
         val cuts = BenchCut.entries
         val first = "land".padEnd(LAND_WIDE) + cuts.joinToString("") { it.word.padStart(CUT_WIDE) }
-        val lines = steps.map { it.vista }.distinct().map { land ->
-            land.word.padEnd(LAND_WIDE) + cuts.joinToString("") { cut ->
-                val mean = means.getOrNull(steps.indexOf(BenchStep(vista = land, cut = cut)))
+        val lines = steps.map { it.vista }.distinct().flatMap { land ->
+            listOf(land.word to means, "  cpu" to cpuMeans).map { (name, from) ->
+                name.padEnd(LAND_WIDE) + cuts.joinToString("") { cut ->
+                    val mean = from.getOrNull(steps.indexOf(BenchStep(vista = land, cut = cut)))
 
-                (if (mean != null && mean.isFinite()) oneDecimal(mean) else "-").padStart(CUT_WIDE)
+                    (if (mean != null && mean.isFinite()) oneDecimal(mean) else "-").padStart(CUT_WIDE)
+                }
             }
         }
 
-        return (listOf(head, "ms a frame, to the end", first) + lines).joinToString("\n")
+        return (listOf(head, "ms a frame, to the end; below each land the processor's share", first) + lines).joinToString("\n")
     }
 
     /** [x] with one decimal, the same on every platform. */

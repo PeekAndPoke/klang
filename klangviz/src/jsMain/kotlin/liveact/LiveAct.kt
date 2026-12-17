@@ -577,7 +577,11 @@ class LiveAct(ctx: Ctx<Props>) : Component<LiveAct.Props>(ctx) {
         val lens = ctx.camera.asPerspectiveCamera ?: error("The live act's camera is not a perspective camera")
 
         renderer = ctx.renderer
-        cost = FrameCost(gl = ctx.renderer.asDynamic().getContext(), cardClock = props.cardClock, whole = bench?.let { it::took })
+        cost = FrameCost(
+            gl = ctx.renderer.asDynamic().getContext(),
+            cardClock = props.cardClock,
+            whole = bench?.let { run -> { whole, cpu -> run.took(ms = whole, cpu = cpu) } },
+        )
         camera = lens
         // a frame is drawn in several goes (the fog's maps have their own): what was drawn is counted over all of them, and
         // set back to nothing in frame(), with every frame that is counted (after loading, a hidden page or a pause the

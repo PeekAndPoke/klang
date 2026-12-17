@@ -27,9 +27,9 @@ class BenchSpec : StringSpec({
 
         // measured from 100 ms on: two frames of 4 and 6 ms
         bench.frame(1100.0) shouldBe false
-        bench.took(4.0)
+        bench.took(ms = 4.0, cpu = 1.0)
         bench.frame(1200.0) shouldBe false
-        bench.took(6.0)
+        bench.took(ms = 6.0, cpu = 2.0)
 
         // after 300 ms the step ends and the next begins, settling again
         bench.frame(1300.0) shouldBe true
@@ -37,6 +37,8 @@ class BenchSpec : StringSpec({
         bench.took(50.0)
 
         bench.table(head = "head") shouldContain Regex("""sea +5\.0 +- """)
+        // (and below it the processor's share of those frames)
+        bench.table(head = "head") shouldContain Regex("""sea +5\.0[ -]+\n  cpu +1\.5 +- """)
         bench.done shouldBe false
     }
 
