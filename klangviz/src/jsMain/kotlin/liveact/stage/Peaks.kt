@@ -348,7 +348,7 @@ float vGullies(float t, float y, float wide, float seed) {
   float g = 1.0 - abs(2.0 * vNoise(q) - 1.0);
   float g2 = 1.0 - abs(2.0 * vNoise(q * 2.7 + 4.0) - 1.0);
   float g3 = 1.0 - abs(2.0 * vNoise(q * 6.9 + 9.0) - 1.0);
-  return g * g * 0.55 + g2 * g2 * 0.3 + g3 * g3 * 0.15;
+  return g * g * 0.7 + g2 * g2 * 0.3 + g3 * g3 * 0.12;
 }
 
 // the light of a peak's face at [at] on ring [i] (its [dist], its [slope]), from the peak it lies on ([peak], vRidge),
@@ -389,7 +389,11 @@ vec3 vPeakFace(vec3 at, float angle, float dist, float slope, float i, vec4 peak
   vec3 rock = mix(vec3(0.4, 0.37, 0.35), vec3(0.9, 0.92, 0.97), snow);
   float sun = max(dot(nw, vPeakSun()), 0.0);
   vec3 sky = mix(uSkyLow, uSkyHigh, 0.5 + 0.5 * nw.y);
-  vec3 light = rock * (sky * 0.45 + uVistaMist * 0.12) + rock * uSunGlow * vec3(1.0, 0.72, 0.45) * 2.4 * sun;
+  // (the sun on a face stands in the sky's own light too: the show's lights turn the sun's glow up and down, and a
+  // face lit by the glow alone goes flat with it; the maintainer, 2026-12-17: "The earlier version had nicer
+  // contrast 'within' the triangles... we need to get this back")
+  vec3 sunLight = uSunGlow + uSkyLow * 0.4;
+  vec3 light = rock * (sky * 0.38 + uVistaMist * 0.1) + rock * sunLight * vec3(1.0, 0.72, 0.45) * 2.4 * sun;
   // (snow is bright in the sky's light alone, and white whatever tint the sky has: as bright as the sky, no colour)
   light += snow * vec3(dot(uSkyLow + uVistaMist, vec3(0.3333))) * 1.05 * (0.55 + 0.45 * sun);
   float rim = exp(-max(-above, 0.0) * 30.0 / dist);
@@ -446,6 +450,11 @@ void main() {
   float k = vCover(above) * (cameraPosition.y < 0.0 ? vCover(base - at.y) : 1.0);
   if (hill) {
     k *= vCover(-vPastFloor(at.xz, 2.0));
+  }
+  // (a far range is cut at its own ground for every eye: out there the ground's mesh is too coarse to hide the
+  // card's foot, which stood in the valley as steps)
+  if (i > ${RIDGES_END}.0 - 0.5) {
+    k *= vCover(base - at.y);
   }
   if (k <= 0.0) {
     discard;
