@@ -107,6 +107,11 @@ private const val DRUM_GLOW_PEAK = 0.8
 private val KICK_GLOW = DrumGlow(color = DRUM_GLOW_COLOR, peak = DRUM_GLOW_PEAK, fade = 0.09)
 private val SNARE_GLOW = DrumGlow(color = DRUM_GLOW_COLOR, peak = DRUM_GLOW_PEAK, fade = 0.07)
 
+// The toms light up as the snare does, by their two hoops (the maintainer, 2026-12-17: "the drum toms do not yet draw
+// highlights, but they should as the snare does"); they ring longer, the floor tom longest.
+private val TOM_GLOW = DrumGlow(color = DRUM_GLOW_COLOR, peak = DRUM_GLOW_PEAK, fade = 0.10)
+private val FLOOR_GLOW = DrumGlow(color = DRUM_GLOW_COLOR, peak = DRUM_GLOW_PEAK, fade = 0.13)
+
 /** A snare hoop's height, as a share of the figure's scale; and how far it stands out from the shell. */
 private const val HOOP_HEIGHT = 0.014
 private const val HOOP_OUT = 1.035
@@ -303,11 +308,15 @@ class Kit(rig: Rig, name: String) {
         drum(Drum.Tom, at = KitSpot(-0.04, 0.84, 0.80), radius = 0.14, height = 0.16, tilt = 0.45)
         drum(Drum.Floor, at = KitSpot(-0.50, 0.60, 0.42), radius = 0.20, height = 0.40, tilt = 0.05)
         cymbal(Drum.Hat, at = KitSpot(0.52, 0.88, 0.56), radius = 0.17, tilt = 0.05)
-        // a second hat, standing open, for the open hat's sound: beside the first, a little further out and higher,
-        // and as far forward, so a right hand crossing over to it (when the left is busy) passes before the chest; it
-        // stood 0.40 forward, and the crossing arm went into Wucht's body (the maintainer, 2026-12-11: "the arm
-        // 'disappears' within his upper body")
-        cymbal(Drum.Hat2, at = KitSpot(0.84, 0.98, 0.62), radius = 0.16, tilt = 0.10)
+        // a second hat, standing open, for the open hat's sound: before him, between the snare and the rack tom, under
+        // the crash, so both arms reach forward to it. Where it stood before, and why not:
+        // - beside the first, straight out from it (0.84, 0.98, 0.62): a stick reaching it lay through the first hat's
+        //   rod and cymbals (the maintainer, 2026-12-17);
+        // - behind the first and nearer to him (0.76, 1.00, 0.30; 0.40 forward on 2026-12-11): the right arm crossing
+        //   over to it went into his body (the maintainer, 2026-12-11: "the arm 'disappears' within his upper body",
+        //   and 2026-12-17: "Wuchts right arm disappearing in his upper body again ... we need a better position").
+        // Look at both, the first hat's rod and his chest, when it moves again
+        cymbal(Drum.Hat2, at = KitSpot(0.30, 0.97, 0.92), radius = 0.16, tilt = 0.20)
         cymbal(Drum.Crash, at = KitSpot(0.55, 1.26, 0.90), radius = 0.22, tilt = 0.25)
         cymbal(Drum.Ride, at = KitSpot(-0.80, 0.86, 0.82), radius = 0.25, tilt = 0.30)
 
@@ -383,7 +392,12 @@ class Kit(rig: Rig, name: String) {
         piece.position.set(at.x * s, at.y * s, at.z * s)
         piece.rotation.x = -tilt
 
-        val snare = name == Drum.Snare
+        val glow = when (name) {
+            Drum.Snare -> SNARE_GLOW
+            Drum.Tom -> TOM_GLOW
+            Drum.Floor -> FLOOR_GLOW
+            Drum.Kick, Drum.Hat, Drum.Hat2, Drum.Crash, Drum.Ride -> null
+        }
         val bodyMaterial = KitMaterials.shell
         val body = Three.addon.createMesh(
             cylinder(
@@ -403,8 +417,8 @@ class Kit(rig: Rig, name: String) {
         piece.add(body)
         piece.add(head)
 
-        // the snare's two hoops, at the head's rim and at the shell's foot: they are what lights up when it is hit
-        val hoopMaterial = if (snare) lit(KitMaterials.steel, SNARE_GLOW).also { it.side = MaterialSide.DoubleSide } else null
+        // a drum's two hoops, at the head's rim and at the shell's foot: they are what lights up when it is hit
+        val hoopMaterial = glow?.let { lit(KitMaterials.steel, it).also { made -> made.side = MaterialSide.DoubleSide } }
 
         if (hoopMaterial != null) {
             for (y in listOf(-HOOP_HEIGHT * s / 2, -height * s + HOOP_HEIGHT * s / 2)) {
@@ -436,7 +450,7 @@ class Kit(rig: Rig, name: String) {
         pieces[name] = KitPiece(
             at = vec(at.x * s, at.y * s, at.z * s),
             answer = KitAnswer.Still,
-            lights = hoopMaterial?.let { DrumLights(materials = listOf(it), glow = SNARE_GLOW) },
+            lights = if (hoopMaterial != null && glow != null) DrumLights(materials = listOf(hoopMaterial), glow = glow) else null,
         )
     }
 

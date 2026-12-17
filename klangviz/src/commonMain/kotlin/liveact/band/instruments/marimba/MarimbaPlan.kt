@@ -40,9 +40,10 @@ private const val STAYS = 1.5
 
 /**
  * How far from a bar's own place, along the bar, a hand's mallet lands while the other hand's is on the same bar, in
- * the figure's measure: each hand in its own lane, the left one nearer her, the right one farther, so two heads
- * never strike one spot (the maintainer, 2026-12-17, of the morse in "Noch seltsamere Dinge": "she hits the same
- * spot with two mallets, making the 'merge'. So the planer must include logic to avoid mallet-collisions").
+ * the figure's measure: each hand in its own lane, so two heads never strike one spot (the maintainer, 2026-12-17,
+ * of the morse in "Noch seltsamere Dinge": "she hits the same spot with two mallets, making the 'merge'. So the
+ * planer must include logic to avoid mallet-collisions"). The farther lane is for the hand that reaches further
+ * across to the bar: the left hand's on her right, the right hand's on her left.
  */
 const val SIDE_BY_SIDE = 0.04
 
@@ -290,7 +291,12 @@ fun planMarimba(
 
             // the other hand's mallet still on this bar: this one lands beside it, in its own lane along the bar
             val shared = where[hand.other]?.let { t - it.t < STAYS && abs(it.barX - at.x) < barWidth / 4 } ?: false
-            val spot = if (shared) at.copy(z = at.z - hand.sign * SIDE_BY_SIDE * s) else at
+            // (the farther lane for the hand that reaches further across to the bar: the left hand's on her right, the
+            // right hand's on her left. Its shaft lies flatter across the instrument, and from the nearer lane the
+            // other hand's shaft, coming steeper, lay through its head)
+            val farther = if (at.x < 0) Side.L else Side.R
+            val lane = if (hand == farther) SIDE_BY_SIDE else -SIDE_BY_SIDE
+            val spot = if (shared) at.copy(z = at.z + lane * s) else at
 
             blow(hand = hand, struck = listOf(spot), t = t, v = v, lands = malletFor(hand = hand, at = at, t = t))
 

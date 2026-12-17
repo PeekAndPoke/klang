@@ -73,6 +73,8 @@ private class MalletHit(
     override val v: Double,
     override val at: Vector3,
     val half: Vector3,
+    /** Whether the blow lands the hand's inner mallet (alone or with the outer one). */
+    val inner: Boolean,
 ) : Stroke
 
 /**
@@ -190,6 +192,7 @@ class MarimbaPlayer(
                     v = blow.v,
                     at = vec(blow.at.x, blow.at.y, blow.at.z),
                     half = vec(blow.half.x, blow.half.y, blow.half.z),
+                    inner = blow.lands != Landing.OUTER,
                 )
             }
         }
@@ -278,6 +281,9 @@ class MarimbaPlayer(
 
             half.set(half.x * (0.3 + 0.7 * up), half.y * up, half.z * up)
         }
+
+        keepApart(t = t, strokes = strokes, halves = halves)
+
         val left = strokes.getValue(Side.L)
         val right = strokes.getValue(Side.R)
 
@@ -414,6 +420,64 @@ class MarimbaPlayer(
     }
 
     /**
+     * Keeps the two hands' mallets from reaching through each other at [t] ([malletsYield]): where the inner heads
+     * come nearer than [BETWEEN_HANDS] across the instrument, or past each other, an inner mallet that does not play
+     * closes up toward its hand's outer one (the hand's place between the two heads in [strokes] and its [halves]
+     * are changed in place: the outer head stays where it is), and for what is still missing a hand between its
+     * blows stays back on its own side. The plan keeps blows apart only for a moment after each ([planMarimba]); a
+     * hand stays where it struck, its idle mallet as wide as ever, and travels to its next bar from then on.
+     */
+    private fun keepApart(t: Double, strokes: Map<Side, StickPose>, halves: Map<Side, Vector3>) {
+        fun inner(side: Side): Double = strokes.getValue(side).tip.x - halves.getValue(side).x
+
+        // how free a hand's inner mallet is to give way, and ([whole]) the hand with both
+        fun free(side: Side, whole: Boolean = false): Double =
+            innerFreeAt(blows = byHand.getValue(side), t = t) { whole || it.inner }
+
+        val gives = malletsYield(
+            leftInner = inner(Side.L),
+            rightInner = inner(Side.R),
+            leftFree = free(Side.L),
+            rightFree = free(Side.R),
+            gap = BETWEEN_HANDS * s,
+        )
+
+        for ((side, by) in listOf(Side.L to gives.left, Side.R to gives.right)) {
+            val half = halves.getValue(side)
+            val wide = half.length()
+            val across = if (wide > 0.0) abs(half.x) / wide else 0.0
+
+            // (mallets one behind the other across the bars cannot give way along them: less and less as they turn
+            // that way, so nothing sets in at once; the hand's waiting below takes what is left)
+            val turned = smooth((across - 0.15) / 0.1)
+
+            if (by <= 0.0 || turned <= 0.0) {
+                continue
+            }
+
+            // toward the outer head, at most until the two heads are [CLOSED] apart
+            val move = min(by * turned / across, max(0.0, 2 * wide - CLOSED * s)) / 2
+            val toOuter = half.clone().multiplyScalar(1 / wide)
+
+            strokes.getValue(side).tip.addScaledVector(toOuter, move)
+            half.addScaledVector(toOuter, -move)
+        }
+
+        // what closing up could not give: a hand between its blows waits on its own side of the other hand. It sets
+        // out for its next bar as soon as it has struck, and on the way it went through a hand still playing there
+        val waits = malletsYield(
+            leftInner = inner(Side.L),
+            rightInner = inner(Side.R),
+            leftFree = free(side = Side.L, whole = true),
+            rightFree = free(side = Side.R, whole = true),
+            gap = BETWEEN_HANDS * s,
+        )
+
+        strokes.getValue(Side.L).tip.x += waits.left
+        strokes.getValue(Side.R).tip.x -= waits.right
+    }
+
+    /**
      * The hand of [side] takes its mallets [share] of the way (0 to 1) from where they are ([grip], the hand, and the
      * two [heads], all in the world; changed in place) to the crossed mallets below her head: the hand low before
      * the chest on its own side, its two mallets nearly closed so they read as one bone, pointing up across to the
@@ -475,6 +539,12 @@ class MarimbaPlayer(
 
         /** Where along a mallet the hand holds it, from its head, as a share of its length. */
         private const val GRIP = 0.80
+
+        /** How far apart across the instrument the two hands' inner heads stay at least, as a share of her scale. */
+        private const val BETWEEN_HANDS = 0.035
+
+        /** How near a hand's two heads come at most where its inner mallet gives way, as a share of her scale. */
+        private const val CLOSED = 0.03
 
         /** Two mallets in a hand: the Stevens grip (see [HandPreset.Stevens]). */
         private val STEVENS: HandPose = HandPreset.Stevens.shape.pose()

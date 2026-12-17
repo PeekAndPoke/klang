@@ -516,10 +516,22 @@ class MarimbaPlanSpec : StringSpec({
         val bar = place(74)
 
         p.sides() shouldBe listOf(Side.L, Side.R, Side.L, Side.R, Side.L, Side.R)
-        // the first blow finds the bar free; then the right hand's lane lies farther from her, the left one's nearer
-        p.blows.map { it.at.z - bar.z }.zip(listOf(0.0, 0.04, -0.04, 0.04, -0.04, 0.04)).forEach { (got, want) ->
+        // the first blow finds the bar free; then, the bar lying on her right, the left hand reaches further across
+        // to it: its lane lies farther from her, the right one's nearer
+        (bar.x < 0) shouldBe true
+        p.blows.map { it.at.z - bar.z }.zip(listOf(0.0, -0.04, 0.04, -0.04, 0.04, -0.04)).forEach { (got, want) ->
             got shouldBe (want plusOrMinus 1e-12)
         }
+
+        // on her left it is the right hand that reaches across: the lanes the other way round (a note far to her
+        // left first, so that the right hand comes to the bar at all)
+        val low = plan(listOf(note(0.0, 60)) + (1 until 6).map { note(it * 0.2, 71) })
+        val lowBar = place(71)
+        val lanes = low.blows.filter { it.barX == lowBar.x && it.at.z != lowBar.z }
+
+        (lowBar.x > 0) shouldBe true
+        lanes.map { it.side }.toSet() shouldBe setOf(Side.L, Side.R)
+        lanes.forEach { (it.at.z - lowBar.z) shouldBe ((if (it.side == Side.R) 0.04 else -0.04) plusOrMinus 1e-12) }
 
         // every blow still strikes that bar, and no two blows in a row land nearer than a mallet's head is wide
         p.blows.forEach { it.barX shouldBe bar.x }
