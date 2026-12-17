@@ -1,7 +1,7 @@
 # KLANG-00534: Live act: architecture round, the agenda
 
-> **Status (2026-12-16): NOT SCHEDULED.** Collecting topics; the round is held with the maintainer, one topic at a
-> time.
+> **Status (2026-12-17): IN PROGRESS.** The round has begun (the maintainer, 2026-12-17: "let us continue with
+> restructure"); it is held with the maintainer, one topic at a time. The first topic is time (KLANG-00542).
 >
 > **Part of:** KLANG-00447 (Live act: a band on a stage, played by the song)
 
@@ -37,9 +37,27 @@ All five are done (2026-12-16), each by an Opus worker, reviewed blind, clean. W
 - A test the north star lacked (KLANG-00542): the app takes no frozen time from the address, so two stills of one
   seed could not be compared pixel by pixel. The test exists since 2026-12-17 (below).
 
+## How the round runs (2026-12-17)
+
+Proposed by the coordinator; the maintainer's go on 2026-12-17 was for the restructure as a whole, so a step of this
+plan can still be changed at their word.
+
+- Bucket by bucket, in the order A (foundation), C (the world), B (the band), D (direction). C before B, since the
+  maintainer's observations of late are about the lands and the theatre (a land's change and the shadows' pass
+  overlapping, the sky's edge), and the frame-level savings wait on it.
+- Each topic takes four steps: its fact sheet (what the code does today, read from it), two or three options with a
+  recommendation, the maintainer's decision recorded in the topic's ticket with the date, then the build in small
+  steps, each reviewed and committed.
+- Nothing seen on stage changes in a build step. The check is `klangviz/tools/shots/same.py` and the stills of each
+  land from the front and from the stadium, before against after.
+- A build step that would change a figure the maintainer has approved (a frame rate, a look) stops and goes back to
+  them.
+- After bucket A: the draw calls and the frame-level savings (KLANG-00551 and its lands), which the maintainer put
+  after the restructure, and then the queued scenery work.
+
 ## Where we stand (2026-12-17)
 
-The round has not started; it waits for the maintainer. Ready for it:
+Ready for the round:
 
 - **The north star's first test** (`klangviz/tools/shots/same.py`, through the demo host, which takes a frozen
   second): one seed at one second, drawn three times from freshly opened pages, is the same picture on six lands. The
@@ -53,9 +71,11 @@ The round has not started; it waits for the maintainer. Ready for it:
 - **The architecture document** (an artifact, "Live act architecture today"): the parts, how they interact, what
   holds up, where it rubs. Up to date with the five cleanups and the north star's test.
 
-Offered and not written yet, all read-only: fact sheets for the frame's order (KLANG-00543), the four knots
-(KLANG-00541) and the music (KLANG-00540). Two small leftovers: an unnecessary `lateinit` the compiler warns about
-(`theatre/StoneTheatre.kt`), and the stage being handed all of `Trials` though it reads three values.
+The fact sheets for the rest of bucket A are written (2026-12-17): the frame's order with its eight one-frame lags
+(KLANG-00543), the import matrix with six cycles and the two hubs' state (KLANG-00541), and every crossing between a
+land and the theatre (KLANG-00539). Still offered: the music's (KLANG-00540). Two small leftovers: an unnecessary
+`lateinit` the compiler warns about (`theatre/StoneTheatre.kt`), and the stage being handed all of `Trials` though it
+reads three values.
 
 The order of the round: time first (KLANG-00542), then the rest of bucket A.
 
@@ -108,3 +128,6 @@ Numbered as they were raised; grouped into buckets, the foundation first, since 
 - 2026-12-17: where we stand written down: the five cleanups done, the north star's test and the fact sheet for time ready, the round not started.
 - 2026-12-17: the maintainer's observation that a vista's change and the shadows' pass overlap went into KLANG-00537
   (one owner for a frame's passes during a change).
+- 2026-12-17: IN PROGRESS.
+- 2026-12-17: the round begun at the maintainer's word; how it runs written down; time (KLANG-00542) first.
+- 2026-12-17: the fact sheets for KLANG-00543, KLANG-00541 and KLANG-00539 written; time's options put to the maintainer.
