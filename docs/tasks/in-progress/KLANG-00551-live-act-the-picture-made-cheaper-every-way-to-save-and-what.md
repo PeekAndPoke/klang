@@ -67,7 +67,8 @@ The ways to save, written for a land's ground (the desert's sand was the example
 11. **A finer mesh where it is needed**, and the slope by the mesh's corners. Now.
 12. **By the picture's quality**: the costly path only at High. Now.
 
-Done so far: nothing but the measuring run. Each land's ticket says which of these fit it.
+Done so far: the measuring run; the desert's sand (KLANG-00552: ways 3, 5 and 10, its own cost from about 6.7 to
+about 2.9 ms on the Linux machine). Each land's ticket says which of these fit it.
 
 ## Acceptance
 

@@ -30,13 +30,28 @@ import kotlin.math.sqrt
  * The desert (`?vista=desert`, KLANG-00519) in the far scene, a [FarLand] (KLANG-00516, step 4): the sand is a mesh
  * shaped into dunes on the card ([sand], `vDune`): crests across the wind, which blows from behind toward the
  * stage, in three sizes on each other, each a long windward slope up to a sharp crest and a steep slip face in shade,
- * the crests running in arcs; low before the statue and the pyramids, level near the fence and round the ruins. A kilometre away behind the stage, a little to
- * the left, a giant statue of a robed figure with a staff, some 140 m high, the tallest thing there, an avenue of
+ * the crests running in arcs; low before the statue and the pyramids, level near the fence and round the ruins.
+ * A kilometre away behind the stage, a little to the left, a giant statue of a robed figure with a staff, some
+ * 140 m high, the tallest thing there, an avenue of
  * obelisks leading to it and a broken temple colonnade at its side; two pyramids farther off ([stone]: two meshes,
  * the statue with its ruins and the pyramids; no part higher than half the statue, the maintainer, 2026-12-15); a
  * cape from its shoulders blows in the wind ([cloth]), slowly, the one thing that moves at that distance (the
  * maintainer, 2026-12-13). Lit live by the land's light, the sun behind it as it is behind the drummer, so it stands
  * mostly as a dark shape in the haze.
+ *
+ * **Cost** (the ways are numbered in KLANG-00551; this land's ticket is KLANG-00552):
+ * - 2026-12-17, in: the sand's slope for every pixel in closed form, worked out with the height in one go (way 3,
+ *   `vDuneSlope`): about 15 noise lookups a pixel. Before, the same day, three heights a pixel (about 55): the
+ *   costliest land of all on the first table of the measuring run.
+ * - Tried and dropped, 2026-12-17: one height a pixel and the card's own differences to the pixels beside it (the
+ *   other form of way 3, as cheap): teeth along every crest, where the difference is taken across its edge, and the
+ *   edge of light and shade in steps (the maintainer: "pretty pixelated at the edges of the dunes").
+ * - 2026-12-17, in: each size of dune only where it has any height (way 5, `vDune`'s branches).
+ * - 2026-12-17, in: in the mirror the slope by the mesh's corners and no height a pixel (way 10; the mirror's eye
+ *   lies below the floor, which is how the program knows).
+ * - Tried and dropped, 2026-12-17: the slope by the mesh's corners alone (way 11), even with 380 rings of 768
+ *   steps: a crest that runs askew to the mesh is lit in steps.
+ * - Not tried: the dunes baked into nested textures (way 1), the next step if the sand is still too dear.
  */
 internal class Desert(uniforms: Uniforms) : FarLand {
 
@@ -434,25 +449,129 @@ $PYRAMID_BASINS
   float sightNear = vSight(xz, statue, 90.0, 330.0);
 $PYRAMID_SIGHTS
   // (the great dunes: far apart, each a mass of its own)
-  float mass = smoothstep(0.25, 0.7, vNoise(xz / ${(DUNE_GREAT * 1.3).toFixed(1)} + 3.0));
-  float great = vCrests(xz, DUNE_WIND, ${DUNE_GREAT.toFixed(1)}, 41.0) * (0.3 + 0.7 * mass);
-  great *= ${DUNE_GREAT_HIGH.toFixed(1)} * smoothstep(250.0, 1100.0, past) * (1.0 - smoothstep(9000.0, 16000.0, r));
+  // (each size only where it has any height: the others' noise is not worked out there)
+  float great = 0.0;
+
+  if (past > 250.0 && r < 16000.0) {
+    float mass = smoothstep(0.25, 0.7, vNoise(xz / ${(DUNE_GREAT * 1.3).toFixed(1)} + 3.0));
+    great = vCrests(xz, DUNE_WIND, ${DUNE_GREAT.toFixed(1)}, 41.0) * (0.3 + 0.7 * mass);
+    great *= ${DUNE_GREAT_HIGH.toFixed(1)} * smoothstep(250.0, 1100.0, past) * (1.0 - smoothstep(9000.0, 16000.0, r));
+  }
+
   // (the dunes: crests that rise and sink along their length, crossed by the side wind's weaker ones)
-  float body = smoothstep(0.2, 0.7, vNoise(xz / ${(DUNE_SPACING * 2.1).toFixed(1)} + 31.0));
-  float crest = vCrests(xz, DUNE_WIND, ${DUNE_SPACING.toFixed(1)}, 0.0) * (0.3 + 0.7 * body);
-  float side = vCrests(xz, DUNE_SIDE_WIND, ${(DUNE_SPACING * 0.6).toFixed(1)}, 19.0) * 0.35 * body;
-  float dunes = ${DUNE_HIGH.toFixed(1)} * max(crest, side) * smoothstep(40.0, 260.0, past);
-  dunes *= 1.0 - smoothstep(2500.0, 5000.0, r);
+  float dunes = 0.0;
+
+  if (past > 40.0 && r < 5000.0) {
+    float body = smoothstep(0.2, 0.7, vNoise(xz / ${(DUNE_SPACING * 2.1).toFixed(1)} + 31.0));
+    float crest = vCrests(xz, DUNE_WIND, ${DUNE_SPACING.toFixed(1)}, 0.0) * (0.3 + 0.7 * body);
+    float side = vCrests(xz, DUNE_SIDE_WIND, ${(DUNE_SPACING * 0.6).toFixed(1)}, 19.0) * 0.35 * body;
+    dunes = ${DUNE_HIGH.toFixed(1)} * max(crest, side) * smoothstep(40.0, 260.0, past);
+    dunes *= 1.0 - smoothstep(2500.0, 5000.0, r);
+  }
+
   // (the small ones, the first behind the fence)
-  float few = smoothstep(0.25, 0.65, vNoise(xz / ${(DUNE_SMALL * 2.3).toFixed(1)} + 57.0));
-  float small = vCrests(xz, DUNE_WIND, ${DUNE_SMALL.toFixed(1)}, 73.0) * (0.45 + 0.55 * few);
-  small *= ${DUNE_SMALL_HIGH.toFixed(1)} * smoothstep(10.0, 70.0, past) * (1.0 - smoothstep(600.0, 1400.0, r));
+  float small = 0.0;
+
+  if (past > 10.0 && r < 1400.0) {
+    float few = smoothstep(0.25, 0.65, vNoise(xz / ${(DUNE_SMALL * 2.3).toFixed(1)} + 57.0));
+    small = vCrests(xz, DUNE_WIND, ${DUNE_SMALL.toFixed(1)}, 73.0) * (0.45 + 0.55 * few);
+    small *= ${DUNE_SMALL_HIGH.toFixed(1)} * smoothstep(10.0, 70.0, past) * (1.0 - smoothstep(600.0, 1400.0, r));
+  }
+
   // (the ranges at the skyline: ridges of sand as high as hills)
-  float ridge = 1.0 - abs(2.0 * vNoise(xz / 5200.0 + 11.0) - 1.0);
-  float range = ${DUNE_RANGE_HIGH.toFixed(1)} * ridge * ridge * (0.4 + 0.6 * vNoise(xz / 9000.0 + 5.0));
-  range *= smoothstep(4500.0, 10000.0, r);
+  float range = 0.0;
+
+  if (r > 4500.0) {
+    float ridge = 1.0 - abs(2.0 * vNoise(xz / 5200.0 + 11.0) - 1.0);
+    range = ${DUNE_RANGE_HIGH.toFixed(1)} * ridge * ridge * (0.4 + 0.6 * vNoise(xz / 9000.0 + 5.0));
+    range *= smoothstep(4500.0, 10000.0, r);
+  }
+
   float low = mix(0.15, 1.0, sightNear);
   return ((great + dunes) * low + small * mix(0.5, 1.0, sightNear) + range) * keep;
+}
+
+// (the noise with its slope: the value, and how it changes along x and along z of [p])
+vec3 vNoiseSlope(vec2 p) {
+  vec2 i = floor(p);
+  vec2 f = fract(p);
+  vec2 u = f * f * (3.0 - 2.0 * f);
+  vec2 du = 6.0 * f * (1.0 - f);
+  float a = vHash(i);
+  float b = vHash(i + vec2(1.0, 0.0));
+  float c = vHash(i + vec2(0.0, 1.0));
+  float k = a - b - c + vHash(i + vec2(1.0, 1.0));
+  return vec3(a + (b - a) * u.x + (c - a) * u.y + k * u.x * u.y, du.x * (b - a + k * u.y), du.y * (c - a + k * u.x));
+}
+
+// (`vCrests` with its slope, in closed form: the height 0 to 1, and how it changes along x and z, a metre. At the
+// crest the windward slope turns into the slip face's over [soft] metres, a pixel's width there, so the edge of
+// light and shade along a crest is as soft as a pixel and does not show as steps)
+vec3 vCrestsSlope(vec2 xz, vec2 wind, float spacing, float seed, float soft) {
+  vec2 side = vec2(-wind.y, wind.x);
+  float wide = spacing * ${DUNE_ARC_WIDE.toFixed(2)};
+  vec3 n1 = vNoiseSlope(xz / (spacing * 3.1) + seed * 3.0);
+  float q = 3.14159 * (dot(xz, side) / wide + 1.3 * n1.x);
+  vec2 dq = 3.14159 * (side / wide + 1.3 * n1.yz / (spacing * 3.1));
+  float arc = abs(cos(q));
+  vec2 dArc = -sign(cos(q)) * sin(q) * dq;
+  vec3 n2 = vNoiseSlope(xz / (spacing * 1.9) + seed);
+  vec3 n3 = vNoiseSlope(xz / (spacing * 0.55) + seed * 2.0);
+  float phase = dot(xz, wind) / spacing + 0.6 * n2.x + 0.15 * n3.x + ${DUNE_ARC.toFixed(2)} * arc;
+  vec2 dPhase = wind / spacing + 0.6 * n2.yz / (spacing * 1.9) + 0.15 * n3.yz / (spacing * 0.55) + ${DUNE_ARC.toFixed(2)} * dArc;
+  float u = fract(phase);
+  float a = u / ${DUNE_WINDWARD.toFixed(2)};
+  float s = (u - ${DUNE_WINDWARD.toFixed(2)}) / ${(1.0 - DUNE_WINDWARD).toFixed(2)};
+  float h = u < ${DUNE_WINDWARD.toFixed(2)} ? a * a * (1.8 - 0.8 * a) : (1.0 - s) * (1.0 - s);
+  float top = min(a, 1.0);
+  float up = (3.6 * top - 2.4 * top * top) / ${DUNE_WINDWARD.toFixed(2)};
+  float down = -2.0 * (1.0 - clamp(s, 0.0, 1.0)) / ${(1.0 - DUNE_WINDWARD).toFixed(2)};
+  float w = max(soft * length(dPhase), 1e-4);
+  float dh = mix(up, down, smoothstep(${DUNE_WINDWARD.toFixed(2)} - w, ${DUNE_WINDWARD.toFixed(2)} + w, u));
+  float k = 0.5 + 0.5 * arc;
+  return vec3(h * k, dh * k * dPhase + h * 0.5 * dArc);
+}
+
+// (the dunes' slope at [xz] in closed form, how the height changes along x and z: the three sizes of `vDune` with
+// the same numbers. What changes slowly is taken as it stands there (how high a dune's mass is, the fades, the
+// low lines to the statue and the pyramids); the ranges at the skyline are left to the mesh)
+vec2 vDuneSlope(vec2 xz, float soft) {
+  float r = length(xz);
+  float past = length(xz - vec2(0.0, ${Fence.CURVE_MIDDLE_Z.toFixed(1)})) - ${BACK_R.toFixed(1)};
+  vec2 statue = vec2(${STATUE_X.toFixed(1)}, ${STATUE_Z.toFixed(1)});
+  float keep = smoothstep(5.0, 60.0, past);
+  keep *= vBasin(xz, statue, ${BASIN_FLAT.toFixed(1)}, ${BASIN_FULL.toFixed(1)});
+$PYRAMID_BASINS
+  float sightNear = vSight(xz, statue, 90.0, 330.0);
+$PYRAMID_SIGHTS
+  vec2 great = vec2(0.0);
+
+  if (past > 250.0 && r < 16000.0) {
+    float mass = smoothstep(0.25, 0.7, vNoise(xz / ${(DUNE_GREAT * 1.3).toFixed(1)} + 3.0));
+    great = vCrestsSlope(xz, DUNE_WIND, ${DUNE_GREAT.toFixed(1)}, 41.0, soft).yz * (0.3 + 0.7 * mass);
+    great *= ${DUNE_GREAT_HIGH.toFixed(1)} * smoothstep(250.0, 1100.0, past) * (1.0 - smoothstep(9000.0, 16000.0, r));
+  }
+
+  vec2 dunes = vec2(0.0);
+
+  if (past > 40.0 && r < 5000.0) {
+    float body = smoothstep(0.2, 0.7, vNoise(xz / ${(DUNE_SPACING * 2.1).toFixed(1)} + 31.0));
+    vec3 crest = vCrestsSlope(xz, DUNE_WIND, ${DUNE_SPACING.toFixed(1)}, 0.0, soft) * (0.3 + 0.7 * body);
+    vec3 side = vCrestsSlope(xz, DUNE_SIDE_WIND, ${(DUNE_SPACING * 0.6).toFixed(1)}, 19.0, soft) * 0.35 * body;
+    dunes = ${DUNE_HIGH.toFixed(1)} * (crest.x > side.x ? crest.yz : side.yz) * smoothstep(40.0, 260.0, past);
+    dunes *= 1.0 - smoothstep(2500.0, 5000.0, r);
+  }
+
+  vec2 small = vec2(0.0);
+
+  if (past > 10.0 && r < 1400.0) {
+    float few = smoothstep(0.25, 0.65, vNoise(xz / ${(DUNE_SMALL * 2.3).toFixed(1)} + 57.0));
+    small = vCrestsSlope(xz, DUNE_WIND, ${DUNE_SMALL.toFixed(1)}, 73.0, soft).yz * (0.45 + 0.55 * few);
+    small *= ${DUNE_SMALL_HIGH.toFixed(1)} * smoothstep(10.0, 70.0, past) * (1.0 - smoothstep(600.0, 1400.0, r));
+  }
+
+  float low = mix(0.15, 1.0, sightNear);
+  return ((great + dunes) * low + small * mix(0.5, 1.0, sightNear)) * keep;
 }"""
 
         /** The sand's vertex: lifted into the dunes ([DUNE_GLSL]), its slope's direction from its neighbours'. */
@@ -496,14 +615,14 @@ void main() {
   albedo = mix(albedo, vec3(0.93, 0.8, 0.6), 0.3 * smoothstep(0.6, 0.9, b2));
   albedo = mix(albedo, vec3(0.9, 0.71, 0.49), smoothstep(900.0, 2600.0, t));
   albedo *= 0.95 + 0.1 * vNoise(xz * 0.05);
-  // (the slope's direction from the dunes' own shape at this very place, as far as a crest is worth it: by the
-  // mesh's corners alone a crest that runs askew to the mesh is lit in steps)
+  // (the slope's direction from the dunes' own shape at this very place, in closed form: by the mesh's corners
+  // alone a crest that runs askew to the mesh is lit in steps. Not in the mirror, whose eye lies below the floor,
+  // and not far out: there the mesh's will do)
   vec3 n = normalize(vUp);
 
-  if (t < ${SAND_EXACT.toFixed(1)}) {
-    float e = 0.6 + t * 0.004;
-    float h = vDune(xz);
-    vec3 exact = normalize(vec3(h - vDune(xz + vec2(e, 0.0)), e, h - vDune(xz + vec2(0.0, e))));
+  if (cameraPosition.y > 0.0 && t < ${SAND_EXACT.toFixed(1)}) {
+    vec2 slope = vDuneSlope(xz, 0.3 + t * 0.004);
+    vec3 exact = normalize(vec3(-slope.x, 1.0, -slope.y));
     n = normalize(mix(exact, n, smoothstep(${(SAND_EXACT * 0.7).toFixed(1)}, ${SAND_EXACT.toFixed(1)}, t)));
   }
 
