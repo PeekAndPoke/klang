@@ -25,6 +25,7 @@ import io.peekandpoke.klang.viz.liveact.sound.CameraCut
 import io.peekandpoke.klang.viz.liveact.sound.Downshift
 import io.peekandpoke.klang.viz.liveact.sound.Music
 import io.peekandpoke.klang.viz.liveact.sound.Sharpness
+import io.peekandpoke.klang.viz.liveact.stage.Desert
 import io.peekandpoke.klang.viz.liveact.stage.EyesLook
 import io.peekandpoke.klang.viz.liveact.stage.FogQuality
 import io.peekandpoke.klang.viz.liveact.stage.LookFlip
@@ -34,11 +35,14 @@ import io.peekandpoke.klang.viz.liveact.stage.SkinLook
 import io.peekandpoke.klang.viz.liveact.stage.Stage
 import io.peekandpoke.klang.workshop.threejs.asPerspectiveCamera
 import io.peekandpoke.klang.workshop.threejs.distanceTo
+import io.peekandpoke.klang.workshop.threejs.gltfLoader
 import io.peekandpoke.klang.workshop.threejs.info
+import io.peekandpoke.klang.workshop.threejs.isMesh
 import io.peekandpoke.kraft.addons.registry.AddonRegistry.Companion.addons
 import io.peekandpoke.kraft.addons.threejs.ThreeJs
 import io.peekandpoke.kraft.addons.threejs.ThreeJsAddon
 import io.peekandpoke.kraft.addons.threejs.ThreeJsContext
+import io.peekandpoke.kraft.addons.threejs.js.BufferGeometry
 import io.peekandpoke.kraft.addons.threejs.js.PerspectiveCamera
 import io.peekandpoke.kraft.addons.threejs.js.Scene
 import io.peekandpoke.kraft.addons.threejs.js.WebGLRenderer
@@ -610,6 +614,27 @@ class LiveAct(ctx: Ctx<Props>) : Component<LiveAct.Props>(ctx) {
         val preparing = scope.launch {
             while (!stage.prepare()) {
                 window.awaitAnimationFrame()
+            }
+        }
+
+        // the desert's statue, a file of the scenery's own beside the band's figures: without it its plinth stands empty
+        scope.launch {
+            try {
+                val query = "?v=" + js("encodeURIComponent")(props.version).unsafeCast<String>()
+                val file = Three.addon.gltfLoader().load("${props.models}${Desert.STATUE_FILE}$query")
+                var shape: BufferGeometry? = null
+
+                file.scene.traverse { o ->
+                    if (o.isMesh) {
+                        shape = o.asDynamic().geometry.unsafeCast<BufferGeometry>()
+                    }
+                }
+
+                shape?.let { stage.standStatue(it) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                console.warn("The desert's statue could not be fetched (looked for in '${props.models}')", e)
             }
         }
 

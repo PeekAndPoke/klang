@@ -53,7 +53,7 @@ enum class VistaLook(val word: String, val kind: Int, val around: Surrounding?) 
 
     /**
      * The desert (KLANG-00519, a first rough land): dunes behind each other, paler the farther, and far off behind the
-     * stage, a kilometre away, a giant statue of a robed figure, its cloth streaming in the wind (the maintainer,
+     * stage, a kilometre away, a giant statue of a heavy figure with a staff, its cape streaming in the wind (the maintainer,
      * 2026-12-13: "the desert and giant statue vista would need a statue 1km far away or so which should also be
      * lit"); standing stones round the audience. On the [Tour] before space.
      */

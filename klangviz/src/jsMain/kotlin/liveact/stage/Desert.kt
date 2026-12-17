@@ -12,17 +12,14 @@ import io.peekandpoke.klang.workshop.threejs.createBufferGeometry
 import io.peekandpoke.klang.workshop.threejs.createConeGeometry
 import io.peekandpoke.klang.workshop.threejs.createCylinderGeometry
 import io.peekandpoke.klang.workshop.threejs.createFloat32Attribute
-import io.peekandpoke.klang.workshop.threejs.createLatheGeometry
 import io.peekandpoke.klang.workshop.threejs.frustumCulled
 import io.peekandpoke.klang.workshop.threejs.setAttribute
 import io.peekandpoke.klang.workshop.threejs.translate
 import io.peekandpoke.kraft.addons.threejs.js.BufferGeometry
 import io.peekandpoke.kraft.addons.threejs.js.Mesh
-import io.peekandpoke.kraft.addons.threejs.js.Vector2
 import kotlin.math.PI
 import kotlin.math.atan2
 import kotlin.math.cos
-import kotlin.math.max
 import kotlin.math.sin
 import kotlin.math.sqrt
 
@@ -31,10 +28,11 @@ import kotlin.math.sqrt
  * shaped into dunes on the card ([sand], `vDune`): crests across the wind, which blows from behind toward the
  * stage, in three sizes on each other, each a long windward slope up to a sharp crest and a steep slip face in shade,
  * the crests running in arcs; low before the statue and the pyramids, level near the fence and round the ruins.
- * A kilometre away behind the stage, a little to the left, a giant statue of a robed figure with a staff, some
- * 140 m high, the tallest thing there, an avenue of
- * obelisks leading to it and a broken temple colonnade at its side; two pyramids farther off ([stone]: two meshes,
- * the statue with its ruins and the pyramids; no part higher than half the statue, the maintainer, 2026-12-15); a
+ * A kilometre away behind the stage, a little to the left, a giant statue, a heavy figure of its own with a staff,
+ * 135 m high with its plinth, the tallest thing there ([figure], its shape a file the live act fetches and hands
+ * to [stand]); an avenue of obelisks leading to it and a broken temple colonnade at its side; two pyramids farther
+ * off ([stone]: two meshes, the plinth with the ruins and the pyramids; no part higher than half the statue, the
+ * maintainer, 2026-12-15); a
  * cape from its shoulders blows in the wind ([cloth]), slowly, the one thing that moves at that distance (the
  * maintainer, 2026-12-13). Lit live by the land's light, the sun behind it as it is behind the drummer, so it stands
  * mostly as a dark shape in the haze.
@@ -60,8 +58,11 @@ internal class Desert(uniforms: Uniforms) : FarLand {
     /** The sand, from the stage's middle out to [SAND_R], lifted into dunes. */
     val sand: Mesh
 
-    /** The stone: the statue (its plinth, robe, head and staff), the avenue, the temple; and the pyramids. */
+    /** The stone: the statue's plinth, the avenue, the temple; and the pyramids. */
     val stone: List<Mesh>
+
+    /** The figure on the plinth: empty until its shape arrives ([stand]). */
+    val figure: Mesh
 
     /** The cape (der Umhang) from its shoulders, blown out to the side by the wind. */
     val cloth: Mesh
@@ -84,10 +85,23 @@ internal class Desert(uniforms: Uniforms) : FarLand {
             fragment = STONE_FRAGMENT,
             draw = FarDraw.SOLID,
         )
-        val statue = Three.addon.createMesh(farMerged(statueParts() + avenue() + temple()), stoneLook).also { place(it) }
+        val ruins = Three.addon.createMesh(farMerged(listOf(plinth()) + avenue() + temple()), stoneLook).also { place(it) }
         val pyramids = Three.addon.createMesh(farMerged(pyramids()), stoneLook).also { it.frustumCulled = false }
 
-        stone = listOf(statue, pyramids)
+        stone = listOf(ruins, pyramids)
+
+        val figureLook = farMaterial(
+            uniforms = uniforms,
+            look = look,
+            vertex = FIGURE_VERTEX,
+            fragment = FIGURE_FRAGMENT,
+            draw = FarDraw.SOLID,
+        )
+
+        figure = Three.addon.createMesh(Three.addon.createBufferGeometry(), figureLook)
+        place(figure)
+        figure.position.y = PLINTH_HIGH
+        (FIGURE_HIGH / FIGURE_FILE_HIGH).let { figure.scale.set(it, it, it) }
 
         val clothLook = farMaterial(
             uniforms = uniforms,
@@ -101,7 +115,26 @@ internal class Desert(uniforms: Uniforms) : FarLand {
         place(cloth)
     }
 
-    override val things = listOf(sand) + stone + listOf(cloth)
+    override val things = listOf(sand) + stone + listOf(figure, cloth)
+
+    /** Whether the figure's shape has arrived ([stand]) and whether the desert is the land drawn ([show]). */
+    private var standing = false
+    private var shown = false
+
+    /** The figure and its cape are seen once the figure's shape has arrived: till then the plinth stands empty. */
+    override fun show(shown: Boolean) {
+        this.shown = shown
+        things.forEach { it.visible = shown }
+        figure.visible = shown && standing
+        cloth.visible = shown && standing
+    }
+
+    /** Stands the figure on its plinth: its shape from [STATUE_FILE], which the live act fetches beside the band's. */
+    fun stand(shape: BufferGeometry) {
+        figure.geometry = shape
+        standing = true
+        show(shown)
+    }
 
     /** Stands [part] where the statue stands, facing the stage's middle. */
     private fun place(part: Mesh) {
@@ -119,8 +152,16 @@ internal class Desert(uniforms: Uniforms) : FarLand {
         val STATUE_X = STATUE_R * sin(STATUE_ROUND)
         val STATUE_Z = -STATUE_R * cos(STATUE_ROUND)
 
+        /**
+         * How high the plinth is and how tall the figure stands on it, in metres. The plinth was 21 m high until
+         * 2026-12-17 (the maintainer: it "should probably only have half the current height"; the statue "can sit
+         * lower").
+         */
+        const val PLINTH_HIGH = 10.5
+        const val FIGURE_HIGH = 124.5
+
         /** How tall the statue stands, to the top of its head, in metres: nothing else there reaches half of it. */
-        val STATUE_HIGH: Double get() = HEAD.last().second
+        const val STATUE_HIGH = PLINTH_HIGH + FIGURE_HIGH
 
         /**
          * The dunes ([DUNE_GLSL]), three sizes on each other, each crest to crest and how high, in metres: the small
@@ -168,7 +209,7 @@ internal class Desert(uniforms: Uniforms) : FarLand {
          * and hid them (the maintainer: "the pyramid in the dessert needs a new home").
          */
         val PYRAMIDS = listOf(
-            Pyramid(r = 1150.0, round = 0.3, high = 70.0, half = 62.0),
+            Pyramid(r = 1150.0, round = 0.3, high = 67.0, half = 59.5),
             Pyramid(r = 1550.0, round = 0.5, high = 52.0, half = 46.0),
         )
 
@@ -181,17 +222,24 @@ internal class Desert(uniforms: Uniforms) : FarLand {
         private fun box(wide: Double, high: Double, deep: Double): BufferGeometry =
             Three.addon.createBoxGeometry(width = wide, height = high, depth = deep)
 
-        /** The statue, standing at its own middle, facing +z (the stage, once placed): plinth, robe, head, staff. */
-        private fun statueParts(): List<BufferGeometry> = listOf(
-            // the plinth, square, standing on the sand (nothing solid lies below the ground: it would show through)
-            // (four corners turned off the axes, so its sides stand 30 and 33 m from the middle, under the hem and the staff)
-            cylinder(top = 30.0 * sqrt(2.0), bottom = 33.0 * sqrt(2.0), high = 21.0, sides = 4, turned = PI / 4)
-                .also { it.translate(x = 0.0, y = 10.5, z = 0.0) },
-            lathe(ROBE, segments = 32),
-            lathe(HEAD, segments = 24),
-            // the staff in its left hand (it faces +z, so its left is +x), taller than it
-            cylinder(top = 1.4, bottom = 1.6, high = 150.0, sides = 8).also { it.translate(x = 26.0, y = 96.0, z = 4.0) },
-        )
+        /**
+         * The statue's plinth, square, standing on the sand (nothing solid lies below the ground: it would show
+         * through); four corners turned off the axes, so its sides stand 30 and 33 m from the middle, under the feet
+         * and the staff.
+         */
+        private fun plinth(): BufferGeometry =
+            cylinder(top = 30.0 * sqrt(2.0), bottom = 33.0 * sqrt(2.0), high = PLINTH_HIGH, sides = 4, turned = PI / 4)
+                .also { it.translate(x = 0.0, y = PLINTH_HIGH / 2, z = 0.0) }
+
+        /**
+         * The figure's file beside the band's figures, and how tall the figure in it is, in metres: a heavy figure
+         * of its own, carved as from one block, a staff in its right hand, facing +z (`klangviz/figures/statue.py`,
+         * which prints the measure). The maintainer, 2026-12-17: "start from scratch ... it must not resemble
+         * skalpell and the head we had before was fully ok", "more brutal", and it "needs to look like a piece of
+         * absolute mastery in stone masonry"; the staff in "the right hand (assuming it looks towards us)".
+         */
+        const val STATUE_FILE = "statue.glb"
+        private const val FIGURE_FILE_HIGH = 1.793
 
         /** Where the avenue's obelisks stand toward the stage (z) either side (x), and how high each still stands. */
         val AVENUE = listOf(55.0, 85.0, 115.0, 145.0, 175.0).flatMapIndexed { i, z ->
@@ -264,47 +312,20 @@ internal class Desert(uniforms: Uniforms) : FarLand {
             }
         }
 
-        /** The robe's outline from its hem on the plinth to the neck: (out from its middle, up), in metres. */
-        private val ROBE = listOf(
-            24.0 to 21.0, 23.0 to 40.0, 19.0 to 70.0, 16.0 to 88.0, 19.0 to 104.0, 21.0 to 112.0, 15.0 to 118.0, 6.0 to 122.0,
-        )
-
-        /** The head's outline, a little long, the face to the stage. */
-        private val HEAD = listOf(
-            0.1 to 121.0, 6.0 to 123.0, 8.5 to 128.0, 8.5 to 134.0, 6.5 to 139.0, 0.1 to 141.0,
-        )
-
-        private fun lathe(outline: List<Pair<Double, Double>>, segments: Int): BufferGeometry =
-            Three.addon.createLatheGeometry(
-                points = outline.map { (out, up) -> Three.addon.createVector2(out, up) }.toTypedArray<Vector2>(),
-                segments = segments,
-            )
-
         /** The cape: how far round the back it wraps either way (radians), and its steps down and across. */
-        const val CAPE_WRAP = 1.25
+        const val CAPE_WRAP = 1.05
         private const val CAPE_DOWN = 40
         private const val CAPE_ACROSS = 16
 
         /** Where the cape hangs from (its shoulders) and where its hem hangs at rest, in metres up. */
-        const val CAPE_TOP = 113.0
-        const val CAPE_HEM = 30.0
+        const val CAPE_TOP = PLINTH_HIGH + 0.80 * FIGURE_HIGH
+        const val CAPE_HEM = PLINTH_HIGH + 0.10 * FIGURE_HIGH
 
-        /** How far out from its middle the robe is at [up] m ([ROBE], straight between its points). */
-        fun robeAt(up: Double): Double {
-            val above = ROBE.indexOfFirst { it.second >= up }
-
-            if (above <= 0) {
-                return if (above == 0) ROBE.first().first else ROBE.last().first
-            }
-
-            val (r0, y0) = ROBE[above - 1]
-            val (r1, y1) = ROBE[above]
-
-            return r0 + (r1 - r0) * (up - y0) / (y1 - y0)
-        }
+        /** How far out from the statue's middle the cape hangs at its shoulders, in metres: round its back. */
+        const val CAPE_OUT = 0.125 * FIGURE_HIGH
 
         /**
-         * The cape at rest: from the shoulders ([CAPE_TOP]) down to [CAPE_HEM], wrapped round the robe's back (its back
+         * The cape at rest: from the shoulders ([CAPE_TOP]) down to [CAPE_HEM], wrapped round the statue's back (its back
          * is -z, it faces the stage), a little off it and wider toward the hem; `aCloth` how far down a point is (0 at
          * the shoulders, 1 at the hem) and how far across (0 to 1). The wind is the vertex shader's ([CLOTH_VERTEX]).
          */
@@ -314,7 +335,7 @@ internal class Desert(uniforms: Uniforms) : FarLand {
 
             fun add(u: Double, v: Double) {
                 val up = CAPE_TOP + (CAPE_HEM - CAPE_TOP) * u
-                val out = max(robeAt(up), robeAt(CAPE_TOP)) + 1.5 + 6.0 * u
+                val out = CAPE_OUT + 1.5 + 6.0 * u
                 val round = (2.0 * v - 1.0) * CAPE_WRAP
 
                 position.add(out * sin(round))
@@ -635,6 +656,26 @@ void main() {
   lit = mix(lit, dust * 1.05, drift * (1.0 - smoothstep(1500.0, 4000.0, t)));
   lit = mix(lit, dust * 0.95, vMisty(t, 3000.0));
   gl_FragColor = vec4(vFloorBeyond(t, vWorld.xz, lit, 10.0, 2.0), 1.0);
+}"""
+
+        /** The figure's corners with its own faces' directions: carved smooth, not flat to each face as the ruins are. */
+        val FIGURE_VERTEX = """
+varying vec3 vWorld;
+varying vec3 vFace;
+void main() {
+  vWorld = (modelMatrix * vec4(position, 1.0)).xyz;
+  vFace = mat3(modelMatrix) * normal;
+  gl_Position = projectionMatrix * viewMatrix * vec4(vWorld, 1.0);
+}"""
+
+        val FIGURE_FRAGMENT = """
+${Fence.SUN_GLOW}
+$VISTA_GLSL
+$SOLID_GLSL
+varying vec3 vWorld;
+varying vec3 vFace;
+void main() {
+  gl_FragColor = vec4(vSolidLitN(vWorld, normalize(vFace), vec3(0.55, 0.47, 0.38)), 1.0);
 }"""
 
         val STONE_FRAGMENT = """

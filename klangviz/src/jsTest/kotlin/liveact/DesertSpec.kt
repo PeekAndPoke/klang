@@ -15,19 +15,12 @@ import io.peekandpoke.klang.viz.liveact.stage.Desert
 import kotlin.math.hypot
 import kotlin.math.sqrt
 
-/** The desert in the far scene (KLANG-00519): the robe the cape hangs round, the ruins' heights, the level ground. */
+/** The desert in the far scene (KLANG-00519): the statue's and the ruins' heights, the level ground. */
 class DesertSpec : StringSpec({
 
-    "the robe's outline runs straight between its points, its hem's below it and its neck's above it" {
-        Desert.robeAt(21.0) shouldBe 24.0
-        Desert.robeAt(30.5) shouldBe (23.5 plusOrMinus 1e-9)
-        Desert.robeAt(10.0) shouldBe 24.0
-        Desert.robeAt(130.0) shouldBe 6.0
-    }
-
     "the statue is the tallest thing there: the pyramids at most half of it, the temple and the avenue at most a third" {
-        // (its height is its head's top, 141 m)
-        Desert.STATUE_HIGH shouldBe 141.0
+        // (the plinth's 10.5 m and the figure's 124.5 m)
+        Desert.STATUE_HIGH shouldBe 135.0
         Desert.PYRAMIDS.forEach { it.high shouldBeLessThanOrEqual Desert.STATUE_HIGH / 2 }
         Desert.TEMPLE_TOP shouldBeLessThanOrEqual Desert.STATUE_HIGH / 3
         Desert.COLUMNS.flatMap { it.second }.forEach { (3.0 + it) shouldBeLessThanOrEqual Desert.TEMPLE_TOP - 4.0 }

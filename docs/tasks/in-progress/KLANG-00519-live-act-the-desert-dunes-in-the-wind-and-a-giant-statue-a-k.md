@@ -40,6 +40,10 @@ away behind the fence". Concept art: `klang-ai/notstrom/concept-art/_vistas-2026
 
 ## History
 
+- 2026-12-17: step 4, the statue with a body: a figure of its own, made in Blender (`klangviz/figures/statue.py`,
+  `statue.glb`), heavy, a plain head, a kilt, its right arm bent with the staff, an open ring on the staff's tip, the
+  cape kept; the plinth at half its height. Not broken-armed: the maintainer asked for arms and legs. The sand
+  blowing off the crests (step 2) is still open.
 - 2026-12-15: created, from KLANG-00509's notes on the desert and the maintainer's go for the lands' shared shape.
 - 2026-12-15: step 1 built on KLANG-00516's shape (`stage/Desert.kt`, kind 6, on the tour before space): six rings of
   dunes, an original robed figure with a staff on a plinth 1 km out, lit live with flat faces, a forked banner waving.

@@ -44,7 +44,8 @@ Everything the band casts on the back: the lit windows, the ghosts, the band's s
   of their own), and solid meshes with depth and live light (`FarDraw.SOLID`: the peaks' ground, the desert's sand and
   the sea's shore, all `farGround`, a `farDisc` lifted in their vertex shader; the sea's rocks, built of worn layers in
   `SeaRocks` (KLANG-00528), and its lighthouse, whose beam is light in the air (`FarDraw.ADD`); the desert's stone,
-  two meshes by `farMerged` (the statue with its ruins, the pyramids), and its cape). Space has no things: its pass
+  two meshes by `farMerged` (the statue's plinth with its ruins, the pyramids), the statue's figure (`statue.glb`, made by
+  `figures/statue.py`, fetched by `LiveAct` and handed down `Stage`, `Fence`, `FarScene` to `Desert.stand`) and its cape). Space has no things: its pass
   draws it
   whole. A new land: its kind in `VistaLook`; its pass in a piece of its own,
   `stage/_vista_<land>.kt` (`VISTA_<LAND>_GLSL`), put into `VISTA_GLSL` before the switch, and its branch in `vLand`

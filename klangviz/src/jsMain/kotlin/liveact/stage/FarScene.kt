@@ -21,6 +21,7 @@ import io.peekandpoke.klang.workshop.threejs.frustumCulled
 import io.peekandpoke.klang.workshop.threejs.getRenderTarget
 import io.peekandpoke.klang.workshop.threejs.setRenderTarget
 import io.peekandpoke.klang.workshop.threejs.uniform
+import io.peekandpoke.kraft.addons.threejs.js.BufferGeometry
 import io.peekandpoke.kraft.addons.threejs.js.Camera
 import io.peekandpoke.kraft.addons.threejs.js.WebGLRenderer
 import io.peekandpoke.kraft.utils.jsObject
@@ -122,6 +123,11 @@ internal class FarScene(uniforms: Uniforms) {
         // placed by hand each render, as the stage's camera stands ([before])
         camera.asDynamic().matrixAutoUpdate = false
         camera.asDynamic().matrixWorldAutoUpdate = false
+    }
+
+    /** Stands the desert's statue on its plinth ([Desert.stand]), its [shape] fetched by the live act. */
+    fun standStatue(shape: BufferGeometry) {
+        lands.filterIsInstance<Desert>().forEach { it.stand(shape) }
     }
 
     /** Whether the land is seen this frame at all: on the opened wall or round the eye. Not drawn otherwise. */
