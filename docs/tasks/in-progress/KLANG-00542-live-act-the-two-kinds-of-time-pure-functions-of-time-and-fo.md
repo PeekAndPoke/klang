@@ -1,6 +1,6 @@
 # KLANG-00542: Live act: the two kinds of time, pure functions of time and followers
 
-> **Status (2026-12-16): IDEA.** Topic 9 of the architecture round (KLANG-00534); nothing is decided.
+> **Status (2026-12-17): IN PROGRESS.** Topic 9 of the architecture round (KLANG-00534); nothing is decided.
 >
 > **Part of:** KLANG-00447 (Live act: a band on a stage, played by the song)
 
@@ -143,6 +143,35 @@ The picture only, by the page's clock, as the north star allows: the frame rate'
 - A test of a running show needs a switch that plays to a second and holds (or draws a fixed list of frame times).
   The demo host is the place: it already takes the frozen time.
 
+## The round: options and the first decision (2026-12-17)
+
+Put to the maintainer:
+
+- A: followers stay, under one small contract: `settle(t)` (go to the rest value at a time) and `step(t, dt)`, the
+  `dt` taken from the show's time; one owner per frame decides which (the first frame, a jump and a frozen show
+  settle). The coordinator's recommendation.
+- B: fixed ticks of the show's time, replayed from a checkpoint after a jump.
+- C: no followers, every transition a formula on the time since its decision; needs the list of decisions the
+  concert's timeline (KLANG-00535) would give.
+
+**Decided by the maintainer (2026-12-17): the clock is the show's, not the music's.** "I would not make the show
+depend on song/music time, rather on the shows time. Then a pause makes sense to stop transitions, like a real pause
+on a video tape. But a pause in the music should not stop the world. Also there might be passages where not music
+plays at all..."
+
+What follows:
+
+- There is one clock, the show's. Everything steps by it: the pure functions of time and the followers alike.
+- A pause is the show's pause: it stops the world, transitions and music with it, as a tape does.
+- The music is something the show plays at a moment of its clock. Where no music plays (before a song, between two,
+  a silent passage), the show's time runs on and the world with it.
+- Today's `ShowClock.showTime` is close to this already: between two songs it runs by the page's clock, and while a
+  song plays it is the moment the song began plus the music's time. Open, for the build: while a song sounds, the
+  show's clock has to stay on the audio's clock, or the band drifts off the beat over minutes. The coordinator's
+  proposal: the show's clock is the master in what it means (pause, jumps, where a song begins), and while a song
+  sounds it takes its pace from the audio.
+- Not answered yet: A, B or C (the answer reads as A), and the names for the kinds.
+
 ## Questions for the round
 
 - Which parts may keep state, and how each comes back after a jump (replay a short stretch, reset to a rest state,
@@ -155,3 +184,6 @@ The picture only, by the page's clock, as the north star allows: the frame rate'
 - 2026-12-16: created; the maintainer's first take, a three-way split and the north star added the same day.
 - 2026-12-16: the fact sheet for the round and the first test of the north star (`same.py`): a frozen show is the
   same picture every time; the followers listed by what they step by.
+- 2026-12-17: the round's options; the maintainer's decision that the one clock is the show's, and that only the show's pause
+  stops the world.
+- 2026-12-17: IN PROGRESS.
