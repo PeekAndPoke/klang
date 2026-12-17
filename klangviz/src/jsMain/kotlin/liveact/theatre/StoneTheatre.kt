@@ -523,6 +523,11 @@ class StoneTheatre(scene: Scene, time: Uniform<Double>, level: Uniform<Double>, 
   const float POLISH_SPREAD = ${POLISH_SPREAD.toFixed(2)};
   const float GLINT = ${GLINT.toFixed(1)};
   const float GLINT_LIGHT = ${GLINT_LIGHT.toFixed(2)};
+  const float TUNNEL_DEEP = ${TUNNEL_DEEP.toFixed(2)};
+  const float TUNNEL_LIGHT_AT = ${TUNNEL_LIGHT_AT.toFixed(2)};
+  const float TUNNEL_LIGHT_UP = ${TUNNEL_LIGHT_UP.toFixed(2)};
+  const float TUNNEL_LIGHT = ${TUNNEL_LIGHT.toFixed(2)};
+  const float TUNNEL_GLOW = ${TUNNEL_GLOW.toFixed(3)};
   uniform float uTime, uLevel;
   uniform vec3 uHorizon, uZenith;
   $LIGHTS_GLSL
@@ -656,11 +661,54 @@ $NUMBERS
          * An upright wall's face, [high] m tall: courses of worn blocks, a lighter coping along the top, the fires'
          * light from below. With [doors] (the wall behind the walkway): a dark arched doorway in every second section
          * of the upper tier, and the upper stairs cut into it. Without (the rim): its top broken, blocks missing.
+         *
+         * Behind a doorway lies a tunnel (KLANG-00564; the maintainer, 2026-12-17: "how about a 'small torch' ...
+         * meaning the tunnel is 'deep' ... or a crystal on the spaceship. And slight glow on the tunnel walls"): a
+         * small light far inside, a fire's or a crystal's as the theatre's lights are ([LIGHTS_GLSL]), and its glow
+         * on the walls. Cost: no shape and no picture; a few sums for a pixel in a doorway, nothing for any other.
          */
         fun wall(doors: Boolean, high: Double): String = """
 $NUMBERS
   const float HIGH = ${high.toFixed(3)};
   const bool DOORS = $doors;
+  // a doorway: half its width, and how high its sides stand before the arch springs, in metres
+  const float DOOR_HALF = 0.62;
+  const float DOOR_SPRING = 1.0;
+  // What is seen through a doorway at [u] (across it and up, in metres) looking along [d] (across, up, in) from [off]
+  // m away: a tunnel as wide and as high as the doorway, with a small light of the theatre's kind far inside it and
+  // its glow on the walls. Not built: worked out from the look alone, so it has depth as the camera moves and costs no shape.
+  vec3 tunnel(vec2 u, vec3 d, float seed, float off) {
+    const vec3 BLACK = vec3(0.003, 0.003, 0.005);
+    if (d.z < 0.02) {
+      return BLACK;
+    }
+    // where the look meets a side, the floor or the roof, or the tunnel's end
+    float sx = d.x >= 0.0 ? 1.0 : -1.0;
+    float sy = d.y >= 0.0 ? 1.0 : 0.0;
+    float roof = DOOR_SPRING + DOOR_HALF;
+    float tx = (sx * DOOR_HALF - u.x) / (sx * max(abs(d.x), 1e-4));
+    float ty = (sy * roof - u.y) / ((sy * 2.0 - 1.0) * max(abs(d.y), 1e-4));
+    float t = min(min(tx, ty), TUNNEL_DEEP / d.z);
+    vec3 from = vec3(u, 0.0);
+    // (held on the tunnel's faces: a sum's last digit would put the floor now over, now under a course's joint)
+    vec3 hit = clamp(from + d * t, vec3(-DOOR_HALF, 0.0, 0.0), vec3(DOOR_HALF, roof, TUNNEL_DEEP));
+    vec3 lamp = vec3(0.0, TUNNEL_LIGHT_UP, TUNNEL_LIGHT_AT);
+    float alive = flicker(seed, 5.0);
+    vec3 hue = lightsTint(vec3(1.0, 0.5, 0.16));
+    // its glow on the walls, falling off with the distance from it; the courses of the blocks show in it
+    vec3 away = hit - lamp;
+    float course = 0.72 + 0.28 * smoothstep(0.0, 0.08, fract(hit.z / 0.95 + 0.25)) * smoothstep(0.0, 0.1, fract(hit.y / 0.42 + 0.5));
+    // (from afar the joints are finer than the picture's dots and would glitter: they melt into their mean)
+    course = mix(course, 0.86, smoothstep(14.0, 40.0, off + t));
+    vec3 seen = BLACK + hue * TUNNEL_GLOW * alive * course / (0.5 + dot(away, away));
+    // the light itself, small for being far, where the look passes it before it meets a wall
+    float along = dot(lamp - from, d);
+    if (along > 0.0 && along < t) {
+      float miss = length(from + d * along - lamp);
+      seen += hue * alive * (TUNNEL_LIGHT * exp(-miss * miss / 0.004) + TUNNEL_GLOW * 1.5 * exp(-miss * miss / 0.05));
+    }
+    return seen;
+  }
   void main() {
     float off = length(vAt.xz);
     float angle = atan(vAt.x, vAt.z);
@@ -696,12 +744,16 @@ $NUMBERS
       float m = floor(angle / turn);
       float mid = (m + 0.5) * turn;
       vec2 u = vec2(off * (angle - mid), h);
-      float arch = u.y < 1.0 ? abs(u.x) : length(u - vec2(0.0, 1.0));
+      float arch = u.y < DOOR_SPRING ? abs(u.x) : length(u - vec2(0.0, DOOR_SPRING));
       if (mod(m, 2.0) < 0.5 && abs(mid) < PI / 2.0 - turn) {
-        if (arch < 0.62) {
-          stone = vec3(0.003, 0.003, 0.005);
+        if (arch < DOOR_HALF) {
+          // the look into the tunnel, in its own directions: across the doorway, up, and in (away from the stage)
+          // (one tunnel a doorway, straight out from its middle; the theatre stands round the world's middle)
+          vec3 eye = normalize(vWorld - cameraPosition);
+          vec3 into = vec3(dot(eye, vec3(cos(mid), 0.0, -sin(mid))), eye.y, dot(eye, vec3(sin(mid), 0.0, cos(mid))));
+          stone = tunnel(u, into, mid, length(vWorld - cameraPosition));
           door = 0.0;
-        } else if (arch < 0.74) {
+        } else if (arch < DOOR_HALF + 0.12) {
           stone *= 1.7;
         }
       }
@@ -711,6 +763,16 @@ $NUMBERS
     stone = stone * 0.6 + sheen(vec3(-normalize(vWorld.xz), 0.0).xzy, angle, vec2(floor(bx), row)) * mortar * door;
     gl_FragColor = vec4(DARK + (stone + fire) * uLevel, 1.0);
   }"""
+
+        /**
+         * A doorway's tunnel: how deep it is, how far in and how high its light stands, in metres; how bright the
+         * light is and how bright its glow on the walls.
+         */
+        const val TUNNEL_DEEP = 9.0
+        const val TUNNEL_LIGHT_AT = 6.0
+        const val TUNNEL_LIGHT_UP = 0.9
+        const val TUNNEL_LIGHT = 1.4
+        const val TUNNEL_GLOW = 0.3
 
         /** How many shards a basket's crystals have. */
         const val SHARDS = 5

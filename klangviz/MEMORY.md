@@ -164,6 +164,7 @@ gates the band's shadows).
 
 ## History
 
+- 2026-12-17: the theatre's doorways open into tunnels with a small light deep inside (KLANG-00564; `tunnel` in `StoneTheatre.wall`, worked out from the look, no shape).
 - 2026-12-17: the standing stones round the audience are carved, gold in the grooves (KLANG-00563; `stage/_around_carvings.kt`, `Around.CARVINGS_*`).
 - 2026-12-17: the figures' files and the statue's are fetched once a page and kept in memory (`files/FetchedFiles`); every use reads its own shapes from them.
 - 2026-12-17: the sea's waves run in toward +z (behind the band); the peaks' ridge cards reach under the valley's floor at the ground's rim, and the river fades into the haze from 4 to 12 km.
