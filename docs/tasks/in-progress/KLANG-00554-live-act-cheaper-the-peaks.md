@@ -39,7 +39,9 @@ read from the code now: one draw, far to near, see-through, no depth written (`F
   faces 1.0.
 - Way 1 on the outlines (in, 2026-12-17): every ring's outline in a picture made once (`Peaks.Outlines`), a pixel
   looks it up: 12.0 to 10.2 ms, the picture the same (under 0.04% of the pixels differ). Reviewed, one clean round.
-- Still open, way 9: each ring's card fitted to its outline (no sky above it), and its inside drawn solid, near to far,
+- Way 9 in part (in, 2026-12-17): a card's top edge lies just over its outline: 10.2 to 9.4 ms, the picture the same.
+  On the MacBook Pro M5 the maintainer saw 100 to 120 fps before this step (60 before the day's work).
+- Still open, way 9, the rest (a ring hidden behind a nearer one): each ring's card fitted to its outline (no sky above it), and its inside drawn solid, near to far,
   writing depth, so a hidden ring is not worked out.
 
 ## History

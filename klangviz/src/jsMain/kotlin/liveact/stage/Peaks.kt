@@ -24,6 +24,7 @@ import io.peekandpoke.kraft.addons.threejs.js.Mesh
 import io.peekandpoke.kraft.addons.threejs.js.TextureWrapping
 import io.peekandpoke.kraft.addons.threejs.js.WebGLRenderer
 import io.peekandpoke.kraft.utils.jsObject
+import kotlin.math.PI
 import kotlin.math.pow
 
 /**
@@ -37,8 +38,8 @@ import kotlin.math.pow
  * **Cost** (the ways are numbered in KLANG-00551; this land's ticket is KLANG-00554):
  * - As drawn: the twelve rings of [ridges] lie over each other far to near, see-through at their outlines and
  *   writing no depth, so a pixel pays for every ring that stands on it, the hidden ones too. That is this land's
- *   largest cost, and it is NOT taken care of yet (way 9; a first pass that writes only the rings' depth is the
- *   plan in the ticket).
+ *   largest cost. 2026-12-17, in part: a card's top edge lies just over its outline (RIDGE_VERTEX), so the empty
+ *   air over a ring costs nothing. A ring hidden behind a nearer one is still worked out (NOT taken care of).
  * - 2026-12-17, in: the rings' outlines from a picture made once ([Outlines], way 1). Measured with the faces flat
  *   and with a trivial outline: of the ridges' 3.4 ms a frame the outline was 2.3 and the faces 1.0.
  * - 2026-12-17, in: the faces' relief (`vGullies`) with its slope in closed form, three noises for nine (way 3).
@@ -77,7 +78,7 @@ internal class Peaks(uniforms: Uniforms) : FarLand {
         val ridgeLook = farMaterial(
             uniforms = uniforms,
             look = look,
-            vertex = FAR_RING_VERTEX,
+            vertex = RIDGE_VERTEX,
             fragment = RIDGE_FRAGMENT,
             draw = FarDraw.OVER,
         )
@@ -260,7 +261,7 @@ internal class Peaks(uniforms: Uniforms) : FarLand {
         const val PEAK_SUN_LOW = 0.25
 
         /** How many steps round a ridge's ring has. */
-        private const val RIDGE_ROUND = 256
+        private const val RIDGE_ROUND = 1024
 
         /** How high a ridge stands at most, over its ring's slope times its radius: `vRidge`'s 1.05 times 1.3, less 0.3. */
         const val RIDGE_HIGHEST = 1.05 * 1.3 - 0.3
@@ -396,6 +397,26 @@ float vGiant(vec2 xz, out vec4 peak) {
     }
   }
   return max(high, 0.0) + (high > 0.0 ? vCrags(xz, 91.0, high) * 0.6 : 0.0);
+}
+
+// how high ring [i] ([dist] m off, as steep as [slope]) stands at the direction [angle], where its [outline] is that
+// high (vRidge's, vGiant's) and the ground lies at [base]: the hills on the ground; a ridge down to the valley's floor
+// in a straight flank, as steep as a peak's, so the valley is a V, not a row of domes; each ring's spur reaches in
+// from one side, the next ring's from the other, so they overlap as a river's valley does, and hide its floor in
+// places (the maintainer, 2026-12-15)
+float vRingHigh(float angle, float i, float dist, float slope, float outline, float base) {
+  float high = dist * slope * (1.3 * outline - 0.3);
+  if (i < ${HILLS}.0 - 0.5) {
+    return base + max(high, 0.0);
+  }
+  if (i > ${GIANT}.0 - 0.5) {
+    return max(high, base);
+  }
+  float side = angle - vValleyBend(dist);
+  float spur = mod(i, 2.0) < 0.5 ? 1.0 : -1.0;
+  float reach = side * spur > 0.0 ? 0.05 : 0.5;
+  float wall = base + max(abs(side) - vValley(dist) * reach, 0.0) * dist * 1.1;
+  return min(max(high, base), wall);
 }"""
 
         /**
@@ -456,6 +477,42 @@ void main() {
   plain = mix(plain, gravel, bank * 0.7 * (1.0 - 0.7 * misty));
   plain = mix(plain, water, river * (1.0 - 0.45 * misty));
   gl_FragColor = vec4(vFloorBeyond(t, vWorld.xz, plain, 18.0, 2.0), 1.0);
+}"""
+
+        /**
+         * The rings' corners, as [FAR_RING_VERTEX], but a card's top edge is lowered to just over its outline there
+         * (the highest of five looks into [Outlines] from the corner's neighbour to the left to the one to the right,
+         * and a margin for the crags between the looks): a ring's card stood as high as its highest summit all
+         * round, most of it empty air, worst in the valley's opening behind the stage, where all twelve lay over
+         * each other for nothing (KLANG-00551, way 9).
+         */
+        private val RIDGE_VERTEX = """
+$NOISE_GLSL
+$PEAKS_GLSL
+uniform sampler2D uOutline;
+uniform float uOutlineBaked;
+attribute vec3 aRing;
+varying vec3 vWorld;
+varying vec3 vRing;
+void main() {
+  vWorld = (modelMatrix * vec4(position, 1.0)).xyz;
+  vRing = aRing;
+  if (uOutlineBaked > 0.5 && position.y > 0.0) {
+    float i = floor(aRing.x + 0.5);
+    float row = i > ${GIANT}.0 - 0.5 ? ${RINGS}.0 : i;
+    float rows = float(textureSize(uOutline, 0).y);
+    float angle = atan(vWorld.x, -vWorld.z);
+    float top = -1e6;
+    for (int k = -2; k <= 2; k++) {
+      float a = angle + float(k) * ${(PI / RIDGE_ROUND).toFixed(6)};
+      vec2 xz = aRing.y * vec2(sin(a), -cos(a));
+      float outline = textureLod(uOutline, vec2(a / 6.2831853 + 0.5, (row + 0.5) / rows), 0.0).r;
+      float base = vPeaksGround(xz);
+      top = max(top, max(vRingHigh(a, i, aRing.y, aRing.z, outline, base), base));
+    }
+    vWorld.y = min(vWorld.y, top + aRing.y * aRing.z * 0.1 + 3.0);
+  }
+  gl_Position = projectionMatrix * viewMatrix * vec4(vWorld, 1.0);
 }"""
 
         private val OUTLINE_VERTEX = """
@@ -603,17 +660,8 @@ void main() {
   } else {
     outline = giant ? vGiant(at.xz, peak) : vRidge(at.xz, i * 7.3, peak);
   }
-  float high = dist * slope * (1.3 * outline - 0.3);
   float base = vPeaksGround(at.xz);
-  // (the valley's sides: each ring's spur reaches in from one side, the next ring's from the other, so they overlap
-  // as a river's valley does, and hide its floor in places; the maintainer, 2026-12-15)
-  float side = angle - vValleyBend(dist);
-  float opening = vValley(dist);
-  float spur = mod(i, 2.0) < 0.5 ? 1.0 : -1.0;
-  float reach = side * spur > 0.0 ? 0.05 : 0.5;
-  // (down to the valley's floor in a straight flank, as steep as a peak's, so the valley is a V, not a row of domes)
-  float wall = base + max(abs(side) - opening * reach, 0.0) * dist * 1.1;
-  high = hill ? base + max(high, 0.0) : (giant ? max(high, base) : min(max(high, base), wall));
+  float high = vRingHigh(angle, i, dist, slope, outline, base);
   float above = at.y - max(high, base);
   // (for a mirror's eye below the floor, outside the nearest hills' ring, cut at its own ground too, or it would see
   // the card's foot as a dark hill; an eye above the land has the ground's depth for that; and the hills only behind

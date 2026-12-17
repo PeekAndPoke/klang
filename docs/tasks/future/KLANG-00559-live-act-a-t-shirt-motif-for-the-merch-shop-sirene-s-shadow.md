@@ -13,6 +13,13 @@ The picture meant: the band's dark shadows on the back wall, cast by the front l
 as far forward as she may (`WorldLight.shadowReach` holds her just behind the lamp, so she is as tall on the wall as
 she can be without vanishing). Her shadow stands over the others'.
 
+The maintainer, 2026-12-17, on the motif: "let us make two variants: Sirene without instrument at all; Sirene with
+guitar ... looking straight at the camera in both cases .. with her red eyes (in the shadow)."
+
+So: two motifs, both of giant Sirene's shadow over the band's, facing the viewer, her eyes red inside the dark shape.
+One with empty hands, one with a guitar. (In the show she plays the trumpet and a shadow has no eyes: the motif is
+drawn for the shirt, not taken as it falls on the wall.)
+
 ## Decide before implementing
 
 - Where the merch shop lives and what else it shows: no ticket for it exists yet.

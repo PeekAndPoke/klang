@@ -446,7 +446,7 @@ float vDune(vec2 xz) {
   keep *= vBasin(xz, statue, ${BASIN_FLAT.toFixed(1)}, ${BASIN_FULL.toFixed(1)});
 $PYRAMID_BASINS
   // (low along the stage's lines to the statue and to each pyramid)
-  float sightNear = vSight(xz, statue, 90.0, 330.0);
+  float sightNear = vSight(xz, statue, 160.0, 460.0);
 $PYRAMID_SIGHTS
   // (the great dunes: far apart, each a mass of its own)
   // (each size only where it has any height: the others' noise is not worked out there)
@@ -487,8 +487,8 @@ $PYRAMID_SIGHTS
     range *= smoothstep(4500.0, 10000.0, r);
   }
 
-  float low = mix(0.15, 1.0, sightNear);
-  return ((great + dunes) * low + small * mix(0.5, 1.0, sightNear) + range) * keep;
+  float low = mix(0.05, 1.0, sightNear);
+  return ((great + dunes) * low + small * mix(0.2, 1.0, sightNear) + range) * keep;
 }
 
 // (`vCrests` with its slope, in closed form: the height 0 to 1, and how it changes along x and z, a metre. At the
@@ -529,7 +529,7 @@ vec2 vDuneSlope(vec2 xz, float soft) {
   float keep = smoothstep(5.0, 60.0, past);
   keep *= vBasin(xz, statue, ${BASIN_FLAT.toFixed(1)}, ${BASIN_FULL.toFixed(1)});
 $PYRAMID_BASINS
-  float sightNear = vSight(xz, statue, 90.0, 330.0);
+  float sightNear = vSight(xz, statue, 160.0, 460.0);
 $PYRAMID_SIGHTS
   vec2 great = vec2(0.0);
 
@@ -557,8 +557,8 @@ $PYRAMID_SIGHTS
     small *= ${DUNE_SMALL_HIGH.toFixed(1)} * smoothstep(10.0, 70.0, past) * (1.0 - smoothstep(600.0, 1400.0, r));
   }
 
-  float low = mix(0.15, 1.0, sightNear);
-  return ((great + dunes) * low + small * mix(0.5, 1.0, sightNear)) * keep;
+  float low = mix(0.05, 1.0, sightNear);
+  return ((great + dunes) * low + small * mix(0.2, 1.0, sightNear)) * keep;
 }"""
 
         /** The sand's vertex: lifted into the dunes ([DUNE_GLSL]), its slope's direction from its neighbours'. */

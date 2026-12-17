@@ -33,7 +33,11 @@ The ways to save are numbered in KLANG-00551.
   numbers a pixel a card less): 10.0 ms, the picture the same to the pixel (six stills).
 - Read from the code: 8 ranks of stems and 14 of conifers, one draw far to near, see-through, no depth written; a
   stem's card is three times as wide as its cell, so some 20 cards lie on a pixel behind the stage.
-- Open: the same for a conifer's own numbers; way 9 (narrower cards, the far ranks as one band).
+- In, 2026-12-17: a conifer's own numbers at its corners too; a stem's card only as wide as that stem reaches;
+  beside a conifer's crown nothing is worked out: 10.0 to 9.5 ms, the picture the same (the largest difference 2 of 255).
+  On the MacBook Pro M5 the maintainer saw 100 to 110 fps behind the band and 90 to 100 behind the stadium before
+  this step.
+- Open: the far ranks as one band.
 
 ## History
 

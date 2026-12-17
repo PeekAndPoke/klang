@@ -43,10 +43,11 @@ import kotlin.math.sin
  * **Cost** (the ways are numbered in KLANG-00551; this land's ticket is KLANG-00555):
  * - As drawn: 8 ranks of stems and 14 of conifers lie over each other far to near, see-through and writing no depth,
  *   a stem's card three times as wide as its cell: a pixel behind the stage pays for some 20 cards, most of them
- *   empty there. NOT taken care of yet (way 9: narrower cards, or the far ranks as one band).
+ *   empty there. 2026-12-17, in part (way 9): a stem's card is only as wide as that stem reaches to each side
+ *   (CARD_VERTEX), and beside a conifer's crown nothing is worked out (`vFir`). The far ranks as one band: not tried.
  * - 2026-12-17, in: a stem's own numbers (its width, its lean, its three branches: 20 random numbers) are worked
  *   out at its card's corners, not at every pixel (way 4; CARD_VERTEX). The picture is the same to the pixel.
- * - Not tried: the same for a conifer's own numbers (8 of its 26; the rest change from tier to tier).
+ * - 2026-12-17, in: the same for a conifer's own numbers (8 of its 26; the rest change from tier to tier).
  */
 internal class Wood(uniforms: Uniforms) : FarLand {
 
@@ -317,6 +318,8 @@ flat varying vec4 vBough0;
 flat varying vec4 vBough1;
 flat varying vec4 vBough2;
 flat varying vec3 vBoughThick;
+flat varying vec4 vFirCrown;
+flat varying vec4 vFirTrunk;
 
 // a stem's branch [fb] (0 to 2): to which side it grows (0: none), from how high, how steeply it rises (from some 20
 // to 55 degrees), how long; each its own (the maintainer, 2026-12-12: "individual for each tree ... slight
@@ -338,11 +341,47 @@ void main() {
   vBough1 = vec4(0.0);
   vBough2 = vec4(0.0);
   vBoughThick = vec3(0.0);
+  vFirCrown = vec4(0.0);
+  vFirTrunk = vec4(0.0);
+  float across = position.x;
+  if (aTree.x > 0.5 && aTree.x < 1.5) {
+    // (a conifer's own numbers, as the stems': which kind it is (a slender spruce with drooping tiers, a broader fir
+    // with level ones, or an old one, sparse, its top often broken off), how wide, how many tiers, how they droop,
+    // its lean; from where to where its crown reaches, whether it is old, its tone)
+    vec2 id = vec2(aTree.z, aTree.y * 13.0 + 100.0);
+    float h = aShape.x;
+    float kind = vHash(id);
+    float spruce = step(kind, 0.5);
+    float old = step(0.75, kind);
+    float fir = 1.0 - spruce - old;
+    float slender = spruce * mix(0.28, 0.36, vHash(id + 1.3)) + fir * mix(0.38, 0.48, vHash(id + 1.3))
+      + old * mix(0.3, 0.42, vHash(id + 1.3));
+    float tiers = old > 0.5 ? 5.0 + floor(4.0 * vHash(id + 2.1)) : 7.0 + floor(5.0 * vHash(id + 2.1));
+    float droop = spruce * mix(0.25, 0.6, vHash(id + 3.7)) + fir * mix(-0.1, 0.15, vHash(id + 3.7))
+      + old * mix(0.3, 0.7, vHash(id + 3.7));
+    // symmetric by tendency, as the painter's: a slight lean, each tier nearly the same to either side
+    float tilt = (vHash(id + 4.9) - 0.5) * 0.03;
+    float foot = old > 0.5 ? mix(0.12, 0.25, vHash(id + 5.3)) : mix(0.04, 0.14, vHash(id + 5.3));
+    float broken = old * step(0.4, vHash(id + 6.1));
+    vFirCrown = vec4(h * slender, tiers, droop, tilt);
+    vFirTrunk = vec4(h * foot, h * (1.0 - 0.12 * broken), old, vHash(vec2(aTree.z, aTree.y + 97.0)));
+  }
   if (aTree.x < 0.5) {
     vStemSize = vec2(0.2 + 0.4 * vHash(vec2(aTree.z, aTree.y + 3.0)), (vHash(vec2(aTree.z, aTree.y + 6.0)) - 0.5) * 0.06);
     vBough0 = stemBough(aTree.z, aTree.y, 0.0, vBoughThick.x);
     vBough1 = stemBough(aTree.z, aTree.y, 1.0, vBoughThick.y);
     vBough2 = stemBough(aTree.z, aTree.y, 2.0, vBoughThick.z);
+    // (its card only as wide as it reaches to that side: the stem itself, its longest branch there, its lean up to
+    // its top, and a pixel or so; a card stood ${STEM_REACH.toFixed(1)} m and more to either side for every stem,
+    // most of it empty; KLANG-00551, way 9)
+    float side = sign(position.x);
+    float reach = vStemSize.x * 1.6;
+    reach = max(reach, vBough0.x * side > 0.5 ? vBough0.w : 0.0);
+    reach = max(reach, vBough1.x * side > 0.5 ? vBough1.w : 0.0);
+    reach = max(reach, vBough2.x * side > 0.5 ? vBough2.w : 0.0);
+    float top = ${STEM_TOP.toFixed(1)} + ${STEM_TOP_FAR.toFixed(3)} * aTree.w;
+    reach += max(vStemSize.y * side * top, 0.0) + 0.3 + 0.004 * aTree.w;
+    across = side * min(abs(position.x), reach);
   }
   vec2 foot = aFoot.xy;
   vec2 along = aFoot.zw;
@@ -357,8 +396,8 @@ void main() {
       return;
     }
   }
-  vWorld = vec3(foot.x + along.x * position.x, up + position.y, foot.y + along.y * position.x);
-  vCardOn = position.xy;
+  vWorld = vec3(foot.x + along.x * across, up + position.y, foot.y + along.y * across);
+  vCardOn = vec2(across, position.y);
   vCardTree = aTree;
   vCardShape = aShape;
   gl_Position = projectionMatrix * viewMatrix * vec4(vWorld, 1.0);
@@ -376,13 +415,17 @@ flat varying vec4 vBough0;
 flat varying vec4 vBough1;
 flat varying vec4 vBough2;
 flat varying vec3 vBoughThick;
+flat varying vec4 vFirCrown;
+flat varying vec4 vFirTrunk;
 void main() {
   float px = fwidth(vCardOn.y);
   vec4 c;
   if (vCardTree.x < 0.5) {
     c = vStem(vWorld, vCardOn.x, vCardOn.y, px, vCardTree.y, vCardTree.w, vStemSize, vBough0, vBough1, vBough2, vBoughThick);
   } else if (vCardTree.x < 1.5) {
-    c = vFirCard(vWorld, vCardOn.x, vCardOn.y, px, vCardTree.z, vCardTree.y, vCardTree.w, vCardShape.x, vCardShape.y);
+    c = vFirCard(
+      vWorld, vCardOn.x, vCardOn.y, px, vCardTree.z, vCardTree.y, vCardTree.w, vCardShape.x, vCardShape.y, vFirCrown, vFirTrunk
+    );
   } else {
     // a pair of eyes low between the stems, each blinking now and then on its own; dim, a deep amber, each pair
     // glowing up and sinking back slowly on its own, at times hardly there (the maintainer, 2026-12-13: "too bright

@@ -90,31 +90,30 @@ vec4 vStem(vec3 world, float x, float y, float px, float i, float r, vec2 size, 
 // it the point is (below 0 inside). The painter's conifer (Around's `conifer`), each its own: a slender spruce with
 // drooping tiers, a broader fir with level ones, or an old one, sparse, a tier gone here and there, its top often
 // broken off; its tiers, their reach to either side, its lean and its bare foot its own
-float vFir(float x, float y, float h, vec2 id, float cell) {
-  float kind = vHash(id);
-  float spruce = step(kind, 0.5);
-  float old = step(0.75, kind);
-  float fir = 1.0 - spruce - old;
-  float slender = spruce * mix(0.28, 0.36, vHash(id + 1.3)) + fir * mix(0.38, 0.48, vHash(id + 1.3))
-    + old * mix(0.3, 0.42, vHash(id + 1.3));
-  float wide = h * slender;
-  float tiers = old > 0.5 ? 5.0 + floor(4.0 * vHash(id + 2.1)) : 7.0 + floor(5.0 * vHash(id + 2.1));
-  float droop = spruce * mix(0.25, 0.6, vHash(id + 3.7)) + fir * mix(-0.1, 0.15, vHash(id + 3.7))
-    + old * mix(0.3, 0.7, vHash(id + 3.7));
-  // symmetric by tendency, as the painter's: a slight lean, each tier nearly the same to either side
-  float tilt = (vHash(id + 4.9) - 0.5) * 0.03;
-  float foot = old > 0.5 ? mix(0.12, 0.25, vHash(id + 5.3)) : mix(0.04, 0.14, vHash(id + 5.3));
-  float broken = old * step(0.4, vHash(id + 6.1));
+// ([crown]: how wide, how many tiers, how they droop, its lean; [trunk]: from where to where the crown reaches,
+// whether it is old, its tone: worked out at its card's corners, [Wood]'s CARD_VERTEX); [px] a pixel's size there
+float vFir(float x, float y, float h, vec2 id, float cell, float px, vec4 crown, vec4 trunk) {
+  float wide = crown.x;
+  float tiers = crown.y;
+  float droop = crown.z;
+  float tilt = crown.w;
+  float old = trunk.z;
   float xs = x - tilt * y;
   float ax = abs(xs);
-  float from = h * foot;
-  float to = h * (1.0 - 0.12 * broken);
+  float from = trunk.x;
+  float to = trunk.y;
   // the trunk ends where the crown does: a broken top's bare trunk above it read from afar as a pole, "fat lines" and
   // not trees (the maintainer, 2026-12-12)
   float d = max(ax - wide * 0.06 * (1.0 - 0.6 * clamp(y / h, 0.0, 1.0)), max(y - to, -y));
   float tall = (to - from) / tiers;
   float t0 = floor((y - from) / tall);
   float side = xs < 0.0 ? 0.0 : 1.0;
+  // (a conifer narrows upward and its card does not: beside the widest its three tiers here can reach there is
+  // nothing, and their random numbers are not drawn; KLANG-00551, way 9)
+  float widest = wide * 0.5 * 1.155 * pow(clamp(1.0 - (t0 - 1.0) / tiers, 0.0, 1.0), 0.85);
+  if (ax - max(widest, wide * 0.06) > px) {
+    return ax - max(widest, wide * 0.06);
+  }
   // this tier, the one below (whose top reaches up into it) and the one above (which hangs down into it)
   for (int k = -1; k <= 1; k++) {
     float t = t0 + float(k);
@@ -151,15 +150,15 @@ float vFir(float x, float y, float h, vec2 id, float cell) {
 // covers, and that cover. The maintainer, 2026-12-12, from the stage toward the audience: "it would be fine to see
 // full trees ... the conifers ... in different rows and some taller behind the first row ... fake depth ... trees
 // further away and fading into grey"
-vec4 vFirCard(vec3 world, float x, float y, float px, float id, float i, float r, float h, float cell) {
-  float d = vFir(x, y, h, vec2(id, i * 13.0 + 100.0), cell);
+vec4 vFirCard(vec3 world, float x, float y, float px, float id, float i, float r, float h, float cell, vec4 crown, vec4 trunk) {
+  float d = vFir(x, y, h, vec2(id, i * 13.0 + 100.0), cell, px, crown, trunk);
   // the edge's softness from the pixel's size up the card ([px]), which runs on smoothly
   float k = clamp(0.5 - d / (px + 1e-4), 0.0, 1.0);
   if (k <= 0.0) {
     return vec4(0.0);
   }
   // its own tone: as if it stood a little nearer or farther than its rank
-  float tone = vHash(vec2(id, i + 97.0));
+  float tone = trunk.w;
   vec3 dir = normalize(world - cameraPosition);
   // a gentler mist than the stems': each rank a clear step paler than the one before it, fading into the sky right
   // behind it, not the horizon's brighter one: the far ranks melt into the sky over them instead of standing lighter
