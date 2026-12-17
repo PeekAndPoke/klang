@@ -33,7 +33,7 @@ val TEAM: List<TeamMember> = listOf(
     TeamMember(
         name = "PeekAndPoke",
         role = "Initiator",
-        says = "Started it, and keeps saying what the band should do next.",
+        says = "Came a long way alone, and is happy about company.",
     ),
     TeamMember(
         name = "Riff-Writer",
