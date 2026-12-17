@@ -164,6 +164,7 @@ gates the band's shadows).
 
 ## History
 
+- 2026-12-17: the picture made cheaper (KLANG-00551): the desert's sand, the peaks' outlines from a picture made once (`FarLand.prepare`), the forest's stems. Every drawn thing's class KDoc has a "Cost" paragraph: read it before trying a saving.
 - 2026-12-17: the measuring run (`?bench`, `Bench`, `FrameCost`'s whole frame): every land as it is and with one
   part of the picture left out at a time, a table of ms a frame on the page; the first table is in KLANG-00493.
 - 2026-12-17: the desert has real dunes, after the concept art: three sizes on each other, sharp crests running

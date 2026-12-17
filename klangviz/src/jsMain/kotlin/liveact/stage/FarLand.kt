@@ -21,6 +21,7 @@ import io.peekandpoke.klang.workshop.threejs.toneMapped
 import io.peekandpoke.kraft.addons.threejs.js.Material
 import io.peekandpoke.kraft.addons.threejs.js.MaterialSide
 import io.peekandpoke.kraft.addons.threejs.js.Mesh
+import io.peekandpoke.kraft.addons.threejs.js.WebGLRenderer
 import io.peekandpoke.kraft.utils.jsObject
 import kotlin.math.PI
 import kotlin.math.cos
@@ -52,6 +53,17 @@ internal interface FarLand {
     /** Whether the land is the one drawn: its things are seen only then. */
     fun show(shown: Boolean) {
         things.forEach { it.visible = shown }
+    }
+
+    /**
+     * Makes what the land reads instead of working it out at every pixel (a picture drawn once with [renderer]), if it
+     * has such; called while the stage warms up and before the land is drawn, so it must do its work once only.
+     */
+    fun prepare(renderer: WebGLRenderer) {
+    }
+
+    /** Frees what [prepare] made; the land's [things] are freed with the far scene. */
+    fun dispose() {
     }
 }
 

@@ -6,10 +6,24 @@
 package io.peekandpoke.klang.viz.liveact.stage
 
 import io.peekandpoke.klang.viz.liveact.Three
+import io.peekandpoke.klang.viz.liveact.disposeTree
 import io.peekandpoke.klang.viz.liveact.toFixed
+import io.peekandpoke.klang.workshop.threejs.RenderTargetOptions
+import io.peekandpoke.klang.workshop.threejs.ShaderMaterialParameters
+import io.peekandpoke.klang.workshop.threejs.TextureDataType
+import io.peekandpoke.klang.workshop.threejs.Uniform
 import io.peekandpoke.klang.workshop.threejs.Uniforms
+import io.peekandpoke.klang.workshop.threejs.WebGLRenderTarget
+import io.peekandpoke.klang.workshop.threejs.createShaderMaterial
+import io.peekandpoke.klang.workshop.threejs.createWebGLRenderTarget
 import io.peekandpoke.klang.workshop.threejs.frustumCulled
+import io.peekandpoke.klang.workshop.threejs.getRenderTarget
+import io.peekandpoke.klang.workshop.threejs.setRenderTarget
+import io.peekandpoke.klang.workshop.threejs.uniform
 import io.peekandpoke.kraft.addons.threejs.js.Mesh
+import io.peekandpoke.kraft.addons.threejs.js.TextureWrapping
+import io.peekandpoke.kraft.addons.threejs.js.WebGLRenderer
+import io.peekandpoke.kraft.utils.jsObject
 import kotlin.math.pow
 
 /**
@@ -25,6 +39,8 @@ import kotlin.math.pow
  *   writing no depth, so a pixel pays for every ring that stands on it, the hidden ones too. That is this land's
  *   largest cost, and it is NOT taken care of yet (way 9; a first pass that writes only the rings' depth is the
  *   plan in the ticket).
+ * - 2026-12-17, in: the rings' outlines from a picture made once ([Outlines], way 1). Measured with the faces flat
+ *   and with a trivial outline: of the ridges' 3.4 ms a frame the outline was 2.3 and the faces 1.0.
  * - 2026-12-17, in: the faces' relief (`vGullies`) with its slope in closed form, three noises for nine (way 3).
  * - 2026-12-17, in: a face all but lost in the haze is not worked out (way 5, `vPeakFace`).
  */
@@ -38,6 +54,12 @@ internal class Peaks(uniforms: Uniforms) : FarLand {
     /** The hills' and the ridges' rings, far to near, in one draw. */
     val ridges: Mesh
 
+    /** The ridges' outlines as a picture ([Outlines]); made by [prepare], null where the card cannot draw it. */
+    private var outlines: Outlines? = null
+    private var prepared = false
+    private val outline: Uniform<dynamic> = uniform(null)
+    private val outlineBaked: Uniform<Double> = uniform(0.0)
+
     init {
         val groundLook = farMaterial(
             uniforms = uniforms,
@@ -46,6 +68,9 @@ internal class Peaks(uniforms: Uniforms) : FarLand {
             fragment = GROUND_FRAGMENT,
             draw = FarDraw.SOLID,
         )
+
+        uniforms.asDynamic()["uOutline"] = outline
+        uniforms.asDynamic()["uOutlineBaked"] = outlineBaked
 
         ground = farGround(look = groundLook, rings = GROUND_RINGS, round = GROUND_ROUND, reach = GROUND_R)
 
@@ -63,6 +88,86 @@ internal class Peaks(uniforms: Uniforms) : FarLand {
     }
 
     override val things = listOf(ground, ridges)
+
+    override fun prepare(renderer: WebGLRenderer) {
+        if (prepared) {
+            return
+        }
+
+        prepared = true
+
+        if (!canDrawHalfFloats(renderer)) {
+            return
+        }
+
+        outlines = Outlines(renderer).also {
+            outline.value = it.picture.texture
+            outlineBaked.value = 1.0
+        }
+    }
+
+    override fun dispose() {
+        outlines?.dispose()
+        outlines = null
+    }
+
+    /**
+     * The outlines of all rings as one picture, drawn once: [OUTLINE_ROWS] rows of how high the outline stands at each
+     * direction round (read between its pixels), and as many rows of the peak that direction belongs to (read at the
+     * pixel: how far round from its summit, its flank's width, its height, its own number). An outline depends on the
+     * direction alone, so it need not be worked out for every pixel of every ring of every frame (some 37 random
+     * numbers each; KLANG-00551, way 1).
+     */
+    private class Outlines(renderer: WebGLRenderer) {
+
+        val picture: WebGLRenderTarget = Three.addon.createWebGLRenderTarget(
+            width = minOf(OUTLINE_WIDE, renderer.asDynamic().capabilities.maxTextureSize.unsafeCast<Int>()),
+            height = OUTLINE_ROWS * 2,
+            options = jsObject<RenderTargetOptions> {
+                type = TextureDataType.HalfFloatType
+                depthBuffer = false
+                stencilBuffer = false
+            },
+        )
+
+        init {
+            // round the ring the picture goes on where it began
+            picture.texture.wrapS = TextureWrapping.RepeatWrapping
+            picture.texture.wrapT = TextureWrapping.ClampToEdgeWrapping
+
+            val look = Three.addon.createShaderMaterial(jsObject<ShaderMaterialParameters> {
+                vertexShader = OUTLINE_VERTEX
+                fragmentShader = OUTLINE_BAKE
+                depthWrite = false
+                depthTest = false
+            })
+            look.asDynamic().toneMapped = false
+
+            val quad = Three.addon.createMesh(Three.addon.createPlaneGeometry(width = 2.0, height = 2.0), look)
+            quad.frustumCulled = false
+
+            val scene = Three.addon.createScene()
+            scene.add(quad)
+
+            val camera = Three.addon.createPerspectiveCamera(fov = 50.0, aspect = 1.0, near = 0.1, far = 10.0)
+            val r: dynamic = renderer
+            val drawnTo = renderer.getRenderTarget()
+            val face = r.getActiveCubeFace()
+            val level = r.getActiveMipmapLevel()
+
+            try {
+                renderer.setRenderTarget(picture)
+                renderer.render(scene, camera)
+            } finally {
+                r.setRenderTarget(drawnTo, face, level)
+                scene.disposeTree()
+            }
+        }
+
+        fun dispose() {
+            picture.dispose()
+        }
+    }
 
     companion object {
         /**
@@ -105,6 +210,10 @@ internal class Peaks(uniforms: Uniforms) : FarLand {
          * mountains in the distance, especially some that only become visible when the camera moves up to the FoH").
          */
         const val RINGS = 11
+
+        /** [Outlines]' picture: a row for each ring and one for the giant, and how many pixels round. */
+        private const val OUTLINE_ROWS = RINGS + 1
+        private const val OUTLINE_WIDE = 16_384
         const val HILLS = 2
         const val RIDGES_END = 8
 
@@ -265,6 +374,28 @@ float vRidge(vec2 xz, float seed, out vec4 peak) {
     }
   }
   return max(high, 0.0) + vCrags(xz, seed, max(high, 0.0));
+}
+
+// the giant's outline where its ring is met at [xz], as vRidge's: one great summit to the left with a shoulder at
+// either side, its flanks a little hollow, crags over it; [peak] as vRidge's
+float vGiant(vec2 xz, out vec4 peak) {
+  float a = atan(xz.x, -xz.y);
+  // (each: how far round from the giant's middle, its flank's width, its height)
+  vec3 parts[3];
+  parts[0] = vec3(0.0, 0.40, 1.0);
+  parts[1] = vec3(0.23, 0.22, 0.6);
+  parts[2] = vec3(-0.28, 0.19, 0.44);
+  float high = -1.0;
+  peak = vec4(0.0, 1.0, 0.0, 0.0);
+  for (int k = 0; k < 3; k++) {
+    float centre = ${GIANT_AT.toFixed(2)} + parts[k].x;
+    float h = parts[k].z * (1.0 - pow(abs(a - centre) / parts[k].y, k == 0 ? 0.85 : 1.1));
+    if (h > high) {
+      high = h;
+      peak = vec4(a - centre, parts[k].y, parts[k].z, 0.3 + 0.2 * float(k));
+    }
+  }
+  return max(high, 0.0) + (high > 0.0 ? vCrags(xz, 91.0, high) * 0.6 : 0.0);
 }"""
 
         /**
@@ -327,6 +458,29 @@ void main() {
   gl_FragColor = vec4(vFloorBeyond(t, vWorld.xz, plain, 18.0, 2.0), 1.0);
 }"""
 
+        private val OUTLINE_VERTEX = """
+varying vec2 vUv;
+void main() {
+  vUv = uv;
+  gl_Position = vec4(position.xy, 0.0, 1.0);
+}"""
+
+        /** [Outlines]' drawing: the lower rows each ring's outline, the upper rows the peak it belongs to. */
+        private val OUTLINE_BAKE = """
+$NOISE_GLSL
+$PEAKS_GLSL
+varying vec2 vUv;
+void main() {
+  float rows = ${OUTLINE_ROWS}.0;
+  float row = floor(vUv.y * rows * 2.0);
+  float ring = mod(row, rows);
+  float a = (vUv.x - 0.5) * 6.2831853;
+  vec2 xz = vec2(sin(a), -cos(a));
+  vec4 peak;
+  float high = ring > rows - 1.5 ? vGiant(xz, peak) : vRidge(xz, ring * 7.3, peak);
+  gl_FragColor = row < rows - 0.5 ? vec4(high, 0.0, 0.0, 1.0) : peak;
+}"""
+
         /**
          * One ring's outline where the eye meets it: the hills small everywhere; the ridges left and right, none
          * straight behind the stage, where the view goes on to the horizon (the maintainer, 2026-12-14: "not have
@@ -338,6 +492,8 @@ void main() {
 ${Fence.SUN_GLOW}
 $VISTA_GLSL
 $PEAKS_GLSL
+uniform sampler2D uOutline;
+uniform float uOutlineBaked;
 varying vec3 vWorld;
 varying vec3 vRing;
 
@@ -422,28 +578,6 @@ vec3 vPeakFace(vec3 at, float angle, float dist, float slope, float i, vec4 peak
   return mix(light, uVistaMist * 0.95, misty);
 }
 
-// the giant's outline where its ring is met at [xz], as vRidge's: one great summit to the left with a shoulder at
-// either side, its flanks a little hollow, crags over it; [peak] as vRidge's
-float vGiant(vec2 xz, out vec4 peak) {
-  float a = atan(xz.x, -xz.y);
-  // (each: how far round from the giant's middle, its flank's width, its height)
-  vec3 parts[3];
-  parts[0] = vec3(0.0, 0.40, 1.0);
-  parts[1] = vec3(0.23, 0.22, 0.6);
-  parts[2] = vec3(-0.28, 0.19, 0.44);
-  float high = -1.0;
-  peak = vec4(0.0, 1.0, 0.0, 0.0);
-  for (int k = 0; k < 3; k++) {
-    float centre = ${GIANT_AT.toFixed(2)} + parts[k].x;
-    float h = parts[k].z * (1.0 - pow(abs(a - centre) / parts[k].y, k == 0 ? 0.85 : 1.1));
-    if (h > high) {
-      high = h;
-      peak = vec4(a - centre, parts[k].y, parts[k].z, 0.3 + 0.2 * float(k));
-    }
-  }
-  return max(high, 0.0) + (high > 0.0 ? vCrags(xz, 91.0, high) * 0.6 : 0.0);
-}
-
 void main() {
   float i = floor(vRing.x + 0.5);
   bool hill = i < ${HILLS}.0 - 0.5;
@@ -451,12 +585,28 @@ void main() {
   float dist = vRing.y;
   float slope = vRing.z;
   vec3 at = vWorld;
+  float angle = atan(at.x, -at.z);
   vec4 peak;
-  float high = dist * slope * (1.3 * (giant ? vGiant(at.xz, peak) : vRidge(at.xz, i * 7.3, peak)) - 0.3);
+  float outline;
+  // (the ring's outline at this direction and the peak it belongs to: looked up in the picture made once, [Outlines];
+  // worked out here only where the card cannot draw such a picture)
+  if (uOutlineBaked > 0.5) {
+    ivec2 size = textureSize(uOutline, 0);
+    float row = giant ? ${RINGS}.0 : i;
+    float u = angle / 6.2831853 + 0.5;
+    outline = textureLod(uOutline, vec2(u, (row + 0.5) / float(size.y)), 0.0).r;
+    int column = min(int(u * float(size.x)), size.x - 1);
+    peak = texelFetch(uOutline, ivec2(column, int(row) + ${OUTLINE_ROWS}), 0);
+    // (stored as how far round from its summit the picture's pixel lies, a small number a half float holds finely;
+    // the summit's own direction, up to 3.7, it held to a pixel's width on the far ranges only)
+    peak.x += angle - ((float(column) + 0.5) / float(size.x) - 0.5) * 6.2831853;
+  } else {
+    outline = giant ? vGiant(at.xz, peak) : vRidge(at.xz, i * 7.3, peak);
+  }
+  float high = dist * slope * (1.3 * outline - 0.3);
   float base = vPeaksGround(at.xz);
   // (the valley's sides: each ring's spur reaches in from one side, the next ring's from the other, so they overlap
   // as a river's valley does, and hide its floor in places; the maintainer, 2026-12-15)
-  float angle = atan(at.x, -at.z);
   float side = angle - vValleyBend(dist);
   float opening = vValley(dist);
   float spur = mod(i, 2.0) < 0.5 ? 1.0 : -1.0;

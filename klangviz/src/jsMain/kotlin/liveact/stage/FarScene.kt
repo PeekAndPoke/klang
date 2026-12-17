@@ -152,6 +152,12 @@ internal class FarScene(uniforms: Uniforms) {
             return
         }
 
+        lands.forEach { land ->
+            if (land.things.any { it.visible }) {
+                land.prepare(renderer)
+            }
+        }
+
         val drawn = pictureFor(renderer = renderer, target = target)
         val from: dynamic = eye
         val to: dynamic = camera
@@ -191,6 +197,9 @@ internal class FarScene(uniforms: Uniforms) {
 
     /** Compiles the pass's program as it is now ahead, as it will draw (into a picture); gives the card's promise. */
     fun compileAsync(renderer: WebGLRenderer): dynamic {
+        // (what the lands read instead of working it out, made here too: while the stage warms up, not in the show)
+        lands.forEach { it.prepare(renderer) }
+
         val drawnTo = renderer.getRenderTarget()
         val into = made(renderer = renderer, width = 1, height = 1)
 
@@ -207,6 +216,7 @@ internal class FarScene(uniforms: Uniforms) {
     fun dispose() {
         // (what stands in the lands with it)
         scene.disposeTree()
+        lands.forEach { it.dispose() }
         material.dispose()
         pictures.forEach { it.picture.dispose() }
         pictures.clear()

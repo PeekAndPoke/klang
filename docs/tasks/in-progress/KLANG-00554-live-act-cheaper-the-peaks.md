@@ -35,7 +35,11 @@ read from the code now: one draw, far to near, see-through, no depth written (`F
 
 - Ways 3 and 5 on the faces' relief (in, 2026-12-17): no gain measured (12.0 before and after); the gullies a
   little crisper. The relief is not where the time goes.
-- Next, way 9: each ring's card fitted to its outline (no sky above it), and its inside drawn solid, near to far,
+- Measured with flat faces (11.0) and with a trivial outline (9.7): of the ridges' 3.4 ms the outline was 2.3, the
+  faces 1.0.
+- Way 1 on the outlines (in, 2026-12-17): every ring's outline in a picture made once (`Peaks.Outlines`), a pixel
+  looks it up: 12.0 to 10.2 ms, the picture the same (under 0.04% of the pixels differ). Reviewed, one clean round.
+- Still open, way 9: each ring's card fitted to its outline (no sky above it), and its inside drawn solid, near to far,
   writing depth, so a hidden ring is not worked out.
 
 ## History
