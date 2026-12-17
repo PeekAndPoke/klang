@@ -28,9 +28,9 @@ import kotlin.math.sqrt
 
 /**
  * The desert (`?vista=desert`, KLANG-00519) in the far scene, a [FarLand] (KLANG-00516, step 4): the sand is a mesh
- * shaped into dunes on the card ([sand], `vDune`): long crests across the wind, which blows from behind toward the
- * stage, each with its gentle windward slope lit by the low sun behind and its steep slip face turned to the stage in
- * shade, the crests winding; level near the fence and round the ruins. A kilometre away behind the stage, a little to
+ * shaped into dunes on the card ([sand], `vDune`): crests across the wind, which blows from behind toward the
+ * stage, in three sizes on each other, each a long windward slope up to a sharp crest and a steep slip face in shade,
+ * the crests running in arcs; low before the statue and the pyramids, level near the fence and round the ruins. A kilometre away behind the stage, a little to
  * the left, a giant statue of a robed figure with a staff, some 140 m high, the tallest thing there, an avenue of
  * obelisks leading to it and a broken temple colonnade at its side; two pyramids farther off ([stone]: two meshes,
  * the statue with its ruins and the pyramids; no part higher than half the statue, the maintainer, 2026-12-15); a
@@ -107,17 +107,35 @@ internal class Desert(uniforms: Uniforms) : FarLand {
         /** How tall the statue stands, to the top of its head, in metres: nothing else there reaches half of it. */
         val STATUE_HIGH: Double get() = HEAD.last().second
 
-        /** The dunes ([DUNE_GLSL]): crest to crest and height to that, the great dunes' height, where the dunes fade. */
-        const val DUNE_SPACING = 220.0
-        const val DUNE_HIGH = 0.14
-        const val DUNE_GREAT = 60.0
-        const val DUNE_FADE_NEAR = 2200.0
-        const val DUNE_FADE_FAR = 4500.0
+        /**
+         * The dunes ([DUNE_GLSL]), three sizes on each other, each crest to crest and how high, in metres: the small
+         * ones behind the fence, the dunes, and the great dunes they ride on; and the ranges at the skyline.
+         */
+        const val DUNE_SMALL = 150.0
+        const val DUNE_SMALL_HIGH = 14.0
+        const val DUNE_SPACING = 520.0
+        const val DUNE_HIGH = 62.0
+        const val DUNE_GREAT = 1500.0
+        const val DUNE_GREAT_HIGH = 210.0
+        const val DUNE_RANGE_HIGH = 850.0
 
-        /** The sand's mesh: how far out, its rings and its steps round (more rings than the peaks': three to a dune at 2 km). */
+        /**
+         * A crest's arcs: how wide one crescent is, in the dunes' spacings, and how far its middle lies upwind of
+         * its horns, in the same (the maintainer, 2026-12-17: "these typical sand dune arches").
+         */
+        const val DUNE_ARC_WIDE = 1.7
+        const val DUNE_ARC = 0.42
+
+        /** Of a dune's width, the share of its windward slope; the rest is the slip face and its apron. */
+        const val DUNE_WINDWARD = 0.72
+
+        /**
+         * The sand's mesh: how far out, its rings and its steps round (far more than the peaks': a crest that runs
+         * askew to them shows as steps on the skyline).
+         */
         const val SAND_R = 30_000.0
-        const val SAND_RINGS = 260
-        const val SAND_ROUND = 448
+        const val SAND_RINGS = 380
+        const val SAND_ROUND = 768
 
         /** The ground level round the ruins: flat out to the first radius from the statue, dunes again from the second. */
         const val BASIN_FLAT = 230.0
@@ -129,10 +147,14 @@ internal class Desert(uniforms: Uniforms) : FarLand {
             val z: Double get() = -r * cos(round)
         }
 
-        /** The two pyramids, to the right of straight behind the stage, farther off than the statue. */
+        /**
+         * The two pyramids, to the right of straight behind the stage, a little farther off than the statue, each in
+         * a gap between the dunes (`vSight`). They stood at 1700 and 2400 m until 2026-12-17, when the dunes grew
+         * and hid them (the maintainer: "the pyramid in the dessert needs a new home").
+         */
         val PYRAMIDS = listOf(
-            Pyramid(r = 1700.0, round = 0.12, high = 70.0, half = 62.0),
-            Pyramid(r = 2400.0, round = 0.27, high = 52.0, half = 46.0),
+            Pyramid(r = 1150.0, round = 0.3, high = 70.0, half = 62.0),
+            Pyramid(r = 1550.0, round = 0.5, high = 52.0, half = 46.0),
         )
 
         private fun cylinder(top: Double, bottom: Double, high: Double, sides: Int, turned: Double = 0.0): BufferGeometry =
@@ -328,6 +350,24 @@ vec3 vSolidLit(vec3 world, vec3 albedo) {
   return vSolidLitN(world, n, albedo);
 }"""
 
+        /** Out to here, in metres, the sand's slope is worked out for every pixel ([SAND_FRAGMENT]). */
+        const val SAND_EXACT = 3500.0
+
+        /** Where the sand's light comes from ([SAND_FRAGMENT]): from the left and a little behind, above (x, y, z). */
+        val SAND_LIGHT = listOf(-0.8, 0.35, -0.25)
+
+        /** The ground wind, from behind toward the stage, and the weaker side wind (unit vectors on the ground). */
+        private const val WIND_GLSL = """
+const vec2 DUNE_WIND = vec2(0.419, 0.908);
+const vec2 DUNE_SIDE_WIND = vec2(0.94, -0.34);"""
+
+        /** The dunes kept low before each pyramid ([DUNE_GLSL], `vSight`), so it is seen from the stage. */
+        private val PYRAMID_SIGHTS = PYRAMIDS.joinToString("\n") {
+            val at = "vec2(${it.x.toFixed(1)}, ${it.z.toFixed(1)})"
+
+            "  sightNear *= vSight(xz, $at, ${(it.half * 1.2).toFixed(1)}, ${(it.half * 4.0).toFixed(1)});"
+        }
+
         /** The level ground round each pyramid ([DUNE_GLSL]). */
         private val PYRAMID_BASINS = PYRAMIDS.joinToString("\n") {
             val at = "vec2(${it.x.toFixed(1)}, ${it.z.toFixed(1)})"
@@ -336,58 +376,83 @@ vec3 vSolidLit(vec3 world, vec3 albedo) {
         }
 
         /**
-         * The dunes (`vDune`, height at [xz]), as the maintainer's pictures of a great dune field show them (2026-12-15):
-         * - great dunes some 1.4 km across and up to [DUNE_GREAT] m high, rounded, stacked behind each other to the
-         *   skyline; low round the statue's line from the stage, so they never hide it;
-         * - on them dunes of a fixed size, [DUNE_SPACING] m from crest to crest, made by the wind from behind toward the
-         *   stage: a long rounded windward slope up to a rounded crest and a steep slip face down (it faces the stage, away
-         *   from the sun, so it lies in shade); the crests wind and break into single dunes, and a second, weaker wind from
-         *   the side crosses them, so crests meet in points;
-         * - the dunes fade out from [DUNE_FADE_NEAR] to [DUNE_FADE_FAR] m, where the haze takes them and the mesh is too
-         *   coarse for a crest; the great dunes go on;
-         * - all level up to the surface behind the fence and rising beyond it, and level round the ruins ([BASIN_FLAT],
-         *   [BASIN_FULL]) and the pyramids.
+         * The dunes (`vDune`, height at [xz]), as the concept art of the desert shows them (the maintainer,
+         * 2026-12-17: "It needs real sand dunes similar to the concept art"; before, 2026-12-15, a low field of even
+         * rows on round swells, which read as a plain):
+         * - every dune made by the wind from behind toward the stage (`vCrests`): a long windward slope that steepens
+         *   up to a sharp crest, a steep slip face down from it and its apron; the slip face faces the stage, away
+         *   from the light, so it lies in shade; the crests wind, rise and sink along their length;
+         * - three sizes on each other: small ones right behind the fence ([DUNE_SMALL]), the dunes ([DUNE_SPACING]),
+         *   and the great dunes they ride on ([DUNE_GREAT]), each beginning farther out than the one before and each
+         *   fading where the mesh gets too coarse for its slip face;
+         * - at the skyline, ranges of dunes as high as hills ([DUNE_RANGE_HIGH]), pale in the dust;
+         * - every crest in arcs, crescent after crescent ([DUNE_ARC]);
+         * - low along the stage's lines to the statue and to each pyramid (`vSight`), so no crest hides more than the
+         *   statue's plinth's foot or its ruins from an eye at the stage's height;
+         * - level up to the surface behind the fence, and level round the ruins ([BASIN_FLAT], [BASIN_FULL]) and the
+         *   pyramids.
          */
         val DUNE_GLSL = """
-const vec2 DUNE_WIND = vec2(0.419, 0.908);
-const vec2 DUNE_SIDE_WIND = vec2(0.94, -0.34);
+$WIND_GLSL
 
 float vBasin(vec2 xz, vec2 at, float flat_, float full) { return smoothstep(flat_, full, length(xz - at)); }
 
-// (one set of crests across [wind], [spacing] m apart: the rounded windward slope over 0.65 of it, the slip face after,
-// wide enough for the mesh to draw it smooth)
+// (one set of crests across [wind], [spacing] m apart, 0 to 1: the windward slope, steeper toward the crest, which
+// is sharp; the slip face after, and its apron. Each crest runs in arcs, crescent after crescent: the middle of
+// each arc lies upwind and its two horns trail downwind, where they meet the next arc's in a point, and the crest
+// is highest in the arc's middle and sinks to the horns)
 float vCrests(vec2 xz, vec2 wind, float spacing, float seed) {
   float along = dot(xz, wind) / spacing;
-  float bend = 0.55 * vNoise(xz / (spacing * 1.6) + seed) + 0.25 * vNoise(xz / (spacing * 0.6) + seed * 2.0);
-  float u = fract(along + bend);
-  return u < 0.65 ? sin(1.5708 * u / 0.65) : 1.0 - smoothstep(0.65, 1.0, u);
+  float across = dot(xz, vec2(-wind.y, wind.x)) / (spacing * ${DUNE_ARC_WIDE.toFixed(2)});
+  float arc = abs(cos(3.14159 * (across + 1.3 * vNoise(xz / (spacing * 3.1) + seed * 3.0))));
+  float bend = 0.6 * vNoise(xz / (spacing * 1.9) + seed) + 0.15 * vNoise(xz / (spacing * 0.55) + seed * 2.0);
+  float u = fract(along + bend + ${DUNE_ARC.toFixed(2)} * arc);
+  float a = u / ${DUNE_WINDWARD.toFixed(2)};
+  float s = (u - ${DUNE_WINDWARD.toFixed(2)}) / ${(1.0 - DUNE_WINDWARD).toFixed(2)};
+  float h = u < ${DUNE_WINDWARD.toFixed(2)} ? a * a * (1.8 - 0.8 * a) : (1.0 - s) * (1.0 - s);
+  return h * (0.5 + 0.5 * arc);
+}
+
+// (how much of the dunes' height is left at [xz] so the thing that stands at [at] is seen from the stage: little
+// along the stage's line to it, [near] to [far] m to either side; blended in along the line, not switched on its
+// side of the middle, or it cuts a seam into the sand; all of it again well behind the thing)
+float vSight(vec2 xz, vec2 at, float near, float far) {
+  vec2 to = normalize(at);
+  float aside = abs(dot(xz, vec2(-to.y, to.x)));
+  float line = mix(1.0, smoothstep(near, far, aside), smoothstep(0.0, 300.0, dot(xz, to)));
+  return max(line, smoothstep(length(at) + 400.0, length(at) + 1400.0, length(xz)));
 }
 
 float vDune(vec2 xz) {
   float r = length(xz);
   float past = length(xz - vec2(0.0, ${Fence.CURVE_MIDDLE_Z.toFixed(1)})) - ${BACK_R.toFixed(1)};
   vec2 statue = vec2(${STATUE_X.toFixed(1)}, ${STATUE_Z.toFixed(1)});
-  float keep = smoothstep(5.0, 140.0, past);
+  float keep = smoothstep(5.0, 60.0, past);
   keep *= vBasin(xz, statue, ${BASIN_FLAT.toFixed(1)}, ${BASIN_FULL.toFixed(1)});
 $PYRAMID_BASINS
-  // (the great dunes: low near the fence and along the stage's line to the statue)
-  vec2 toStatue = normalize(statue);
-  float aside = abs(dot(xz, vec2(-toStatue.y, toStatue.x)));
-  // (blended in along the line, not switched on its side of the middle, or it cuts a seam into the sand)
-  float sightLine = mix(1.0, smoothstep(150.0, 700.0, aside), smoothstep(0.0, 300.0, dot(xz, toStatue)));
-  float sightNear = max(sightLine, smoothstep(${STATUE_R.toFixed(1)} + 400.0, ${STATUE_R.toFixed(1)} + 1400.0, r));
-  float great = pow(vNoise(xz / 1400.0 + 3.0), 1.6) * 0.75 + 0.25 * vNoise(xz / 520.0 + 7.0);
-  great *= ${DUNE_GREAT.toFixed(1)} * smoothstep(100.0, 900.0, past) * sightNear;
-  // (the dunes: crests from the main wind, broken into single dunes, crossed by the side wind's weaker ones)
-  float crest = vCrests(xz, DUNE_WIND, ${DUNE_SPACING.toFixed(1)}, 0.0);
-  float side = vCrests(xz, DUNE_SIDE_WIND, ${(DUNE_SPACING * 0.7).toFixed(1)}, 19.0);
-  float body = smoothstep(0.2, 0.75, vNoise(xz / ${(DUNE_SPACING * 2.4).toFixed(1)} + 31.0));
-  float dunes = max(crest * (0.25 + 0.75 * body), side * 0.55 * body);
-  // (low near the theatre and along the stage's line to the statue too, so no crest hides more than its plinth's foot
-  // or its ruins' from an eye at the stage's height; the pyramids, off that line, may stand behind a great dune from there)
-  float fade = 1.0 - smoothstep(${DUNE_FADE_NEAR.toFixed(1)}, ${DUNE_FADE_FAR.toFixed(1)}, r);
-  fade *= smoothstep(100.0, 900.0, past) * mix(0.15, 1.0, sightNear);
-  return (great + ${(DUNE_SPACING * DUNE_HIGH).toFixed(2)} * dunes * fade) * keep;
+  // (low along the stage's lines to the statue and to each pyramid)
+  float sightNear = vSight(xz, statue, 90.0, 330.0);
+$PYRAMID_SIGHTS
+  // (the great dunes: far apart, each a mass of its own)
+  float mass = smoothstep(0.25, 0.7, vNoise(xz / ${(DUNE_GREAT * 1.3).toFixed(1)} + 3.0));
+  float great = vCrests(xz, DUNE_WIND, ${DUNE_GREAT.toFixed(1)}, 41.0) * (0.3 + 0.7 * mass);
+  great *= ${DUNE_GREAT_HIGH.toFixed(1)} * smoothstep(250.0, 1100.0, past) * (1.0 - smoothstep(9000.0, 16000.0, r));
+  // (the dunes: crests that rise and sink along their length, crossed by the side wind's weaker ones)
+  float body = smoothstep(0.2, 0.7, vNoise(xz / ${(DUNE_SPACING * 2.1).toFixed(1)} + 31.0));
+  float crest = vCrests(xz, DUNE_WIND, ${DUNE_SPACING.toFixed(1)}, 0.0) * (0.3 + 0.7 * body);
+  float side = vCrests(xz, DUNE_SIDE_WIND, ${(DUNE_SPACING * 0.6).toFixed(1)}, 19.0) * 0.35 * body;
+  float dunes = ${DUNE_HIGH.toFixed(1)} * max(crest, side) * smoothstep(40.0, 260.0, past);
+  dunes *= 1.0 - smoothstep(2500.0, 5000.0, r);
+  // (the small ones, the first behind the fence)
+  float few = smoothstep(0.25, 0.65, vNoise(xz / ${(DUNE_SMALL * 2.3).toFixed(1)} + 57.0));
+  float small = vCrests(xz, DUNE_WIND, ${DUNE_SMALL.toFixed(1)}, 73.0) * (0.45 + 0.55 * few);
+  small *= ${DUNE_SMALL_HIGH.toFixed(1)} * smoothstep(10.0, 70.0, past) * (1.0 - smoothstep(600.0, 1400.0, r));
+  // (the ranges at the skyline: ridges of sand as high as hills)
+  float ridge = 1.0 - abs(2.0 * vNoise(xz / 5200.0 + 11.0) - 1.0);
+  float range = ${DUNE_RANGE_HIGH.toFixed(1)} * ridge * ridge * (0.4 + 0.6 * vNoise(xz / 9000.0 + 5.0));
+  range *= smoothstep(4500.0, 10000.0, r);
+  float low = mix(0.15, 1.0, sightNear);
+  return ((great + dunes) * low + small * mix(0.5, 1.0, sightNear) + range) * keep;
 }"""
 
         /** The sand's vertex: lifted into the dunes ([DUNE_GLSL]), its slope's direction from its neighbours'. */
@@ -406,32 +471,64 @@ void main() {
 }"""
 
         /**
-         * The sand's light: lit as solid ground, out of the theatre's dark behind the fence; its colour in layers of
-         * sediment (the maintainer, 2026-12-15): ochre, rose and pale bands by the height, winding with the ground, and
-         * thin dark streaks as minerals leave on a dune; the bands calm into one colour far off, where they would shimmer.
+         * The sand's light, as the concept art has it (the maintainer, 2026-12-17): golden where a slope faces the
+         * light, which comes from the left and a little behind, well above the land's low sun ([SAND_LIGHT]: by the sun
+         * alone every slope toward the stage would be dark), and in a warm rose shade on the slip faces; the light is
+         * the sun's glow and part of the sky's own, so the dunes stand in light while the show has the glow down.
+         * Its colour in layers of sediment (the maintainer, 2026-12-15), now faint: ochre, rose and pale bands by the
+         * height, winding with the ground. Near the eye the wind's ripples; and sand blowing: streaks drifting low
+         * over all of it along the wind, and a veil streaming off the slip faces below each crest.
          */
         val SAND_FRAGMENT = """
 ${Fence.SUN_GLOW}
 $VISTA_GLSL
 $SOLID_GLSL
+$DUNE_GLSL
 varying vec3 vWorld;
 varying vec3 vUp;
 void main() {
   float t = length(vWorld - cameraPosition);
   vec2 xz = vWorld.xz;
-  float layer = vWorld.y * 0.22 + 1.6 * vNoise(xz * 0.0035) + 0.4 * vNoise(xz * 0.03);
+  float layer = vWorld.y * 0.09 + 1.6 * vNoise(xz * 0.0035) + 0.4 * vNoise(xz * 0.03);
   float b1 = 0.5 + 0.5 * sin(layer * 2.3);
   float b2 = 0.5 + 0.5 * sin(layer * 5.1 + 1.3);
-  float streak = 0.6 * smoothstep(0.9, 0.98, 0.5 + 0.5 * sin(layer * 11.0 + 2.0 * vNoise(xz * 0.01)));
-  vec3 albedo = mix(vec3(0.8, 0.6, 0.4), vec3(0.8, 0.53, 0.41), smoothstep(0.3, 0.7, b1));
-  albedo = mix(albedo, vec3(0.88, 0.74, 0.56), 0.5 * smoothstep(0.6, 0.9, b2));
-  albedo = mix(albedo, vec3(0.52, 0.4, 0.31), 0.5 * streak);
-  albedo = mix(albedo, vec3(0.8, 0.6, 0.42), smoothstep(900.0, 2600.0, t));
-  albedo *= 0.94 + 0.12 * vNoise(xz * 0.05);
-  // (the low sun stronger than the sky here, so a dune's slope to the sun is bright and its slip face dark)
+  vec3 albedo = mix(vec3(0.9, 0.71, 0.48), vec3(0.88, 0.64, 0.48), 0.4 * smoothstep(0.3, 0.7, b1));
+  albedo = mix(albedo, vec3(0.93, 0.8, 0.6), 0.3 * smoothstep(0.6, 0.9, b2));
+  albedo = mix(albedo, vec3(0.9, 0.71, 0.49), smoothstep(900.0, 2600.0, t));
+  albedo *= 0.95 + 0.1 * vNoise(xz * 0.05);
+  // (the slope's direction from the dunes' own shape at this very place, as far as a crest is worth it: by the
+  // mesh's corners alone a crest that runs askew to the mesh is lit in steps)
   vec3 n = normalize(vUp);
-  vec3 lit = vSolidLitN(vWorld, n, albedo * 0.55) + albedo * uSunGlow * 1.6 * max(dot(n, vSun()), 0.0) * (1.0 - vMisty(t, 1800.0));
-  gl_FragColor = vec4(vFloorBeyond(t, vWorld.xz, lit, 30.0, 2.0), 1.0);
+
+  if (t < ${SAND_EXACT.toFixed(1)}) {
+    float e = 0.6 + t * 0.004;
+    float h = vDune(xz);
+    vec3 exact = normalize(vec3(h - vDune(xz + vec2(e, 0.0)), e, h - vDune(xz + vec2(0.0, e))));
+    n = normalize(mix(exact, n, smoothstep(${(SAND_EXACT * 0.7).toFixed(1)}, ${SAND_EXACT.toFixed(1)}, t)));
+  }
+
+  // (the wind's ripples, across it, only near: farther off they would shimmer)
+  float along = dot(xz, DUNE_WIND);
+  float ripple = sin(along * 3.4 + 4.0 * vNoise(xz * 0.11)) * (1.0 - smoothstep(30.0, 150.0, t));
+  n = normalize(n + vec3(DUNE_WIND.x, 0.0, DUNE_WIND.y) * 0.09 * ripple);
+  // (how far the slope faces the wind's lee: the slip faces)
+  float lee = dot(n.xz, DUNE_WIND);
+  vec3 key = normalize(vec3(${SAND_LIGHT.joinToString(", ") { it.toFixed(2) }}));
+  float direct = smoothstep(0.0, 0.55, dot(n, key));
+  vec3 sky = mix(uSkyLow, uSkyHigh, 0.5 + 0.5 * n.y);
+  vec3 shade = (sky * 0.6 + uVistaMist * 0.26) * vec3(1.0, 0.8, 0.8);
+  vec3 sunLight = (uSunGlow * 1.3 + uSkyLow * 1.0) * vec3(1.0, 0.9, 0.68);
+  vec3 lit = albedo * (shade + sunLight * direct);
+  // (sand in the air: streaks low over the ground, drifting along the wind, and a veil off the slip faces)
+  float across = dot(xz, vec2(-DUNE_WIND.y, DUNE_WIND.x));
+  float streak = vNoise(vec2(across * 0.05, along * 0.004 - uVistaTime * 0.25) + 2.0 * vNoise(xz * 0.002));
+  float drift = smoothstep(0.5, 0.95, streak) * 0.3;
+  float plume = vNoise(vec2(across * 0.02, along * 0.012 - uVistaTime * 0.5));
+  drift += smoothstep(0.12, 0.4, lee) * smoothstep(0.35, 0.9, plume) * 0.45;
+  vec3 dust = uVistaMist * vec3(1.05, 0.97, 0.85);
+  lit = mix(lit, dust * 1.05, drift * (1.0 - smoothstep(1500.0, 4000.0, t)));
+  lit = mix(lit, dust * 0.95, vMisty(t, 3000.0));
+  gl_FragColor = vec4(vFloorBeyond(t, vWorld.xz, lit, 10.0, 2.0), 1.0);
 }"""
 
         val STONE_FRAGMENT = """

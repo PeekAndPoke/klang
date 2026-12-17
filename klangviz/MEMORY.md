@@ -164,6 +164,10 @@ gates the band's shadows).
 
 ## History
 
+- 2026-12-17: the desert has real dunes, after the concept art: three sizes on each other, sharp crests running
+  in arcs, a lit and a shaded side by a light of the sand's own (`SAND_LIGHT`), ranges at the skyline; the sand's
+  slope is worked out per pixel out to `SAND_EXACT` (its cost on the Mac mini is not measured yet); the pyramids
+  stand nearer, each in a gap between the dunes (`vSight`). Blowing sand off the crests is still open.
 - 2026-12-17: the frontwoman does not step over the front lamp while the dark shadows show
   (`WorldLight.shadowReach`, `LAMP_ROOM`; the lamp's creep is as it was, and in the ghosts she may pass it); the
   spaceship's windows have rounded corners (`WINDOW_ROUND`), one running light round each, the sill lower (`SILL`).
