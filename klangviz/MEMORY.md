@@ -164,6 +164,8 @@ gates the band's shadows).
 
 ## History
 
+- 2026-12-17: the measuring run (`?bench`, `Bench`, `FrameCost`'s whole frame): every land as it is and with one
+  part of the picture left out at a time, a table of ms a frame on the page; the first table is in KLANG-00493.
 - 2026-12-17: the desert has real dunes, after the concept art: three sizes on each other, sharp crests running
   in arcs, a lit and a shaded side by a light of the sand's own (`SAND_LIGHT`), ranges at the skyline; the sand's
   slope is worked out per pixel out to `SAND_EXACT` (its cost on the Mac mini is not measured yet); the pyramids

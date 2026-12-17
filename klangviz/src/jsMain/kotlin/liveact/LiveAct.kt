@@ -371,7 +371,19 @@ class LiveAct(ctx: Ctx<Props>) : Component<LiveAct.Props>(ctx) {
     private val downshift = Downshift()
 
     private val adapts: Boolean
-        get() = Oversampling.follows(samples) && props.show.frozen == null && !trials.sharp && !trials.soft
+        get() = Oversampling.follows(samples) && props.show.frozen == null && !trials.sharp && !trials.soft && bench == null
+
+    /** The measuring run, where asked for (`?bench`, [Bench]), and the picture as it was chosen before its first step. */
+    private val bench: Bench? = trials.bench?.let { Bench(lands = it) }
+    private var benchFrom: BenchFrom? = null
+
+    private class BenchFrom(
+        val look: LookVariants,
+        val fog: FogQuality,
+        val shadows: ShadowQuality,
+        val reflections: ReflectionQuality,
+        val samples: Double,
+    )
 
     /**
      * The whole look, today's and the new one ([LookFlip], `?look=new`, the key x), the one shown and the one kept for
@@ -561,7 +573,7 @@ class LiveAct(ctx: Ctx<Props>) : Component<LiveAct.Props>(ctx) {
         val lens = ctx.camera.asPerspectiveCamera ?: error("The live act's camera is not a perspective camera")
 
         renderer = ctx.renderer
-        cost = FrameCost(gl = ctx.renderer.asDynamic().getContext(), cardClock = props.cardClock)
+        cost = FrameCost(gl = ctx.renderer.asDynamic().getContext(), cardClock = props.cardClock, whole = bench?.let { it::took })
         camera = lens
         // a frame is drawn in several goes (the fog's maps have their own): what was drawn is counted over all of them, and
         // set back to nothing in frame(), with every frame that is counted (after loading, a hidden page or a pause the
@@ -774,6 +786,12 @@ class LiveAct(ctx: Ctx<Props>) : Component<LiveAct.Props>(ctx) {
 
         val nowMs = window.performance.now()
 
+        bench?.let { run ->
+            if (run.frame(nowMs)) {
+                benchStep(run)
+            }
+        }
+
         if (window.document.asDynamic().hidden == true) {
             // nobody sees the page: some browsers go on with a frame a second, which says nothing about the
             // machine. The counting starts anew with each of them, so none is counted or judged
@@ -836,6 +854,20 @@ class LiveAct(ctx: Ctx<Props>) : Component<LiveAct.Props>(ctx) {
             val line = hud ?: element(HUD_ID).also { hud = it }
             val drawn = renderer?.info?.render
 
+            val run = bench
+
+            if (run != null) {
+                // the measuring run: its table so far in place of the line, in a type with letters of one width
+                line?.style?.fontFamily = "monospace"
+                line?.style?.background = "rgba(0, 0, 0, 0.85)"
+                line?.style?.color = "#fff"
+                line?.style?.opacity = "1"
+                line?.style?.padding = "8px"
+                line?.textContent = run.line() + "\n\n" + benchTable(run)
+
+                return
+            }
+
             // in lines of a few items each, so it stays within a window's width (the `white-space: pre` keeps the breaks)
             line?.textContent = listOf(
                 listOf(
@@ -890,6 +922,37 @@ class LiveAct(ctx: Ctx<Props>) : Component<LiveAct.Props>(ctx) {
      * Says [line] for two seconds below the line at the top (`stage: fence`): what a variant's key just chose. A key
      * pressed again before that writes its own line, for two seconds from then. Not with `?nohud`.
      */
+    /**
+     * The picture turned to the measuring run's step ([Bench.current]): its land, and its cut left out of the picture
+     * as it was chosen before the first step; after the last step, that picture again.
+     */
+    private fun benchStep(run: Bench) {
+        val from = benchFrom ?: BenchFrom(look = variants, fog = fog, shadows = shadows, reflections = reflections, samples = samples)
+            .also { benchFrom = it }
+        val step = run.current
+        val cut = step?.cut ?: BenchCut.None
+        val least = cut == BenchCut.Least
+
+        chooseLook(from.look.copy(vista = step?.vista ?: from.look.vista))
+        chooseFog(if (cut == BenchCut.NoFog || least) FogQuality.Off else from.fog)
+        chooseShadows(if (cut == BenchCut.LowShadows || least) ShadowQuality.Low else from.shadows)
+        chooseReflections(if (cut == BenchCut.NoMirror || least) ReflectionQuality.Off else from.reflections)
+        oversample(to = if (cut == BenchCut.HalfPixels || least) from.samples / 2 else from.samples, byHand = true)
+
+        console.log(benchTable(run))
+    }
+
+    /** The measuring run's table with the machine's pixels and the picture's qualities above it. */
+    private fun benchTable(run: Bench): String {
+        val from = benchFrom
+        val size = renderer?.domElement?.let { "${it.width} x ${it.height}" } ?: "-"
+
+        return run.table(
+            head = "bench: canvas $size at the first step, fog ${from?.fog?.word}, shadows ${from?.shadows?.word}, " +
+                "reflections ${from?.reflections?.word}, oversampling ${from?.samples}",
+        )
+    }
+
     private fun flash(line: String) {
         val shown = element(FLASH_ID) ?: return
 

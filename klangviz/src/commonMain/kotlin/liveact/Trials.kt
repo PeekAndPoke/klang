@@ -11,6 +11,7 @@ import io.peekandpoke.klang.viz.liveact.lights.LightTrials
 import io.peekandpoke.klang.viz.liveact.lights.WorldLight
 import io.peekandpoke.klang.viz.liveact.lights.WorldLook
 import io.peekandpoke.klang.viz.liveact.stage.LookFlip
+import io.peekandpoke.klang.viz.liveact.stage.VistaLook
 
 /**
  * The tools for trials an address asks for (KLANG-00547): what is left out or held to look at something, for stills
@@ -25,7 +26,8 @@ import io.peekandpoke.klang.viz.liveact.stage.LookFlip
  *
  * [noHud]: no line at the top (`?nohud`). [noSky]: no night sky (`?nosky`). [sharp]: the screen's own pixels
  * whatever the frames do (`?sharp`). [soft]: the fewest pixels from the start (`?soft`; [sharp] wins in the live
- * act). [drift]: the drift's round in seconds (`?drift=30`, [WorldLook.period]).
+ * act). [drift]: the drift's round in seconds (`?drift=30`, [WorldLook.period]). [bench]: the lands the measuring run
+ * goes through (`?bench`, [Bench]); null: no run.
  */
 data class Trials(
     val camera: CameraTrials = CameraTrials(),
@@ -36,6 +38,7 @@ data class Trials(
     val sharp: Boolean = false,
     val soft: Boolean = false,
     val drift: Double = WorldLight.DRIFT_PERIOD,
+    val bench: List<VistaLook>? = null,
 ) {
     companion object {
         /** The tools for trials the address's [switches] ask for; each as its entry in [Switch] says. */
@@ -48,6 +51,7 @@ data class Trials(
             sharp = switches.has(Switch.Sharp),
             soft = switches.has(Switch.Soft),
             drift = WorldLook.period(switches),
+            bench = if (switches.has(Switch.Bench)) Bench.lands(switches[Switch.Bench]) else null,
         )
     }
 }

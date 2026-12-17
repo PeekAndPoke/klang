@@ -94,6 +94,36 @@ changes that are not needed; transparent ones are sorted by distance only.
     smaller files and a faster load. Careful on curves: the lacquer shows any faceting.
 13. Our per-frame code on the CPU (Kotlin/JS): only if item 10's recording shows it near the frame's budget.
 
+## The measuring run (2026-12-17)
+
+The maintainer (2026-12-17), after a MacBook Pro M5 fell from 120 to about 60 fps in the peaks and the forest:
+"Wherever we can save on performance". Agreed order: measure, then the lands and whatever else the table points
+at, then the architecture round, then what touches the frame's order.
+
+`?bench` (best as `?bench&still&look=new&world=day&quality=high`; `?bench=peaks` for one land) goes through the
+closed wall and every land, each as it is and with one part left out (half the pixels, no mirror, low shadows, no
+fog, all four), 4.5 s a step, and shows a table of ms a frame on the page and in the console. The time is the whole
+frame, to the end: the processor's work and the wait until the card has drawn it (one pixel read back), so the
+screen's rate does not cap it. Not in it yet: the crowd, the band and the theatre left out one by one.
+
+First table, this Linux machine (1600 x 900, fog high, shadows high, reflections mid). Treat it as a trial of the
+tool: several values sit near 16 ms whatever is left out, which looks like this machine's screen rate showing
+through, so the Macs' tables are the ones to work from.
+
+| land | as it is | half pixels | no mirror | low shadows | no fog | all four |
+|---|---|---|---|---|---|---|
+| wall | 17.5 | 14.7 | 11.2 | 18.0 | 16.6 | 8.6 |
+| sea | 17.2 | 13.8 | 12.5 | 15.9 | 16.4 | 9.3 |
+| peaks | 16.0 | 15.6 | 15.6 | 15.7 | 15.9 | 11.5 |
+| forest | 16.7 | 15.5 | 15.6 | 15.8 | 15.8 | 10.7 |
+| abbey | 18.1 | 13.5 | 11.8 | 17.0 | 17.5 | 8.7 |
+| space | 16.2 | 13.3 | 11.3 | 16.1 | 15.8 | 8.5 |
+| desert | 16.4 | 15.8 | 15.4 | 15.6 | 15.8 | 15.3 |
+
+What it says so far: the mirror is the largest single part of the theatre's own cost (about 6 ms here); the
+desert, the peaks and the forest cost the most as lands (the desert's sand since its slope is worked out for every
+pixel, 2026-12-17).
+
 ## The tools
 
 What three.js itself ships:

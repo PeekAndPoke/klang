@@ -18,9 +18,13 @@ import kotlin.js.Promise
  *   next: all that was drawn between, the mirror's picture too. Only where asked ([LiveAct.Props.cardClock]), and not
  *   every browser offers the clock; then no gpu.
  *
- * Both are the mean of the frames since [read] last, in milliseconds; NaN where none was measured.
+ * - the whole frame, to its end ([whole], the measuring run's, [Bench]): the cpu's time and the wait until the card
+ *   has drawn it all, forced by reading one pixel back. It holds every frame up, so only where asked; but it is the
+ *   one number that is true on every card and not capped by the screen.
+ *
+ * Cpu and gpu are the mean of the frames since [read] last, in milliseconds; NaN where none was measured.
  */
-internal class FrameCost(private val gl: dynamic, cardClock: Boolean) {
+internal class FrameCost(private val gl: dynamic, cardClock: Boolean, private val whole: ((Double) -> Unit)? = null) {
 
     // only where asked: the card's clock was suspected of slowing Apple's cards ([LiveAct.Props.cardClock])
     private val clock: dynamic = if (cardClock) gl.getExtension("EXT_disjoint_timer_query_webgl2") else null
@@ -28,6 +32,8 @@ internal class FrameCost(private val gl: dynamic, cardClock: Boolean) {
     /** The queries asked and not read yet, oldest first: the card answers a frame or a few later. */
     private val waiting = ArrayDeque<dynamic>()
     private var running: dynamic = null
+
+    private val pixel: dynamic = js("new Uint8Array(4)")
 
     private var cpuSum = 0.0
     private var cpuCount = 0
@@ -44,6 +50,12 @@ internal class FrameCost(private val gl: dynamic, cardClock: Boolean) {
         Promise.resolve(Unit).then {
             cpuSum += window.performance.now() - started
             cpuCount++
+
+            whole?.let { tell ->
+                // one pixel read back: the call returns only when the card has drawn all that was handed over
+                gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel)
+                tell(window.performance.now() - started)
+            }
         }
 
         if (clock == null) {

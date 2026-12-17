@@ -52,6 +52,12 @@ enum class Switch(val key: String) {
 
     // The picture
 
+    /**
+     * `?bench`: the measuring run ([Bench]): every land in turn, as it is and with one part of the picture left out
+     * at a time, and a table of what a frame costs in each; `?bench=peaks` one land only. Best with `still`.
+     */
+    Bench("bench"),
+
     /** `?nohud`: the line of text at the top left (what the camera does) is hidden and not written. */
     NoHud("nohud"),
 
