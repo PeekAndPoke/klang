@@ -635,11 +635,12 @@ internal class Carver(
         var at = max(0.06 * height, from - base)
         var last: Pattern? = null
 
-        while (at < 0.86 * height) {
+        // (nothing above [TOP], the maintainer, 2026-12-17: "Some of the carvings in the stones sit to far to the top")
+        while (at < (TOP - 0.04) * height) {
             val up = at / height
             val w = room(min(up + 0.1, 0.95))
             // (a stone too narrow for a line's width takes nothing: its patterns would run together)
-            val fits = patterns.filter { it !== last && at + it.high * w <= 0.9 * height && w * 0.1 >= line }
+            val fits = patterns.filter { it !== last && at + it.high * w <= TOP * height && w * 0.1 >= line }
 
             if (fits.isEmpty()) {
                 break
@@ -679,6 +680,12 @@ internal class Carver(
 
         /** How a cut is laid on what is cut already: the darker of the two stays. */
         const val DEEPER = "darken"
+
+        /**
+         * How far up a stone its patterns may reach, of its height: below its broken shoulders (the lowest of them is
+         * at 0.72, see the painter's monolith), so none runs into the slope of its top.
+         */
+        const val TOP = 0.7
 
         /** How much of a stone's half width a pattern may take: the rest is the margin to its edges. */
         const val INSIDE = 0.64
