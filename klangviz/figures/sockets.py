@@ -5,8 +5,9 @@
 # head.py (which brings its own, see head.EYES; Rune's). The maintainer, 2026-12-18: "getting the eyes of the players
 # into their skulls ... The surrounding geometry need to give eyes pair of eyes a distinct shape."
 #
-# A character describes its left eye in numbers (see SOCKET; the right is its mirror) and calls set_eyes() from its
-# eyes(). For each eye the head's own faces go, over the socket and a little beyond its rim, and rings take their
+# A character describes its left eye in numbers (see SOCKET; the right is its mirror) and names them as its
+# [Figure.sockets]. A head of two shells is made one skin first (one_skin()), and the skin round the eyes is made
+# fine (_refine()): the socket is cut out of the head's own faces. For each eye the head's own faces go, over the socket and a little beyond its rim, and rings take their
 # place, as head.eyes() does it on its own heads: from the socket's rim through its skin (the brow's ridge, the
 # hollow, the cheek's plane) down to the lids' edge, an almond on the socket's floor; a short wall back into the head,
 # the lid's thickness; and the eye's own surface, rounded like the front of an eyeball, in the eyes' material. The
@@ -164,13 +165,9 @@ def one_skin(body, back, soften=0.012, times=8):
     the line, so the two meet in a soft valley. (As two shells that only stood in each other they met in a jagged
     step, the coarser one's faces showing through the other, and a socket cut through both left open edges.)
     """
-    # the skull's points are the head's bone's, in the body's own list of bones (a union goes by a group's place)
-    for group in list(back.vertex_groups):
-        back.vertex_groups.remove(group)
-    for group in body.vertex_groups:
-        back.vertex_groups.new(name=group.name)
-    back.vertex_groups["head"].add(range(len(back.data.vertices)), 1.0, 'REPLACE')
-    before = {tuple(round(c, 5) for c in v.co) for mesh in (body.data, back.data) for v in mesh.vertices}
+    skin = {tuple(round(c, 5) for c in v.co) for v in body.data.vertices}
+    before = skin | {tuple(round(c, 5) for c in v.co) for v in back.data.vertices}
+    head = body.vertex_groups["head"].index
     bpy.ops.object.select_all(action='DESELECT')
     body.select_set(True)
     bpy.context.view_layer.objects.active = body
@@ -180,9 +177,27 @@ def one_skin(body, back, soften=0.012, times=8):
     bpy.data.objects.remove(back, do_unlink=True)
     bm = bmesh.new()
     bm.from_mesh(body.data)
+    # the union gives its points and faces in an order that changes from run to run: they are put in one that does
+    # not (by where they lie), so the same figure is built every time
+    def in_order(elements, place):
+        rank = {e: i for i, e in enumerate(sorted(elements, key=place))}
+        elements.sort(key=lambda e: rank[e])
+        elements.index_update()
+
+    in_order(bm.verts, lambda v: (round(v.co.z, 6), round(v.co.y, 6), round(v.co.x, 6)))
+    in_order(bm.edges, lambda x: tuple(sorted(v.index for v in x.verts)))
+    in_order(bm.faces, lambda f: tuple(sorted(v.index for v in f.verts)))
     seam = [v for v in bm.verts if tuple(round(c, 5) for c in v.co) not in before]
     if not seam:
         raise ValueError("The skull does not meet the skin")
+    # what came from the skull, and the line where the two met, is the head's bone's alone: the union gives the
+    # skull's points the weights of other points of the body (an ankle's, a hand's) and the line's points none, so
+    # each is cleared and bound anew (the heads broke in the show without it, 2026-12-18)
+    weights = bm.verts.layers.deform.verify()
+    for v in bm.verts:
+        if tuple(round(c, 5) for c in v.co) not in skin:
+            v[weights].clear()
+            v[weights][head] = 1.0
     # how much of the relaxing a point takes: all of it on the line, none [soften] from it
     near = {}
     ahead_of = [(0.0, v.index, v) for v in seam]
@@ -203,7 +218,7 @@ def one_skin(body, back, soften=0.012, times=8):
     for _ in range(times):
         moved = {}
         for v, k in share.items():
-            around = [edge.other_vert(v).co for edge in v.link_edges]
+            around = [o.co for o in sorted((edge.other_vert(v) for edge in v.link_edges), key=lambda o: o.index)]
             moved[v] = v.co.lerp(sum(around, Vector()) / len(around), 0.5 * k)
         for v, co in moved.items():
             v.co = co
@@ -262,7 +277,7 @@ def _refine(bm, eye, reach, longest, rounds=6):
     for _ in range(rounds):
         moved = {}
         for v, k in share.items():
-            around = [edge.other_vert(v).co for edge in v.link_edges]
+            around = [o.co for o in sorted((edge.other_vert(v) for edge in v.link_edges), key=lambda o: o.index)]
             moved[v] = v.co.lerp(sum(around, Vector()) / len(around), 0.5 * k)
         for v, co in moved.items():
             v.co = co
@@ -301,18 +316,21 @@ def _zip(a, b, round_of, face):
     """
     turn = 2.0 * math.pi
     zero = round_of(a[0])
-
-    def angles(ring):
-        return [(round_of(v) - zero) % turn for v in ring]
-
-    start = min(range(len(b)), key=lambda j: angles(b)[j])
+    start = min(range(len(b)), key=lambda j: (round_of(b[j]) - zero) % turn)
     b = b[start:] + b[:start]
-    at_a, at_b = angles(a), angles(b)
-    # (a jagged ring may step back a little: an angle never falls below the one before it)
-    for ring in (at_a, at_b):
+
+    def angles(ring, first):
+        # each point's angle from the one before it, by the short way round (a step back is a small step back, also
+        # as a ring's first: taken round the long way it stood at the ring's end, and every point after it with it)
+        out, raw = [first], [round_of(v) for v in ring]
         for k in range(1, len(ring)):
-            ring[k] = max(ring[k], ring[k - 1])
-    at_a[0] = 0.0
+            out.append(out[-1] + (raw[k] - raw[k - 1] + math.pi) % turn - math.pi)
+        # (a jagged ring may step back a little: an angle never falls below the one before it)
+        for k in range(1, len(out)):
+            out[k] = max(out[k], out[k - 1])
+        return out
+
+    at_a, at_b = angles(a, 0.0), angles(b, (round_of(b[0]) - zero) % turn)
     i = j = 0
     while i < len(a) or j < len(b):
         next_a = (at_a[i + 1] if i + 1 < len(a) else turn) if i < len(a) else math.inf
@@ -325,11 +343,11 @@ def _zip(a, b, round_of, face):
             j += 1
 
 
-def set_eyes(w, back, p, character):
+def set_eyes(w, p, character):
     """
-    Sets the two eyes of [character] (see SOCKET) into the head of the figure in work ([w]; [back]: its own skull, a
-    mesh not yet joined, or None; [p]: the figure's measures): the head's faces round each go, and the socket's rings
-    and the eye take their place in the body's mesh, all of it the head's bone's.
+    Sets the two eyes of [character] (see SOCKET) into the head of the figure in work ([w]; [p]: the figure's
+    measures): the head's faces round each go, and the socket's rings and the eye take their place in the body's
+    mesh, all of it the head's bone's. The head is one skin by then (a skull of its own: one_skin() first).
     """
     unknown = set(character) - set(SOCKET)
     if unknown:
@@ -346,13 +364,10 @@ def set_eyes(w, back, p, character):
     coarse = [BVHTree.FromBMesh(bm)]
     for side in (1.0, -1.0):
         _refine(bm, _Eye(e, side, w.head, size, coarse), reach, e["grain"])
-    # the head's surface as it is before either eye is set: the body's skin, and its own skull where it has one
+    # (the new points have their numbers from here on: the hole's ring starts by them, see _ring_of)
+    bm.verts.index_update()
+    # the head's surface as it is before either eye is set
     skins = [BVHTree.FromBMesh(bm)]
-    if back:
-        other = bmesh.new()
-        other.from_mesh(back.data)
-        skins.append(BVHTree.FromBMesh(other))
-        other.free()
     weights = bm.verts.layers.deform.verify()
     bone = body.vertex_groups["head"].index
     for side in (1.0, -1.0):
@@ -435,8 +450,9 @@ def set_eyes(w, back, p, character):
 
         _zip(hole, (beyond + rings)[0], round_of, lambda verts: face(verts, joins=True))
         # the join's faces lie in the head's surface and face out of it: away from the head's middle (the eye's own
-        # direction does not say it on the side of the head, where it runs along the skin: there a thin face
-        # answered wrongly and showed as a dark line)
+        # direction does not say it on the side of the head, where it runs along the skin). Where the hole's edge
+        # steps back, a face of the join is folded over its neighbour; turned outward it does not show as a dark
+        # line, but it lies folded still (some small ones a hole: KLANG-00514, open points)
         for f in join:
             f.normal_update()
             if f.normal.dot(f.calc_center_median() - w.head.pos) < 0.0:
@@ -463,32 +479,3 @@ def set_eyes(w, back, p, character):
     bm.to_mesh(body.data)
     bm.free()
     body.data.update()
-    # the skull, where the figure has its own: its faces that reach into a socket are taken out (the socket's skin
-    # stands in their place; a point of it only moved under that skin left its face standing through the socket's
-    # wall). The cut follows its faces: such a skull is made fine (figure.skull, fine)
-    if back:
-        other = bmesh.new()
-        other.from_mesh(back.data)
-        for side in (1.0, -1.0):
-            eye = _Eye(e, side, w.head, size, skins)
-
-            def inside(co, wider=1.0):
-                u, t, ahead = eye.plane(co)
-                return abs(ahead) < 0.06 and _oval(u, t, e["rim"]) < wider
-
-            gone = [f for f in other.faces if any(inside(v.co) for v in f.verts)]
-            bmesh.ops.delete(other, geom=gone, context='FACES')
-            # and where the edge that leaves was the head's outermost surface (not deep under the skin), it is laid
-            # on the socket's rim, a hair under it: there the head's surface is its own again
-            for v in other.verts:
-                if v.is_boundary and inside(v.co, 1.6):
-                    u, t, ahead = eye.plane(v.co)
-                    outer = eye._depth(u, t)
-                    if outer is not None and outer - ahead * size < 0.003:
-                        k = _oval(u, t, e["rim"])
-                        v.co = eye.on_head(u / k, t / k, -0.0005)
-        for f in other.faces:
-            f.smooth = True
-        other.to_mesh(back.data)
-        other.free()
-        back.data.update()

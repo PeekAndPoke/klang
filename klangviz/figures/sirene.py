@@ -18,10 +18,10 @@ TRAINER = dict(back=0.050, front=0.154, heel=0.029, ball=0.034, round_toe=3.4, s
                      (0.154, 0.036)))
 
 
-# Her eyes (see sockets.SOCKET): long, pointed almonds that slant up toward the temples, a cat's, in shallow sockets
-# under a high, fine arch; no heavy brow.
-EYES = dict(at=(0.035, 0.004), turn=20.0, half=0.0240, upper=0.0085, lower=0.0060, slant=10.0, point=0.95,
-            socket=0.0065, floor=(0.024, 0.0105, 0.026, 0.008), rim=(0.030, 0.024, 0.042, 0.022),
+# Her eyes (see sockets.SOCKET): long, open almonds that slant up a little toward the temples, in shallow sockets; no
+# brow: a young look.
+EYES = dict(at=(0.035, 0.010), turn=20.0, half=0.0235, upper=0.0118, lower=0.0078, slant=5.0, point=0.70,
+            socket=0.0050, floor=(0.025, 0.0140, 0.026, 0.010), rim=(0.030, 0.026, 0.040, 0.023),
             brow=None)
 
 class Sirene(Figure):
@@ -31,8 +31,7 @@ class Sirene(Figure):
     frame = dict(
         height=0.92, scale=dict(torso=0.94, waist=0.72, chest=0.83, shoulder=0.80, arm=0.69, hand=1.0, thigh=1.10,
                                 leg=0.88, neck=0.62, head=0.98),
-        shoulders=0.90, hips=1.08, neck=1.32, eye=(1.0, 0.24, 0.32), eye_size=1.0, eye_shape=(1.42, 0.6, 0.66),
-        eye_drop=-0.012, long_skull=True,
+        shoulders=0.90, hips=1.08, neck=1.32, eye=(1.0, 0.24, 0.32), eye_size=1.0,
         radius=dict(hips=1.32, ribs=0.78, hip=1.12, calf=1.12, knee=0.88, ankle=0.65, toe=0.78, thigh=0.92, wrist=1.10, forearm=1.06, palm=0.92, hand=1.15, elbow=0.92, bicep=1.08,
                     crown=1.06),
         # a long neck, carried forward

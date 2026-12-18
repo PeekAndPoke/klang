@@ -85,11 +85,9 @@ MUSCLES = {
 }
 
 
-# His eyes (see sockets.SOCKET): round and wide open, an owl's, each in a round, deep socket; the outer corners hang a
-# little.
-EYES = dict(at=(0.034, 0.012), turn=20.0, half=0.0165, upper=0.0115, lower=0.0105, slant=-4.0, point=0.52,
-            socket=0.010, floor=(0.019, 0.0135, 0.019, 0.0125), rim=(0.028, 0.024, 0.030, 0.024),
-            brow=None)
+# His eyes (see sockets.SOCKET): wide open ovals, each in a round socket; the outer corners hang a little.
+EYES = dict(at=(0.034, 0.012), turn=20.0, half=0.0205, upper=0.0098, lower=0.0082, slant=-3.0, point=0.60,
+            socket=0.006, floor=(0.022, 0.0120, 0.022, 0.0105), rim=(0.028, 0.024, 0.032, 0.024), brow=None)
 
 class Klaue(Figure):
     """The rhythm guitar, "the manager": the shorter, heavier one, portly and sure of himself: a full belly carried

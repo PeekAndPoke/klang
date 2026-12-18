@@ -247,6 +247,7 @@ Python for Blender (run headless as `blender -b --factory-startup -P klangviz/fi
 - `figures.py`: entry point, builds all six and exports or previews them.
 - `figure.py`: the shared skeleton and body shaping steps (one skeleton for all, so every motion fits everyone).
 - `head.py`, `foot.py`: shared builders for a head with face, eyes and hair tail, and for a flat shoe that grows out of the leg.
+- `sockets.py`: eyes in sockets for the heads `figure.py` makes (all but Rune's): a character's `EYES`, a skull made one skin with the head, the skin made fine round the eyes.
 - `beben.py`, `klaue.py`, `rune.py`, `sirene.py`, `skalpell.py`, `wucht.py`: one character each, with its measures and shaping.
 
 ## 7. Things worth knowing

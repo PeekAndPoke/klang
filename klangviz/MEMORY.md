@@ -142,6 +142,7 @@ gates the band's shadows).
   A spec that needs three.js uses the one `withThree` (jsTest `_three_test_helpers.kt`).
 - **Plain data in jsMain**: `Score.kt`, `band/Cast.kt`, `band/StagePlot.kt`, `band/members/` hold no three.js but
   sit in `jsMain`, so their specs run only in the browser.
+- A figure is looked at in the show before it is called done: Blender shows it standing still. A boolean union brings no bones for the second shape's points (the skulls stood still while the heads moved, KLANG-00514).
 
 ## Open threads
 
@@ -170,6 +171,7 @@ gates the band's shadows).
 
 ## History
 
+- 2026-12-18: the five members whose head `figure.py` makes have eyes in sockets of the head, each pair its own (KLANG-00514; `figures/sockets.py`, a character's `EYES`); Beben's head a tenth bigger (`head_size`).
 - 2026-12-17: one clock, the show's: the followers step by the show's time and settle on the first frame and after a
   jump (`ShowStep`, `Follower`); the walk-in's house lights a function of the show's time (KLANG-00542).
 - 2026-12-17: the theatre's doorways open into tunnels with a small light deep inside (KLANG-00564; `tunnel` in `StoneTheatre.wall`, worked out from the look, no shape).

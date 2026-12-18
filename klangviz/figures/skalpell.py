@@ -126,11 +126,11 @@ def carried(z):
     return -(WAS - STOOP) * (lift(z) - lift(NECK))
 
 
-# His eyes (see sockets.SOCKET): the older brother's. Narrow, level almonds set deep under a heavy, straight brow that
-# comes down toward the nose: a grown, serious look. Beben's are of the same family (see beben.EYES).
-EYES = dict(at=(0.034, 0.010), turn=20.0, half=0.0205, upper=0.0050, lower=0.0055, slant=2.0, point=0.85,
-            socket=0.010, floor=(0.022, 0.0075, 0.023, 0.008), rim=(0.029, 0.021, 0.038, 0.026),
-            brow=(0.0055, 0.0125, 0.0060, 9.0))
+# His eyes (see sockets.SOCKET): the older brother's. Level almonds under a light, level brow: a grown, serious look.
+# Beben's are of the same family (see beben.EYES).
+EYES = dict(at=(0.034, 0.010), turn=20.0, half=0.0220, upper=0.0078, lower=0.0065, slant=2.0, point=0.80,
+            socket=0.006, floor=(0.024, 0.0100, 0.024, 0.009), rim=(0.029, 0.022, 0.038, 0.026),
+            brow=(0.0030, 0.0150, 0.0060, 0.0))
 
 
 class Skalpell(Figure):
@@ -148,8 +148,6 @@ class Skalpell(Figure):
     def sculpt(self, w):
         # his chin first, on the shared skin, as it always was drawn: the head stays his
         draw_chin(w.body, w.head, w.hs, 1.0)
-        # (and where his eyes sit is read from this skin, see eyes())
-        self.face = [v.co.copy() for v in w.body.data.vertices if (v.co - w.head.pos).length < 2.2 * w.head.radius]
         # then a finer skin than the shared one: the muscles' edges need it
         clay = refine(w.body, w.P)
         shape_trunk(clay, w.P)

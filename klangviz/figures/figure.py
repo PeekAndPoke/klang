@@ -52,8 +52,6 @@ BASE = dict(
     stoop=0.0,             # how far the head is ahead of the hips, in m
     extras=[],             # (name, parent, offset, radius, depth, is a joint)
     eye=(1.0, 0.35, 0.05), eye_size=1.0,
-    # also read where set: eye_drop (how much lower the eyes sit, in m), eye_shape (an eye's scale) and long_skull
-    # (the eyes sit where a long skull's forehead is)
 )
 
 # The right hand of who picks strings is a little shorter than a plain hand: held half closed, it reaches less far.
@@ -86,6 +84,17 @@ def points(p):
         lift = max(0.0, z - 0.98) / 0.66
         y -= p["stoop"] * lift * lift
         r *= p["scale"].get(group, 1.0) * p["radius"].get(name.rstrip("LR") if name[-1:] in "LR" else name, 1.0)
+        if group == "head":
+            # a bigger head of the same shape ("head_size"): its points stand that much further from its middle,
+            # and are that much thicker (the scale alone made it thicker, hardly higher). What a frame hangs on the
+            # head (extras: a nose, a cap) does not grow with it
+            grow = p.get("head_size", 1.0)
+            middle = out["head"].pos if name != "head" else None
+            r *= grow
+            if middle is not None:
+                at = middle + (Vector((x * H, y * H, z * H)) - middle) * grow
+                out[name] = Point(name, parent, tuple(at), r * (0.5 + 0.5 * H), depth, joint)
+                return
         out[name] = Point(name, parent, (x * H, y * H, z * H), r * (0.5 + 0.5 * H), depth, joint)
 
     for name, parent, pos, r, depth, joint, group in CENTRE:
@@ -178,7 +187,7 @@ def skull(head, size, mat, long=1.30, high=0.107, back=0.030, rise=0.056, tilt=3
     up and back from the brow in one smooth line. With the defaults (the frontwoman's) it is about 1.2 times as long
     as it is high; it is widest from its middle back and only a little narrower at the forehead. The lead guitarist
     passes his own measures: a plain round back of the head. [fine]: how many times finer its mesh is than the plain
-    one: a head whose eyes lie in sockets (sockets.py) cuts them out of it, and the cut follows its faces.
+    one: a head whose eyes lie in sockets (sockets.py) is made one skin with it, and its faces are that skin's.
     """
     high = high * size
     long = 0.098 * size * long
@@ -700,14 +709,13 @@ def fit_limbs(body, P, fits=LIMB_FIT):
     return changed
 
 
-def draw_chin(body, head, hs, strength, drop=1.0, fore=1.0, reach=1.05):
+def draw_chin(body, head, hs, strength, drop=1.0, fore=1.0):
     # The chin is no added piece but the head's own skin, drawn out: the point of the real surface under the front of
     # the face is found, and the skin round it is pulled forward and down, most at that point and fading smoothly
     # round it, narrower across than along, so it comes to a soft point and runs back into the jaw without an edge.
     # [strength]: how far. [drop]: how much of the usual way down the skin is pulled (less: the chin juts forward and
-    # the face is no longer), [fore]: how much of the usual way forward. [reach]: how far from the head's middle, in
-    # its radii, the point is looked for (on a thin neck under a big head the usual reach finds the neck's front).
-    near = [v for v in body.data.vertices if (v.co - head.pos).length < reach * head.radius and v.co.z < head.pos.z]
+    # the face is no longer), [fore]: how much of the usual way forward.
+    near = [v for v in body.data.vertices if (v.co - head.pos).length < 1.05 * head.radius and v.co.z < head.pos.z]
     if near:
         tip = max(near, key=lambda v: -0.62 * (v.co.y - head.pos.y) - 0.78 * (v.co.z - head.pos.z) - 6.0 * abs(v.co.x)).co.copy()
         pull = Vector((0, -0.80 * fore, -0.60 * drop)) * (0.050 * hs * strength)
@@ -770,10 +778,6 @@ def flatten_face(body, head, hs):
         low = smooth((v.co.z - (chin_z - 0.02 * hs)) / (0.025 * hs))
         side = smooth((0.065 * hs - abs(v.co.x)) / (0.03 * hs))
         v.co.y += (front - v.co.y) * high * low * side
-
-
-# How deep an eye's socket is, in metres at a head of normal size
-SOCKET = 0.010
 
 
 # The muscles that show under the skin, each a soft rise drawn out of it: at which point of the figure, where
@@ -853,36 +857,6 @@ def shape_bust(body, chest, H, apart, down, out, size):
             v.co.z -= 0.10 * rise
 
 
-def add_eyes(body, p, head, hs, surface, skins):
-    """
-    [surface]: the points of the head's real surface (skin and skull), taken before the first eye is joined.
-    [skins]: the meshes that make that surface; each eye gets a shallow socket pressed into them.
-    """
-    # The eyes: narrow, in the face, part of the body, moved by the head. Each is set on the real surface: the skin
-    # (and the skull) is looked up in front of the eye's place, and the eye sits half sunk into it, from every side
-    size = p["eye_size"] * hs
-    low = (-0.008 if p.get("long_skull") else 0.012) - p.get("eye_drop", 0.0)
-    for s in (1.0, -1.0):
-        x, z = head.pos.x + 0.034 * s * size, head.pos.z + low * size
-        front = [c.y for c in surface if abs(c.x - x) < 0.020 * hs and abs(c.z - z) < 0.016 * hs]
-        y = (min(front) if front else head.pos.y - head.radius * 0.7) + 0.003 * hs
-        # the socket: the skin round the eye's place goes back a little, most at its middle, a little wider and
-        # higher than the eye; the eye sits that much deeper, so it lies in the skull and not on it
-        deep = SOCKET * hs
-        for skin in skins:
-            for v in skin.data.vertices:
-                if v.co.y < y + 0.030 * hs and abs(v.co.x - x) < 0.07 * hs and abs(v.co.z - z) < 0.05 * hs:
-                    v.co.y += deep * math.exp(-(((v.co.x - x) / (0.024 * size)) ** 2 + ((v.co.z - z) / (0.015 * size)) ** 2) / 2)
-        y += 0.8 * deep
-        bpy.ops.mesh.primitive_uv_sphere_add(radius=0.015 * size, segments=12, ring_count=8, location=(x, y, z))
-        eye = bpy.context.object
-        eye.scale = p.get("eye_shape", (1.5, 0.6, 0.55))        # wide, flat, low: a slit; rounder where set
-        bpy.ops.object.transform_apply(scale=True)
-        eye.data.materials.append(body.data.materials[1])
-        eye.vertex_groups.new(name="head").add(range(len(eye.data.vertices)), 1.0, 'REPLACE')
-        join_into(body, eye)
-
-
 def make_rig(key, P, names, body):
     # The armature: a bone for each joint, from the joint before it; named after the joint it ends at
     arm = bpy.data.armatures.new(key + "_rig")
@@ -921,13 +895,13 @@ class Figure:
     """
     One character of the band. It says who it is ([key]: its file's name and its name in the show), its measures on
     the shared skeleton ([frame], see BASE) and how its body is shaped: [sculpt] (muscles, bust, face, chin), the
-    back of its head where it has one of its own ([back_of_head]), its eyes where they are not the plain ones ([eyes])
+    back of its head where it has one of its own ([back_of_head]), its eyes ([sockets], or [eyes] where the head brings its own)
     and its hair ([hair]). [build] makes the figure:
     the shared steps in their fixed order, the character's own between them.
     """
     key = None
     frame = {}
-    # The eyes, where they lie in sockets of the head (see sockets.SOCKET); None: the plain ones, add_eyes().
+    # The eyes, in sockets of the head (see sockets.SOCKET); None where the head brings its own (head.py).
     sockets = None
 
     def sculpt(self, w):
@@ -939,16 +913,10 @@ class Figure:
         return None
 
     def eyes(self, w, p, back):
-        """The eyes ([p]: the figure's measures, [back]: its own skull, or None): set on the head's real surface, each
-        in a shallow socket pressed into it. A head that brings its eyes with it (head.py) does nothing here."""
-        if self.sockets:
-            set_eyes(w, back, p, self.sockets)
-            return
-        head = w.head
-        surface = [v.co.copy() for v in w.body.data.vertices if (v.co - head.pos).length < 2.2 * head.radius]
-        if back:
-            surface += [v.co.copy() for v in back.data.vertices]
-        add_eyes(w.body, p, head, w.hs, surface, [w.body] + ([back] if back else []))
+        """The eyes ([p]: the figure's measures, [back]: its own skull, or None), each in a socket of the head (see
+        [sockets]). A head that brings its eyes with it (head.py) does nothing here."""
+        if self.sockets is not None:
+            set_eyes(w, p, self.sockets)
 
     def hair(self, w):
         """Hair joined to the body, after the eyes."""
@@ -973,7 +941,7 @@ class Figure:
         self.sculpt(w)
         # a skull of its own, where one is worn, before the eyes: they have to find the forehead it makes
         back = self.back_of_head(w)
-        if back and self.sockets:
+        if back and self.sockets is not None:
             # a socket is cut out of one skin: the skull becomes a part of it first (see sockets.one_skin)
             one_skin(body, back)
             back = None
