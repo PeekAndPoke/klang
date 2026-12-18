@@ -84,6 +84,24 @@ the birds over the sea (KLANG-00528, step 6), the abbey as a ruin (KLANG-00529),
 forest's frame rate (KLANG-00516), the desert statue's body and the blowing sand (KLANG-00519), the crowd's dancing
 (KLANG-00531), necks, thumbs and strings (KLANG-00532), and the older KLANG-00483 and KLANG-00520.
 
+## Where we stand (2026-12-18, evening)
+
+Bucket A, by the maintainer's word of 2026-12-18 ("ok please go ahead then in the proposed order. Should you
+encounter anything 'unforeseen' please let me know"):
+
+- **Layers (KLANG-00541): done.** Every file of the live act stands in a layer, the root's files by name; the
+  shared measures have a package of their own; `LayersSpec` fails on an import that points up.
+- **The frame's order (KLANG-00543): step 1 done.** Five named phases in the old order, the eight one-frame lags
+  written in `frame()`'s KDoc. Open, asked of the maintainer: whether the ground fog's lag at a cut (L5) is fixed.
+- **Lands and theatre (KLANG-00539): done.** No bus, no references; the pull stays; what a land is stands on its
+  line of `VistaLook`.
+- **Time (KLANG-00542): open.** The smooth clock (the show's time running on between two reports of the audio) is
+  a change that is seen, so it waits for the maintainer's word. Also open there: two runs of one build at one frozen
+  second differ in a few of the crowd's lights; the tour's land on a jump (waits for KLANG-00535).
+
+The two hubs (`LiveAct.kt`, `Notstrom.kt`) are still one class each; `LiveAct`'s frame is cut into phases now.
+Next after bucket A: bucket C (the world), then B (the band), then D (direction).
+
 ## Topics
 
 Numbered as they were raised; grouped into buckets, the foundation first, since the other buckets build on it.
@@ -131,3 +149,4 @@ Numbered as they were raised; grouped into buckets, the foundation first, since 
 - 2026-12-17: IN PROGRESS.
 - 2026-12-17: the round begun at the maintainer's word; how it runs written down; time (KLANG-00542) first.
 - 2026-12-17: the fact sheets for KLANG-00543, KLANG-00541 and KLANG-00539 written; time's options put to the maintainer.
+- 2026-12-18: bucket A built but for the smooth clock and the fog's lag at a cut, which wait for the maintainer.
