@@ -5,6 +5,8 @@
 
 package io.peekandpoke.klang.viz.liveact.lights
 
+import io.peekandpoke.klang.viz.liveact.Follower
+import io.peekandpoke.klang.viz.liveact.ShowStep
 import kotlin.math.max
 import kotlin.math.min
 
@@ -14,10 +16,11 @@ import kotlin.math.min
  * on and off in one frame). It goes up from 0 to 1 in [rise] seconds and down from 1 to 0 in [fall] seconds, at an
  * even pace; whoever reads it eases it as they need.
  *
- * It goes by the time between the frames, not by the show's time: a frozen show (`?t=62.1`) or a paused one still
- * comes to the lamp's state.
+ * A [Follower]: it goes by the show's time ([ShowStep.dt]), so it stands while the show stands (a pause), and a
+ * settling frame (the first, a jump in time) puts it where the lamp's state asks at once: a frozen show (`?t=62.1`)
+ * shows the lamp's state from its first frame.
  */
-class FrontFade(val rise: Double, val fall: Double) {
+class FrontFade(val rise: Double, val fall: Double) : Follower {
 
     init {
         require(rise > 0) { "A fade rises in some time: $rise" }
@@ -30,14 +33,19 @@ class FrontFade(val rise: Double, val fall: Double) {
 
     /**
      * Takes it toward [target] (0 to 1; what is not a number counts as 0, the lamp off) by what [dt] seconds allow,
-     * never past it; gives where it stands then. A [dt] below 0 or no number moves nothing.
+     * never past it, or to it at once where it [settle]s; gives where it stands then. A [dt] below 0 or no number
+     * moves nothing.
      */
-    fun follow(target: Double, dt: Double): Double {
+    fun follow(target: Double, dt: Double, settle: Boolean = false): Double {
         // NaN-guard: a target of no number is the lamp off, a time of no number is no time
         val to = if (target != target) 0.0 else target.coerceIn(0.0, 1.0)
         val step = if (dt != dt) 0.0 else max(0.0, dt)
 
-        share = if (to > share) min(to, share + step / rise) else max(to, share - step / fall)
+        share = when {
+            settle -> to
+            to > share -> min(to, share + step / rise)
+            else -> max(to, share - step / fall)
+        }
 
         return share
     }

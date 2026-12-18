@@ -58,7 +58,7 @@ gates the band's shadows).
 - **What burns at the aisles** (KLANG-00526): the land says it (`VistaLook.lights`, `TheatreLights`): fire, or on the
   space ship blue crystals, whose light the stone, the walls and the water take on (`LIGHTS_GLSL`); the pond there is
   black glass over the ship's depth. The fires stand before the fence, where no fog hides a change, so it is eased
-  over 2 s on the page's clock (`TheatreLightsFade`); the wall closed has fire.
+  over 2 s of the show's time (`TheatreLightsFade`); the wall closed has fire.
 - **The floor and the fog** (KLANG-00517): a land never lights the theatre. The fog stays the theatre's dark; the floor
   (plain and mirror) ends where the land has its edge (`FLOOR_EDGE_GLSL`, `floorEdge`) and the painting fades from
   the theatre's dark into the land's ground from there (`vFloorBeyond`).
@@ -78,6 +78,12 @@ gates the band's shadows).
   the show's time alone; only the picture (resolution, quality, smoothness) may differ. State is allowed where it is
   deterministic in those and can settle at a time (a late viewer sees the same); nothing that happens may depend on
   the frame count, the wall clock or unseeded chance (KLANG-00542).
+- **One clock, the show's** (the maintainer, 2026-12-17: "I would not make the show depend on song/music time, rather
+  on the shows time. Then a pause makes sense to stop transitions, like a real pause on a video tape."). Every part
+  that keeps state and eases (a `Follower`) steps by the show's time (`ShowSteps` makes each frame's `ShowStep` in
+  `LiveAct.frame`), so a pause stops it; the first frame and a jump in time settle it where that moment's targets put
+  it to rest, as a page opened then shows it. Only the picture's own matters (frame cost, fps, sharpness, the camera
+  cut's speed, the lacquer room's rate) keep the page's clock (KLANG-00542).
 - **Shared code reads traits, never names a member** (a review rule, KLANG-00544): what is a member's own is on their
   sheet (`band/members/`), what follows an instrument is chosen by the cast's seat (`looksOf(player, kit, marimba)`),
   what follows where they stand is the plot's arrangement (`band/Arrangement.kt`, `StagePlot.arrangement`: the eye
@@ -164,6 +170,8 @@ gates the band's shadows).
 
 ## History
 
+- 2026-12-17: one clock, the show's: the followers step by the show's time and settle on the first frame and after a
+  jump (`ShowStep`, `Follower`); the walk-in's house lights a function of the show's time (KLANG-00542).
 - 2026-12-17: the theatre's doorways open into tunnels with a small light deep inside (KLANG-00564; `tunnel` in `StoneTheatre.wall`, worked out from the look, no shape).
 - 2026-12-17: the standing stones round the audience are carved, gold in the grooves (KLANG-00563; `stage/_around_carvings.kt`, `Around.CARVINGS_*`).
 - 2026-12-17: the figures' files and the statue's are fetched once a page and kept in memory (`files/FetchedFiles`); every use reads its own shapes from them.

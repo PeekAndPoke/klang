@@ -57,4 +57,16 @@ class FrontFadeSpec : StringSpec({
         FrontFade.on(FrontLight(level = Strobe.LOW, strobing = true)) shouldBe 1.0
         FrontFade.on(FrontLight(level = Double.NaN, strobing = false)) shouldBe 0.0
     }
+
+    "settling, it stands where following the target comes to at last, from wherever it was (KLANG-00542)" {
+        listOf(0.0, 0.6, 1.0, 7.0, Double.NaN).forEach { target ->
+            val followed = FrontFade(rise = 1.0, fall = 1.6)
+            val settled = FrontFade(rise = 1.0, fall = 1.6)
+
+            settled.follow(target = 0.3, dt = 5.0)
+            repeat(500) { followed.follow(target = target, dt = 0.02) }
+
+            settled.follow(target = target, dt = 0.0, settle = true) shouldBe followed.share
+        }
+    }
 })

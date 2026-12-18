@@ -70,12 +70,14 @@ of the sound (a recording knows all; live it grows with `add` and forgets with `
 
 `LiveAct.frame()` runs once per animation frame, in this order:
 1. `ShowClock.showTime()` gives `t`. With a song and no `?t=` the music's `Transport.time` is the stage's time. Before the song a
-   walk-in runs (`intro` seconds, counted up to 0 at a click). `show.energyAt(t)` gives `Energy`, stored in `show.energy`.
+   walk-in runs (`intro` seconds, counted up to 0 at a click). `ShowSteps.next(t, stands = clock.stands())` makes the frame's `ShowStep` (the
+   show's time since the last frame, or a settle on the first frame and after a jump): every `Follower` steps by it, so a
+   pause stops them (KLANG-00542). `show.energyAt(t)` gives `Energy`, stored in `show.energy`.
 2. `View.calls(t)` tells the band if the frontwoman's arm is out for the camera (`band.falcon`). Then `Notstrom.glow(...)` and
    `Notstrom.play(t)`: places and poses of every player, from the song's events through each instrument's plan.
 3. Layers over the poses: `eyeContact(...)`, `eyesWarm`, `eyesWaver`, `band.afterPose(t)`, `breathing(...)` (last, it widens
    bones), `band.placeHands(t)`.
-4. `Stage.light(t, house, waiting)`: lamps (`Lights`, plan in `commonMain/.../lights/LightPlan.kt`), time of day (`WorldLight`),
+4. `Stage.light(step, house, waiting)` (`house` from `ShowClock.houseAt(t)`): lamps (`Lights`, plan in `commonMain/.../lights/LightPlan.kt`), time of day (`WorldLight`),
    sun, fog, mirror floor. Then `BandGlow.dim`. Then `ShadowEyes.update` (Sirene's eyes in her shadow) and `Lacquer.light`.
 5. `View.look(t, ...)`: the camera, from `Choreography` (free rounds) or the score's film. Then `Stage.follow()`.
 6. Picture: frame counting, `Sharpness.judge` (steps the pixel ratio down) and `Sharpness.cut` (back up at a cut,

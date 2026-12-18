@@ -5,6 +5,7 @@
 
 package io.peekandpoke.klang.viz.liveact.meet
 
+import io.peekandpoke.klang.viz.liveact.ShowSteps
 import io.peekandpoke.klang.viz.liveact.band.Player
 import io.peekandpoke.klang.viz.liveact.band.dress.DressedBody
 import io.peekandpoke.klang.viz.liveact.band.dress.EyeLook
@@ -51,6 +52,13 @@ class MeetBand private constructor(
     private val shadowEyed: Player?,
     private val shadowEyes: ShadowEyes?,
 ) {
+    /**
+     * Each frame's step on the room's own time (the [pose]'s `t`; there is no show here, and no clock that stands): the
+     * eyes in the shadow cross by it. It never settles: the eyes slide out of her face over a second after the room
+     * appears, as they always did (KLANG-00542 changed nothing seen here).
+     */
+    private val steps = ShowSteps()
+
     companion object {
         /** How far the front member's face turns to the camera: most of the way, as a person looks. */
         private const val LOOK = 0.8
@@ -192,6 +200,7 @@ class MeetBand private constructor(
                 front = FrontLight(level = if (settled) MeetLayout.glowOf(player = shadowEyed, turn = turn) else 0.0, strobing = false),
                 lamp = lamp,
                 planeZ = surfaceZ,
+                step = steps.next(t).copy(settle = false),
             )
         }
     }

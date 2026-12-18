@@ -5,9 +5,11 @@
 
 package io.peekandpoke.klang.viz.liveact.stage
 
+import io.kotest.assertions.withClue
 import io.kotest.core.spec.style.StringSpec
 import io.kotest.matchers.doubles.plusOrMinus
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.shouldNotBe
 
 /** [seconds] of frames of [dt] seconds each with the same wish; gives the last. */
 private fun SceneryManager.run(chosen: VistaLook, shadows: Double, seconds: Double, dt: Double = 0.05): SceneryFrame {
@@ -226,5 +228,72 @@ class SceneryManagerSpec : StringSpec({
 
         scenery.run(chosen = VistaLook.Sea, shadows = 0.0, seconds = 1.0)
         scenery.run(chosen = VistaLook.Forest, shadows = Double.NaN, seconds = 2.5).shown shouldBe VistaLook.Forest
+    }
+
+    "settling, it stands where a show standing at that moment comes to, whatever it showed before (KLANG-00542)" {
+        val wishes = listOf(
+            VistaLook.Sea to 0.0,
+            VistaLook.Sea to 1.0,
+            VistaLook.Forest to 0.2,
+            VistaLook.Space to 1.0,
+            VistaLook.Wall to 1.0,
+            VistaLook.Tour to 0.0,
+            VistaLook.Tour to 1.0,
+        )
+
+        for ((chosen, shadows) in wishes) {
+            // a page opened now, its first frame and then a minute of frames at a standing moment
+            val standing = SceneryManager()
+
+            standing.follow(chosen = chosen, shadows = shadows, dt = 0.0)
+
+            val rest = standing.run(chosen = chosen, shadows = shadows, seconds = 60.0)
+
+            // one that showed something else, then settles at that moment as the show's first frame
+            val settled = SceneryManager()
+
+            settled.run(chosen = VistaLook.Abbey, shadows = 1.0 - shadows, seconds = 3.0)
+            settled.run(chosen = VistaLook.Desert, shadows = shadows, seconds = 1.0)
+
+            withClue("$chosen, shadows $shadows") {
+                settled.follow(chosen = chosen, shadows = shadows, dt = 0.0, settle = true, fresh = true) shouldBe rest
+                // and there it rests: nothing moves after it, at once or a minute on
+                settled.follow(chosen = chosen, shadows = shadows, dt = 0.0) shouldBe rest
+                settled.run(chosen = chosen, shadows = shadows, seconds = 60.0) shouldBe rest
+            }
+        }
+    }
+
+    "a settle in a running show keeps the tour's land and puts only its motions at rest; the first frame starts anew" {
+        for (shadows in listOf(0.0, 1.0)) {
+            val tour = SceneryManager()
+
+            // on through the tour to its third land, the fog half way in
+            var frame = tour.run(chosen = VistaLook.Tour, shadows = 0.0, seconds = 1.0)
+            var rounds = 0
+
+            while (frame.shown != VistaLook.Forest && rounds < 20) {
+                tour.run(chosen = VistaLook.Tour, shadows = 1.0, seconds = 4.0)
+                frame = tour.run(chosen = VistaLook.Tour, shadows = 0.0, seconds = Vista.VEIL_OUT + 4.0)
+                rounds++
+            }
+
+            frame.shown shouldBe VistaLook.Forest
+            tour.run(chosen = VistaLook.Tour, shadows = 1.0, seconds = 0.5).veil shouldBe (0.25 plusOrMinus 1e-9)
+
+            withClue("shadows $shadows") {
+                // a jump: the forest stays, the fog and what it lets show where they rest for it
+                val jumped = tour.follow(chosen = VistaLook.Tour, shadows = shadows, dt = 0.0, settle = true)
+                val forest = SceneryManager().also {
+                    it.follow(chosen = VistaLook.Forest, shadows = shadows, dt = 0.0)
+                }.run(chosen = VistaLook.Forest, shadows = shadows, seconds = 60.0)
+
+                jumped shouldBe forest.copy(shown = VistaLook.Forest)
+
+                // the show's first frame: the tour starts anew, as a page opened now
+                tour.follow(chosen = VistaLook.Tour, shadows = shadows, dt = 0.0, settle = true, fresh = true).shown shouldNotBe
+                    VistaLook.Forest
+            }
+        }
     }
 })

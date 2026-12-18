@@ -26,11 +26,4 @@ class LightsUpSpec : StringSpec({
         LightsUp.level(since = Double.NaN) shouldBe 0.0
         LightsUp.level(since = Double.NEGATIVE_INFINITY) shouldBe 0.0
     }
-
-    "the time is counted frame by frame, a long frame (a hitch) as a quarter of a second, no frame of no number" {
-        LightsUp.advance(since = 1.0, frame = 0.016) shouldBe (1.016 plusOrMinus 1e-12)
-        LightsUp.advance(since = 1.0, frame = 3.0) shouldBe 1.25
-        LightsUp.advance(since = 1.0, frame = -0.5) shouldBe 1.0
-        LightsUp.advance(since = 1.0, frame = Double.NaN) shouldBe 1.0
-    }
 })

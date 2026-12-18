@@ -66,4 +66,14 @@ class WorldFadeSpec : StringSpec({
         fade.follow(target = WorldTime.OFF, dt = -1.0) shouldBe start
         fade.follow(target = WorldTime(on = Double.NaN, night = Double.NaN, ember = Double.NaN), dt = 10.0) shouldBe WorldTime.OFF
     }
+
+    "settling, it stands where following the target comes to at last, from wherever it was (KLANG-00542)" {
+        val ghosts = WorldTime(on = 0.8, night = 1.0, ember = 0.3, ghosts = 1.0, ghostLight = GhostLight.Red, glow = 0.4)
+        val followed = WorldFade(start = WorldTime.OFF)
+        val settled = WorldFade(start = WorldTime(on = 1.0, night = 0.0, ember = 1.0))
+
+        repeat(1000) { followed.follow(target = ghosts, dt = 0.02, turnSeconds = 8.0) }
+
+        settled.follow(target = ghosts, dt = 0.0, turnSeconds = 8.0, settle = true) shouldBe followed.now
+    }
 })

@@ -281,7 +281,7 @@ class VistaSpec : StringSpec({
     "the change between fire and crystals is eased over TURN seconds, both ways, in the crystals' own colour" {
         val fade = TheatreLightsFade()
 
-        fade.follow(to = TheatreLights.Fire, dt = 0.0, first = true)
+        fade.follow(to = TheatreLights.Fire, dt = 0.0, settle = true)
         fade.share shouldBe 0.0
 
         fade.follow(to = TheatreLights.BlueCrystals, dt = TheatreLightsFade.TURN / 4)
@@ -296,10 +296,33 @@ class VistaSpec : StringSpec({
         fade.share shouldBe (0.5 plusOrMinus 1e-12)
         fade.hue shouldBe TheatreLights.BlueCrystals.crystals
 
-        // a frame of no number moves nothing; the first frame is where it is asked to be
+        // a frame of no number moves nothing; a settling frame is where it is asked to be
         fade.follow(to = TheatreLights.Fire, dt = Double.NaN)
         fade.share shouldBe (0.5 plusOrMinus 1e-12)
-        fade.follow(to = TheatreLights.BlueCrystals, dt = 0.0, first = true)
+        fade.follow(to = TheatreLights.BlueCrystals, dt = 0.0, settle = true)
         fade.share shouldBe 1.0
+    }
+
+    "settling, the surrounding and the fire or the crystals stand where following comes to (KLANG-00542)" {
+        val followed = AroundSwap()
+        val settled = AroundSwap()
+
+        followed.follow(wanted = Surrounding.Forest, dt = 0.016)
+        repeat(500) { followed.follow(wanted = Surrounding.Ruins, dt = 0.02) }
+        settled.follow(wanted = Surrounding.Forest, dt = 0.016)
+        settled.follow(wanted = Surrounding.Stones, dt = 1.0)
+        settled.follow(wanted = Surrounding.Ruins, dt = 0.0, settle = true)
+        (settled.shown to settled.share) shouldBe (followed.shown to followed.share)
+
+        listOf(TheatreLights.Fire, TheatreLights.BlueCrystals).forEach { to ->
+            val burning = TheatreLightsFade()
+            val turned = TheatreLightsFade()
+
+            burning.follow(to = TheatreLights.BlueCrystals, dt = 0.0, settle = true)
+            burning.follow(to = TheatreLights.Fire, dt = TheatreLightsFade.TURN / 2)
+            repeat(500) { turned.follow(to = to, dt = 0.02) }
+            burning.follow(to = to, dt = 0.0, settle = true)
+            burning.share shouldBe turned.share
+        }
     }
 })

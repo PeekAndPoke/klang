@@ -5,6 +5,7 @@
 
 package io.peekandpoke.klang.viz.liveact.stage
 
+import io.peekandpoke.klang.viz.liveact.Follower
 import io.peekandpoke.klang.viz.liveact.Switch
 import io.peekandpoke.klang.viz.liveact.Switches
 import io.peekandpoke.klang.viz.liveact.lights.SkyColors
@@ -106,8 +107,11 @@ enum class VistaLook(val word: String, val kind: Int, val around: Surrounding?) 
  * the fog has stood thick all the way ([Vista.SWAP_AT]) after the land was seen through thin fog ([Vista.SEEN_BELOW]).
  * Another land chosen while one is seen waits behind the fog the same way ([changing]: the [SceneryManager] brings
  * the fog in for it). One asked for by the address is open from the first frame.
+ *
+ * A [Follower]: a settling frame forgets the way it came (the land shown, the tour's lands seen) and takes the first
+ * frame's state anew, as a page opened at that moment does; so the tour begins with its first land again.
  */
-class VistaOpening {
+class VistaOpening : Follower {
     /** How far the wall is open, 0 (closed) to 1; below 0 before the first frame. */
     var open: Double = -1.0
         private set
@@ -139,9 +143,18 @@ class VistaOpening {
     /**
      * The wall [dt] seconds on, with [chosen] chosen now and the fog before it [veil] thick ([VistaVeil]); gives how
      * far it is open. [shadows]: how far the band's shadows or the ghosts are wished for now (0 to 1): on the tour, a
-     * land with no screen for them (space) gives way to the next for them (see [tour]).
+     * land with no screen for them (space) gives way to the next for them (see [tour]). [settle]: as on the first
+     * frame, whatever came before.
      */
-    fun follow(chosen: VistaLook, dt: Double, veil: Double = 0.0, shadows: Double = 0.0): Double {
+    fun follow(chosen: VistaLook, dt: Double, veil: Double = 0.0, shadows: Double = 0.0, settle: Boolean = false): Double {
+        if (settle) {
+            open = -1.0
+            shown = VistaLook.Wall
+            seen = false
+            calm = false
+            waiting = null
+        }
+
         val wanted = chosen != VistaLook.Wall
         val first = open < 0.0
 
@@ -161,6 +174,18 @@ class VistaOpening {
         }
 
         return open
+    }
+
+    /**
+     * The tour at rest on [land]: the wall open onto it, nothing waiting, and the land not seen yet (it moves on as
+     * the tour does once it was seen through thin fog). For a settle that keeps the tour's land ([SceneryManager]).
+     */
+    fun hold(land: VistaLook) {
+        open = 1.0
+        shown = land
+        seen = false
+        calm = false
+        waiting = null
     }
 
     /**
@@ -243,16 +268,19 @@ class VistaOpening {
  * have gone, so the land shows (the maintainer, 2026-12-11: "The fog can be dense when the shadow / ghosts are shown,
  * otherwise it might thin out to give way to the look into the landscape").
  */
-class VistaVeil {
+class VistaVeil : Follower {
     /** How thick the fog is, 0 (thin, the land shows) to 1 (a screen); below 0 before the first frame. */
     var thick: Double = -1.0
         private set
 
-    /** The fog [dt] seconds on, with the shadows or the ghosts shown [shown] that far (0 to 1); gives how thick. */
-    fun follow(shown: Double, dt: Double): Double {
+    /**
+     * The fog [dt] seconds on, with the shadows or the ghosts shown [shown] that far (0 to 1); gives how thick. On the
+     * first frame, and where it [settle]s, as thick as they ask at once.
+     */
+    fun follow(shown: Double, dt: Double, settle: Boolean = false): Double {
         val wanted = Vista.veilFor(shown)
 
-        thick = if (thick < 0.0) wanted else Vista.veil(from = thick, toward = wanted, dt = dt)
+        thick = if (settle || thick < 0.0) wanted else Vista.veil(from = thick, toward = wanted, dt = dt)
 
         return thick
     }
@@ -355,9 +383,10 @@ object Vista {
  * Which surrounding stands round the audience, frame by frame, where the land behind the fence asks for its own
  * ([VistaLook.around]): a new one never comes in one frame. The one standing fades out over [Vista.SWAP_FADE] seconds,
  * then the wanted one fades in as long. [shown]: the one standing; [share]: how far it is there (0 to 1), to be
- * multiplied into its presence.
+ * multiplied into its presence. A [Follower]: on its first frame, and on a settling one, the wanted one stands in
+ * full at once.
  */
-class AroundSwap {
+class AroundSwap : Follower {
     var shown: Surrounding? = null
         private set
 
@@ -373,9 +402,9 @@ class AroundSwap {
         share = 1.0
     }
 
-    /** The surrounding [dt] seconds on, with [wanted] wanted now. */
-    fun follow(wanted: Surrounding?, dt: Double) {
-        if (!started) {
+    /** The surrounding [dt] seconds on, with [wanted] wanted now; where it [settle]s, [wanted] in full at once. */
+    fun follow(wanted: Surrounding?, dt: Double, settle: Boolean = false) {
+        if (settle || !started) {
             started = true
             shown = wanted
             share = 1.0

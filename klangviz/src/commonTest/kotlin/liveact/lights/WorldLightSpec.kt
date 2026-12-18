@@ -415,4 +415,19 @@ class WorldLightSpec : StringSpec({
         WorldLight.shadowReach(lamp = Double.NaN, ghosts = 0.0) shouldBe Double.POSITIVE_INFINITY
         WorldLight.shadowReach(lamp = 7.5, ghosts = Double.NaN) shouldBe Double.POSITIVE_INFINITY
     }
+
+    "where the lamp's creep and its ease come to rest: settling puts it there, coming or going (KLANG-00542)" {
+        listOf(true, false).forEach { coming ->
+            var creep = if (coming) 0.0 else WorldLight.GHOST_APPROACH
+            var shown = creep
+
+            repeat(5000) {
+                creep = WorldLight.ghostCreep(from = creep, coming = coming, dt = 0.02)
+                shown = WorldLight.ghostEase(from = shown, to = creep, dt = 0.02)
+            }
+
+            WorldLight.ghostRest(coming) shouldBe creep
+            WorldLight.ghostRest(coming) shouldBe (shown plusOrMinus 1e-9)
+        }
+    }
 })

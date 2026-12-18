@@ -15,15 +15,18 @@ class WorldCourseSpec : StringSpec({
     val night = WorldTime(on = 1.0, night = 1.0, ember = 0.0)
     val day = WorldTime(on = 1.0, night = 0.0, ember = 0.0)
 
-    "without an opening the stage starts where the look asks at the song's start, at once, and follows it" {
+    "without an opening the stage starts where the look asks at that moment, at once, and follows it" {
         val course = WorldCourse(opening = WorldLook.Off)
 
         course.follow(t = -15.0, look = WorldLook.Night, dt = 0.0) shouldBe night
         course.opens shouldBe false
         course.follow(t = -14.0, look = WorldLook.Day, dt = 1.5).night shouldBe (0.5 plusOrMinus 1e-12)
 
-        // the drift a quarter round before the song starts at the song's own start, the day, as it always did
-        WorldCourse(opening = WorldLook.Off, period = 30.0).follow(t = -7.5, look = WorldLook.Drift, dt = 0.0) shouldBe day
+        // the drift a quarter round before the song: where it is then, as a frozen show there comes to rest (until
+        // 2026-12-17 it started at the song's own start and drifted there over the frames)
+        // (a quarter round from the song's start, the day, is half way to the night)
+        WorldCourse(opening = WorldLook.Off, period = 30.0).follow(t = -7.5, look = WorldLook.Drift, dt = 0.0).night shouldBe
+            (0.5 plusOrMinus 1e-12)
     }
 
     "with an opening the stage stands in its world from the first frame before the song, whatever the look asks" {
@@ -125,5 +128,30 @@ class WorldCourseSpec : StringSpec({
             WorldTime(on = 1.0, night = 1.0, ember = 0.0, ghosts = 1.0, ghostLight = GhostLight.Red)
         course.follow(t = 21.0, look = WorldLook.Day, dt = 21.0, ghost = GhostLight.Red) shouldBe day.copy(ghostLight = GhostLight.Red)
         course.opens shouldBe false
+    }
+
+    "settling, it stands where following comes to at that moment, whatever it showed before (KLANG-00542)" {
+        // in the song: where a show standing at that moment comes to, from another world and another time
+        val followed = WorldCourse(opening = WorldLook.Ember, period = 30.0)
+        val settled = WorldCourse(opening = WorldLook.Ember, period = 30.0)
+
+        followed.follow(t = 1.0, look = WorldLook.Day, dt = 0.0)
+        repeat(1000) { followed.follow(t = 7.0, look = WorldLook.Drift, dt = 0.02) }
+        settled.follow(t = -3.0, look = WorldLook.Night, dt = 0.0)
+        settled.follow(t = 2.0, look = WorldLook.Night, dt = 5.0)
+
+        val rest = followed.follow(t = 7.0, look = WorldLook.Drift, dt = 0.0)
+
+        settled.follow(t = 7.0, look = WorldLook.Drift, dt = 0.0, settle = true) shouldBe rest
+        settled.opens shouldBe false
+
+        // a jump back to before the song: in the opening's world again, as a page opened then shows it
+        settled.follow(t = -5.0, look = WorldLook.Day, dt = 0.0, settle = true) shouldBe ember
+        settled.opens shouldBe true
+
+        // but a world chosen by hand ended the opening for good
+        settled.chosen()
+        settled.follow(t = -5.0, look = WorldLook.Day, dt = 0.0, settle = true) shouldBe day
+        settled.opens shouldBe false
     }
 })

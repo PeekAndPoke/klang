@@ -124,13 +124,13 @@ class ShowClockSpec : StringSpec({
             notice.style.display shouldBe "none"
             notice.textContent shouldBe ""
             // not started yet: the house is dark
-            clock.houseAt() shouldBe 0.07
+            clock.houseAt(t = clock.showTime()) shouldBe 0.07
 
             clock.start()
 
             // the lamps come on with the start, no click needed
             clock.waiting() shouldBe true
-            (clock.houseAt() > 0.07) shouldBe true
+            (clock.houseAt(t = clock.showTime()) > 0.07) shouldBe true
             asked.calls shouldBe emptyList()
         } finally {
             clock.dispose()
@@ -156,7 +156,7 @@ class ShowClockSpec : StringSpec({
         try {
             clock.showTime() shouldBe 62.1
             clock.waiting() shouldBe false
-            clock.houseAt() shouldBe 1.0
+            clock.houseAt(t = clock.showTime()) shouldBe 1.0
         } finally {
             clock.dispose()
         }
@@ -173,7 +173,7 @@ class ShowClockSpec : StringSpec({
             notice.textContent shouldBe "click to start"
             clock.waiting() shouldBe true
             clock.showTime() shouldBe -15.0
-            clock.houseAt() shouldBe 0.07
+            clock.houseAt(t = clock.showTime()) shouldBe 0.07
 
             press("ArrowRight")
             asked.calls shouldBe listOf("play")
@@ -208,7 +208,7 @@ class ShowClockSpec : StringSpec({
         window.dispatchEvent(Event("click"))
         asked.calls shouldBe listOf("release")
         // the click started no walk-in: the house is as dark as before it
-        clock.houseAt() shouldBe 0.07
+        clock.houseAt(t = clock.showTime()) shouldBe 0.07
     }
 
     "music that is someone else's is followed: its time at once, no walk-in, no key, no click, nothing started" {
@@ -218,7 +218,7 @@ class ShowClockSpec : StringSpec({
 
         try {
             clock.waiting() shouldBe false
-            clock.houseAt() shouldBe 1.0
+            clock.houseAt(t = clock.showTime()) shouldBe 1.0
             // no "click to start": there is nothing to start
             notice.style.display shouldBe "none"
             notice.textContent shouldBe ""
@@ -253,12 +253,12 @@ class ShowClockSpec : StringSpec({
         val clock = ShowClock(show = show, notice = notice, intro = 15.0, begun = true, opens = true)
 
         try {
-            clock.houseAt() shouldBe 0.0
+            clock.houseAt(t = clock.showTime()) shouldBe 0.0
 
             clock.start()
 
             // the walk-in has just begun: hardly any light yet, and no flash of lamps switched on
-            (clock.houseAt() < 0.01) shouldBe true
+            (clock.houseAt(t = clock.showTime()) < 0.01) shouldBe true
         } finally {
             clock.dispose()
         }
@@ -269,7 +269,7 @@ class ShowClockSpec : StringSpec({
             val show = Show(seed = 1, music = Counted(Asked()), frozen = t)
             val clock = ShowClock(show = show, notice = null, intro = 15.0, opens = true)
 
-            return clock.houseAt().also { clock.dispose() }
+            return clock.houseAt(t = clock.showTime()).also { clock.dispose() }
         }
 
         frozenAt(-15.0) shouldBe 0.0
@@ -284,12 +284,12 @@ class ShowClockSpec : StringSpec({
         val clock = ShowClock(show = show, notice = null, intro = 15.0, opens = true)
 
         try {
-            clock.houseAt() shouldBe 0.0
+            clock.houseAt(t = clock.showTime()) shouldBe 0.0
 
             clock.start()
 
             // the walk-in has just begun: hardly any light yet
-            (clock.houseAt() < 0.01) shouldBe true
+            (clock.houseAt(t = clock.showTime()) < 0.01) shouldBe true
         } finally {
             clock.dispose()
         }
@@ -301,7 +301,7 @@ class ShowClockSpec : StringSpec({
 
         try {
             clock.start()
-            clock.houseAt() shouldBe 1.0
+            clock.houseAt(t = clock.showTime()) shouldBe 1.0
         } finally {
             clock.dispose()
         }
@@ -389,6 +389,70 @@ class ShowClockSpec : StringSpec({
             next.calls shouldBe emptyList()
             (clock.showTime() < 1.0) shouldBe true
             next.calls shouldBe emptyList()
+        } finally {
+            clock.dispose()
+        }
+    }
+
+    "the show's time stands frozen, paused or before the click; it runs in the walk-in, with the music, between songs" {
+        // frozen
+        val frozen = ShowClock(show = Show(seed = 1, music = Counted(Asked()), frozen = 62.1), notice = null, intro = 15.0)
+
+        frozen.stands() shouldBe true
+        frozen.dispose()
+
+        // no song: the page's clock runs
+        val songless = ShowClock(show = Show(seed = 1, music = Counted(Asked(), song = null)), notice = null, intro = 15.0)
+
+        songless.start()
+        songless.stands() shouldBe false
+        songless.dispose()
+
+        // the show's own music: before the click it stands; the walk-in runs; the music runs, paused it stands; and
+        // between two songs the time runs on
+        val asked = Asked()
+        val clock = ShowClock(show = Show(seed = 1, music = Counted(asked)), notice = null, intro = 15.0)
+
+        try {
+            clock.stands() shouldBe true
+            window.dispatchEvent(Event("click"))
+            clock.stands() shouldBe false
+            press("ArrowRight")
+            asked.calls shouldBe listOf("play")
+            clock.stands() shouldBe false
+            press("Space")
+            asked.calls shouldBe listOf("play", "pause")
+            clock.stands() shouldBe true
+            press("Space")
+            clock.stands() shouldBe false
+            clock.hush()
+            clock.stands() shouldBe false
+        } finally {
+            clock.dispose()
+        }
+
+        // music that is someone else's: it stands while it is (not heard yet), runs while it plays
+        val followed = Asked(own = false)
+        val following = ShowClock(show = Show(seed = 1, music = Counted(followed)), notice = null, intro = 15.0)
+
+        try {
+            following.stands() shouldBe true
+            followed.standing = false
+            following.stands() shouldBe false
+        } finally {
+            following.dispose()
+        }
+    }
+
+    "a show that opens: the house light rises with the show's time through the walk-in" {
+        val show = Show(seed = 1, music = Counted(Asked()))
+        val clock = ShowClock(show = show, notice = null, intro = 15.0, begun = true, opens = true)
+
+        try {
+            clock.start()
+            clock.houseAt(t = -15.0) shouldBe 0.0
+            clock.houseAt(t = -7.5) shouldBe (0.25 plusOrMinus 1e-12)
+            clock.houseAt(t = 0.0) shouldBe 1.0
         } finally {
             clock.dispose()
         }

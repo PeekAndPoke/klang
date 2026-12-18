@@ -5,7 +5,6 @@
 
 package io.peekandpoke.klang.viz.liveact.lights
 
-import io.peekandpoke.klang.viz.liveact.fromTyping
 import io.peekandpoke.klang.viz.liveact.Show
 import io.peekandpoke.klang.viz.liveact.Three
 import io.peekandpoke.klang.viz.liveact.vec
@@ -19,9 +18,6 @@ import io.peekandpoke.kraft.addons.threejs.js.Color
 import io.peekandpoke.kraft.addons.threejs.js.Scene
 import io.peekandpoke.kraft.addons.threejs.js.SpotLight
 import io.peekandpoke.kraft.addons.threejs.js.Vector3
-import kotlinx.browser.window
-import org.w3c.dom.events.Event
-import org.w3c.dom.events.KeyboardEvent
 
 /**
  * A lamp of the stage: its [light], the intensity it gives at full ([base]), its own number for its flicker
@@ -43,7 +39,8 @@ class Lamp(val light: SpotLight, val base: Double, val seed: Double, val group: 
  * [shadows] asks; at another quality while the show plays: [shadows]. [opens] and [trials]: the light plan's (see
  * [LightPlan]).
  *
- * Listens for the key f on the window (trying the front lamp's colours): [dispose] stops that.
+ * The key f (trying the front lamp's colours, [tryFront]) is heard by the live act, with every other key that changes
+ * a look by hand.
  */
 class Lights(
     show: Show,
@@ -78,15 +75,6 @@ class Lights(
 
     /** The front lamp's colour tried by hand: an index into [FrontColors.TRY], -1 while the show has the lamp. */
     private var tried = -1
-
-    /** The key f: the front lamp in the next colour to try, after the last back to the show. */
-    private val onKey: (Event) -> Unit = { event ->
-        val key = event as? KeyboardEvent
-
-        if (key != null && !event.fromTyping() && key.key.lowercase() == "f" && !key.ctrlKey && !key.metaKey && !key.altKey) {
-            tryFront()
-        }
-    }
 
     /**
      * The front lamp by hand, as the key f: full on in the next colour to try ([FrontColors.TRY]), after the last
@@ -206,7 +194,6 @@ class Lights(
             MainLamp(lamp = lamp, home = lamp.light.position.clone(), side = side)
         }
 
-        window.addEventListener("keydown", onKey)
     }
 
     /**
@@ -368,11 +355,6 @@ class Lights(
      */
     fun ambient(level: Double) {
         ambient.intensity = AMBIENT * level
-    }
-
-    /** Stops listening for the key f on the window. */
-    fun dispose() {
-        window.removeEventListener("keydown", onKey)
     }
 
     private companion object {

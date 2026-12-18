@@ -5,6 +5,9 @@
 
 package io.peekandpoke.klang.viz.liveact.stage
 
+import io.peekandpoke.klang.viz.liveact.Follower
+import io.peekandpoke.klang.viz.liveact.ShowStep
+
 /**
  * What a scenery behind the fence offers ([VistaLook.offers]), so that what asks for a look gets it only where the
  * scenery shown has room for it (the maintainer, 2026-12-13: "each scenery also needs to provide what it can do. F.e.
@@ -85,8 +88,17 @@ data class SceneryFrame(
  *   stands thick ([Vista.SWAP_AT]), and the fog thins again. During a change only what both offer is on.
  * - The fence and the surroundings go as the wall opens onto a scenery without them, and come back as it closes;
  *   never in one frame (taking [Vista.VEIL_IN] at the least).
+ *
+ * A [Follower]: it steps by the show's time, and a settling frame (the first, a jump in time) forgets the way it came
+ * and stands as a page opened at that moment stands once it has waited: the land chosen open, the fog as thick as
+ * the shadows ask, and on the tour its first land, or the next where the fog stands thick before it (see [follow]).
+ *
+ * A known gap against the north star (KLANG-00542): which land the tour shows depends on the way it came (when the
+ * fog stood thick), not on the show's time alone. A settle in a running show (a jump, not the first frame) keeps the
+ * tour's land as it is and puts only the motions at rest; a page opened at that moment would show another land. It
+ * can be told from the time once the concert's timeline keeps the tour's changes as facts with a time (KLANG-00535).
  */
-class SceneryManager {
+class SceneryManager : Follower {
     private val opening = VistaOpening()
     private val fog = VistaVeil()
 
@@ -94,27 +106,67 @@ class SceneryManager {
     var frame: SceneryFrame = SceneryFrame.CLOSED
         private set
 
-    /** Whether a frame was decided yet: the first takes everything where it belongs at once. */
+    /** Whether a frame was decided yet: the first settles. */
     private var started = false
 
     /**
      * The scenery [dt] seconds on, with [chosen] chosen now and the band's shadows or the ghosts wanted [shadows] that
      * far (0 to 1: the front lamp's light, or the ghosts' share of the time of day); gives what it shows.
+     *
+     * The first frame, and one that [settle]s: everything where it belongs at once, as a page opened now has it, then
+     * [SETTLE_ROUNDS] waits of [SETTLE_SECONDS] each, so what waits for something else to stand first has come too
+     * (the tour's next land, which comes once the fog stood thick after its first was seen): where a show standing
+     * still at this moment comes to rest. On the tour a settle that is not [fresh] (a jump in a running show, a
+     * change by hand while it stands) keeps the land it shows and puts only the wall, the fog and what they let show
+     * at rest for it (see the class: a known gap). [fresh]: the show's first frame ([ShowStep.first]).
      */
-    fun follow(chosen: VistaLook, shadows: Double, dt: Double): SceneryFrame {
+    fun follow(chosen: VistaLook, shadows: Double, dt: Double, settle: Boolean = false, fresh: Boolean = false): SceneryFrame {
         // NaN-guard: a wish of no number asks for nothing
         val asked = if (shadows > 0.0) shadows else 0.0
-        // the wall first, with the fog as it stood: the tour and a change of land wait for it to stand thick
-        val open = opening.follow(chosen = chosen, dt = dt, veil = maxOf(0.0, fog.thick), shadows = asked).coerceIn(0.0, 1.0)
+
+        if (started && !settle) {
+            return step(chosen = chosen, asked = asked, dt = dt, fresh = false)
+        }
+
+        val kept = opening.shown
+
+        if (started && !fresh && chosen == VistaLook.Tour && kept in VistaLook.LANDS) {
+            // the tour's land kept, its motions at rest for it, at once (no wait: a wait would let the tour move on)
+            opening.hold(kept)
+
+            return step(chosen = chosen, asked = asked, dt = 0.0, fresh = true, held = true)
+        }
+
+        step(chosen = chosen, asked = asked, dt = 0.0, fresh = true)
+
+        repeat(SETTLE_ROUNDS) {
+            step(chosen = chosen, asked = asked, dt = SETTLE_SECONDS, fresh = false)
+        }
+
+        return frame
+    }
+
+    /**
+     * One frame [dt] seconds on; [fresh]: as the first frame, whatever came before. [held]: the wall stands as it was
+     * put ([VistaOpening.hold]), and only what follows it is taken where it belongs.
+     */
+    private fun step(chosen: VistaLook, asked: Double, dt: Double, fresh: Boolean, held: Boolean = false): SceneryFrame {
+        // the wall first, with the fog as it stood (none yet where it starts anew): the tour and a change of land wait
+        // for it to stand thick
+        val before = if (fresh) 0.0 else maxOf(0.0, fog.thick)
+        val open = if (held) {
+            opening.open
+        } else {
+            opening.follow(chosen = chosen, dt = dt, veil = before, shadows = asked, settle = fresh).coerceIn(0.0, 1.0)
+        }
         // during a change of land only what both offer
         val next = opening.waiting
         val own = if (next != null) opening.shown.offers and next.offers else opening.shown.offers
         val offers = if (open > 0.0) own else VistaLook.Wall.offers
         val wanted = maxOf(if (offers.screen) asked else 0.0, if (next != null) 1.0 else 0.0)
-        val veil = fog.follow(shown = wanted, dt = dt)
+        val veil = fog.follow(shown = wanted, dt = dt, settle = fresh)
         // how far the land is hidden: behind the closing wall, and behind the fog where it thickens into a screen
         val hidden = 1.0 - open * (1.0 - if (own.screen) veil else 0.0)
-        val first = !started
 
         started = true
         frame = SceneryFrame(
@@ -122,9 +174,9 @@ class SceneryManager {
             next = next,
             open = open,
             veil = veil,
-            screen = rise(from = frame.screen, to = smooth(from = HIDDEN_FROM, to = 1.0, x = hidden), dt = dt, first = first),
-            fence = toward(from = frame.fence, to = if (own.fence) 1.0 else 1.0 - open, dt = dt, first = first),
-            surroundings = toward(from = frame.surroundings, to = if (own.surroundings) 1.0 else 1.0 - open, dt = dt, first = first),
+            screen = rise(from = frame.screen, to = smooth(from = HIDDEN_FROM, to = 1.0, x = hidden), dt = dt, first = fresh),
+            fence = toward(from = frame.fence, to = if (own.fence) 1.0 else 1.0 - open, dt = dt, first = fresh),
+            surroundings = toward(from = frame.surroundings, to = if (own.surroundings) 1.0 else 1.0 - open, dt = dt, first = fresh),
             offers = offers,
         )
 
@@ -141,6 +193,18 @@ class SceneryManager {
 
         /** How long the shadows and the ghosts take at the least to come in all the way, in seconds. */
         const val SCREEN_RISE = 0.3
+
+        /**
+         * How long each wait of a settling frame is, in seconds ([follow]): longer than anything here takes to come all
+         * the way (the slowest, the fog thinning, [Vista.VEIL_OUT]; the wall opening, [Vista.OPENING]).
+         */
+        const val SETTLE_SECONDS = 60.0
+
+        /**
+         * How many waits a settling frame takes ([follow]): one for what the first frame starts, one for what waits for
+         * it to stand (the tour's next land behind thick fog), and one to spare.
+         */
+        const val SETTLE_ROUNDS = 3
 
         /** [to] at once on the [first] frame and where it is lower; else up from [from] by [dt] / [SCREEN_RISE] at most. */
         private fun rise(from: Double, to: Double, dt: Double, first: Boolean): Double =

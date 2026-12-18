@@ -5,7 +5,9 @@
 
 package io.peekandpoke.klang.viz.liveact.stage
 
+import io.peekandpoke.klang.viz.liveact.Follower
 import io.peekandpoke.klang.viz.liveact.Show
+import io.peekandpoke.klang.viz.liveact.ShowStep
 import io.peekandpoke.klang.viz.liveact.Three
 import io.peekandpoke.klang.viz.liveact.Trials
 import io.peekandpoke.klang.viz.liveact.band.dress.dressLevel
@@ -241,9 +243,6 @@ class Stage(
      */
     var glow = 1.0
         private set
-
-    /** When the last [light] ran, in milliseconds of the page; none before the first. */
-    private var lightAt = Double.NaN
 
     /** The drummer's riser. */
     private val riser: Riser
@@ -644,17 +643,16 @@ class Stage(
     }
 
     /**
-     * Sets every lamp for this frame at [t]: [house] 0 dark to 1; [waiting]: before the click; all at the time of day
-     * ([world]). Then the fence and its sun, where it stands, the fog, which the lamps (and the sun) light, and the crowd.
+     * Sets every lamp for this frame at the show's time of [step]: [house] 0 dark to 1; [waiting]: before the click;
+     * all at the time of day ([world]). Then the fence and its sun, where it stands, the fog, which the lamps (and the
+     * sun) light, and the crowd. What follows at a pace of its own (the time of day, the scenery, the fades) steps by
+     * the show's time since the frame before ([ShowStep.dt]: it stands while the show stands), and on a settling frame
+     * (the first, a jump in time) stands where this moment's targets put it to rest ([Follower]).
      */
-    fun light(t: Double, house: Double, waiting: Boolean) {
-        val nowMs = window.performance.now()
-        // the time since the last frame, for what follows the front lamp at its own pace; a long gap (a hidden page,
-        // the first frame) counts as a short one
-        val dt = if (lightAt.isNaN()) 0.0 else ((nowMs - lightAt) / 1000).coerceIn(0.0, 0.25)
-
-        lightAt = nowMs
-
+    fun light(step: ShowStep, house: Double, waiting: Boolean) {
+        val t = step.t
+        val dt = step.dt
+        val settle = step.settle
         val front = lights.frontAt(t, waiting)
 
         // in a show that opens, what gives light of its own comes up with the house, from pitch black (see opens)
@@ -683,27 +681,11 @@ class Stage(
             dt = dt,
             ghost = if (drifts) WorldVisits.light(t = t, seed = show.seed, scenery = scenery) else variants.ghosts,
             turnSeconds = if (drifts) WorldVisits.TURN_SECONDS else WorldFade.TURN_SECONDS,
+            settle = settle,
         )
 
         // (the faint light everywhere comes up with the house, and goes down where the stage goes dark for the glow)
         lights.ambient(glow * WorldLight.ambientScale(world))
-
-        // while the ghosts come and stay the front lamp creeps toward the band, so they grow for as long as they are
-        // seen; as they fade it goes back, and they shrink again
-        // (only where the fence stands: the wall shows no ghosts, so nothing grows there and no camera goes back)
-        ghostCreep = WorldLight.ghostCreep(
-            from = ghostCreep,
-            coming = look == WorldLook.Ghosts && variants.stage == StageLook.Mesh && backdrop.frame.offers.screen,
-            dt = dt,
-        )
-        ghostNear = WorldLight.ghostEase(from = ghostNear, to = ghostCreep, dt = dt)
-        lights.approach(by = ghostNear, surface = shadowsAt, wider = Fence.GHOST_WIDER)
-        shadowReach = WorldLight.shadowReach(lamp = lights.frontStands - ghostNear, ghosts = WorldLight.ghostShare(world))
-
-        this.front = front
-        this.world = world
-        // the riser's glow beats with the bass drum; in the ghosts, where the stage is all but dark, it nearly goes
-        riser.light(level = glow * (1.0 - 0.85 * WorldLight.ghostShare(world)), sinceKick = sinceKick(t))
 
         // the one that stands: the other is hidden and kept as it was
         val wall = if (variants.stage == StageLook.Wall) wall else null
@@ -714,7 +696,34 @@ class Stage(
         val held = max(FrontFade.level(front), WorldLight.ghostShare(world))
         // the scenery behind the fence: the shadows and the ghosts ask for its screen, and show only as far as it is
         // there and hides the land ([SceneryManager]); where the fence is hidden it stands as it was
-        val behind = if (fence != null) backdrop.follow(chosen = variants.vista, shadows = held, dt = dt) else backdrop.frame
+        val behind = if (fence != null) {
+            backdrop.follow(chosen = variants.vista, shadows = held, dt = dt, settle = settle, fresh = step.first)
+        } else {
+            backdrop.frame
+        }
+
+        // while the ghosts come and stay the front lamp creeps toward the band, so they grow for as long as they are
+        // seen; as they fade it goes back, and they shrink again
+        // (only where the fence stands: the wall shows no ghosts, so nothing grows there and no camera goes back; and
+        // only where the scenery standing this frame offers them a screen)
+        val coming = look == WorldLook.Ghosts && variants.stage == StageLook.Mesh && behind.offers.screen
+
+        if (settle) {
+            ghostCreep = WorldLight.ghostRest(coming)
+            ghostNear = ghostCreep
+        } else {
+            ghostCreep = WorldLight.ghostCreep(from = ghostCreep, coming = coming, dt = dt)
+            ghostNear = WorldLight.ghostEase(from = ghostNear, to = ghostCreep, dt = dt)
+        }
+
+        lights.approach(by = ghostNear, surface = shadowsAt, wider = Fence.GHOST_WIDER)
+        shadowReach = WorldLight.shadowReach(lamp = lights.frontStands - ghostNear, ghosts = WorldLight.ghostShare(world))
+
+        this.front = front
+        this.world = world
+        // the riser's glow beats with the bass drum; in the ghosts, where the stage is all but dark, it nearly goes
+        riser.light(level = glow * (1.0 - 0.85 * WorldLight.ghostShare(world)), sinceKick = sinceKick(t))
+
         // the theatre's floor ends where the open land has its edge (floorEdge); with the wall, or none open, the
         // plateau's
         edge.value = if (fence != null && behind.open > 0.0) floorEdge(behind.shown) else 0.0
@@ -729,7 +738,7 @@ class Stage(
 
         // the sky has a light of its own over the theatre of stone; over the open ground it is the night sky as made
         val skyLight = if (variants.theatre == TheatreLook.Tiers) SkyLight.at(world) else null
-        val beyond = opening.follow(target = held, dt = dt) * WorldLight.beyond(world) * glow * behind.screen
+        val beyond = opening.follow(target = held, dt = dt, settle = settle) * WorldLight.beyond(world) * glow * behind.screen
 
         if (fence != null) {
             val sun = lights.sun(t = t, house = house, front = front, into = sunColor, world = world)
@@ -778,6 +787,7 @@ class Stage(
         val parting = clearing.follow(
             target = if (variants.partsHaze) max(FrontFade.level(front), WorldLight.ghostClearing(world)) else 0.0,
             dt = dt,
+            settle = settle,
         )
 
         if (fence != null) {
@@ -800,7 +810,11 @@ class Stage(
         groundFog?.update(t, lights.lamps, camera)
 
         // the underworld comes and goes in the mirror where it is chosen and the mirror is drawn
-        val under = underworldFade.follow(target = if (variants.underworlds(reflectionQuality)) 1.0 else 0.0, dt = dt)
+        val under = underworldFade.follow(
+            target = if (variants.underworlds(reflectionQuality)) 1.0 else 0.0,
+            dt = dt,
+            settle = settle,
+        )
 
         mirror?.underworld(under)
 
@@ -822,11 +836,11 @@ class Stage(
             aroundSwap.hold(wanted)
             landsAround = coming != null
         } else if (landOpen > 0.0 && land != null && course.surrounding != null) {
-            aroundSwap.follow(wanted = land, dt = dt)
+            aroundSwap.follow(wanted = land, dt = dt, settle = settle)
             landsAround = true
         } else if (landsAround && course.surrounding != null && (aroundSwap.shown != course.surrounding || aroundSwap.share < 1.0)) {
             // the land has gone: back to the course's own by fading out and in too
-            aroundSwap.follow(wanted = course.surrounding, dt = dt)
+            aroundSwap.follow(wanted = course.surrounding, dt = dt, settle = settle)
         } else {
             aroundSwap.hold(course.surrounding)
             landsAround = false
@@ -862,6 +876,7 @@ class Stage(
                 TheatreLights.Fire
             },
             dt = dt,
+            settle = settle,
         )
     }
 
@@ -953,12 +968,10 @@ class Stage(
     }
 
     /**
-     * Stops what the stage listens for (the key f, which tries the front lamp's colours) and frees what the fog, the
-     * mirror, the surroundings and the [toolbox] hold (the floor has its own material again). The rest is in the scene
-     * and is freed with it.
+     * Frees what the fog, the mirror, the surroundings and the [toolbox] hold (the floor has its own material again).
+     * The rest is in the scene and is freed with it.
      */
     fun dispose() {
-        lights.dispose()
         fogs.values.forEach { it.dispose() }
         fogs.clear()
         mirror?.dispose()

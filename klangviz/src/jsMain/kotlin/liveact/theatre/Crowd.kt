@@ -159,8 +159,8 @@ class Crowd(private val scene: Scene, look: TheatreLook = TheatreLook.Open) {
      * [low] its low end; [beat] the time in beats; [level] how bright they are (0 to 1: the stage's light coming up
      * in a show that opens, from pitch black; 1 otherwise); [sky] the sky's own light at this time of day, which the
      * theatre of stone's water mirrors (none: the night sky as made); [burning] what burns at its aisles, as the land
-     * behind the fence has it (KLANG-00526), the change toward it eased by [dt], the seconds since the last frame on
-     * the page's clock (the land changes on it too, also while the show waits or a song is paused).
+     * behind the fence has it (KLANG-00526), the change toward it eased by [dt], the show's time since the last frame,
+     * and where it [settle]s (a jump in time; the first frame too) where it is asked to be at once.
      */
     fun update(
         t: Double,
@@ -172,10 +172,12 @@ class Crowd(private val scene: Scene, look: TheatreLook = TheatreLook.Open) {
         sky: SkyColors? = null,
         burning: TheatreLights = TheatreLights.Fire,
         dt: Double = 0.0,
+        settle: Boolean = false,
     ) {
         stone?.sky(sky)
-        // the change between fire and crystals eased over the frames; on the first, where it is asked to be
-        burnt.follow(to = burning, dt = dt, first = !followed)
+        // the change between fire and crystals eased over the frames; on the first, and on a settling one, where it is
+        // asked to be
+        burnt.follow(to = burning, dt = dt, settle = settle || !followed)
         followed = true
         stone?.lights(burnt)
         time.value = t

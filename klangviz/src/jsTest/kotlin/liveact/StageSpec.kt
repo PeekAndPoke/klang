@@ -113,7 +113,7 @@ private val LOW = FogQuality.Low.layers
  */
 class StageSpec : StringSpec({
 
-    "a stage listens for a key on the window while it stands, and no longer once it is given up" {
+    "a stage listens for no key on the window: the live act hears them all, the key f too (KLANG-00542)" {
         withThree { three ->
             Three.addon = three
 
@@ -123,7 +123,7 @@ class StageSpec : StringSpec({
             val left = listenersLeft("keydown") { left ->
                 val stage = Stage(show = Show(seed = 1), scene = scene, camera = camera, renderer = standInRenderer(), kick = KICK)
 
-                left.size shouldBe 1
+                left.size shouldBe 0
                 stage.dispose()
             }
 
@@ -596,8 +596,8 @@ class StageSpec : StringSpec({
                 scene.children.size shouldBe 18 + HIGH
 
                 // a frame's light step runs on it, before the song and in it
-                stage.light(t = -5.0, house = 0.07, waiting = true)
-                stage.light(t = 62.0, house = 1.0, waiting = false)
+                stage.lightAt(t = -5.0, house = 0.07, waiting = true)
+                stage.lightAt(t = 62.0, house = 1.0, waiting = false)
 
                 // the sky goes with the camera, once the stage is told where the camera stands this frame: its
                 // stars, its moon, its shooting star and its dome are the one group in the scene that holds stars
@@ -635,14 +635,14 @@ class StageSpec : StringSpec({
             var freed = 0
 
             try {
-                stage.light(t = 62.0, house = 1.0, waiting = false)
+                stage.lightAt(t = 62.0, house = 1.0, waiting = false)
 
                 // one drawing, into a picture of its own, and the renderer draws to where it drew before
                 drawnInto.size shouldBe 1
                 (drawnInto[0] !== "the screen") shouldBe true
                 (target === "the screen") shouldBe true
 
-                stage.light(t = 62.1, house = 1.0, waiting = false)
+                stage.lightAt(t = 62.1, house = 1.0, waiting = false)
                 drawnInto.size shouldBe 2
 
                 // the picture the sheets read is the one drawn into; it is freed when the stage is given up
@@ -666,7 +666,7 @@ class StageSpec : StringSpec({
             drawnInto.clear()
 
             try {
-                third.light(t = 62.0, house = 1.0, waiting = false)
+                third.lightAt(t = 62.0, house = 1.0, waiting = false)
                 drawnInto.size shouldBe 0
                 plain.children.count { it.asDynamic().material?.uniforms?.uHeight != null } shouldBe HIGH
             } finally {
@@ -745,12 +745,12 @@ class StageSpec : StringSpec({
                 scene.children.size shouldBe 18 + LOW
                 (maps.width.unsafeCast<Int>() to maps.height.unsafeCast<Int>()) shouldBe (2 * 384 to 1 * 324)
                 low.map { it.asDynamic().material.uniforms.uCell.value.x.unsafeCast<Double>() } shouldBe listOf(0.0, 1.0)
-                stage.light(t = 62.0, house = 1.0, waiting = false)
+                stage.lightAt(t = 62.0, house = 1.0, waiting = false)
 
                 // off: no sheet at all; and back to a fog
                 stage.fog(FogQuality.Off)
                 scene.children.size shouldBe 18
-                stage.light(t = 62.1, house = 1.0, waiting = false)
+                stage.lightAt(t = 62.1, house = 1.0, waiting = false)
                 stage.fog(FogQuality.High)
                 sheetsOf(scene).size shouldBe HIGH
             } finally {
@@ -822,7 +822,7 @@ class StageSpec : StringSpec({
                 // the inner lamp behind casts none, the low front lamp still does
                 spots.single { it.position.x == 0.0 && it.position.z == -7.0 }.castShadow.unsafeCast<Boolean>() shouldBe false
                 spots.single { it.position.z == 10.5 }.castShadow.unsafeCast<Boolean>() shouldBe true
-                stage.light(t = 62.0, house = 1.0, waiting = false)
+                stage.lightAt(t = 62.0, house = 1.0, waiting = false)
 
                 mapsMade()
                 stage.shadows(ShadowQuality.High)
@@ -867,7 +867,7 @@ class StageSpec : StringSpec({
 
                 haze.size shouldBe HIGH
                 haze.all { it.rotation.x == 0.0 && it.visible } shouldBe true
-                stage.light(t = 62.0, house = 1.0, waiting = false)
+                stage.lightAt(t = 62.0, house = 1.0, waiting = false)
 
                 // the mesh and the surface behind it: pieces of a ring as large as the fence's curve (the posts are
                 // narrow upright cylinders, the theatre's rim a whole ring)
@@ -894,7 +894,7 @@ class StageSpec : StringSpec({
                 fence.none { it.visible } shouldBe true
                 haze.none { it.visible } shouldBe true
                 scene.children.size shouldBe 18 + HIGH + 6 + HIGH
-                stage.light(t = 62.1, house = 1.0, waiting = false)
+                stage.lightAt(t = 62.1, house = 1.0, waiting = false)
 
                 // and to the fence again: the one made before
                 stage.look(StageLook.Mesh)
@@ -964,21 +964,21 @@ class StageSpec : StringSpec({
                 }
 
                 // the ruins, held: their channel, there in full; before the wall the sides are hidden, the horizon is not
-                stage.light(t = 62.0, house = 1.0, waiting = false)
+                stage.lightAt(t = 62.0, house = 1.0, waiting = false)
                 pick() shouldBe listOf(0.0, 1.0, 0.0)
                 shown() shouldBe 1.0
                 listOf(left.visible, right.visible, far.visible) shouldBe listOf(false, false, true)
 
                 // the fence: the sides come
                 stage.look(StageLook.Mesh)
-                stage.light(t = 62.1, house = 1.0, waiting = false)
+                stage.lightAt(t = 62.1, house = 1.0, waiting = false)
                 listOf(left.visible, right.visible, far.visible) shouldBe listOf(true, true, true)
 
                 // off: hidden and kept; on again, the stones: the same group, nothing new made
                 stage.around(AroundLook.Off)
                 around.visible shouldBe false
                 stage.around(AroundLook.Stones)
-                stage.light(t = 62.2, house = 1.0, waiting = false)
+                stage.lightAt(t = 62.2, house = 1.0, waiting = false)
                 around.visible shouldBe true
                 groups(scene).single() shouldBe around
                 pick() shouldBe listOf(0.0, 0.0, 1.0)
@@ -1456,7 +1456,7 @@ class StageSpec : StringSpec({
 
             try {
                 // the lamp is on, but has no map yet: nothing parts
-                stage.light(t = 62.0, house = 1.0, waiting = false)
+                stage.lightAt(t = 62.0, house = 1.0, waiting = false)
                 parts().size shouldBe HIGH
                 parts().all { it == 0.0 } shouldBe true
 
@@ -1465,8 +1465,7 @@ class StageSpec : StringSpec({
 
                 front.shadow.map = js("({})")
                 front.shadow.map.depthTexture = depth
-                delay(150)
-                stage.light(t = 62.1, house = 1.0, waiting = false)
+                stage.lightAt(t = 62.1, house = 1.0, waiting = false)
 
                 val opened = parts().first()
 
@@ -1477,8 +1476,7 @@ class StageSpec : StringSpec({
 
                 // turned back (the key h): it closes over a second or two, not in one frame
                 stage.haze(HazeLook.Whole)
-                delay(30)
-                stage.light(t = 62.2, house = 1.0, waiting = false)
+                stage.lightAt(t = 62.2, house = 1.0, waiting = false)
 
                 val closing = parts().first()
 
@@ -1511,20 +1509,18 @@ class StageSpec : StringSpec({
             try {
                 // the lamp on, its shadow made: drawn, and the haze opens
                 front.shadow.map = js("({ depthTexture: {} })")
-                stage.light(t = 62.0, house = 1.0, waiting = false)
-                delay(200)
-                stage.light(t = 62.2, house = 1.0, waiting = false)
+                stage.lightAt(t = 62.0, house = 1.0, waiting = false)
+                stage.lightAt(t = 62.2, house = 1.0, waiting = false)
                 drawn() shouldBe true
 
                 // the lamp dark (waiting: the lamp is off): the clearing still fades and reads its shadow, so it is drawn
-                stage.light(t = 62.3, house = 1.0, waiting = true)
+                stage.lightAt(t = 62.3, house = 1.0, waiting = true)
                 (front.intensity.unsafeCast<Double>() == 0.0) shouldBe true
                 drawn() shouldBe true
 
-                // the clearing closed (some 1.6 s): a dark lamp's shadow is not drawn any more
+                // the clearing closed (some 1.6 s of the show's time): a dark lamp's shadow is not drawn any more
                 repeat(12) {
-                    delay(200)
-                    stage.light(t = 62.4, house = 1.0, waiting = true)
+                    stage.lightAt(t = 62.4 + 0.2 * it, house = 1.0, waiting = true)
                 }
                 drawn() shouldBe false
             } finally {
@@ -1540,32 +1536,35 @@ class StageSpec : StringSpec({
 
             val camera = three.createPerspectiveCamera(fov = 35.0, aspect = 1.6, near = 0.1, far = 110.0)
             val mirrored = addressedStage(
-                query = "?floor=mirror&underworld=on",
+                query = "?floor=mirror",
                 scene = three.createScene(),
                 camera = camera,
                 renderer = standInRenderer(),
             )
             val plain = addressedStage(
-                query = "?underworld=on",
+                query = "",
                 scene = three.createScene(),
                 camera = camera,
                 renderer = standInRenderer(),
             )
             val unreflected = addressedStage(
-                query = "?floor=mirror&underworld=on&reflections=off",
+                query = "?floor=mirror&reflections=off",
                 scene = three.createScene(),
                 camera = camera,
                 renderer = standInRenderer(),
             )
 
             try {
-                mirrored.light(t = 62.0, house = 1.0, waiting = false)
-                plain.light(t = 62.0, house = 1.0, waiting = false)
-                unreflected.light(t = 62.0, house = 1.0, waiting = false)
-                delay(200)
-                mirrored.light(t = 62.1, house = 1.0, waiting = false)
-                plain.light(t = 62.1, house = 1.0, waiting = false)
-                unreflected.light(t = 62.1, house = 1.0, waiting = false)
+                mirrored.lightAt(t = 62.0, house = 1.0, waiting = false)
+                plain.lightAt(t = 62.0, house = 1.0, waiting = false)
+                unreflected.lightAt(t = 62.0, house = 1.0, waiting = false)
+                mirrored.underworld shouldBe 0.0
+
+                // turned on (the key v), and a tenth of a second of the show's time on
+                listOf(mirrored, plain, unreflected).forEach { it.underworld(UnderworldLook.On) }
+                mirrored.lightAt(t = 62.1, house = 1.0, waiting = false)
+                plain.lightAt(t = 62.1, house = 1.0, waiting = false)
+                unreflected.lightAt(t = 62.1, house = 1.0, waiting = false)
 
                 val coming = mirrored.underworld
 
@@ -1576,17 +1575,101 @@ class StageSpec : StringSpec({
 
                 // turned off (the key v): it goes, more slowly than it came
                 mirrored.underworld(UnderworldLook.Off)
-                delay(200)
-                mirrored.light(t = 62.2, house = 1.0, waiting = false)
+                mirrored.lightAt(t = 62.2, house = 1.0, waiting = false)
 
                 val going = mirrored.underworld
 
                 (going < coming) shouldBe true
                 going shouldBeGreaterThan 0.0
+
+                // while the show's time stands nothing moves; a jump in time puts it where it rests at once
+                mirrored.lightAt(t = 62.2, house = 1.0, waiting = false)
+                mirrored.underworld shouldBe going
+                mirrored.lightAt(t = 72.2, house = 1.0, waiting = false)
+                mirrored.underworld shouldBe 0.0
             } finally {
                 mirrored.dispose()
                 plain.dispose()
                 unreflected.dispose()
+            }
+        }
+    }
+
+    "the lamp's creep for the ghosts stands all the way in from the first frame, where following it comes to (KLANG-00542)" {
+        withThree { three ->
+            Three.addon = three
+
+            val camera = three.createPerspectiveCamera(fov = 35.0, aspect = 1.6, near = 0.1, far = 110.0)
+            val settled = addressedStage(
+                query = "?stage=mesh&world=ghosts",
+                scene = three.createScene(),
+                camera = camera,
+                renderer = standInRenderer(),
+            )
+            val followed = addressedStage(query = "?stage=mesh", scene = three.createScene(), camera = camera, renderer = standInRenderer())
+
+            try {
+                settled.lightAt(t = 62.0, house = 1.0, waiting = false)
+                // the other turned to the ghosts while the time runs, and followed for a minute of the show's time
+                followed.lightAt(t = 62.0, house = 1.0, waiting = false)
+                followed.world(WorldLook.Ghosts)
+
+                for (i in 1..240) {
+                    followed.lightAt(t = 62.0 + 0.25 * i, house = 1.0, waiting = false)
+                }
+
+                followed.ghostPull shouldBeGreaterThan 0.0
+                settled.ghostPull shouldBe (followed.ghostPull plusOrMinus 1e-9)
+            } finally {
+                settled.dispose()
+                followed.dispose()
+            }
+        }
+    }
+
+    "the theatre's crystals turn to fire at once on a jump in time, and over seconds while the time runs (KLANG-00542)" {
+        withThree { three ->
+            Three.addon = three
+
+            val camera = three.createPerspectiveCamera(fov = 35.0, aspect = 1.6, near = 0.1, far = 110.0)
+            val scene = three.createScene()
+            val stage = addressedStage(
+                query = "?stage=mesh&vista=space&theatre=tiers",
+                scene = scene,
+                camera = camera,
+                renderer = standInRenderer(),
+            )
+
+            /** How far the theatre of stone's lights have turned to crystals. */
+            fun crystals(): Double {
+                var found = Double.NaN
+
+                scene.traverse {
+                    val uniform: dynamic = it.asDynamic().material?.uniforms?.uCrystal
+
+                    if (uniform != null && uniform != undefined) {
+                        found = uniform.value.unsafeCast<Double>()
+                    }
+                }
+
+                return found
+            }
+
+            try {
+                // space from the first frame: crystals
+                stage.lightAt(t = 62.0, house = 1.0, waiting = false)
+                crystals() shouldBe 1.0
+
+                // the wall chosen while the time runs: space is still seen as the wall closes, the crystals stay
+                stage.vista(VistaLook.Wall)
+                stage.lightAt(t = 62.1, house = 1.0, waiting = false)
+                crystals() shouldBe 1.0
+
+                // ten seconds on (the arrow key): the wall is closed, and the fire burns at once
+                stage.lightAt(t = 72.1, house = 1.0, waiting = false)
+                crystals() shouldBe 0.0
+            } finally {
+                stage.dispose()
             }
         }
     }
@@ -1608,13 +1691,13 @@ class StageSpec : StringSpec({
                 stage.shadowsAt shouldBe Fence.BACK_Z
                 wall.visible shouldBe false
                 (floor.material !== plain) shouldBe true
-                stage.light(t = 62.0, house = 1.0, waiting = false)
+                stage.lightAt(t = 62.0, house = 1.0, waiting = false)
 
                 stage.turn(LookVariants())
                 stage.shadowsAt shouldBe BackWall.Z
                 wall.visible shouldBe true
                 (floor.material === plain) shouldBe true
-                stage.light(t = 62.1, house = 1.0, waiting = false)
+                stage.lightAt(t = 62.1, house = 1.0, waiting = false)
             } finally {
                 stage.dispose()
             }
@@ -1633,9 +1716,8 @@ class StageSpec : StringSpec({
 
                 try {
                     front.shadow.map = js("({ depthTexture: {} })")
-                    stage.light(t = 62.0, house = 1.0, waiting = false)
-                    delay(100)
-                    stage.light(t = 62.1, house = 1.0, waiting = false)
+                    stage.lightAt(t = 62.0, house = 1.0, waiting = false)
+                    stage.lightAt(t = 62.1, house = 1.0, waiting = false)
                     sheetsOf(scene).size shouldBe HIGH
                     sheetsOf(scene).all { it.asDynamic().material.uniforms.uParts.value == 0.0 } shouldBe true
                 } finally {
@@ -1693,7 +1775,7 @@ class StageSpec : StringSpec({
                 val stage = addressedStage(query = query, scene = scene, camera = camera, renderer = standInRenderer())
 
                 try {
-                    stage.light(t = 62.0, house = 1.0, waiting = false)
+                    stage.lightAt(t = 62.0, house = 1.0, waiting = false)
                     withClue(query) { stage.screen shouldBe screen }
                 } finally {
                     stage.dispose()
@@ -1721,13 +1803,13 @@ class StageSpec : StringSpec({
 
                 front.shadow.map = js("({})")
                 front.shadow.map.depthTexture = depth
-                stage.light(t = 62.0, house = 1.0, waiting = false)
+                stage.lightAt(t = 62.0, house = 1.0, waiting = false)
                 held().all { it === depth } shouldBe true
                 sheetsOf(scene).all { it.asDynamic().material.uniforms.uParts.value == 0.0 } shouldBe true
 
                 // the map given up (another shadow quality): not kept, three.js would make a freed one anew
                 front.shadow.map = null
-                stage.light(t = 62.1, house = 1.0, waiting = false)
+                stage.lightAt(t = 62.1, house = 1.0, waiting = false)
                 held().all { it == null } shouldBe true
             } finally {
                 front.shadow.map = null
@@ -1747,7 +1829,7 @@ class StageSpec : StringSpec({
             try {
                 stage.shadowsAt shouldBe -8.0
                 stage.front shouldBe FrontLight.off
-                stage.light(t = 62.0, house = 1.0, waiting = false)
+                stage.lightAt(t = 62.0, house = 1.0, waiting = false)
                 stage.front shouldBe FrontLight(level = 1.0, strobing = false)
                 listOf(stage.frontLamp.x, stage.frontLamp.y, stage.frontLamp.z) shouldBe listOf(0.0, 0.25, 10.5)
                 stage.look(StageLook.Mesh)
@@ -1768,7 +1850,7 @@ class StageSpec : StringSpec({
                 val stage = addressedStage(query = query, scene = three.createScene(), camera = camera, renderer = standInRenderer())
 
                 try {
-                    stage.light(t = -7.0, house = 1.0, waiting = false)
+                    stage.lightAt(t = -7.0, house = 1.0, waiting = false)
                     stage.front
                 } finally {
                     stage.dispose()
@@ -1800,6 +1882,23 @@ class StageSpec : StringSpec({
         }
     }
 })
+
+/**
+ * Each stage's steps on the show's clock, as the live act makes them for its one stage (KLANG-00542): a JavaScript
+ * WeakMap, so a stage's entry goes with the stage and nothing grows from test to test.
+ */
+private val stepsOf: dynamic = js("new WeakMap()")
+
+/** Lights the stage at the show's time [t], stepped from the time it was lit at before (its first light settles). */
+private fun Stage.lightAt(t: Double, house: Double, waiting: Boolean) {
+    if (stepsOf.has(this) != true) {
+        stepsOf.set(this, ShowSteps())
+    }
+
+    val steps = stepsOf.get(this).unsafeCast<ShowSteps>()
+
+    light(step = steps.next(t), house = house, waiting = waiting)
+}
 
 /**
  * A stage of a show of seed 1 under the address of [query], read as the live act reads it (KLANG-00547): the fog, the

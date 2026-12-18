@@ -5,6 +5,8 @@
 
 package io.peekandpoke.klang.viz.liveact.lights
 
+import io.peekandpoke.klang.viz.liveact.Follower
+import io.peekandpoke.klang.viz.liveact.ShowStep
 import kotlin.math.max
 import kotlin.math.min
 
@@ -36,23 +38,29 @@ data class WorldTime(
  * any of them to the ghosts) in [TURN_SECONDS], at an even pace. The ghosts' colour is taken at once. It starts at
  * [start], at once (a show that starts at night is night from its first frame).
  *
- * It goes by the time between the frames, as [FrontFade] does: a frozen or paused show still comes to the time asked.
+ * A [Follower], as [FrontFade] is: it goes by the show's time ([ShowStep.dt]), so it stands while the show stands (a
+ * pause), and a settling frame (a jump in time) puts it at the time asked at once.
  */
-class WorldFade(start: WorldTime) {
+class WorldFade(start: WorldTime) : Follower {
 
     /** Where it stands now. */
     var now: WorldTime = start
         private set
 
     /**
-     * Takes it toward [target] by what [dt] seconds allow, each share at its pace and never past it; gives where it
-     * stands then. [turnSeconds]: how long a whole turn of the day and the night takes this time ([TURN_SECONDS]
-     * without it; the show's opening turns slower, [WorldCourse]). A [dt] below 0 or no number moves nothing; a share
-     * of [target] that is no number counts as 0; a [turnSeconds] that is no finite number above 0 is [TURN_SECONDS].
+     * Takes it toward [target] by what [dt] seconds allow, each share at its pace and never past it, or to it at once
+     * where it [settle]s; gives where it stands then. [turnSeconds]: how long a whole turn of the day and the night
+     * takes this time ([TURN_SECONDS] without it; the show's opening turns slower, [WorldCourse]). A [dt] below 0 or no
+     * number moves nothing; a share of [target] that is no number counts as 0; a [turnSeconds] that is no finite number
+     * above 0 is [TURN_SECONDS].
      */
-    fun follow(target: WorldTime, dt: Double, turnSeconds: Double = TURN_SECONDS): WorldTime {
-        // NaN-guard: a time of no number is no time
-        val step = if (dt != dt) 0.0 else max(0.0, dt)
+    fun follow(target: WorldTime, dt: Double, turnSeconds: Double = TURN_SECONDS, settle: Boolean = false): WorldTime {
+        // NaN-guard: a time of no number is no time; settling, every share goes all the way
+        val step = when {
+            settle -> Double.POSITIVE_INFINITY
+            dt != dt -> 0.0
+            else -> max(0.0, dt)
+        }
         // NaN-guard: a pace of no number (or an endless one) is the usual pace
         val turn = if (turnSeconds.isFinite() && turnSeconds > 0.0) turnSeconds else TURN_SECONDS
 

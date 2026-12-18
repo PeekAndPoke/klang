@@ -207,6 +207,13 @@ class LiveAct(ctx: Ctx<Props>) : Component<LiveAct.Props>(ctx) {
     private var lastT: Double = 0.0
 
     /**
+     * Each frame's step on the show's clock (KLANG-00542): what follows at a pace of its own steps by the show's time,
+     * so a pause stops it, and a jump in time (and the first frame) settles it; so does a change by hand while the
+     * show stands ([ShowSteps.changedByHand]: every path that changes a look by hand tells it).
+     */
+    private val steps = ShowSteps()
+
+    /**
      * The show goes on with [next] and its [music], whose song begins [at] that moment on the show's clock
      * ([SongChanges.change]): the show and its clock take the music, the band its new seats and places, the camera
      * its new rounds; the stage and its light stay as they are.
@@ -276,7 +283,10 @@ class LiveAct(ctx: Ctx<Props>) : Component<LiveAct.Props>(ctx) {
     /** How the players' eyes take colour as they play. */
     private val eyeWarmth = EyeWarmth()
 
-    /** The stage, from the moment it is built: it listens for a key, so it is given up also where the band never came. */
+    /**
+     * The stage, from the moment it is built: it holds the fog's, the mirror's and the surroundings' pictures, so it is
+     * given up also where the band never came.
+     */
     private var stage: Stage? = null
     private var scene: Scene? = null
     private var renderer: WebGLRenderer? = null
@@ -473,6 +483,10 @@ class LiveAct(ctx: Ctx<Props>) : Component<LiveAct.Props>(ctx) {
         if (plain && key == "x") {
             flipLook()
         }
+
+        if (plain && key == "f") {
+            tryFront()
+        }
     }
 
     init {
@@ -486,7 +500,7 @@ class LiveAct(ctx: Ctx<Props>) : Component<LiveAct.Props>(ctx) {
                         takeReflections = { quality -> chooseReflections(quality) },
                         takeLook = { to -> chooseLook(to) },
                         flipLook = { flipLook() },
-                        tryFront = { stage?.tryFront() },
+                        tryFront = { tryFront() },
                     )
                     it.tellSamples(samples)
                     it.tellFog(fog)
@@ -728,6 +742,7 @@ class LiveAct(ctx: Ctx<Props>) : Component<LiveAct.Props>(ctx) {
         cost?.begin()
         val show = props.show
         val t = now.clock.showTime()
+        val step = steps.next(t = t, stands = now.clock.stands())
         val energy = show.energyAt(t)
 
         lastT = t
@@ -765,9 +780,9 @@ class LiveAct(ctx: Ctx<Props>) : Component<LiveAct.Props>(ctx) {
         breathing(show = show, rigs = now.band.rigs, t = t, slow = energy.slow)
         // every figure's hands with fingers, on the figures as they are held at last (after the breath)
         now.band.placeHands(t)
-        val house = now.clock.houseAt()
+        val house = now.clock.houseAt(t)
 
-        now.stage.light(t = t, house = house, waiting = now.clock.waiting())
+        now.stage.light(step = step, house = house, waiting = now.clock.waiting())
         // the band's own light at the stage's own level, once every glow of the band is set for this frame (the
         // players, the eyes' warmth above) and before the eyes in the shadows read it
         now.glow.dim(now.stage.glow)
@@ -782,6 +797,7 @@ class LiveAct(ctx: Ctx<Props>) : Component<LiveAct.Props>(ctx) {
                     ghosts = now.stage.ghosts,
                     dark = WorldLight.glowShare(now.stage.world),
                     screen = now.stage.screen,
+                    step = step,
                 )
             }
         }
@@ -1022,6 +1038,7 @@ class LiveAct(ctx: Ctx<Props>) : Component<LiveAct.Props>(ctx) {
         )
 
         // the stage turns to all of them at once, as for the key x: a variant that stays the same stays as it is
+        steps.changedByHand()
         stage?.turn(to)
         eyesAsChosen()
         skinAsChosen()
@@ -1030,11 +1047,21 @@ class LiveAct(ctx: Ctx<Props>) : Component<LiveAct.Props>(ctx) {
     }
 
     /**
+     * The front lamp by hand (the key f, or [Props.picture]): full on in the next colour to try ([Stage.tryFront]), a
+     * change by hand like a look's.
+     */
+    private fun tryFront() {
+        steps.changedByHand()
+        stage?.tryFront()
+    }
+
+    /**
      * The whole look flipped (the key x, or [Props.picture]): the other side shown as it was last tuned
      * ([LookFlip.flip]), and the line at the top says which for two seconds. Tells [Props.picture].
      */
     private fun flipLook() {
         look = look.flip()
+        steps.changedByHand()
         stage?.turn(variants)
         eyesAsChosen()
         skinAsChosen()
@@ -1129,6 +1156,7 @@ class LiveAct(ctx: Ctx<Props>) : Component<LiveAct.Props>(ctx) {
      */
     private fun chooseReflections(quality: ReflectionQuality) {
         reflections = quality
+        steps.changedByHand()
         stage?.reflections(quality)
         props.picture?.tellReflections(quality)
     }

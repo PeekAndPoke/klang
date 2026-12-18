@@ -397,6 +397,14 @@ object WorldLight {
     }
 
     /**
+     * Where the front lamp's way toward the band comes to rest, in metres, while the ghosts are [coming] or not: where
+     * [ghostCreep] and [ghostEase] come to at last, for a settling frame (a jump in time, the first frame: KLANG-00542).
+     * All the way while they come, none while they do not; how long they have been there is not asked, so a show seen
+     * from the middle of a visit has the lamp all the way in.
+     */
+    fun ghostRest(coming: Boolean): Double = if (coming) GHOST_APPROACH else 0.0
+
+    /**
      * The front lamp's way toward the band as it is shown, after [dt] more seconds, when it was shown at [from] and
      * [ghostCreep] says [to]: it follows softly, most of the way in [GHOST_EASE_SECONDS], so where the creep turns
      * round at once (the ghosts go: from coming closer to going back) the lamp, the ghosts' size and the camera

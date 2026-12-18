@@ -170,7 +170,36 @@ What follows:
   show's clock has to stay on the audio's clock, or the band drifts off the beat over minutes. The coordinator's
   proposal: the show's clock is the master in what it means (pause, jumps, where a song begins), and while a song
   sounds it takes its pace from the audio.
-- Not answered yet: A, B or C (the answer reads as A), and the names for the kinds.
+- Decided the same day: A, on the show's time ("yes A) on the shows time"), and the names: `Follower` for state under
+  the contract ("ok").
+
+## Built: the followers step by the show's time (2026-12-17)
+
+What stands in the code now (see `ShowStep.kt`, `Follower.kt`, `klangviz/MEMORY.md`):
+
+- `ShowSteps.next(t, stands)` makes one `ShowStep(t, dt, settle, first)` a frame in `LiveAct.frame()`. The first frame,
+  a jump ahead by more than `JUMP` (3 s) and a step back by more than `SLIP` (0.5 s) settle; a slower frame steps by at
+  most `LONGEST` (0.25 s); a time that stands steps by nothing.
+- Every follower driven from `Stage.light`, the crowd's fire and crystals and Sirene's eyes in the shadow take that
+  step: at rest on a settle, stepping by `dt` otherwise. The walk-in's house lights are a function of the show's time.
+- A frozen show stands at rest from its first frame: 20 stills taken 4 s after the page opened, 18 of them the same
+  to the pixel as the old ones after 16 s; the two of the ghosts differ, since the old ones caught the lamp's 26 s
+  creep on its way.
+- A pause freezes what is in motion, as a tape does. A jump settles; so does skipping the walk-in (the maintainer,
+  2026-12-17, asked whether a skipped walk-in should still fade in: "Do not make it too complicated please").
+- Outside the rule, as trial tools are: a look changed by hand while the clock stands (frozen, paused, waiting for
+  the click) settles on the next frame, so the change shows; while the time runs it eases as before.
+- A known gap against the north star: on a jump the tour keeps the land it shows, since which land a tour shows
+  cannot be told from the time until the concert's timeline exists (KLANG-00535).
+
+Found on the way, open: in the app the show's time is the audio's last report and moves in steps of about 21 ms, so
+at 120 frames a second most frames draw the same moment as the one before. Put to the maintainer: the show's clock
+runs on between two reports and is steered by them. Not decided.
+
+Still to do for this topic: a test of a running show (a switch on the demo host that plays a fixed list of frame
+times to a second), the followers that step by the show's time already and what each does on a jump (hair, tails,
+the camera's approach), and the path-dependent ones (the ghosts after a change of look, the planned strolls, the
+changeover).
 
 ## Questions for the round
 
@@ -187,3 +216,4 @@ What follows:
 - 2026-12-17: the round's options; the maintainer's decision that the one clock is the show's, and that only the show's pause
   stops the world.
 - 2026-12-17: IN PROGRESS.
+- 2026-12-17: option A decided and built: the followers step by the show's time, three review rounds (the third clean).

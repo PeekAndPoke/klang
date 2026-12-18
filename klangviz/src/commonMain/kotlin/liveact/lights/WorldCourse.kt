@@ -5,6 +5,8 @@
 
 package io.peekandpoke.klang.viz.liveact.lights
 
+import io.peekandpoke.klang.viz.liveact.Follower
+import io.peekandpoke.klang.viz.liveact.ShowStep
 import io.peekandpoke.klang.viz.liveact.Switch
 
 /**
@@ -19,16 +21,17 @@ import io.peekandpoke.klang.viz.liveact.Switch
  * No opening where the look's world is off (the look as made, where the time of day changes nothing), nor in a show
  * first seen at its song's start or later (`?t=0`, `?t=62.1`, a show that follows music already running): it starts
  * where the look asks at that moment, as without one. A world chosen by hand while the show opens ([chosen]: the
- * key n, the key x, an app's controls) ends the opening at once. Where the stage starts is decided at the first
- * [follow], which knows the show's time; [period] is the drift's round ([WorldLook.period]).
+ * key n, the key x, an app's controls) ends the opening at once, for good. Where the stage stands is decided at the
+ * first [follow], which knows the show's time, and again at each settling one (a jump in time: a jump back to before
+ * the song opens anew); [period] is the drift's round ([WorldLook.period]).
+ *
+ * A [Follower]: it steps by the show's time ([ShowStep.dt]), and a settling frame puts it where the moment asks at
+ * once, as a page opened at that moment would stand.
  */
-class WorldCourse(private val opening: WorldLook, private val period: Double = WorldLight.DRIFT_PERIOD) {
+class WorldCourse(private val opening: WorldLook, private val period: Double = WorldLight.DRIFT_PERIOD) : Follower {
 
     /** Where the show is in its opening. */
     private enum class Part {
-        /** Not followed yet: whether it opens is decided at the first [follow]. */
-        Unseen,
-
         /** Before the song: the opening's world. */
         Before,
 
@@ -39,7 +42,11 @@ class WorldCourse(private val opening: WorldLook, private val period: Double = W
         Over,
     }
 
-    private var part: Part = if (opening == WorldLook.Off) Part.Over else Part.Unseen
+    /** Where the show is in its opening; decided anew at the first [follow] and at each settling one. */
+    private var part: Part = Part.Over
+
+    /** Whether a world was chosen by hand ([chosen]): the opening is over for good, also after a jump back. */
+    private var byHand = false
 
     /** The time of day as the stage shows it, from the first [follow] on. */
     private var fade: WorldFade? = null
@@ -50,9 +57,10 @@ class WorldCourse(private val opening: WorldLook, private val period: Double = W
 
     /**
      * Takes the stage on by [dt] seconds, at the show's time [t] (seconds), toward what [look] asks for or, while the
-     * show opens, its opening's world, the ghosts in [ghost]; gives where it stands then. The first call starts it
-     * where it begins, at once. [turnSeconds]: how long a whole turn takes once the opening is over, where it is to
-     * be slower than the usual pace (the ghosts' visits, [WorldVisits]); without it the usual pace.
+     * show opens, its opening's world, the ghosts in [ghost]; gives where it stands then. The first call, and one that
+     * [settle]s, puts it where the moment asks at once: in the opening's world before the song where the show opens,
+     * else the look's own. [turnSeconds]: how long a whole turn takes once the opening is over, where it is to be
+     * slower than the usual pace (the ghosts' visits, [WorldVisits]); without it the usual pace.
      */
     fun follow(
         t: Double,
@@ -60,20 +68,32 @@ class WorldCourse(private val opening: WorldLook, private val period: Double = W
         dt: Double,
         ghost: GhostLight = GhostLight.Cold,
         turnSeconds: Double = WorldFade.TURN_SECONDS,
+        settle: Boolean = false,
     ): WorldTime {
-        val fade = fade ?: begin(t = t, look = look, ghost = ghost)
+        val fresh = settle || fade == null
+
+        if (fresh) {
+            // seen before its song, with a look whose world is on: in the opening's world (NaN-guard: a time of no
+            // number is not before the song)
+            val before = opening != WorldLook.Off && !byHand && t < 0.0 && look != WorldLook.Off
+
+            part = if (before) Part.Before else Part.Over
+        }
 
         if (part == Part.Before && t >= 0.0) {
             part = Part.Turning
         }
 
+        // NaN-guard: settling at a moment of no number or at no end, the song's start
+        val at = if (fresh && !t.isFinite()) 0.0 else t
         val target = if (part == Part.Before) {
-            opening.target(t = t, period = period, ghost = ghost)
+            opening.target(t = at, period = period, ghost = ghost)
         } else {
-            look.target(t = t, period = period, ghost = ghost)
+            look.target(t = at, period = period, ghost = ghost)
         }
         val turn = if (part == Part.Turning) TURN_SECONDS else turnSeconds
-        val now = fade.follow(target = target, dt = dt, turnSeconds = turn)
+        val fade = fade ?: WorldFade(start = target).also { fade = it }
+        val now = fade.follow(target = target, dt = dt, turnSeconds = turn, settle = fresh)
 
         if (part == Part.Turning && now == target) {
             part = Part.Over
@@ -82,27 +102,10 @@ class WorldCourse(private val opening: WorldLook, private val period: Double = W
         return now
     }
 
-    /** A world was chosen by hand: the opening, where it runs or has yet to begin, is over at once. */
+    /** A world was chosen by hand: the opening, where it runs or has yet to begin, is over at once, for good. */
     fun chosen() {
+        byHand = true
         part = Part.Over
-    }
-
-    /**
-     * The fade, made at the show's first time [t] with the look's [look]: in the opening's world where the show opens
-     * (seen before its song, with a look whose world is on), else where the look asks at that moment (at the song's start for a moment that is none).
-     */
-    private fun begin(t: Double, look: WorldLook, ghost: GhostLight): WorldFade {
-        part = if (part == Part.Unseen && t < 0.0 && look != WorldLook.Off) Part.Before else Part.Over
-
-        val start = if (part == Part.Before) {
-            opening.target(t = t, period = period, ghost = ghost)
-        } else {
-            // where the look is at this moment (a show first seen in the middle of its song is at that time of
-            // day at once); NaN-guard: before the song, at no number or at no end, the song's start
-            look.target(t = if (t > 0.0 && t.isFinite()) t else 0.0, period = period, ghost = ghost)
-        }
-
-        return WorldFade(start = start).also { fade = it }
     }
 
     companion object {

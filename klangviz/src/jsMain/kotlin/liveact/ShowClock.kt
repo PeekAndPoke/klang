@@ -83,12 +83,6 @@ class ShowClock(
     /** When the frames began (the page's own clock, where there is no music to listen to). */
     private var started: Double = 0.0
 
-    /** In a show that opens: the seconds since the walk-in began, counted frame by frame ([LightsUp.advance]). */
-    private var risen: Double = 0.0
-
-    /** In a show that opens: the page's clock at the last [houseAt] since the walk-in began; null before it. */
-    private var risenAt: Double? = null
-
     private val clickListener: ((Event) -> Unit)? = controls?.let { { _: Event -> toggle() } }
     private val keyListener: ((Event) -> Unit)? = controls?.let { { event: Event -> onKey(event) } }
 
@@ -217,51 +211,75 @@ class ShowClock(
         return 0.0
     }
 
+    /**
+     * Whether the show's time stands (KLANG-00542, [ShowStep.stands]): a frozen show; music that is paused (or, the
+     * app's, not heard yet: a followed song before it begins); and the wait for the click before the walk-in began. It
+     * runs between two songs and without a song (on the page's clock), during the walk-in, and while the music plays,
+     * also where its time moves in steps from report to report or holds at the song's start until the sound is heard.
+     */
+    fun stands(): Boolean {
+        if (show.frozen != null) {
+            return true
+        }
+
+        if (freeFrom != null) {
+            return false
+        }
+
+        val transport = transport ?: return false
+
+        if (playing || controls == null) {
+            return transport.paused
+        }
+
+        return introAt == null
+    }
+
     /** Whether the show still waits for its click or walks in (the music does not run yet). */
     fun waiting(): Boolean = show.frozen == null && controls != null && !playing && freeFrom == null
 
     /**
-     * The house lights, 0 to 1: nearly dark while waiting for the click; from the click up within a second, a flash
-     * first, like lamps switched on. In a show that opens ([opens]): pitch black while waiting, and from the walk-in's
-     * start up over [LightsUp.SECONDS], eased, without the flash; also when the song begins before it is up. A frozen
-     * show there stands at the level of its time ([Show.frozen]: at `?t=-15`, the walk-in's start, pitch black). Call
-     * it each frame: it counts the frames.
+     * The house lights at the show's time [t] (this frame's [showTime]), 0 to 1: nearly dark while waiting for the
+     * click; from the click up within a second, a flash first, like lamps switched on. In a show that opens ([opens]):
+     * pitch black while waiting, and from the walk-in's start up over [LightsUp.SECONDS], eased, without the flash;
+     * also when the song begins before it is up. Both go by the show's time since the walk-in began ([t] and the
+     * walk-in's length), so a show that stands (a pause, a frozen one) stands at the level of its time ([Show.frozen]:
+     * at `?t=-15`, the walk-in's start, pitch black), as everything that follows does (KLANG-00542).
      */
-    fun houseAt(): Double {
+    fun houseAt(t: Double): Double {
         if (opens) {
-            return risingHouse()
+            return risingHouse(t)
         }
 
         if (!waiting()) {
             return 1.0
         }
 
-        val since = introAt?.let { (now() - it) / 1000 } ?: -1.0
+        val since = if (introAt != null) t + intro else -1.0
 
         return if (since < 0) 0.07 else min(1.0, 0.07 + 0.93 * since / 0.9) + 0.5 * exp(-since / 0.12)
     }
 
     /**
-     * The house level in a show that opens ([houseAt]): frozen, the level of its time since the walk-in's start; where
-     * the show follows someone else's music (a transport without controls: no walk-in), up at once, as without an
-     * opening; else 0 until the walk-in begins (at the click, or in a show without a song at [start]), then rising by
-     * the frames counted since.
+     * The house level in a show that opens ([houseAt]) at the show's time [t]: frozen, the level of its time since the
+     * walk-in's start; where the show follows someone else's music (a transport without controls: no walk-in), up at
+     * once, as without an opening; else 0 until the walk-in begins (at the click, or in a show without a song at
+     * [start]), then rising with the show's time since (its time counts up from the walk-in's start, minus [intro]).
      */
-    private fun risingHouse(): Double {
-        show.frozen?.let { return LightsUp.level(since = it + intro) }
+    private fun risingHouse(t: Double): Double {
+        if (show.frozen != null) {
+            return LightsUp.level(since = t + intro)
+        }
 
         if (transport != null && controls == null) {
             return 1.0
         }
 
-        val began = introAt ?: return 0.0
-        val nowMs = now()
-        val last = risenAt ?: began
+        if (introAt == null) {
+            return 0.0
+        }
 
-        risen = LightsUp.advance(since = risen, frame = (nowMs - last) / 1000)
-        risenAt = nowMs
-
-        return LightsUp.level(since = risen)
+        return LightsUp.level(since = t + intro)
     }
 
     /** Stops listening to the click and the keys, and says it is done with the music. Call it once. */

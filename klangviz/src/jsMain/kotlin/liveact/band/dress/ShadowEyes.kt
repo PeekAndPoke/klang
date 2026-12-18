@@ -5,6 +5,8 @@
 
 package io.peekandpoke.klang.viz.liveact.band.dress
 
+import io.peekandpoke.klang.viz.liveact.Follower
+import io.peekandpoke.klang.viz.liveact.ShowStep
 import io.peekandpoke.klang.viz.liveact.Three
 import io.peekandpoke.klang.viz.liveact.band.figure.Rig
 import io.peekandpoke.klang.viz.liveact.lights.FrontFade
@@ -33,7 +35,6 @@ import io.peekandpoke.kraft.addons.threejs.js.Mesh
 import io.peekandpoke.kraft.addons.threejs.js.Scene
 import io.peekandpoke.kraft.addons.threejs.js.Vector3
 import io.peekandpoke.kraft.utils.jsObject
-import kotlinx.browser.window
 import kotlin.math.atan
 import kotlin.math.atan2
 import kotlin.math.hypot
@@ -63,13 +64,15 @@ import kotlin.math.min
  * set and the lamps are: [update]. Not chosen any more: [rest] (the plane hidden, kept for the next time, her face's
  * eyes hers again from the next frame on, as their glow is set anew every frame). [dispose] takes the plane out of the
  * scene and frees its shape and material.
+ *
+ * A [Follower]: how far the eyes have crossed steps by the show's time, and a settling frame puts it at rest at once.
  */
 class ShadowEyes private constructor(
     private val scene: Scene,
     private val rig: Rig,
     skin: SkinnedMesh,
     headIndex: Int,
-) {
+) : Follower {
     private val head: Bone = rig.bone("head")
 
     /**
@@ -105,9 +108,6 @@ class ShadowEyes private constructor(
     private var faceFull = 0.0
     private var faceShown = 0.0
     private var resting = true
-
-    /** When the last [update] ran, in milliseconds of the page; none before the first. */
-    private var updatedAt = Double.NaN
 
     // the eyes now, and where the lamp throws them (made once, set every frame)
     private val eyeL = vec()
@@ -222,6 +222,8 @@ class ShadowEyes private constructor(
      * eyes stay in her face, or come back to it (the maintainer, 2026-11-29: "Sirene must keep her 'real' eyes in
      * glow mode"). [screen]: how far the scenery behind lets the band's shadows show (0 to 1, the stage's
      * `screen`): the eyes cross onto the surface only that far, never onto a land still seen or into space.
+     * [step]: the frame's step on the show's clock: the crossing goes by the show's time, and a settling frame (the
+     * first, a jump in time) puts it where it rests at once, as a page opened at that moment shows it (KLANG-00542).
      * Call it after her eyes' glow is set for the frame: it takes their light from her face as far as they have
      * crossed.
      */
@@ -233,12 +235,15 @@ class ShadowEyes private constructor(
         dark: Double = 0.0,
         screen: Double = 1.0,
         bend: (x: Double) -> Double = { 0.0 },
+        step: ShowStep,
     ) {
         val eyes = rig.eyes ?: return
-        val nowMs = window.performance.now()
-        val dt = if (updatedAt.isNaN()) 0.0 else ((nowMs - updatedAt) / 1000).coerceIn(0.0, 0.25)
+        val settle = step.settle
 
-        updatedAt = nowMs
+        if (settle) {
+            // which way she faced before is forgotten, as on a page opened now
+            facing = false
+        }
 
         // the way her face points and the way straight away from the surface behind her, seen from above
         head.updateWorldMatrix(updateParents = true, updateChildren = false)
@@ -253,7 +258,7 @@ class ShadowEyes private constructor(
         )
 
         val shown = EyesInShadow.shown(on = FrontFade.on(front), ghosts = ghosts, dark = dark, screen = screen)
-        val share = crossing.follow(target = if (facing) shown else 0.0, dt = dt)
+        val share = crossing.follow(target = if (facing) shown else 0.0, dt = step.dt, settle = settle)
         // and on the plane only as far as the scenery lets the band's shadows show: they go at once with it
         // (NaN-guard: a screen of no number lets them nowhere)
         val onWall = EyesInShadow.wall(share) * (if (screen > 0.0) minOf(screen, 1.0) else 0.0)
@@ -366,7 +371,6 @@ class ShadowEyes private constructor(
         mesh.visible = false
         crossing = FrontFade(rise = CROSSING, fall = CROSSING)
         facing = false
-        updatedAt = Double.NaN
         resting = true
     }
 
