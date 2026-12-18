@@ -90,12 +90,20 @@ MUSCLES = {
 }
 
 
+# His eyes (see sockets.SOCKET): the younger brother's, of one family with Skalpell's (skalpell.EYES: the same level
+# almond, the same straight brow), but younger: rounder and more open, the brow lighter and higher over them, the
+# socket shallower.
+EYES = dict(at=(0.034, -0.004), turn=20.0, half=0.0205, upper=0.0085, lower=0.0065, slant=2.0, point=0.72,
+            socket=0.0075, floor=(0.022, 0.0105, 0.023, 0.009), rim=(0.029, 0.023, 0.033, 0.026),
+            brow=(0.0030, 0.0165, 0.0065, 4.0))
+
 class Beben(Figure):
     """The bass: the younger twin, the tall one. An athlete's build, lean and long, on a long neck."""
     key = "beben"
+    sockets = EYES
     frame = dict(
         height=1.10, scale=dict(torso=0.80, waist=0.78, chest=0.82, shoulder=0.85, arm=0.78, thigh=0.76, leg=0.80,
-                                neck=0.85, head=0.94),
+                                neck=0.85, head=1.0),
         shoulders=0.92, hips=0.88, neck=1.35, stoop=STOOP, eye=(0.15, 0.95, 1.0), eye_size=0.9,
         eye_drop=0.016,                      # his eyes sit lower in the face
         move=dict(PICK_HAND, crown=(0, HEAD_LEAN["crown"] * (0.11 - STOOP), 0), chin=(0, HEAD_LEAN["chin"] * (0.11 - STOOP), 0)),
@@ -103,7 +111,7 @@ class Beben(Figure):
 
     def sculpt(self, w):
         # the chin first, on the head as the skin made it
-        draw_chin(w.body, w.head, w.hs, 1.0)
+        draw_chin(w.body, w.head, w.hs, 1.0, reach=0.987)
         # everything below works under the neck's foot only: his neck and his head stay as they were
         top = w.P["shoulderL"].pos.z + NECK_FOOT
         refine(w.body, top, longest=0.022)

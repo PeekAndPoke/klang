@@ -85,10 +85,17 @@ MUSCLES = {
 }
 
 
+# His eyes (see sockets.SOCKET): round and wide open, an owl's, each in a round, deep socket; the outer corners hang a
+# little.
+EYES = dict(at=(0.034, 0.012), turn=20.0, half=0.0165, upper=0.0115, lower=0.0105, slant=-4.0, point=0.52,
+            socket=0.010, floor=(0.019, 0.0135, 0.019, 0.0125), rim=(0.028, 0.024, 0.030, 0.024),
+            brow=None)
+
 class Klaue(Figure):
     """The rhythm guitar, "the manager": the shorter, heavier one, portly and sure of himself: a full belly carried
     forward under a broad chest, round shoulders, a broad face, a flat cap."""
     key = "klaue"
+    sockets = EYES
     frame = dict(
         height=0.94, scale=dict(torso=1.25, waist=1.34, chest=1.18, shoulder=1.15, arm=1.2, hand=1.1, thigh=1.25,
                                 leg=1.2, neck=0.95, head=1.08),

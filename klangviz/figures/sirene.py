@@ -18,9 +18,16 @@ TRAINER = dict(back=0.050, front=0.154, heel=0.029, ball=0.034, round_toe=3.4, s
                      (0.154, 0.036)))
 
 
+# Her eyes (see sockets.SOCKET): long, pointed almonds that slant up toward the temples, a cat's, in shallow sockets
+# under a high, fine arch; no heavy brow.
+EYES = dict(at=(0.035, 0.004), turn=20.0, half=0.0240, upper=0.0085, lower=0.0060, slant=10.0, point=0.95,
+            socket=0.0065, floor=(0.024, 0.0105, 0.026, 0.008), rim=(0.030, 0.024, 0.042, 0.022),
+            brow=None)
+
 class Sirene(Figure):
     """The frontwoman, who plays the trumpet (the song's "trommel"): small, a little athletic, a waist and hips."""
     key = "sirene"
+    sockets = EYES
     frame = dict(
         height=0.92, scale=dict(torso=0.94, waist=0.72, chest=0.83, shoulder=0.80, arm=0.69, hand=1.0, thigh=1.10,
                                 leg=0.88, neck=0.62, head=0.98),
@@ -82,7 +89,7 @@ class Sirene(Figure):
     def back_of_head(self, w):
         # her head after the long skulls of ancient Egyptian sculpture (the maintainer's picture, 2026-11-16): see
         # skull(). (A sea shell for a hat was tried and taken off: shell() in the history, see 0eb7378ad^.)
-        return skull(w.head.pos, w.hs, w.body.data.materials[0])
+        return skull(w.head.pos, w.hs, w.body.data.materials[0], fine=2)
 
 
 def shape_hands(body, P):

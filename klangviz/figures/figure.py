@@ -9,6 +9,8 @@
 import bmesh, bpy, heapq, math
 from mathutils import Vector
 
+from sockets import one_skin, set_eyes
+
 # The base figure, a man of 1.78 m looking along -Y, Z up; the left side (x > 0), the right is mirrored.
 # name: (parent, (x, y, z), radius, depth (front to back, as a share of the radius), is a joint, group)
 CENTRE = [
@@ -170,17 +172,18 @@ def mane(head, size, mat, length=0.46):
     return obj
 
 
-def skull(head, size, mat, long=1.30, high=0.107, back=0.030, rise=0.056, tilt=30.0, wide=0.082):
+def skull(head, size, mat, long=1.30, high=0.107, back=0.030, rise=0.056, tilt=30.0, wide=0.082, fine=1):
     """
     The long back of a head: an egg, its long axis rising toward the back (by [tilt] degrees), so the skull sweeps
     up and back from the brow in one smooth line. With the defaults (the frontwoman's) it is about 1.2 times as long
     as it is high; it is widest from its middle back and only a little narrower at the forehead. The lead guitarist
-    passes his own measures: a plain round back of the head.
+    passes his own measures: a plain round back of the head. [fine]: how many times finer its mesh is than the plain
+    one: a head whose eyes lie in sockets (sockets.py) cuts them out of it, and the cut follows its faces.
     """
     high = high * size
     long = 0.098 * size * long
     wide = wide * size
-    bpy.ops.mesh.primitive_uv_sphere_add(radius=1.0, segments=28, ring_count=18, location=(0, 0, 0))
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=1.0, segments=28 * fine, ring_count=18 * fine, location=(0, 0, 0))
     obj = bpy.context.object
     tilt = math.radians(tilt)
     axis = Vector((0, math.cos(tilt), math.sin(tilt)))
@@ -697,13 +700,14 @@ def fit_limbs(body, P, fits=LIMB_FIT):
     return changed
 
 
-def draw_chin(body, head, hs, strength, drop=1.0, fore=1.0):
+def draw_chin(body, head, hs, strength, drop=1.0, fore=1.0, reach=1.05):
     # The chin is no added piece but the head's own skin, drawn out: the point of the real surface under the front of
     # the face is found, and the skin round it is pulled forward and down, most at that point and fading smoothly
     # round it, narrower across than along, so it comes to a soft point and runs back into the jaw without an edge.
     # [strength]: how far. [drop]: how much of the usual way down the skin is pulled (less: the chin juts forward and
-    # the face is no longer), [fore]: how much of the usual way forward.
-    near = [v for v in body.data.vertices if (v.co - head.pos).length < 1.05 * head.radius and v.co.z < head.pos.z]
+    # the face is no longer), [fore]: how much of the usual way forward. [reach]: how far from the head's middle, in
+    # its radii, the point is looked for (on a thin neck under a big head the usual reach finds the neck's front).
+    near = [v for v in body.data.vertices if (v.co - head.pos).length < reach * head.radius and v.co.z < head.pos.z]
     if near:
         tip = max(near, key=lambda v: -0.62 * (v.co.y - head.pos.y) - 0.78 * (v.co.z - head.pos.z) - 6.0 * abs(v.co.x)).co.copy()
         pull = Vector((0, -0.80 * fore, -0.60 * drop)) * (0.050 * hs * strength)
@@ -923,6 +927,8 @@ class Figure:
     """
     key = None
     frame = {}
+    # The eyes, where they lie in sockets of the head (see sockets.SOCKET); None: the plain ones, add_eyes().
+    sockets = None
 
     def sculpt(self, w):
         """The body's own shape, on the smooth skin: called before the eyes are set."""
@@ -935,6 +941,9 @@ class Figure:
     def eyes(self, w, p, back):
         """The eyes ([p]: the figure's measures, [back]: its own skull, or None): set on the head's real surface, each
         in a shallow socket pressed into it. A head that brings its eyes with it (head.py) does nothing here."""
+        if self.sockets:
+            set_eyes(w, back, p, self.sockets)
+            return
         head = w.head
         surface = [v.co.copy() for v in w.body.data.vertices if (v.co - head.pos).length < 2.2 * head.radius]
         if back:
@@ -964,6 +973,10 @@ class Figure:
         self.sculpt(w)
         # a skull of its own, where one is worn, before the eyes: they have to find the forehead it makes
         back = self.back_of_head(w)
+        if back and self.sockets:
+            # a socket is cut out of one skin: the skull becomes a part of it first (see sockets.one_skin)
+            one_skin(body, back)
+            back = None
         self.eyes(w, p, back)
         if back:
             join_into(body, back)

@@ -8,7 +8,7 @@ import numpy as np
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 
-from figure import CENTRE, Figure, PICK_HAND, DARK, activate, add_eyes, draw_chin, join_into, mane, material, skull
+from figure import CENTRE, Figure, PICK_HAND, DARK, activate, draw_chin, join_into, mane, material, skull
 
 # His body (the maintainer, 2026-11-21: "a little more musculature", "athletic twins"; he is the older and the
 # shorter of the two, a little more filled out than the bass): lean and defined like a swimmer, not a bodybuilder.
@@ -126,9 +126,17 @@ def carried(z):
     return -(WAS - STOOP) * (lift(z) - lift(NECK))
 
 
+# His eyes (see sockets.SOCKET): the older brother's. Narrow, level almonds set deep under a heavy, straight brow that
+# comes down toward the nose: a grown, serious look. Beben's are of the same family (see beben.EYES).
+EYES = dict(at=(0.034, 0.010), turn=20.0, half=0.0205, upper=0.0050, lower=0.0055, slant=2.0, point=0.85,
+            socket=0.010, floor=(0.022, 0.0075, 0.023, 0.008), rim=(0.029, 0.021, 0.038, 0.026),
+            brow=(0.0055, 0.0125, 0.0060, 9.0))
+
+
 class Skalpell(Figure):
     """The lead guitar: an athlete, slim and upright, long hair worn open."""
     key = "skalpell"
+    sockets = EYES
     frame = dict(
         height=1.02, scale=dict(torso=0.90, waist=0.88, chest=0.95, arm=0.88, thigh=0.86, leg=0.88),
         # narrower hips than the shared skeleton gives, fuller arms
@@ -154,12 +162,7 @@ class Skalpell(Figure):
     def back_of_head(self, w):
         # a plain round back of the head: the hair alone left it flat
         return skull(w.head.pos, w.hs, w.body.data.materials[0], long=1.0, high=0.094, back=0.034, rise=0.022, tilt=8.0,
-                     wide=0.086)
-
-    def eyes(self, w, p, back):
-        # as the shared eyes(), but set by the skin as it was before it was made finer: his eyes stay where they were
-        surface = self.face + [v.co.copy() for v in back.data.vertices]
-        add_eyes(w.body, p, w.head, w.hs, surface, [w.body, back])
+                     wide=0.086, fine=2)
 
     def hair(self, w):
         # long hair: combed straight back over the skull as a pattern in the light (the show's Pattern.kt), and from

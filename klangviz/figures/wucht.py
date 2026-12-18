@@ -196,10 +196,16 @@ LIMBS = [
 ]
 
 
+# His eyes (see sockets.SOCKET): small and far apart, deep under one heavy, level bar of a brow: a bull's.
+EYES = dict(at=(0.035, 0.010), turn=30.0, half=0.0165, upper=0.0050, lower=0.0060, slant=-2.0, point=0.60,
+            socket=0.011, floor=(0.019, 0.0075, 0.019, 0.009), rim=(0.027, 0.021, 0.027, 0.023),
+            brow=(0.0075, 0.0125, 0.0075, 0.0), border=(0.003, 0.008, 0.004, 0.008))
+
 class Wucht(Figure):
     """The drums: the heavy one: very wide shoulders, a deep chest over a small waist, heavy arms, a strong man's
     muscles, and the dome of his head on a short thick neck."""
     key = "wucht"
+    sockets = EYES
     # the frame is as it was: the skin's mesh folds differently when a thickness changes, and the dome of his head is
     # made in one with it; all of the body's shape is in sculpt()
     frame = dict(
