@@ -1,6 +1,6 @@
 # KLANG-00539: Live act: how vistas talk to the theatre, references or a message bus
 
-> **Status (2026-12-16): IDEA.** Topic 6 of the architecture round (KLANG-00534); nothing is decided.
+> **Status (2026-12-18): DONE.** Topic 6 of the architecture round (KLANG-00534). Decided and built below ("The decision").
 >
 > **Part of:** KLANG-00447 (Live act: a band on a stage, played by the song)
 
@@ -30,6 +30,36 @@ parts."
   scenery, which waits for the lights) is ruled out.
 - Debugging: a bus is hard to follow; a list of what each part read and wrote per frame could make it visible.
 - Shared with topic 7 (KLANG-00540): the music analyzer as the first publisher.
+
+## The decision (2026-12-18)
+
+The maintainer, 2026-12-18, on the open questions of bucket A: "ok please go ahead then in the proposed order.
+Should you encounter anything 'unforeseen' please let me know". The coordinator's proposal had been: no message bus,
+one data sheet per land.
+
+**No bus, and no references between a land and the theatre.** The pull stays as the fact sheet found it: once a
+frame the stage asks the `SceneryManager` for its `SceneryFrame` and hands the values on as arguments. A bus would
+lose what the pull gives for nothing: any moment can be drawn without playing up to it, the order within a frame is
+the order of the calls (KLANG-00543), and what a part was told is read in one function, `Stage.light()`.
+
+**What a land is, is said in one place: its line of `VistaLook`.** The sheet had nearly everything already (its
+word, its program's kind, what stands round the audience, what it offers, what burns in the theatre). The two
+questions about one particular land that were still asked elsewhere moved onto it: `floorEdge` (which edge the
+theatre's floor has, until now a `when` beside the shaders) and `goneInThickFog` (whether thick fog hides the land
+whole so it need not be worked out, until now `look == VistaLook.Forest` in the fence). What stays outside the sheet
+is what cannot be data in common code: which class draws the land (`FarScene`), and the shapes beside the stage
+(`PlaceShapes`).
+
+**What the theatre's constants are to a land** (the moon's place, the tiers, the stairs: rows 22 and 27) stays an
+import of a constant; the layers allow it (`stage` reads `theatre`, KLANG-00541).
+
+**Left to bucket C** (the vista framework, KLANG-00537): what every land's class implements and may do. And one
+thing seen here for the performance work (KLANG-00551): only the wood is not worked out behind thick fog; the
+maintainer's note from the Mac mini (a land still drawn while the shadows and ghosts are worked out) is the same
+question for the other lands, whose band round the eye keeps its shape in the fog today.
+
+**Built, 2026-12-18:** the two properties on `VistaLook`, their two readers changed; nothing seen changes (the same
+values at the same places).
 
 ## Fact sheet for the round (2026-12-17): how the lands and the theatre talk today
 
@@ -102,3 +132,5 @@ Paths are relative to `klangviz/src/`. `S` = `jsMain/kotlin/liveact/stage/Stage.
 
 - 2026-12-16: created from the maintainer's question.
 - 2026-12-17: the fact sheet for the round: every crossing between a land and the theatre, and the kinds of messages there are.
+- 2026-12-18: decided (no bus; the pull stays; the land's sheet is `VistaLook`) and built.
+- 2026-12-18: DONE.

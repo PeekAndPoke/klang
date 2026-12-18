@@ -649,10 +649,9 @@ class Fence internal constructor(scene: Scene, toolbox: Toolbox) {
         vistaVeil.value = veil
         vistaLevel.value = level
         band.show(show = if (shown) open else 0.0, drawn = look in VistaLook.LANDS)
-        // the land is worked out where the wall or the band shows it: not where the fog hides the wood whole (the wall
-        // shows no land behind thick fog, and the band round the eye only the wood's mist then); the other lands' band
-        // keeps its shape in the fog
-        far.need(shown && open > 0.0 && look in VistaLook.LANDS && !(look == VistaLook.Forest && veil >= SceneryManager.HIDDEN_FROM))
+        // the land is worked out where the wall or the band shows it: not where thick fog hides it whole (the wall
+        // shows no land behind thick fog; which land's band is gone with it, its sheet says)
+        far.need(shown && open > 0.0 && look in VistaLook.LANDS && !(look.goneInThickFog && veil >= SceneryManager.HIDDEN_FROM))
         shapes.show(look = if (shown && open > 0.5) look else VistaLook.Wall)
         vistaKind.value = look.kind.toDouble()
         programFor(look.kind.coerceAtLeast(0))

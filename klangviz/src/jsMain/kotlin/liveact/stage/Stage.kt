@@ -121,7 +121,7 @@ class Stage(
     /** The floor, plain or (with [mirror]) polished. */
     private val floor: Mesh
 
-    /** Where the floor ends: the open land's edge ([floorEdge]), the plateau's (0) while none is open. */
+    /** Where the floor ends: the open land's edge ([VistaLook.floorEdge]), the plateau's (0) while none is open. */
     private val edge = uniform(0.0)
 
     /**
@@ -722,7 +722,7 @@ class Stage(
 
         // the theatre at the time of day, and the lamps: the theatre's floor ends where the open land has its edge
         // (floorEdge); with the wall, or none open, the plateau's
-        edge.value = if (fence != null && behind.open > 0.0) floorEdge(behind.shown) else 0.0
+        edge.value = if (fence != null && behind.open > 0.0) behind.shown.floorEdge else 0.0
 
         wall?.light(front = front.level, level = glow)
         wall?.world(world)

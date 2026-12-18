@@ -89,6 +89,27 @@ enum class VistaLook(val word: String, val kind: Int, val around: Surrounding?) 
             Wall, Sea, Peaks, Forest, Abbey, Desert, Tour -> TheatreLights.Fire
         }
 
+    /**
+     * Which edge the theatre's floor has while this land is open (the stage's `FLOOR_EDGE_GLSL` draws them): 0 the
+     * plateau as made, 1 the cliff over the sea, 2 the dark surface close behind the fence.
+     */
+    val floorEdge: Double
+        get() = when (this) {
+            Sea -> 1.0
+            Peaks, Forest, Abbey, Space, Desert -> 2.0
+            Wall, Tour -> 0.0
+        }
+
+    /**
+     * Whether thick fog hides this land whole, so that it need not be worked out behind it: the wood, whose band
+     * round the eye shows only its mist then. The other lands' band keeps its shape in the fog.
+     */
+    val goneInThickFog: Boolean
+        get() = when (this) {
+            Forest -> true
+            Wall, Sea, Peaks, Abbey, Space, Desert, Tour -> false
+        }
+
     companion object {
         /**
          * The lands, in the order the [Tour] shows them; each drawn all round the theatre, by the far scene (KLANG-00516:

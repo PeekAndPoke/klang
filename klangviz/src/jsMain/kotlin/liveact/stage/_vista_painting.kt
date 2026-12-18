@@ -20,7 +20,7 @@ import io.peekandpoke.klang.viz.liveact.toFixed
 /**
  * How far the plateau the theatre stands on reaches from the stage's middle, in metres (KLANG-00509, round 1): the
  * floor's edge with the wall; the sea cuts it nearer (CLIFF_BEHIND), every other land ends it at the surface behind
- * the fence (floorEdge).
+ * the fence (`VistaLook.floorEdge`).
  */
 internal const val PLATEAU = 90.0
 
@@ -56,13 +56,6 @@ float vPastFloor(vec2 at, float edge) {
   float fence = length(at - vec2(0.0, ${Fence.CURVE_MIDDLE_Z.toFixed(1)}));
   return edge < 0.5 ? plateau : (edge < 1.5 ? max(plateau, fence - ${CLIFF_R.toFixed(1)}) : fence - ${BACK_R.toFixed(1)});
 }"""
-
-/** Which edge of the theatre's floor ([FLOOR_EDGE_GLSL]) goes with the land [look] while it is open. */
-internal fun floorEdge(look: VistaLook): Double = when (look) {
-    VistaLook.Sea -> 1.0
-    VistaLook.Peaks, VistaLook.Forest, VistaLook.Abbey, VistaLook.Space, VistaLook.Desert -> 2.0
-    VistaLook.Wall, VistaLook.Tour -> 0.0
-}
 
 /**
  * The lands' random numbers and noise (`vHash`, `vNoise`, `vFbm`, `vNoiseSlope`): none asks the card for a pixel's
