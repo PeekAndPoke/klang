@@ -116,13 +116,8 @@ fun Tag.LiveAct(
  * says what the camera does (`?nohud`: none).
  *
  * It puts the pieces together and runs the frames. Set up, in this order (what is made first is drawn first, and
- * the players take their figures' places as home): the stage, the band, the clock, the view. Each frame, in this
- * order: the sound's energy first (the nod reads it); then everyone's place and pose; then what is laid over the
- * poses (eye contact, the eyes' glow, what goes with a head, breath; breath last because it widens bones); then the
- * lights; then (with `?eyes=shadow`) Sirene's eyes in her shadow, which follow the front lamp and her eyes' glow;
- * then (with `?skin=lacquer`) how bright the lacquer mirrors its room, with the house, and how it looks at the stage's
- * time of day (`?world=night`); then the camera, which follows
- * the figures; and the viewer's place for the next frame's looks.
+ * the players take their figures' places as home): the stage, the band, the clock, the view. The order of a frame,
+ * its five phases and what each reads a frame late: [frame].
  *
  * The keys: space plays and pauses, the arrows skip ([ShowClock]); q, 0 (or escape), 1 to 6, 7 (the hands), 9, a, s,
  * d, e, r, t, y (or z), w and u move the camera by hand ([View]); f tries the front lamp's colours ([Lights]); o steps through the
@@ -601,7 +596,7 @@ class LiveAct(ctx: Ctx<Props>) : Component<LiveAct.Props>(ctx) {
         camera = lens
         // a frame is drawn in several goes (the fog's maps have their own): what was drawn is counted over all of them, and
         // set back to nothing in frame(), with every frame that is counted (after loading, a hidden page or a pause the
-        // line's first number is too high, for a tenth of a second)
+        // line's first number is too high, for a tenth of a second; which frames the count mixes: L8 at frame())
         ctx.renderer.info.autoReset = false
 
         val stage = Stage(
@@ -738,10 +733,56 @@ class LiveAct(ctx: Ctx<Props>) : Component<LiveAct.Props>(ctx) {
         }
     }
 
-    /** One frame. The order matters: see the class. */
+    /**
+     * One frame, in five phases, in this order; then Kraft draws the scene, also after an early return of the last
+     * phase. The order is the order of these five calls (KLANG-00543).
+     *
+     * 1. [keepTime]: starts the frame's cost clock (read in [housekeeping]) and reads the show's clock; writes the
+     *    frame's [ShowStep] (returned, and kept in the steps' memory), [lastT] and the show's energy.
+     * 2. [poseBand]: reads the step, the energy, and what the camera and the stage left a frame ago (L1 to L4 below);
+     *    writes the band: the falcon's call, the glow, the reach, every place and pose, then what is laid over the
+     *    poses (eye contact, the eyes' glow and waver, what goes with a head, breath, the hands), in that order.
+     * 3. [lightWorld]: reads the step, the house light and the band as posed; writes the stage ([Stage.light]: the
+     *    lamps, the time of day, the lands, the fog and its maps, the mirror, the sky, the crowd), the band's own light
+     *    at the stage's level, Sirene's eyes in her shadow (`?eyes=shadow`) and the lacquer's room (`?skin=lacquer`).
+     * 4. [placeCamera]: reads the band as posed and [Stage.ghostPull]; writes the camera and the scene's fog
+     *    ([View.look]), what goes with the camera ([Stage.follow]: the sky, the fence), then the cut: [viewer], the
+     *    lens and the camera's speed, and at a cut maybe the pixels.
+     * 5. [housekeeping]: the measuring run's step (which may change the picture's qualities and the look), the
+     *    counting and judging of the frames (which may change the pixels or the oversampling), the line at the top.
+     *    It returns early on a hidden page, on a pause, and in a measuring run once the line is written.
+     *
+     * Read a frame late, and kept so, since a frame's delay in a look, a glow or a fade is not seen:
+     * - L1: the falcon's call ([View.calls]) reads the camera's rounds as the last [View.look] left them: the camera
+     *   comes after every body.
+     * - L2: the band's glow reads [Stage.world] as the last [Stage.light] left it: the bodies are posed before the
+     *   lights.
+     * - L3: the frontwoman's reach reads [Stage.shadowReach] of the last frame: the same.
+     * - L4: the looks at the camera aim at [viewer], copied after the last frame's look: the camera comes after the
+     *   bodies that look at it.
+     * - L5: the ground fog's sheets fade and are sorted by where the camera stood in the last frame (the fog in
+     *   [lightWorld], the camera in [placeCamera]): looked at on its own, KLANG-00543 step 2.
+     * - L6: the sky and the crowd read the pixels' size before this frame's cut or judging may change it: they are
+     *   lit with the stage, and one frame at the old size is not seen.
+     * - L7: the ground fog's maps read the front lamp's shadow map as the last drawing made it (three.js draws the
+     *   shadow maps only while it draws the scene), beside this frame's place of the lamp: the maps are made before
+     *   the drawing.
+     * - L8: the line at the top counts the last frame's drawing together with this frame's own passes (the fog's
+     *   maps, the lacquer's room), since the counts are set back after the line and before Kraft draws (see build()).
+     */
     private fun frame() {
         val now = running ?: return
 
+        val step = keepTime(now)
+
+        poseBand(now = now, step = step)
+        lightWorld(now = now, step = step)
+        placeCamera(now = now, t = step.t)
+        housekeeping(now = now, t = step.t)
+    }
+
+    /** The first phase of a [frame]: the show's time, the frame's step on it, the sound's energy. */
+    private fun keepTime(now: Running): ShowStep {
         cost?.begin()
         val show = props.show
         val t = now.clock.showTime()
@@ -751,11 +792,20 @@ class LiveAct(ctx: Ctx<Props>) : Component<LiveAct.Props>(ctx) {
         lastT = t
 
         show.energy = energy
-        // (the frontwoman holds her arm out for the camera where it comes back to her hand: see `Falcon`)
+
+        return step
+    }
+
+    /** The second phase of a [frame]: every place and pose of the band, and what is laid over the poses. */
+    private fun poseBand(now: Running, step: ShowStep) {
+        val show = props.show
+        val t = step.t
+
+        // (the frontwoman holds her arm out for the camera where it comes back to her hand: see `Falcon`; L1)
         now.band.falcon = now.view.calls(t)
-        // (the hands and the strings glow where the stage has gone dark for it: by the world as it stood last frame)
+        // (the hands and the strings glow where the stage has gone dark for it; L2)
         now.band.glow(WorldLight.glowShare(now.stage.world))
-        // (how near the audience the frontwoman may walk: as the stage's lamp stood at the last frame)
+        // (how near the audience the frontwoman may walk; L3)
         now.band.frontwoman?.reach = now.stage.shadowReach
         now.band.play(t)
 
@@ -780,10 +830,14 @@ class LiveAct(ctx: Ctx<Props>) : Component<LiveAct.Props>(ctx) {
         // what goes with a head as it is held at last: after every turn of it above, and before the breath, which
         // widens bones and would blur how the head is read
         now.band.afterPose(t)
-        breathing(show = show, rigs = now.band.rigs, t = t, slow = energy.slow)
+        breathing(show = show, rigs = now.band.rigs, t = t, slow = show.energy.slow)
         // every figure's hands with fingers, on the figures as they are held at last (after the breath)
         now.band.placeHands(t)
-        val house = now.clock.houseAt(t)
+    }
+
+    /** The third phase of a [frame]: the stage's light and its world, the band's own light, the eyes and the skin. */
+    private fun lightWorld(now: Running, step: ShowStep) {
+        val house = now.clock.houseAt(step.t)
 
         now.stage.light(step = step, house = house, waiting = now.clock.waiting())
         // the band's own light at the stage's own level, once every glow of the band is set for this frame (the
@@ -806,6 +860,10 @@ class LiveAct(ctx: Ctx<Props>) : Component<LiveAct.Props>(ctx) {
         }
 
         lacquer?.takeIf { it.worn }?.light(house = house, world = now.stage.world)
+    }
+
+    /** The fourth phase of a [frame]: the camera, what goes with it, and whether it cut. */
+    private fun placeCamera(now: Running, t: Double) {
         now.view.look(t = t, back = now.stage.ghostPull, falconer = now.band.frontwoman != null)
         now.stage.follow()
         camera?.let { lens ->
@@ -832,7 +890,14 @@ class LiveAct(ctx: Ctx<Props>) : Component<LiveAct.Props>(ctx) {
             lastFov = lens.fov
             cameraAt = placedAt
         }
+    }
 
+    /**
+     * The last phase of a [frame]: the measuring run's step, the counting and judging of the frames, the line at the
+     * top. Its early returns end the frame; Kraft draws it all the same.
+     */
+    private fun housekeeping(now: Running, t: Double) {
+        val show = props.show
         val nowMs = window.performance.now()
 
         bench?.let { run ->

@@ -1,6 +1,6 @@
 # KLANG-00543: Live act: the order of a frame, who reads what when
 
-> **Status (2026-12-16): IDEA.** Topic 10 of the architecture round (KLANG-00534); nothing is decided.
+> **Status (2026-12-18): IN PROGRESS.** Topic 10 of the architecture round (KLANG-00534). Decided below ("The decision"); step 1 is built. L5 waits for the maintainer's word.
 >
 > **Part of:** KLANG-00447 (Live act: a band on a stage, played by the song)
 
@@ -20,6 +20,64 @@ when asked what else needs an architecture round; the maintainer put it on the a
 - The phases of a frame, named (for example: the time, the song's events, the decisions, the bodies, the world, the
   lights, the camera, the drawing), and what each may read and write.
 - How it meets topic 6 (KLANG-00539) and the layers (topic 8, KLANG-00541).
+
+## The decision (2026-12-18)
+
+The maintainer, 2026-12-18, on the open questions of bucket A: "ok please go ahead then in the proposed order.
+Should you encounter anything 'unforeseen' please let me know"; and earlier in the round: "Do not make it too
+complicated please". So the coordinator decides within the plan.
+
+**A frame has five phases, in today's order, each a named function of `LiveAct`:**
+
+1. **time**: the show's time, the energy.
+2. **band**: what the camera and the lights asked for a frame ago, the poses, the heads and eyes, what hangs on
+   the pose, breath, hands.
+3. **world**: the house, the stage's lights and lands, the band's glow, the shadows' eyes, the lacquer's room.
+4. **camera**: the look, what follows the camera (sky, fence), the cut.
+5. **housekeeping**: bench, pause, counting, the HUD. No change to the scene.
+
+Then the drawing, which Kraft does.
+
+**No machinery:** no phase objects, no registry of steps, no frame context handed round. The order is the order of
+five calls, and the KDoc of `frame()` is the one place that says what each phase reads and writes and which values
+it reads a frame late.
+
+**The one-frame lags are kept and written down,** not removed: the band reads the camera's place, the falcon's call,
+the glow's share and the shadow's reach a frame late (L1 to L4), since the camera must come after every body and
+the bodies are posed before the lights. A frame's delay in a look or a glow is not seen. L6 (pixel size on the
+frame it changes), L7 (the fog maps use the last shadow map) and L8 (the HUD's counts) are kept the same way.
+
+**One lag is looked at on its own (step 2):** L5, the ground fog's sheets fade and sort by the camera's place of
+the frame before. On a cut the camera jumps, so for one frame the sheets may stand as for the old place. If that is
+so, the fog's camera part moves behind the camera's look (into what `Stage.follow()` does), which changes one frame
+at a cut and nothing else.
+
+**`Stage.light()` gets the same treatment where it is plain:** its parts in named functions in today's order; where
+a part shares too many values with its neighbours to be cut out plainly, it stays and gets its phase's name as a
+comment.
+
+**No check is added:** the order is five calls in one function; the tests of a running show
+(KLANG-00542) hold what it draws.
+
+### Step 1, built (2026-12-18)
+
+`LiveAct.frame()` is five calls: `keepTime`, `poseBand`, `lightWorld`, `placeCamera`, `housekeeping`; its KDoc lists
+what each reads and writes and the lags L1 to L8, all of which hold today. In `Stage.light()` five parts are
+functions of their own (`comeUpWithHouse`, `creep`, `fadeUnderworld`, `surround`, `skyAndCrowd`); the others share
+too many values with their neighbours and carry their part's name as a comment. Every statement runs in the old
+order (compared statement by statement by the worker and again by the reviewer). One blind review round, clean.
+
+The fact sheet's section 5 is out of date in one line: `Stage.light`'s `dt` comes from the show's step since
+KLANG-00542, not from the page's clock.
+
+### L5, the facts (2026-12-18)
+
+What the fog is at a place does not depend on the camera; only each sheet's fade (within 0.25 m of edge-on) and its
+draw order do (`GroundFog.update`, the loop over the sheets). So a cut shows it wrong for one frame only when it
+crosses a sheet's plane or lands close to one: to or from a very low camera (the floor fog's sheets, y 0.03 to
+0.50), or to or from behind the mesh (the haze's sheets, z -6 to -10.2). The loop can move behind the camera's look
+(called from `Stage.follow()`), about twenty lines; `ghostPull`, which the look reads, is not touched by it. Asked
+of the maintainer, 2026-12-18: fix or keep.
 
 ## Fact sheet for the round (2026-12-17): one frame as the code runs it today
 
@@ -179,3 +237,6 @@ Pre-show only: Toolbox nebula bands (Toolbox.kt:126-190), Peaks outline bake, on
 
 - 2026-12-16: created.
 - 2026-12-17: the fact sheet for the round: the steps of a frame, eight one-frame lags, the order held by line position, the render passes.
+- 2026-12-18: decided: five named phases in today's order, the lags written down, L5 looked at on its own.
+- 2026-12-18: IN PROGRESS.
+- 2026-12-18: step 1 built: five phases as functions, the lags in one KDoc; the facts on L5.

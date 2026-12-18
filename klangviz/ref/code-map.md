@@ -68,20 +68,23 @@ Inputs: `Show` (`commonMain/.../Show.kt`) holds seed, the frozen time (`?t=`, or
 whoever plays: `song: Song?`, `energyAt(t)`, `listen(): Transport?`. `Song` (`commonMain/.../song/Song.kt`) holds events by tag, read ahead
 of the sound (a recording knows all; live it grows with `add` and forgets with `forget`). `Score` (see section 4) binds a song to the show.
 
-`LiveAct.frame()` runs once per animation frame, in this order:
-1. `ShowClock.showTime()` gives `t`. With a song and no `?t=` the music's `Transport.time` is the stage's time. Before the song a
+`LiveAct.frame()` runs once per animation frame: five calls to private functions, one per phase, in this order. Its
+KDoc is the one place that says what each phase reads and writes and which values it reads a frame late (the lags L1
+to L8, KLANG-00543); Kraft draws the scene after it, also after an early return.
+1. `keepTime`: `ShowClock.showTime()` gives `t`. With a song and no `?t=` the music's `Transport.time` is the stage's time. Before the song a
    walk-in runs (`intro` seconds, counted up to 0 at a click). `ShowSteps.next(t, stands = clock.stands())` makes the frame's `ShowStep` (the
    show's time since the last frame, or a settle on the first frame and after a jump): every `Follower` steps by it, so a
    pause stops them (KLANG-00542). `show.energyAt(t)` gives `Energy`, stored in `show.energy`.
-2. `View.calls(t)` tells the band if the frontwoman's arm is out for the camera (`band.falcon`). Then `Notstrom.glow(...)` and
+2. `poseBand`: `View.calls(t)` tells the band if the frontwoman's arm is out for the camera (`band.falcon`). Then `Notstrom.glow(...)` and
    `Notstrom.play(t)`: places and poses of every player, from the song's events through each instrument's plan.
-3. Layers over the poses: `eyeContact(...)`, `eyesWarm`, `eyesWaver`, `band.afterPose(t)`, `breathing(...)` (last, it widens
+   Then the layers over the poses: `eyeContact(...)`, `eyesWarm`, `eyesWaver`, `band.afterPose(t)`, `breathing(...)` (last, it widens
    bones), `band.placeHands(t)`.
-4. `Stage.light(step, house, waiting)` (`house` from `ShowClock.houseAt(t)`): lamps (`Lights`, plan in `commonMain/.../lights/LightPlan.kt`), time of day (`WorldLight`),
-   sun, fog, mirror floor. Then `BandGlow.dim`. Then `ShadowEyes.update` (Sirene's eyes in her shadow) and `Lacquer.light`.
-5. `View.look(t, ...)`: the camera, from `Choreography` (free rounds) or the score's film. Then `Stage.follow()`.
-6. Picture: frame counting, `Sharpness.judge` (steps the pixel ratio down) and `Sharpness.cut` (back up at a cut,
-   `CameraCut`), `Downshift.judge` (steps oversampling down),
+3. `lightWorld`: `Stage.light(step, house, waiting)` (`house` from `ShowClock.houseAt(t)`): lamps (`Lights`, plan in `commonMain/.../lights/LightPlan.kt`), time of day (`WorldLight`),
+   sun, fog, mirror floor, surroundings, sky, crowd (its parts listed in its KDoc). Then `BandGlow.dim`. Then `ShadowEyes.update` (Sirene's eyes in her shadow) and `Lacquer.light`.
+4. `placeCamera`: `View.look(t, ...)`: the camera, from `Choreography` (free rounds) or the score's film. Then `Stage.follow()`.
+   Then the cut (`CameraCut`): `Sharpness.cut` steps the pixels back up, and `viewer` is kept for the next frame's looks.
+5. `housekeeping`: the measuring run's step, frame counting, `Sharpness.judge` (steps the pixel ratio down),
+   `Downshift.judge` (steps oversampling down), the line at the top;
    `Picture` handle (`jsMain/.../Picture.kt`) tells fps, fog, shadows, reflections, look and figure loading to the host app.
 
 Change of song without ending: host calls `SongChanges.change(score, music, at)` (`jsMain/.../SongChanges.kt`, handed in as

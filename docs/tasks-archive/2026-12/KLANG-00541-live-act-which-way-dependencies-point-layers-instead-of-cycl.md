@@ -1,7 +1,6 @@
 # KLANG-00541: Live act: which way dependencies point, layers instead of cycles
 
-> **Status (2026-12-18): IN PROGRESS.** Topic 8 of the architecture round (KLANG-00534). The layers are decided (below, "The decision"); steps 1 and 2 are built. The two hubs stay one class each until KLANG-00543 and
-> KLANG-00539 are built.
+> **Status (2026-12-18): DONE.** Topic 8 of the architecture round (KLANG-00534). The layers are decided (below, "The decision"); steps 1 and 2 are built. The two hubs stay one class each until KLANG-00543 and KLANG-00539 are built.
 >
 > **Part of:** KLANG-00447 (Live act: a band on a stage, played by the song)
 
@@ -235,3 +234,4 @@ commit d800eb67c.
 - 2026-12-18: IN PROGRESS.
 - 2026-12-18: step 1 built: cycles 1 to 4 cut by the package `measures`, the check `LayersSpec`.
 - 2026-12-18: step 2 built: the root's files in layers by name, two upward imports cut.
+- 2026-12-18: DONE.

@@ -178,6 +178,7 @@ gates the band's shadows).
 
 ## History
 
+- 2026-12-18: a frame in five named phases, its KDoc the one place for the order and the lags L1 to L8; `Stage.light` in named parts (KLANG-00543, step 1).
 - 2026-12-18: the root's files placed in the layers by name, `files` placed, the preset's cycle cut (KLANG-00541, step 2).
 - 2026-12-18: the packages in layers, the shared measures moved down into `measures`, the check `LayersSpec` (KLANG-00541, step 1).
 - 2026-12-18: the five members whose head `figure.py` makes have eyes in sockets of the head, each pair its own (KLANG-00514; `figures/sockets.py`, a character's `EYES`); Beben's head a tenth bigger (`head_size`).
