@@ -196,8 +196,25 @@ Found on the way, open: in the app the show's time is the audio's last report an
 at 120 frames a second most frames draw the same moment as the one before. Put to the maintainer: the show's clock
 runs on between two reports and is steered by them. Not decided.
 
-Still to do for this topic: a test of a running show (a switch on the demo host that plays a fixed list of frame
-times to a second), the followers that step by the show's time already and what each does on a jump (hair, tails,
+The test of a running show (2026-12-18): `?t=120&lead=6,30` on the demo host plays the last 6 seconds before the
+frozen time in frames of a fixed length and stands then (`Lead.kt`); `same.py` with `LEAD=6` compares two frame
+rates. First measured, seed 7, 1600 by 900, mean difference of 255:
+
+| Scene | 30 against 120 frames | 30 against 10 frames |
+|-------|-----------------------|----------------------|
+| the closed wall, the drift, t 120 | 0.000 | 0.000 |
+| the tour, t 150 | 0.000 | 0.001 |
+| the walk-in with the opening, t -6 | 0.006 | 0.018 |
+| the sea, t 120 | 0.000 | 0.473 |
+
+The sea's 0.47 is the fog's veil a frame's worth further at 10 frames (0.150 against 0.117): the strobe begins 0.225 s
+before t 120, and a slow frame meets it later and steps further. That is the bound of option A: a target is met where
+the frames fall. Unexplained, seen once and not again in four repeats: the first still of the sea at 10 frames was
+the picture of the frozen show at rest (the wall closed, to the pixel), as if that page had settled at t 120. A worker
+stepped the real followers over the real course in a unit test and found the wall open at every rate. Watch for it
+when the test is run again.
+
+Still to do for this topic: the followers that step by the show's time already and what each does on a jump (hair, tails,
 the camera's approach), and the path-dependent ones (the ghosts after a change of look, the planned strolls, the
 changeover).
 
@@ -217,3 +234,4 @@ changeover).
   stops the world.
 - 2026-12-17: IN PROGRESS.
 - 2026-12-17: option A decided and built: the followers step by the show's time, three review rounds (the third clean).
+- 2026-12-18: the test of a running show (`?lead=`, `same.py` with `LEAD`), first measured.

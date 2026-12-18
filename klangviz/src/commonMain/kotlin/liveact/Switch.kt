@@ -39,6 +39,12 @@ enum class Switch(val key: String) {
     /** `?t=62.1`: the show frozen at that time, in seconds, for stills ([Show.frozen]); what is no number runs. */
     Time("t"),
 
+    /**
+     * `?t=120&lead=4,30`: the frozen show plays the last 4 seconds before its time, 30 frames to a second of the show,
+     * and stands then ([Lead]): to compare a second come to at different frame rates. Read by the demo page.
+     */
+    Lead("lead"),
+
     /** `?test`: the demo page plays the test notes instead of the recorded song. */
     Test("test"),
 

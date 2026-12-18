@@ -162,6 +162,24 @@ class ShowClockSpec : StringSpec({
         }
     }
 
+    "a frozen show with a lead plays up to its time a frame a call, runs until then and stands after" {
+        val show = Show(seed = 1, music = Counted(Asked()), frozen = 62.0, lead = Lead(seconds = 1.0, fps = 2.0))
+        val clock = ShowClock(show = show, notice = null, intro = 15.0)
+
+        try {
+            clock.stands() shouldBe false
+            clock.showTime() shouldBe 61.0
+            clock.showTime() shouldBe 61.5
+            clock.stands() shouldBe false
+            clock.showTime() shouldBe 62.0
+            clock.stands() shouldBe true
+            clock.showTime() shouldBe 62.0
+            clock.stands() shouldBe true
+        } finally {
+            clock.dispose()
+        }
+    }
+
     "the keys: the right arrow skips the walk-in and then jumps ahead, the left one back, space pauses and plays" {
         val asked = Asked()
         val music = Counted(asked)

@@ -12,6 +12,11 @@ land and camera it takes three stills of one seed and one second, each from a pa
 It prints, per pair, the mean difference (0 to 255) and the share of pixels far off, and writes for each a picture
 <out>/<land>-<cam>-ab.png and -ac.png (a, the other, the difference four times brighter).
 
+With LEAD set (seconds, `LEAD=6`), it tests a running show instead (`?lead=`, Lead.kt): every still plays the last
+LEAD seconds before T in frames of a fixed length and stands then; a and b at the first of RATES frames to a second of
+the show, c at the second (default `30,10`). What differs between a and c depends on the frame rate. The waits must
+outlast the run-up's frames: 20 s by default here; give WAIT and LONG for more frames (120 a second: about 40).
+
 Usage: same.py <absolute out dir> <land>...
 Env:   SEED=7  T=62.1  WAIT=12 (seconds a and b wait; c waits LONG, default three times that)  WORLD=day
        CAMS=front,stadium   EXTRA='&fog=low'
@@ -64,6 +69,25 @@ def main():
     long = int(os.environ.get("LONG", str(wait * 3)))
     world, extra = os.environ.get("WORLD", "day"), os.environ.get("EXTRA", "")
     cams = [c for c in os.environ.get("CAMS", "front,stadium").split(",") if c in CAMS]
+    lead = os.environ.get("LEAD")
+    rates = os.environ.get("RATES", "30,10").split(",")
+
+    def number(text):
+        try:
+            return float(text) > 0
+        except ValueError:
+            return False
+
+    # a value the page would not take as a lead gives stills of the frozen show at rest, all alike: refuse it here
+    if lead is not None and not (number(lead) and len(rates) == 2 and all(number(r) for r in rates)):
+        sys.exit("same: LEAD is one number above 0 (seconds), RATES two with a comma (frames a second): "
+                 "LEAD=6 RATES=30,10")
+
+    if lead and "WAIT" not in os.environ:
+        # the run-up is drawn frame by frame after the page has loaded: the frozen show's waits are too short for it
+        wait = long = 20
+    # a frozen show: the same address three times; a running one: a and b at one frame rate, c at another
+    tails = [f"&lead={lead},{r}" for r in (rates[0], rates[0], rates[1])] if lead else ["", "", ""]
     shots, cases = [], []
 
     for land in lands:
@@ -73,8 +97,8 @@ def main():
             case = f"{out}/{land}-{cam}"
             cases.append(case)
 
-            for tag, seconds in [("a", wait), ("b", wait), ("c", long)]:
-                shots.append({"url": url, "out": f"{case}-{tag}.png", "wait": seconds})
+            for (tag, seconds), tail in zip([("a", wait), ("b", wait), ("c", long)], tails):
+                shots.append({"url": url + tail, "out": f"{case}-{tag}.png", "wait": seconds})
 
     os.makedirs(WORK, exist_ok=True)
     os.makedirs(out, exist_ok=True)
@@ -95,6 +119,10 @@ def main():
         print("same: done, the browser is free again", flush=True)
 
     print(f"same: seed {seed}, t {t}; a and b waited {wait} s, c {long} s; far off: over {FAR} of 255")
+
+    if lead:
+        print(f"same: a running show, the last {lead} s before t; a and b at {rates[0]} frames a second, "
+              f"c at {rates[1]}")
     print(f"{'still':28s} {'a-b mean':>9s} {'a-b far':>8s} {'a-c mean':>9s} {'a-c far':>8s}")
 
     for case in cases:

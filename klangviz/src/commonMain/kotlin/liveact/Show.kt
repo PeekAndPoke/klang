@@ -26,6 +26,8 @@ class Show(
     music: Music = Music.none,
     /** The time the show is frozen at (`?t=`, [Switch.Time], read by the page), for stills; null where it runs. */
     val frozen: Double? = null,
+    /** The run up to the frozen time (`?lead=`), for the test of a running show; null where a frozen show just stands. */
+    val lead: Lead? = null,
 ) {
     /** The music the show plays to now. */
     var music: Music = music

@@ -54,7 +54,10 @@ time). It prints the mean difference and the share of pixels far off, and writes
 (a, the other, the difference four times brighter). `SEED`, `T`, `WAIT`, `LONG`, `WORLD`, `CAMS`, `EXTRA` in the
 environment. It draws through the demo host, which takes `?t=`: build it first
 (`console/with-build-lock.sh ./gradlew :klangviz-demo:jsBrowserDistribution`); it needs the recording beside it. It
-keeps the render rules itself. A frozen show only: it does not compare two running shows.
+keeps the render rules itself. With `LEAD=6` it tests a running show: each still plays the last 6 seconds before `T`
+in frames of a fixed length (`?lead=6,30`, `Lead.kt`) and stands then; a and b at the first of `RATES` (default
+`30,10`) frames to a second of the show, c at the second. Give it waits long enough for the frames to be drawn
+(`WAIT=16 LONG=16`; at 120 frames a second about 40 s).
 
 ## Reading a still
 

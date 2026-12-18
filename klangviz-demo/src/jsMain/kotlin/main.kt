@@ -7,6 +7,7 @@ package io.peekandpoke.klang.viz.demo
 
 import io.peekandpoke.klang.viz.liveact.AudioFileTransport
 import io.peekandpoke.klang.viz.liveact.LiveAct
+import io.peekandpoke.klang.viz.liveact.Lead
 import io.peekandpoke.klang.viz.liveact.Show
 import io.peekandpoke.klang.viz.liveact.Switch
 import io.peekandpoke.klang.viz.liveact.Switches
@@ -85,7 +86,7 @@ fun main() {
         val music = RecordedMusic(song = song, loudness = loudness) {
             if (song != null) AudioFileTransport("$RECORDING.wav") else null
         }
-        val show = Show(seed = seed, music = music, frozen = switches.double(Switch.Time))
+        val show = Show(seed = seed, music = music, frozen = switches.double(Switch.Time), lead = Lead.parse(switches[Switch.Lead]))
 
         val changes = SongChanges()
 

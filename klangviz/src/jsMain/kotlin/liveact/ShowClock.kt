@@ -74,6 +74,9 @@ class ShowClock(
     /** The moment on the show's clock at which the song that plays began: 0 for the first. */
     private var songAt: Double = 0.0
 
+    /** In a frozen show with a run-up ([Show.lead]): how many frames of it were asked for ([showTime]). */
+    private var led: Int = 0
+
     /** When the show was started, by the page's clock. */
     private var introAt: Double? = null
 
@@ -161,7 +164,12 @@ class ShowClock(
      * walk-in runs out.
      */
     fun showTime(): Double {
-        show.frozen?.let { return it }
+        show.frozen?.let { to ->
+            val lead = show.lead ?: return to
+
+            // one call is one frame of the run-up (the live act asks once a frame)
+            return lead.timeAt(frame = led++, to = to)
+        }
 
         val free = freeFrom
 
@@ -212,14 +220,16 @@ class ShowClock(
     }
 
     /**
-     * Whether the show's time stands (KLANG-00542, [ShowStep.stands]): a frozen show; music that is paused (or, the
+     * Whether the show's time stands (KLANG-00542, [ShowSteps.next]): a frozen show (one led up to its time,
+     * [Show.lead], once it has come there); music that is paused (or, the
      * app's, not heard yet: a followed song before it begins); and the wait for the click before the walk-in began. It
      * runs between two songs and without a song (on the page's clock), during the walk-in, and while the music plays,
      * also where its time moves in steps from report to report or holds at the song's start until the sound is heard.
      */
     fun stands(): Boolean {
         if (show.frozen != null) {
-            return true
+            // (a frozen show that is led up to its time runs until the frame last asked for has come there)
+            return show.lead?.done(frame = led - 1) ?: true
         }
 
         if (freeFrom != null) {
