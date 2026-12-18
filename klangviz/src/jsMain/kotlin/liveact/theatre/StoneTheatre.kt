@@ -654,6 +654,17 @@ $NUMBERS
     // below the crowd the same stone shines too, darker, between their feet (the maintainer, 2026-12-14: "paint
     // something similar but darker below the crowds")
     crowd += shine * ${UNDER_CROWD.toFixed(2)};
+    // and the stone they stand on is paved: slabs a row deep and three places wide, each a little lighter or darker
+    // than the next, dark joints between them, every second row set off by half a slab; barely seen (the maintainer,
+    // 2026-12-18: "Barely perceptible but something that gives the floor under the viewers a hint of some
+    // structure"). Far off, where a slab is smaller than the picture's dots, it melts into its mean. Cost: a few
+    // sums for a pixel of the audience's ground, no shape and no picture
+    vec2 slabAt = vec2(off / ROWS, along / (APART * 3.0));
+    slabAt.y += 0.5 * mod(floor(slabAt.x), 2.0);
+    vec2 inSlab = fract(slabAt);
+    float joint = smoothstep(0.0, 0.07, inSlab.x) * smoothstep(0.0, 0.04, inSlab.y);
+    float paved = mix((0.6 + 0.8 * hash(floor(slabAt) + 31.0)) * joint, 0.9, clamp(fwidth(off) / ROWS * 1.5, 0.0, 1.0));
+    crowd += vec3(0.016, 0.018, 0.025) * paved;
     gl_FragColor = vec4(DARK + (mix(crowd, stone, way) + fire) * uLevel, 1.0);
   }"""
 
