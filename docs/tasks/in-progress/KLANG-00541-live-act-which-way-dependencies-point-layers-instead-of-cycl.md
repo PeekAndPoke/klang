@@ -1,6 +1,7 @@
 # KLANG-00541: Live act: which way dependencies point, layers instead of cycles
 
-> **Status (2026-12-18): IN PROGRESS.** Topic 8 of the architecture round (KLANG-00534). The layers are decided (below, "The decision"); the build is running.
+> **Status (2026-12-18): IN PROGRESS.** Topic 8 of the architecture round (KLANG-00534). The layers are decided (below, "The decision"); steps 1 and 2 are built. The two hubs stay one class each until KLANG-00543 and
+> KLANG-00539 are built.
 >
 > **Part of:** KLANG-00447 (Live act: a band on a stage, played by the song)
 
@@ -112,6 +113,34 @@ before and after differ only within the noise between two runs of one build.
 Left for step 2: `files` has no layer yet (the band reads it once); `glsl()`, a number formatter for shader text,
 came along into `measures` with the stage edge's file and belongs with the root's helpers.
 
+### Step 2, built (2026-12-18)
+
+The check judges the root package too, and no file left it: each root file has a layer by its name, in the same
+list in `LayersSpec`, and an import of a root name counts as reading the file that declares it. The list as built,
+bottom first (it departs from the decision's list in two places, by what the code reads: `Show.kt` is no helper,
+since it reads `song` and `sound`; `Score.kt` stands below the scores, which read it):
+
+1. `Three.kt`, `LiveActMath.kt`, `Follower.kt`, `Lead.kt`, `Oversampling.kt`, `ShowStep.kt`, `FrameCost.kt`,
+   `Switch.kt`
+2. `song`, `sound`, `triggers`, `files`
+3. `Show.kt`
+4. `measures`
+5. `lights`
+6. `theatre`
+7. `band`, `hands`, `walk`
+8. `stage`
+9. `camera`
+10. `Score.kt`
+11. `meet`, `scores`
+12. `LiveAct.kt`, `Picture.kt`, `ShowClock.kt`, `AudioFileTransport.kt`, `SongChanges.kt`, `Bench.kt`, `Trials.kt`,
+    `PicturePreset.kt`
+
+Two imports pointed up and were cut: the three picture qualities' `of(switches)` moved beside `PicturePreset`, which
+they fall back to (as extensions on each companion, so a call reads as before), and `Stage` is handed the three
+values it reads instead of all of `Trials`. `Switch.kt` lost sixteen imports it used only in KDoc; `glsl()` went to
+the root's helpers. What the check cannot see: one root file using another, since they share a package. The first
+review round found that a wildcard import passed unseen; an import the check cannot read now fails it.
+
 ## Fact sheet for the round (2026-12-17): the import matrix, the cycles, the hubs' state
 
 Read from the code by an Opus worker for the round; a line marked UNVERIFIED was not read. Lines are as of
@@ -205,3 +234,4 @@ commit d800eb67c.
 - 2026-12-18: the layers decided; the build begun.
 - 2026-12-18: IN PROGRESS.
 - 2026-12-18: step 1 built: cycles 1 to 4 cut by the package `measures`, the check `LayersSpec`.
+- 2026-12-18: step 2 built: the root's files in layers by name, two upward imports cut.

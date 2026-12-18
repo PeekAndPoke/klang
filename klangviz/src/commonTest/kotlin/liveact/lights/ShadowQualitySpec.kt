@@ -8,6 +8,7 @@ package io.peekandpoke.klang.viz.liveact.lights
 import io.kotest.core.spec.style.StringSpec
 import io.kotest.matchers.shouldBe
 import io.peekandpoke.klang.viz.liveact.Switches
+import io.peekandpoke.klang.viz.liveact.of
 
 class ShadowQualitySpec : StringSpec({
 

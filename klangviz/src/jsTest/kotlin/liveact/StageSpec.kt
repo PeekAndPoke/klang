@@ -1907,6 +1907,7 @@ private fun Stage.lightAt(t: Double, house: Double, waiting: Boolean) {
  */
 private fun addressedStage(query: String, scene: Scene, camera: PerspectiveCamera, renderer: WebGLRenderer): Stage {
     val switches = Switches.parse(query)
+    val trials = Trials.of(switches)
 
     return Stage(
         show = Show(seed = 1),
@@ -1919,7 +1920,9 @@ private fun addressedStage(query: String, scene: Scene, camera: PerspectiveCamer
         reflections = ReflectionQuality.of(switches),
         variants = LookVariants.of(switches),
         opensIn = WorldLook.opening(switches),
-        trials = Trials.of(switches),
+        noSky = trials.noSky,
+        drift = trials.drift,
+        lightTrials = trials.lights,
     )
 }
 

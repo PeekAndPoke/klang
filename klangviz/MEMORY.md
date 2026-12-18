@@ -30,10 +30,15 @@ gates the band's shadows).
   plays E-Guitar B, Rune E-Guitar D (the same body, other details).
 - **The packages and which way they point** (KLANG-00549): the world (`WorldLook`, `GhostLight`, its time, course
   and visits) lives in `lights`; `SceneryQueue` beside `SceneryManager` in `stage`; `TheatreLights` in `theatre`.
-  The packages stand in layers, each reading only what stands before it (KLANG-00541; `LayersSpec` holds the list):
-  `song`, `sound`, `triggers`; `measures` (what several must agree on: `StageEdge`, where the camera stands, how
-  long a look lasts, how far it sees, the fence's draw order); `lights`; `theatre`; `band` with `hands`, `walk`;
-  `stage`; `camera`; `meet`, `scores`. The root's files are not judged yet (step 2), and `files` is not placed yet.
+  The parts stand in layers, each reading only what stands before it (KLANG-00541; `LayersSpec` holds the list): the
+  root's helpers (`Three.kt`, `LiveActMath.kt`, `Follower.kt`, `Lead.kt`, `Oversampling.kt`, `ShowStep.kt`,
+  `FrameCost.kt`, `Switch.kt`); `song`, `sound`, `triggers`, `files`; `Show.kt`; `measures` (what several must agree
+  on: `StageEdge`, where the camera stands, how long a look lasts, how far it sees, the fence's draw order);
+  `lights`; `theatre`; `band` with `hands`, `walk`; `stage`; `camera`; `Score.kt`; `meet`, `scores`; the hub
+  (`LiveAct.kt`, `Picture.kt`, `ShowClock.kt`, `AudioFileTransport.kt`, `SongChanges.kt`, `Bench.kt`, `Trials.kt`,
+  `PicturePreset.kt`). The root's files stay in the root and are placed by name; a new one must be placed. The
+  qualities' readers from the address (`FogQuality.of` and its two kin) stand in `PicturePreset.kt`, since they
+  fall back to the preset; the stage is handed `noSky`, `drift` and `lightTrials`, not all of `Trials`.
   `Notstrom.kt` stays one class (every concern reads its private state); its free helpers sit in
   `_notstrom_poses.kt` and `_notstrom_changeover.kt`.
 - **The address's switches** (KLANG-00547): read once, at the edge, into plain values; no part of the show is
@@ -173,6 +178,7 @@ gates the band's shadows).
 
 ## History
 
+- 2026-12-18: the root's files placed in the layers by name, `files` placed, the preset's cycle cut (KLANG-00541, step 2).
 - 2026-12-18: the packages in layers, the shared measures moved down into `measures`, the check `LayersSpec` (KLANG-00541, step 1).
 - 2026-12-18: the five members whose head `figure.py` makes have eyes in sockets of the head, each pair its own (KLANG-00514; `figures/sockets.py`, a character's `EYES`); Beben's head a tenth bigger (`head_size`).
 - 2026-12-17: one clock, the show's: the followers step by the show's time and settle on the first frame and after a

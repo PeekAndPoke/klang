@@ -5,23 +5,6 @@
 
 package io.peekandpoke.klang.viz.liveact
 
-import io.peekandpoke.klang.viz.liveact.lights.GhostLight
-import io.peekandpoke.klang.viz.liveact.lights.ShadowQuality
-import io.peekandpoke.klang.viz.liveact.lights.WorldCourse
-import io.peekandpoke.klang.viz.liveact.lights.WorldLook
-import io.peekandpoke.klang.viz.liveact.stage.AroundCourse
-import io.peekandpoke.klang.viz.liveact.stage.AroundLook
-import io.peekandpoke.klang.viz.liveact.stage.EyesLook
-import io.peekandpoke.klang.viz.liveact.stage.FloorLook
-import io.peekandpoke.klang.viz.liveact.stage.FogQuality
-import io.peekandpoke.klang.viz.liveact.stage.HazeLook
-import io.peekandpoke.klang.viz.liveact.stage.LookFlip
-import io.peekandpoke.klang.viz.liveact.stage.LookVariants
-import io.peekandpoke.klang.viz.liveact.stage.ReflectionQuality
-import io.peekandpoke.klang.viz.liveact.stage.SkinLook
-import io.peekandpoke.klang.viz.liveact.stage.StageLook
-import io.peekandpoke.klang.viz.liveact.stage.UnderworldLook
-
 /**
  * Every switch a page's address can give the live act ([Switches]), with what it does. [key] is its name in the
  * address (`?nosky`, `?t=62.1`); the keys stay as they are, the maintainer and the test plans use them. A switch is
@@ -93,13 +76,13 @@ enum class Switch(val key: String) {
     Soft("soft"),
 
     /**
-     * `?shadows=low`: how finely the lamps' shadows are drawn: low or high ([ShadowQuality]); any other value is as
+     * `?shadows=low`: how finely the lamps' shadows are drawn: low or high (`ShadowQuality`); any other value is as
      * [Quality] says, else high, the shadows as they were made.
      */
     Shadows("shadows"),
 
     /**
-     * `?reflections=low`: how the mirror floor's reflections are drawn: off, low, mid or high ([ReflectionQuality]),
+     * `?reflections=low`: how the mirror floor's reflections are drawn: off, low, mid or high (`ReflectionQuality`),
      * where the look has the mirror floor ([Floor]); `on` is mid, any other value as [Quality] says, else mid, at every
      * fog.
      */
@@ -176,17 +159,17 @@ enum class Switch(val key: String) {
     Straight("straight"),
 
     /**
-     * `?eyes=shadow`: where Sirene's eyes glow while the front lamp is on ([EyesLook]): shadow, in the head of her
+     * `?eyes=shadow`: where Sirene's eyes glow while the front lamp is on (`EyesLook`): shadow, in the head of her
      * shadow on the wall or behind the fence; any other value, or none, in her face as she was made. The key i turns
-     * it over while the show plays ([LookVariants]).
+     * it over while the show plays (`LookVariants`).
      */
     Eyes("eyes"),
 
     /**
-     * `?skin=lacquer`: what the band's bodies are made of ([SkinLook]): lacquer, deep black lacquer with each member's
+     * `?skin=lacquer`: what the band's bodies are made of (`SkinLook`): lacquer, deep black lacquer with each member's
      * pattern as thin gold that only catches the light, and the instruments lacquered and polished; any other value,
      * or none, the dark suit with its glitter as it was made. The key l turns it over while the show plays
-     * ([LookVariants]).
+     * (`LookVariants`).
      */
     Skin("skin"),
 
@@ -216,45 +199,45 @@ enum class Switch(val key: String) {
     NoSky("nosky"),
 
     /**
-     * `?fog=low`: how finely the fog on the floor is drawn: off, low or high (0, 2 or 4 level sheets, [FogQuality]);
+     * `?fog=low`: how finely the fog on the floor is drawn: off, low or high (0, 2 or 4 level sheets, `FogQuality`);
      * any other value is as [Quality] says, else high (also the former `medium` and `xhigh`).
      */
     Fog("fog"),
 
     /**
-     * `?stage=mesh`: what stands behind the band ([StageLook]): mesh, a wire-mesh fence with a dark surface behind
+     * `?stage=mesh`: what stands behind the band (`StageLook`): mesh, a wire-mesh fence with a dark surface behind
      * it, a haze between the two in place of the fog on the floor, and a low glow behind the drummer; any other
-     * value, or none, the wall as it was made. The key m turns it over while the show plays ([LookVariants]).
+     * value, or none, the wall as it was made. The key m turns it over while the show plays (`LookVariants`).
      */
     Stage("stage"),
 
     /**
-     * `?floor=mirror`: the floor ([FloorLook]): mirror, polished dark stone that mirrors the stage, drawn where the
+     * `?floor=mirror`: the floor (`FloorLook`): mirror, polished dark stone that mirrors the stage, drawn where the
      * reflections are on ([Reflections]); any other value, or none, the floor as it was made. The key p turns it over
-     * while the show plays ([LookVariants]).
+     * while the show plays (`LookVariants`).
      */
     Floor("floor"),
 
     /**
-     * `?haze=parts`: the haze behind the fence ([HazeLook]): parts, it draws back where the front lamp throws the
+     * `?haze=parts`: the haze behind the fence (`HazeLook`): parts, it draws back where the front lamp throws the
      * band's shadows on the surface behind; any other value, or none, the haze as it was made. Only with the fence
-     * ([Stage]). The key h turns it over while the show plays ([LookVariants]).
+     * ([Stage]). The key h turns it over while the show plays (`LookVariants`).
      */
     Haze("haze"),
 
     /**
-     * `?world=night`: the two worlds' time of day ([WorldLook]): day, twilight, night, ember, ghosts (the stage dark, all the
+     * `?world=night`: the two worlds' time of day (`WorldLook`): day, twilight, night, ember, ghosts (the stage dark, all the
      * light in the haze behind the fence, the band's shadows pale figures in it; its colour: [Ghosts]) or drift (from
      * day to night and back on its own, a round in about four minutes); it drives the sun behind the drummer, the
      * haze, the lamps, the lacquer and, behind the fence, a cold world seen through the band's shadows. Any other value, or none, off: the
-     * stage as it was made. The key n steps through them while the show plays ([LookVariants]).
+     * stage as it was made. The key n steps through them while the show plays (`LookVariants`).
      */
     World("world"),
 
     /**
-     * `?ghosts=red`: with [World] at ghosts, its colour ([GhostLight]): cold (a moonlit blue white), red (a deep red,
+     * `?ghosts=red`: with [World] at ghosts, its colour (`GhostLight`): cold (a moonlit blue white), red (a deep red,
      * the figures pale rose) or green (a sea green with a violet depth); any other value, or none, cold. No key: an
-     * app's controls choose it ([LookVariants]).
+     * app's controls choose it (`LookVariants`).
      */
     Ghosts("ghosts"),
 
@@ -262,28 +245,28 @@ enum class Switch(val key: String) {
     Drift("drift"),
 
     /**
-     * `?opening=ember`: the show opens in that world ([WorldLook.opening]): before the song (the wait for the click,
+     * `?opening=ember`: the show opens in that world (`WorldLook.opening`): before the song (the wait for the click,
      * the walk-in) the stage stands in it from its first frame, and when the song begins it turns slowly to the time
-     * of day of [World] ([WorldCourse]). Only where [World] is not off, and
+     * of day of [World] (`WorldCourse`). Only where [World] is not off, and
      * only in a show seen before its song (not with [Time] at 0 or later). A world's word (ember, night, day); off,
      * any other value, or none: no opening.
      */
     Opening("opening"),
 
     /**
-     * `?underworld=on`: the mirror floor shows the other world ([UnderworldLook]): its reflection turns cold, darker
+     * `?underworld=on`: the mirror floor shows the other world (`UnderworldLook`): its reflection turns cold, darker
      * and stiller, the sun in it a cold white moon, and Sirene's eyes, while they are in her shadow, shine in her
      * reflection too. Only where the mirror floor is drawn ([Floor]); any other value, or none, off. The key v turns it
-     * over while the show plays, fading in over 2 s and out over 3 s ([LookVariants]).
+     * over while the show plays, fading in over 2 s and out over 3 s (`LookVariants`).
      */
     Underworld("underworld"),
 
     /**
-     * `?around=ruins`: what surrounds the stage and the audience ([AroundLook]): large dark shapes lit from below,
+     * `?around=ruins`: what surrounds the stage and the audience (`AroundLook`): large dark shapes lit from below,
      * left and right of the stage behind the fence and as a horizon round the audience. forest, ruins or stones: that
      * one all through; off: none; turns, or any other value: they come by turns, the forest first, the next each time
-     * the ghosts visit, when the stage is all but dark ([AroundCourse]). Without it, the new look ([Look]) has them by
-     * turns and the look as made none. No key: an app's controls choose it ([LookVariants]).
+     * the ghosts visit, when the stage is all but dark (`AroundCourse`). Without it, the new look ([Look]) has them by
+     * turns and the look as made none. No key: an app's controls choose it (`LookVariants`).
      */
     Around("around"),
 
@@ -305,10 +288,10 @@ enum class Switch(val key: String) {
     // The look as a whole
 
     /**
-     * `?look=new`: the band's new look as a whole ([LookVariants.NEW]): the fence, the mirror floor, the haze giving
+     * `?look=new`: the band's new look as a whole (`LookVariants.NEW`): the fence, the mirror floor, the haze giving
      * way to the shadows, Sirene's eyes in her shadow, the lacquer and the drifting time of day. A switch of a single
      * variant beside it wins (`?look=new&world=night`). Any other value, or none, the look as it was made. The key x
-     * flips between the two while the show plays ([LookFlip]).
+     * flips between the two while the show plays (`LookFlip`).
      */
     Look("look"),
 }
@@ -319,8 +302,8 @@ enum class Switch(val key: String) {
  * is the show as it is meant. Each is read through its entry in [Switch], the list of them all.
  *
  * They are read once, at the edge (KLANG-00547): the page (the seed, the frozen time, [Show]) and the live act where
- * it is given them, into plain values: the look ([LookFlip]), the picture's qualities, the opening
- * ([WorldLook.opening]) and the tools for trials ([Trials]). No part of the show is handed the bag itself.
+ * it is given them, into plain values: the look (`LookFlip`), the picture's qualities, the opening
+ * (`WorldLook.opening`) and the tools for trials ([Trials]). No part of the show is handed the bag itself.
  */
 data class Switches(private val values: Map<String, String> = emptyMap()) {
     fun has(switch: Switch): Boolean = switch.key in values

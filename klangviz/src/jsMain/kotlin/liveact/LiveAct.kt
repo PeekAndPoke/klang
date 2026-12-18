@@ -615,7 +615,9 @@ class LiveAct(ctx: Ctx<Props>) : Component<LiveAct.Props>(ctx) {
             reflections = reflections,
             variants = variants,
             opensIn = opening,
-            trials = trials,
+            noSky = trials.noSky,
+            drift = trials.drift,
+            lightTrials = trials.lights,
         )
 
         stage.handScenery(next = score.scenery, from = Double.NEGATIVE_INFINITY)

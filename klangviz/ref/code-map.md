@@ -93,9 +93,13 @@ The stage and the lights stay, the band walks to its new places (`Changeover.INT
 Rule of thumb: `commonMain` is pure logic with specs and runs on the JVM; `jsMain` is three.js drawing, tested in a browser.
 Exceptions to watch: `Score.kt`, `band/Cast.kt`, `band/StagePlot.kt`, `band/members/*` are plain data but live in `jsMain`.
 
-Which way they point (KLANG-00541): in layers, each reading only what stands before it: `song`, `sound`, `triggers`;
-`measures`; `lights`; `theatre`; `band` (with `hands`, `walk`); `stage`; `camera`; `meet`, `scores`. The root's files
-are not judged yet (step 2), and `files` is not placed yet. `LayersSpec` (`jvmTest`) holds the list and fails on an import that points up.
+Which way they point (KLANG-00541): in layers, each reading only what stands before it: the root's helpers
+(`Three.kt`, `LiveActMath.kt`, `Follower.kt`, `Lead.kt`, `Oversampling.kt`, `ShowStep.kt`, `FrameCost.kt`, `Switch.kt`);
+`song`, `sound`, `triggers`, `files`; `Show.kt`; `measures`; `lights`; `theatre`; `band` (with `hands`, `walk`);
+`stage`; `camera`; `Score.kt`; `meet`, `scores`; the hub (`LiveAct.kt`, `Picture.kt`, `ShowClock.kt`,
+`AudioFileTransport.kt`, `SongChanges.kt`, `Bench.kt`, `Trials.kt`, `PicturePreset.kt`). The root's files stay in the
+root and are placed by name. `LayersSpec` (`jvmTest`) holds the list and fails on an import that points up; an import
+of a root name counts as reading the root file that declares it.
 **measures** holds what several packages must agree on and none of them owns: `StageEdge` (and its shader twin
 `STAGE_EDGE_GLSL`), where the camera stands and how long a look lasts (`Placement`, `REVERSE`, `Ground`,
 `TOTAL_FROM`, `Orbit`, `LOOK_BARS` in `CameraPlaces.kt`; `Shot`, `HOME`, `TOTAL_DRIFT_*`, `STAGE_FAR`, how far the
@@ -103,8 +107,8 @@ camera sees, in `CameraHome.kt`), and the order things are drawn in about the fe
 `FENCE_HAZE_BEFORE`, `DrawOrder.kt`). A cycle is cut by moving such a measure down, never by an indirection.
 
 Top level (`commonMain/.../`): `Show.kt` (Show), `Switch.kt` (Switch, Switches), `Trials.kt`, `LiveActMath.kt` (smooth,
-`hash01`, `valueNoise`, `Timed`, head reach helpers), `Oversampling.kt`, `PicturePreset.kt` (quality levels). Top level (`jsMain/.../`): `LiveAct.kt`, `ShowClock.kt`,
-`Picture.kt`, `SongChanges.kt`, `Score.kt`, `Three.kt` (vec/quat helpers, `disposeTree`, axes), `AudioFileTransport.kt` (a recording's
+`hash01`, `valueNoise`, `Timed`, head reach helpers), `Oversampling.kt`, `PicturePreset.kt` (quality levels, and the qualities' readers from the address, `FogQuality.of` and its kin). Top level (`jsMain/.../`): `LiveAct.kt`, `ShowClock.kt`,
+`Picture.kt`, `SongChanges.kt`, `Score.kt`, `Three.kt` (vec/quat helpers, `disposeTree`, axes, `toFixed`, `glsl` for shader numbers), `AudioFileTransport.kt` (a recording's
 audio as a Transport).
 
 **band** (the six figures and what they play). `commonMain/.../band/`:

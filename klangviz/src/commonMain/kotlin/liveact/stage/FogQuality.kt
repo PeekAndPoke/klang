@@ -5,9 +5,6 @@
 
 package io.peekandpoke.klang.viz.liveact.stage
 
-import io.peekandpoke.klang.viz.liveact.PicturePreset
-import io.peekandpoke.klang.viz.liveact.Switch
-import io.peekandpoke.klang.viz.liveact.Switches
 import kotlin.math.pow
 
 /**
@@ -47,14 +44,10 @@ enum class FogQuality(val layers: Int, val word: String, val cols: Int, val rows
         /** The see-through share of each of the [MADE_LAYERS] sheets the fog was made with. */
         const val MADE_SHARE = 0.22
 
-        /** The quality named [word] (`low`); null for any other word. */
-        fun named(word: String?): FogQuality? = entries.firstOrNull { it.word == word }
-
         /**
-         * The quality the address asks for: `?fog=off`, `low` or `high` (a word of [FogQuality]), else the quality's
-         * (`?quality=`, [PicturePreset]), else [High] (also for a word that names none, the former `medium` and
-         * `xhigh` among them).
+         * The quality named [word] (`low`); null for any other word. The quality the address asks for, with the
+         * picture preset's as its fallback, is `FogQuality.of`, in `PicturePreset.kt` (KLANG-00541).
          */
-        fun of(switches: Switches): FogQuality = named(switches[Switch.Fog]) ?: PicturePreset.of(switches)?.fog ?: High
+        fun named(word: String?): FogQuality? = entries.firstOrNull { it.word == word }
     }
 }

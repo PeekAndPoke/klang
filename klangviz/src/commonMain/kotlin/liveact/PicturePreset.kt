@@ -47,3 +47,30 @@ enum class PicturePreset(
             entries.firstOrNull { it.fog == fog && it.shadows == shadows && it.reflections == reflections }
     }
 }
+
+// What the address asks of each of the preset's three settings, the preset's as the fallback. They stood in the
+// settings' own companions; they read the preset, which reads the settings, so they stand beside it (KLANG-00541).
+
+/**
+ * The quality the address asks for (`?shadows=low`); without it (or with a word that names none) the quality's
+ * (`?quality=`, [PicturePreset]); else [ShadowQuality.High], the shadows as they were made.
+ */
+fun ShadowQuality.Companion.of(switches: Switches): ShadowQuality =
+    ShadowQuality.named(switches[Switch.Shadows]) ?: PicturePreset.of(switches)?.shadows ?: ShadowQuality.High
+
+/**
+ * The quality the address asks for: `?fog=off`, `low` or `high` (a word of [FogQuality]), else the quality's
+ * (`?quality=`, [PicturePreset]), else [FogQuality.High] (also for a word that names none, the former `medium` and
+ * `xhigh` among them).
+ */
+fun FogQuality.Companion.of(switches: Switches): FogQuality =
+    FogQuality.named(switches[Switch.Fog]) ?: PicturePreset.of(switches)?.fog ?: FogQuality.High
+
+/**
+ * The quality the address asks for (`?reflections=low`); without it (or with another word) the quality's
+ * (`?quality=`, [PicturePreset]); else [ReflectionQuality.Mid].
+ */
+fun ReflectionQuality.Companion.of(switches: Switches): ReflectionQuality =
+    ReflectionQuality.named(switches[Switch.Reflections])
+        ?: PicturePreset.of(switches)?.reflections
+        ?: ReflectionQuality.Mid

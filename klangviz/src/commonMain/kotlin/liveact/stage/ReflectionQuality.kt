@@ -5,10 +5,6 @@
 
 package io.peekandpoke.klang.viz.liveact.stage
 
-import io.peekandpoke.klang.viz.liveact.PicturePreset
-import io.peekandpoke.klang.viz.liveact.Switch
-import io.peekandpoke.klang.viz.liveact.Switches
-
 /**
  * Whether and how finely the reflections are drawn: the mirror floor's picture of the stage, where the look has the
  * mirror floor ([FloorLook.Mirror], [LookVariants.mirrors]). [word] is its name in the address (`?reflections=low`)
@@ -39,15 +35,9 @@ enum class ReflectionQuality(val word: String, val size: Double, val budget: Dou
     companion object {
         /**
          * The quality named [word] (`off`, `low`, `mid`, `high`), and `on`, the word the reflections had when they were
-         * only off or on, for [Mid]; null for any other word.
+         * only off or on, for [Mid]; null for any other word. The quality the address asks for, with the picture
+         * preset's as its fallback, is `ReflectionQuality.of`, in `PicturePreset.kt` (KLANG-00541).
          */
         fun named(word: String?): ReflectionQuality? = if (word == "on") Mid else entries.firstOrNull { it.word == word }
-
-        /**
-         * The quality the address asks for (`?reflections=low`); without it (or with another word) the quality's
-         * (`?quality=`, [PicturePreset]); else [Mid].
-         */
-        fun of(switches: Switches): ReflectionQuality =
-            named(switches[Switch.Reflections]) ?: PicturePreset.of(switches)?.reflections ?: Mid
     }
 }

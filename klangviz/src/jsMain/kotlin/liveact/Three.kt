@@ -34,6 +34,9 @@ internal fun mat4(): Matrix4 = Three.addon.createMatrix4()
 /** The number with [digits] digits after the point, exactly as JavaScript's `toFixed` writes it. */
 internal fun Double.toFixed(digits: Int): String = asDynamic().toFixed(digits).unsafeCast<String>()
 
+/** [value] as a shader's number: with a point always (Kotlin/JS writes 7.0 as 7, a whole number to a shader). */
+internal fun glsl(value: Double): String = value.toString().let { if ('.' in it || 'e' in it) it else "$it.0" }
+
 /**
  * Whether a key was pressed while the user types somewhere (a field, a text area, an editor): the live act's keys
  * are single letters and the space bar, and must not take them away from a text. A slider (`input` of type `range`,

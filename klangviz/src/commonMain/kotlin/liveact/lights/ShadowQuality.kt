@@ -5,10 +5,6 @@
 
 package io.peekandpoke.klang.viz.liveact.lights
 
-import io.peekandpoke.klang.viz.liveact.PicturePreset
-import io.peekandpoke.klang.viz.liveact.Switch
-import io.peekandpoke.klang.viz.liveact.Switches
-
 /**
  * How finely the lamps' shadows are drawn. [word] is its name in the address (`?shadows=low`) and in an app's
  * controls; [mapSize] the points each way of a lamp's shadow map; [innerCasts]: whether the inner lamp behind
@@ -26,13 +22,10 @@ enum class ShadowQuality(val word: String, val mapSize: Int, val innerCasts: Boo
     fun casts(place: BackPlace?): Boolean = place != BackPlace.INNER || innerCasts
 
     companion object {
-        /** The quality named [word] (`low`); null for any other word. */
-        fun named(word: String?): ShadowQuality? = entries.firstOrNull { it.word == word }
-
         /**
-         * The quality the address asks for (`?shadows=low`); without it (or with a word that names none) the
-         * quality's (`?quality=`, [PicturePreset]); else [High], the shadows as they were made.
+         * The quality named [word] (`low`); null for any other word. The quality the address asks for, with the
+         * picture preset's as its fallback, is `ShadowQuality.of`, in `PicturePreset.kt` (KLANG-00541).
          */
-        fun of(switches: Switches): ShadowQuality = named(switches[Switch.Shadows]) ?: PicturePreset.of(switches)?.shadows ?: High
+        fun named(word: String?): ShadowQuality? = entries.firstOrNull { it.word == word }
     }
 }
