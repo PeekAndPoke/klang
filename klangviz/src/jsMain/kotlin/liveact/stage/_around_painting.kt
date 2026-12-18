@@ -5,8 +5,8 @@
 
 package io.peekandpoke.klang.viz.liveact.stage
 
-import io.peekandpoke.klang.viz.liveact.camera.REVERSE
 import io.peekandpoke.klang.viz.liveact.hash01
+import io.peekandpoke.klang.viz.liveact.measures.REVERSE
 import io.peekandpoke.klang.viz.liveact.theatre.Sky
 import io.peekandpoke.klang.viz.liveact.theatre.TheatreTiers
 import kotlinx.browser.document

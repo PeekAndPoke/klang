@@ -7,7 +7,7 @@ package io.peekandpoke.klang.viz.liveact.band
 
 import io.peekandpoke.klang.viz.liveact.band.instruments.trumpet.StrollRoute
 import io.peekandpoke.klang.viz.liveact.band.instruments.trumpet.StrollRoute.Offset
-import io.peekandpoke.klang.viz.liveact.camera.Orbit
+import io.peekandpoke.klang.viz.liveact.measures.Orbit
 
 // The band's arrangement: what follows from where each one stands on a stage plot and what they play there, beyond
 // the places themselves. A stage plot carries one (`StagePlot.arrangement`); the band, the frontwoman's strolls and

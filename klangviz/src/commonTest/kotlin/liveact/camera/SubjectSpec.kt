@@ -8,6 +8,7 @@ package io.peekandpoke.klang.viz.liveact.camera
 import io.kotest.core.spec.style.StringSpec
 import io.kotest.matchers.shouldBe
 import io.peekandpoke.klang.viz.liveact.band.Player
+import io.peekandpoke.klang.viz.liveact.measures.Placement
 
 class SubjectSpec : StringSpec({
 

@@ -54,10 +54,10 @@ import io.peekandpoke.klang.viz.liveact.band.instruments.trumpet.TrumpetHands.TI
 import io.peekandpoke.klang.viz.liveact.band.instruments.trumpet.TrumpetHands.VALVES
 import io.peekandpoke.klang.viz.liveact.band.instruments.trumpet.TrumpetHands.VALVE_FINGERS
 import io.peekandpoke.klang.viz.liveact.band.skills.Look
-import io.peekandpoke.klang.viz.liveact.camera.HOME
 import io.peekandpoke.klang.viz.liveact.comfortableYaw
 import io.peekandpoke.klang.viz.liveact.headReach
 import io.peekandpoke.klang.viz.liveact.mat4
+import io.peekandpoke.klang.viz.liveact.measures.HOME
 import io.peekandpoke.klang.viz.liveact.quat
 import io.peekandpoke.klang.viz.liveact.smooth
 import io.peekandpoke.klang.viz.liveact.song.Note

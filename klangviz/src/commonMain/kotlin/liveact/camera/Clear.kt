@@ -5,15 +5,13 @@
 
 package io.peekandpoke.klang.viz.liveact.camera
 
+import io.peekandpoke.klang.viz.liveact.measures.Ground
 import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.sin
 
 /** How often the nearest one pushes the camera at most. */
 private const val PUSHES = 12
-
-/** A place on the stage's floor. */
-data class Ground(val x: Double, val z: Double)
 
 /**
  * Where a camera that would stand at [camera] stands, so that it is [clear] metres at least from each of [others]

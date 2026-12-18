@@ -12,7 +12,8 @@ import io.peekandpoke.klang.viz.liveact.band.figure.Rig
 import io.peekandpoke.klang.viz.liveact.lights.FrontFade
 import io.peekandpoke.klang.viz.liveact.lights.FrontLight
 import io.peekandpoke.klang.viz.liveact.mat4
-import io.peekandpoke.klang.viz.liveact.stage.Fence
+import io.peekandpoke.klang.viz.liveact.measures.FENCE_HAZE_BEFORE
+import io.peekandpoke.klang.viz.liveact.measures.FENCE_ORDER
 import io.peekandpoke.klang.viz.liveact.vec
 import io.peekandpoke.klang.workshop.threejs.Blending
 import io.peekandpoke.klang.workshop.threejs.Bone
@@ -441,7 +442,7 @@ class ShadowEyes private constructor(
          * before the mesh (the haze's order, GroundFog: the mesh's, and ten a metre before it); the wires, which write
          * their depth, still hide them where they cross.
          */
-        private val ORDER_IN_GHOST: Int = Fence.ORDER + (Fence.HAZE_BEFORE * 10).toInt() + 1
+        private val ORDER_IN_GHOST: Int = FENCE_ORDER + (FENCE_HAZE_BEFORE * 10).toInt() + 1
 
         /**
          * Sirene's eyes in her shadow, for her [rig] in [scene]; null where the figure has no eyes of their own or

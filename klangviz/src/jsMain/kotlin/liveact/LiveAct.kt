@@ -16,12 +16,13 @@ import io.peekandpoke.klang.viz.liveact.band.figure.eyesWaver
 import io.peekandpoke.klang.viz.liveact.band.members.Members
 import io.peekandpoke.klang.viz.liveact.band.notstrom.Notstrom
 import io.peekandpoke.klang.viz.liveact.band.skills.GhostEyes
-import io.peekandpoke.klang.viz.liveact.camera.HOME
 import io.peekandpoke.klang.viz.liveact.camera.View
 import io.peekandpoke.klang.viz.liveact.files.FetchedFiles
 import io.peekandpoke.klang.viz.liveact.lights.ShadowQuality
 import io.peekandpoke.klang.viz.liveact.lights.WorldLight
 import io.peekandpoke.klang.viz.liveact.lights.WorldLook
+import io.peekandpoke.klang.viz.liveact.measures.HOME
+import io.peekandpoke.klang.viz.liveact.measures.STAGE_FAR
 import io.peekandpoke.klang.viz.liveact.sound.CameraCut
 import io.peekandpoke.klang.viz.liveact.sound.Downshift
 import io.peekandpoke.klang.viz.liveact.sound.Music
@@ -560,7 +561,7 @@ class LiveAct(ctx: Ctx<Props>) : Component<LiveAct.Props>(ctx) {
                 createCamera = { aspect ->
                     Three.addon = threeAddon ?: error("three.js is not loaded")
 
-                    Three.addon.createPerspectiveCamera(fov = 35.0, aspect = aspect, near = 0.1, far = Stage.FAR)
+                    Three.addon.createPerspectiveCamera(fov = 35.0, aspect = aspect, near = 0.1, far = STAGE_FAR)
                 },
             )
 

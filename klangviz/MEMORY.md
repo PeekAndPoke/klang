@@ -30,8 +30,10 @@ gates the band's shadows).
   plays E-Guitar B, Rune E-Guitar D (the same body, other details).
 - **The packages and which way they point** (KLANG-00549): the world (`WorldLook`, `GhostLight`, its time, course
   and visits) lives in `lights`; `SceneryQueue` beside `SceneryManager` in `stage`; `TheatreLights` in `theatre`.
-  `lights` reads none of `stage`; the knots left (the theatre reads `Stage.FAR` and `StageEdge`, the band reads where
-  the total stands, `stage` and `band`, `stage` and `camera` through `Fence.ORDER`) wait for KLANG-00541.
+  The packages stand in layers, each reading only what stands before it (KLANG-00541; `LayersSpec` holds the list):
+  `song`, `sound`, `triggers`; `measures` (what several must agree on: `StageEdge`, where the camera stands, how
+  long a look lasts, how far it sees, the fence's draw order); `lights`; `theatre`; `band` with `hands`, `walk`;
+  `stage`; `camera`; `meet`, `scores`. The root's files are not judged yet (step 2), and `files` is not placed yet.
   `Notstrom.kt` stays one class (every concern reads its private state); its free helpers sit in
   `_notstrom_poses.kt` and `_notstrom_changeover.kt`.
 - **The address's switches** (KLANG-00547): read once, at the edge, into plain values; no part of the show is
@@ -171,6 +173,7 @@ gates the band's shadows).
 
 ## History
 
+- 2026-12-18: the packages in layers, the shared measures moved down into `measures`, the check `LayersSpec` (KLANG-00541, step 1).
 - 2026-12-18: the five members whose head `figure.py` makes have eyes in sockets of the head, each pair its own (KLANG-00514; `figures/sockets.py`, a character's `EYES`); Beben's head a tenth bigger (`head_size`).
 - 2026-12-17: one clock, the show's: the followers step by the show's time and settle on the first frame and after a
   jump (`ShowStep`, `Follower`); the walk-in's house lights a function of the show's time (KLANG-00542).

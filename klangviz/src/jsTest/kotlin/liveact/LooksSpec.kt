@@ -14,13 +14,13 @@ import io.kotest.matchers.shouldBe
 import io.peekandpoke.klang.viz.liveact.band.Place
 import io.peekandpoke.klang.viz.liveact.band.Player
 import io.peekandpoke.klang.viz.liveact.camera.CLEAR
-import io.peekandpoke.klang.viz.liveact.camera.Ground
 import io.peekandpoke.klang.viz.liveact.camera.SIGHT
-import io.peekandpoke.klang.viz.liveact.camera.TOTAL_FROM
 import io.peekandpoke.klang.viz.liveact.camera.arcHasRoom
 import io.peekandpoke.klang.viz.liveact.camera.arcOf
 import io.peekandpoke.klang.viz.liveact.camera.looksOf
 import io.peekandpoke.klang.viz.liveact.camera.looksOn
+import io.peekandpoke.klang.viz.liveact.measures.Ground
+import io.peekandpoke.klang.viz.liveact.measures.TOTAL_FROM
 import io.peekandpoke.klang.viz.liveact.scores.DER_SCHMETTERLING
 import io.peekandpoke.klang.viz.liveact.scores.KOKON
 import kotlin.math.cos

@@ -5,6 +5,7 @@
 
 package io.peekandpoke.klang.viz.liveact.camera
 
+import io.peekandpoke.klang.viz.liveact.measures.Placement
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin

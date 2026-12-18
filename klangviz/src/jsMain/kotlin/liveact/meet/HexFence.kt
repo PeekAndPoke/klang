@@ -7,6 +7,7 @@ package io.peekandpoke.klang.viz.liveact.meet
 
 import io.peekandpoke.klang.viz.liveact.Three
 import io.peekandpoke.klang.viz.liveact.mat4
+import io.peekandpoke.klang.viz.liveact.measures.FENCE_ORDER
 import io.peekandpoke.klang.viz.liveact.quat
 import io.peekandpoke.klang.viz.liveact.stage.Fence
 import io.peekandpoke.klang.viz.liveact.vec
@@ -114,7 +115,7 @@ class HexFence(private val group: Group) {
             panel.rotation.y = angle
             panel.receiveShadow = true
             // after what is drawn see-through on the surface behind (Sirene's eyes), as the show's mesh
-            panel.renderOrder = Fence.ORDER
+            panel.renderOrder = FENCE_ORDER
             group.add(panel)
 
             val surface = Three.addon.createMesh(back, surfaces)

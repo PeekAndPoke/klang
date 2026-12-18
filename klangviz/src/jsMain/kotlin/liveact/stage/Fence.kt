@@ -12,6 +12,7 @@ import io.peekandpoke.klang.viz.liveact.lights.WorldLight
 import io.peekandpoke.klang.viz.liveact.lights.WorldLook
 import io.peekandpoke.klang.viz.liveact.lights.WorldTime
 import io.peekandpoke.klang.viz.liveact.mat4
+import io.peekandpoke.klang.viz.liveact.measures.FENCE_ORDER
 import io.peekandpoke.klang.viz.liveact.quat
 import io.peekandpoke.klang.viz.liveact.toFixed
 import io.peekandpoke.klang.viz.liveact.vec
@@ -226,7 +227,7 @@ class Fence internal constructor(scene: Scene, toolbox: Toolbox) {
         mesh.position.set(0.0, HIGH / 2, CURVE_MIDDLE_Z)
         mesh.receiveShadow = true
         // after the haze behind it, before everything else see-through, which all stands in front of it
-        mesh.renderOrder = ORDER
+        mesh.renderOrder = FENCE_ORDER
         scene.add(mesh)
 
         // the posts the mesh hangs on, a little in front of it; the front lamp throws their shadows onto the back
@@ -265,7 +266,7 @@ class Fence internal constructor(scene: Scene, toolbox: Toolbox) {
 
         // in the mesh's place among what is see-through: the haze before and behind it falls before or after them by
         // its depth, as it does for the mesh (see-through themselves, at the default place they drew over the haze)
-        posts.renderOrder = ORDER
+        posts.renderOrder = FENCE_ORDER
         posts.castShadow = true
         posts.receiveShadow = true
         scene.add(posts)
@@ -704,9 +705,6 @@ class Fence internal constructor(scene: Scene, toolbox: Toolbox) {
 
         const val CURVE_MIDDLE_Z = MESH_Z + CURVE
 
-        /** How far before the mesh the haze behind it begins, in metres (GroundFog; what is drawn after it, ShadowEyes). */
-        const val HAZE_BEFORE = 2.0
-
         /**
          * How high the surface behind stands, in metres: far over the fence, so the land opened in it ([VistaLook])
          * goes on up into its own sky and does not end at an edge in the picture (18 m, a little over the fence,
@@ -720,9 +718,6 @@ class Fence internal constructor(scene: Scene, toolbox: Toolbox) {
         /** The sun's middle on the surface behind: behind the drummer, low (his head is at some 1.9 m). */
         const val SUN_X = 0.0
         const val SUN_Y = 1.3
-
-        /** The mesh's place among what is drawn see-through: after the haze, before all the rest. */
-        const val ORDER = -50
 
         /** How much of the night's lean the wires take ([world]). */
         private const val WIRE_LEAN = 0.5

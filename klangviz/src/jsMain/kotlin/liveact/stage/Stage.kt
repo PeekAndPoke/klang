@@ -11,7 +11,6 @@ import io.peekandpoke.klang.viz.liveact.ShowStep
 import io.peekandpoke.klang.viz.liveact.Three
 import io.peekandpoke.klang.viz.liveact.Trials
 import io.peekandpoke.klang.viz.liveact.band.dress.dressLevel
-import io.peekandpoke.klang.viz.liveact.camera.TOTAL_FROM
 import io.peekandpoke.klang.viz.liveact.lights.FrontFade
 import io.peekandpoke.klang.viz.liveact.lights.FrontLight
 import io.peekandpoke.klang.viz.liveact.lights.GhostLight
@@ -25,8 +24,9 @@ import io.peekandpoke.klang.viz.liveact.lights.WorldLight
 import io.peekandpoke.klang.viz.liveact.lights.WorldLook
 import io.peekandpoke.klang.viz.liveact.lights.WorldTime
 import io.peekandpoke.klang.viz.liveact.lights.WorldVisits
+import io.peekandpoke.klang.viz.liveact.measures.STAGE_FAR
+import io.peekandpoke.klang.viz.liveact.measures.TOTAL_FROM
 import io.peekandpoke.klang.viz.liveact.theatre.Crowd
-import io.peekandpoke.klang.viz.liveact.theatre.CrowdPlaces
 import io.peekandpoke.klang.viz.liveact.theatre.NightSky
 import io.peekandpoke.klang.viz.liveact.theatre.TheatreLights
 import io.peekandpoke.klang.viz.liveact.theatre.TheatreLook
@@ -328,7 +328,7 @@ class Stage(
         // The lens and its limits; the aspect is the picture's, as the component that makes the camera sets it
         camera.fov = 35.0
         camera.near = 0.1
-        camera.far = FAR
+        camera.far = STAGE_FAR
         camera.updateProjectionMatrix()
 
         // the plateau the theatre stands on: a disc to its edge, beyond which the land falls away (PLATEAU; a plane
@@ -1000,13 +1000,5 @@ class Stage(
 
         /** The drummer sits on a riser at the back, so the front of the stage is free and he is seen over the others. */
         const val RISER = 0.40
-
-        /**
-         * How far the camera sees, in metres. The audience stands up to [CrowdPlaces.LAST] m from the stage's
-         * middle, and the camera goes up to some 9 m behind it or to its side (the flight round the band, the
-         * reverse total); from the mixing desk the lights at the far sides are some 82 m off. 60 m, as it was at
-         * first, cut the last rows off whenever the camera went round (the maintainer, 2026-11-17).
-         */
-        const val FAR = 110.0
     }
 }

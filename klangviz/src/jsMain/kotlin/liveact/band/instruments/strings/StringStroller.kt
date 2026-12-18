@@ -19,8 +19,8 @@ import io.peekandpoke.klang.viz.liveact.band.instruments.trumpet.Stroller
 import io.peekandpoke.klang.viz.liveact.band.instruments.trumpet.Stroller.Companion.LOOK_LET_GO
 import io.peekandpoke.klang.viz.liveact.band.instruments.trumpet.TrumpetPlayer
 import io.peekandpoke.klang.viz.liveact.band.skills.Look
-import io.peekandpoke.klang.viz.liveact.camera.HOME
-import io.peekandpoke.klang.viz.liveact.camera.LOOK_BARS
+import io.peekandpoke.klang.viz.liveact.measures.HOME
+import io.peekandpoke.klang.viz.liveact.measures.LOOK_BARS
 import io.peekandpoke.klang.viz.liveact.song.Part
 import io.peekandpoke.klang.viz.liveact.song.Strum
 import io.peekandpoke.klang.viz.liveact.vec

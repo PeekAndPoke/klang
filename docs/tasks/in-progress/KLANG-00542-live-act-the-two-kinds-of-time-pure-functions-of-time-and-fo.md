@@ -235,3 +235,5 @@ changeover).
 - 2026-12-17: IN PROGRESS.
 - 2026-12-17: option A decided and built: the followers step by the show's time, three review rounds (the third clean).
 - 2026-12-18: the test of a running show (`?lead=`, `same.py` with `LEAD`), first measured.
+- 2026-12-18: seen while checking KLANG-00541: two runs of one build at one frozen second (`t=40`, seed 7, the demo
+  host) differ in a few dozen pixels among the crowd's lights, by up to 6 of 255. Cause not looked for yet.

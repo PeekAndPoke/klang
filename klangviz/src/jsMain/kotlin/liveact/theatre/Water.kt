@@ -7,8 +7,8 @@ package io.peekandpoke.klang.viz.liveact.theatre
 
 import io.peekandpoke.klang.viz.liveact.Three
 import io.peekandpoke.klang.viz.liveact.lights.SkyColors
-import io.peekandpoke.klang.viz.liveact.stage.STAGE_EDGE_GLSL
-import io.peekandpoke.klang.viz.liveact.stage.StageEdge
+import io.peekandpoke.klang.viz.liveact.measures.STAGE_EDGE_GLSL
+import io.peekandpoke.klang.viz.liveact.measures.StageEdge
 import io.peekandpoke.klang.viz.liveact.toFixed
 import io.peekandpoke.klang.viz.liveact.vec
 import io.peekandpoke.klang.workshop.threejs.CompiledShader

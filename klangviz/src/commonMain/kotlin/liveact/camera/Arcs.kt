@@ -6,41 +6,11 @@
 package io.peekandpoke.klang.viz.liveact.camera
 
 import io.peekandpoke.klang.viz.liveact.band.Player
+import io.peekandpoke.klang.viz.liveact.measures.Orbit
 
 // The arcs: the camera's slow ways round one player. Those set for where the band stands are the stage plot's
 // (`Arrangement.arcs`), so that the camera neither stands in another player nor looks at its player through one
 // (KLANG-00454): `LooksSpec` holds every arc against the places. Who moves a player sets the arcs anew.
-
-/**
- * A slow way round one player, in the player's own space: how [far] off, how [high], what it looks [at], the lens
- * ([fov], degrees), and the part of the round it takes: from the angle [from] to the angle [to] (radians; 0 is
- * straight before the player, a positive angle toward their left). [cutsBack]: the way back from it to the total is
- * a cut, never a dolly: for an arc that ends where the straight way to the total's camera would pass through
- * another player.
- */
-data class Orbit(
-    val far: Double,
-    val high: Double,
-    val at: Triple<Double, Double, Double>,
-    val fov: Double,
-    val from: Double,
-    val to: Double,
-    val cutsBack: Boolean = false,
-) {
-    /**
-     * The camera's angle as far through the arc as [u] (0 to 1): from [from] to [to] where [way] is 1, the other
-     * way round where it is -1.
-     */
-    fun angle(way: Int, u: Double): Double {
-        val middle = (from + to) / 2
-        val half = (to - from) / 2
-
-        return middle + way * half * (2 * u - 1)
-    }
-}
-
-/** Where the total's camera stands, on the ground: where a dolly back from an arc goes to. */
-val TOTAL_FROM = Ground(x = 0.0, z = 9.4)
 
 /**
  * Round one player who stands with room about them: everyone the stage plot sets no arc for (in Der Schmetterling's

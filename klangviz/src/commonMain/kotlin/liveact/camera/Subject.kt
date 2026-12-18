@@ -6,16 +6,11 @@
 package io.peekandpoke.klang.viz.liveact.camera
 
 import io.peekandpoke.klang.viz.liveact.band.Player
+import io.peekandpoke.klang.viz.liveact.measures.Placement
+import io.peekandpoke.klang.viz.liveact.measures.REVERSE
 
 // What a look of the camera shows, and the looks it chooses from, in plain numbers: the camera's choice of a look
 // (see chooseLook) works on these. Where a look puts the camera in the world, the choreography works out.
-
-/** A fixed place of the camera, in plain numbers: where it is, what it looks at, the lens. */
-data class Placement(
-    val pos: Triple<Double, Double, Double>,
-    val at: Triple<Double, Double, Double>,
-    val fov: Double,
-)
 
 /** What a look shows: the stage from another angle, one player, or one player's hands. */
 sealed class Subject {
@@ -106,16 +101,6 @@ fun looksOf(player: Player, kit: Player?, marimba: Player?): List<Placement> = w
  * centered vertically and more of the vista would be visible").
  */
 val STADIUM: Placement = Placement(pos = Triple(4.0, 9.4, 56.0), at = Triple(0.0, 3.0, 0.0), fov = 30.0)
-
-/**
- * The reverse total: from behind the drummer, over his left shoulder, the band from the back and the audience's
- * lights before it (the maintainer, 2026-11-17: "so the crowd can be seen for longer").
- *
- * Wider and looking a little up (it looked down, 40 degrees high, until 2026-12-11), so the land and the sky over the
- * theatre fill the upper half of the picture (the maintainer: "we need a different camera angle ... so we can also
- * show some 'stuff' of the vista when looking from the stage").
- */
-val REVERSE: Placement = Placement(pos = Triple(1.1, 2.4, -4.6), at = Triple(-0.8, 3.3, 12.0), fov = 52.0)
 
 /**
  * The stage from elsewhere. The looks from a side stand far enough back and near enough to the middle that nobody

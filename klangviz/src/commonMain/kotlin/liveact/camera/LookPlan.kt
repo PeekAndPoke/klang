@@ -7,6 +7,8 @@ package io.peekandpoke.klang.viz.liveact.camera
 
 import io.peekandpoke.klang.viz.liveact.band.Player
 import io.peekandpoke.klang.viz.liveact.hash01
+import io.peekandpoke.klang.viz.liveact.measures.LOOK_BARS
+import io.peekandpoke.klang.viz.liveact.measures.Placement
 import kotlin.math.floor
 import kotlin.math.min
 
@@ -19,11 +21,6 @@ import kotlin.math.min
 internal const val FIRST = 34
 internal const val BACK = 43
 
-/**
- * How long one look lasts, in bars: the camera judges who plays over that long, and a stroller's notes are kept from it
- * that long before she sets off (`StringStroller`), so no look on her begins and then swings round her as she walks.
- */
-internal const val LOOK_BARS = 3
 internal const val CIRCLE = 16
 internal const val ROUND = 48
 

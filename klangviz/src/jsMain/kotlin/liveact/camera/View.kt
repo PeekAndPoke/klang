@@ -12,9 +12,13 @@ import io.peekandpoke.klang.viz.liveact.band.Player
 import io.peekandpoke.klang.viz.liveact.band.StagePlot
 import io.peekandpoke.klang.viz.liveact.band.figure.Rig
 import io.peekandpoke.klang.viz.liveact.fromTyping
+import io.peekandpoke.klang.viz.liveact.measures.FENCE_ORDER
+import io.peekandpoke.klang.viz.liveact.measures.HOME
+import io.peekandpoke.klang.viz.liveact.measures.Placement
+import io.peekandpoke.klang.viz.liveact.measures.REVERSE
+import io.peekandpoke.klang.viz.liveact.measures.Shot
 import io.peekandpoke.klang.viz.liveact.quat
 import io.peekandpoke.klang.viz.liveact.smoother
-import io.peekandpoke.klang.viz.liveact.stage.Fence
 import io.peekandpoke.klang.viz.liveact.vec
 import io.peekandpoke.klang.workshop.threejs.addScaledVector
 import io.peekandpoke.klang.workshop.threejs.applyQuaternion
@@ -535,7 +539,7 @@ class View(
     private fun shadowsOnly() {
         scene.traverse { o ->
             // the fence's wires too, which stand before the shadows
-            if (o.isMesh && o.renderOrder == Fence.ORDER) {
+            if (o.isMesh && o.renderOrder == FENCE_ORDER) {
                 o.visible = false
             }
 

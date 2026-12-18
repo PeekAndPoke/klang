@@ -18,9 +18,9 @@ import io.peekandpoke.klang.viz.liveact.band.Player
 import io.peekandpoke.klang.viz.liveact.band.SCHMETTERLING_ARRANGEMENT
 import io.peekandpoke.klang.viz.liveact.band.instruments.trumpet.StrollRoute.Kind
 import io.peekandpoke.klang.viz.liveact.band.instruments.trumpet.StrollRoute.Offset
-import io.peekandpoke.klang.viz.liveact.camera.TOTAL_FROM
+import io.peekandpoke.klang.viz.liveact.measures.StageEdge
+import io.peekandpoke.klang.viz.liveact.measures.TOTAL_FROM
 import io.peekandpoke.klang.viz.liveact.smooth
-import io.peekandpoke.klang.viz.liveact.stage.StageEdge
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.atan2

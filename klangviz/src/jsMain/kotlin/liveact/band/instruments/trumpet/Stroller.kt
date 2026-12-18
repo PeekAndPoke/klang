@@ -9,10 +9,10 @@ import io.peekandpoke.klang.viz.liveact.band.Place
 import io.peekandpoke.klang.viz.liveact.band.Player
 import io.peekandpoke.klang.viz.liveact.band.figure.TALL
 import io.peekandpoke.klang.viz.liveact.band.skills.Look
-import io.peekandpoke.klang.viz.liveact.camera.HOME
-import io.peekandpoke.klang.viz.liveact.camera.TOTAL_DRIFT_Y
-import io.peekandpoke.klang.viz.liveact.camera.TOTAL_DRIFT_Z
 import io.peekandpoke.klang.viz.liveact.headReach
+import io.peekandpoke.klang.viz.liveact.measures.HOME
+import io.peekandpoke.klang.viz.liveact.measures.TOTAL_DRIFT_Y
+import io.peekandpoke.klang.viz.liveact.measures.TOTAL_DRIFT_Z
 import io.peekandpoke.klang.viz.liveact.smooth
 import io.peekandpoke.klang.viz.liveact.turnedAwayEdge
 import io.peekandpoke.klang.viz.liveact.vec

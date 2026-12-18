@@ -14,6 +14,7 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import io.peekandpoke.klang.viz.liveact.band.Player
+import io.peekandpoke.klang.viz.liveact.measures.LOOK_BARS
 
 /** The recording's pace: a bar of some 1.64 s. */
 private const val BAR = 240.0 / (36.5 * 4)

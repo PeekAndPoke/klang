@@ -93,10 +93,14 @@ The stage and the lights stay, the band walks to its new places (`Changeover.INT
 Rule of thumb: `commonMain` is pure logic with specs and runs on the JVM; `jsMain` is three.js drawing, tested in a browser.
 Exceptions to watch: `Score.kt`, `band/Cast.kt`, `band/StagePlot.kt`, `band/members/*` are plain data but live in `jsMain`.
 
-Which way they point (KLANG-00549): `stage` reads `lights` and `theatre`, `camera` reads `band`, and `lights` reads none
-of them. Four small back edges are left on purpose, each a real knot for the architecture round (KLANG-00541): `theatre`
-reads `stage` (`Stage.FAR`, `StageEdge`), `band` reads `camera` (where the total stands, `Orbit`), `stage` and `band`
-read each other (the dress patterns, `Fence.ORDER`), `stage` and `camera` too (`REVERSE`, `TOTAL_FROM`, `Fence.ORDER`).
+Which way they point (KLANG-00541): in layers, each reading only what stands before it: `song`, `sound`, `triggers`;
+`measures`; `lights`; `theatre`; `band` (with `hands`, `walk`); `stage`; `camera`; `meet`, `scores`. The root's files
+are not judged yet (step 2), and `files` is not placed yet. `LayersSpec` (`jvmTest`) holds the list and fails on an import that points up.
+**measures** holds what several packages must agree on and none of them owns: `StageEdge` (and its shader twin
+`STAGE_EDGE_GLSL`), where the camera stands and how long a look lasts (`Placement`, `REVERSE`, `Ground`,
+`TOTAL_FROM`, `Orbit`, `LOOK_BARS` in `CameraPlaces.kt`; `Shot`, `HOME`, `TOTAL_DRIFT_*`, `STAGE_FAR`, how far the
+camera sees, in `CameraHome.kt`), and the order things are drawn in about the fence (`FENCE_ORDER`,
+`FENCE_HAZE_BEFORE`, `DrawOrder.kt`). A cycle is cut by moving such a measure down, never by an indirection.
 
 Top level (`commonMain/.../`): `Show.kt` (Show), `Switch.kt` (Switch, Switches), `Trials.kt`, `LiveActMath.kt` (smooth,
 `hash01`, `valueNoise`, `Timed`, head reach helpers), `Oversampling.kt`, `PicturePreset.kt` (quality levels). Top level (`jsMain/.../`): `LiveAct.kt`, `ShowClock.kt`,
@@ -136,9 +140,9 @@ audio as a Transport).
 - `skills/`: `HandGoal.kt`, `Look.kt`.
 
 **camera**. Pure (`commonMain`): `CameraSheet.kt` (`CameraSheet`, `CueShot`, `Cue`, `CameraFilm`), `LookPlan.kt` (the looks of a round,
-the biggest file), `Subject.kt` (`Placement`, `looksOf` by the cast's kit and marimba), `Arcs.kt` (`arcOf`, the plot's arcs),
+the biggest file), `Subject.kt` (`looksOf` by the cast's kit and marimba), `Arcs.kt` (`arcOf`, the plot's arcs),
 `CrowdArc.kt`, `Flight.kt`, `Falcon.kt`, `Approach.kt`, `Clear.kt`,
-`HandLook.kt`, `Hover.kt`, `LooksAway.kt`, `MoonStop.kt`. Drawing (`jsMain`): `Choreography.kt` (`Choreography`, `Shot`, `looksOn`: picks
+`HandLook.kt`, `Hover.kt`, `LooksAway.kt`, `MoonStop.kt`. Drawing (`jsMain`): `Choreography.kt` (`Choreography`, `looksOn`: picks
 rounds by seed or plays a film), `View.kt` (`View`: places the real camera, keys by hand, fixed looks from switches), `HandShots.kt`.
 
 **lights** (the lamps and the world: the time of day, its course, the visits; read by the stage, reads none of it).
@@ -151,7 +155,7 @@ Pure: `LightPlan.kt` (back rigs, `Strobe`), `WorldLook.kt` (the worlds, `?world=
 `EyesLook`,
 `SkinLook`, `AroundLook`, `UnderworldLook`, `LookVariants.kt` incl. `NEW`, `LookFlip.kt`, `FogQuality`, `ReflectionQuality`),
 `AroundCourse.kt`, `Scenery.kt` (`SceneryManager`), `SceneryQueue.kt` (a song's scenery taken once no visit is seen),
-`VistaLook.kt`, `StageEdge.kt`, `WoodEyes.kt`, `VistaNoise.kt`.
+`VistaLook.kt`, `WoodEyes.kt`, `VistaNoise.kt`.
 Drawing: `Stage.kt` (`Stage`: builds and runs it all), `Wall.kt`, `Fence.kt`, `Riser.kt`, `GroundFog.kt`,
 `MirrorFloor.kt`, `Around.kt`, `PlaceBand.kt`, `PlaceShapes.kt`, `Toolbox.kt`, `FarScene.kt` (the land drawn once a
 picture), `FarLand.kt` (the lands' shared shape: `FarLand`, `farMaterial`, `FarRing`), one file per land (`Sea.kt`,

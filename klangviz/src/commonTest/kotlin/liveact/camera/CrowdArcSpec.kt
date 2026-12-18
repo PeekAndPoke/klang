@@ -8,6 +8,7 @@ package io.peekandpoke.klang.viz.liveact.camera
 import io.kotest.assertions.withClue
 import io.kotest.core.spec.style.StringSpec
 import io.kotest.matchers.shouldBe
+import io.peekandpoke.klang.viz.liveact.measures.Placement
 import io.peekandpoke.klang.viz.liveact.theatre.CrowdPlaces
 import kotlin.math.abs
 import kotlin.math.atan2

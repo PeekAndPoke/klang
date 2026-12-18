@@ -8,6 +8,9 @@ package io.peekandpoke.klang.viz.liveact.stage
 import io.peekandpoke.klang.viz.liveact.Three
 import io.peekandpoke.klang.viz.liveact.disposeTree
 import io.peekandpoke.klang.viz.liveact.mat4
+import io.peekandpoke.klang.viz.liveact.measures.STAGE_EDGE_GLSL
+import io.peekandpoke.klang.viz.liveact.measures.StageEdge
+import io.peekandpoke.klang.viz.liveact.measures.glsl
 import io.peekandpoke.klang.workshop.threejs.CompiledShader
 import io.peekandpoke.klang.workshop.threejs.Matrix4
 import io.peekandpoke.klang.workshop.threejs.RenderTargetOptions

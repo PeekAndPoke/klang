@@ -11,6 +11,15 @@ import io.peekandpoke.klang.viz.liveact.band.Cast
 import io.peekandpoke.klang.viz.liveact.band.Place
 import io.peekandpoke.klang.viz.liveact.band.Player
 import io.peekandpoke.klang.viz.liveact.band.figure.Rig
+import io.peekandpoke.klang.viz.liveact.measures.Ground
+import io.peekandpoke.klang.viz.liveact.measures.HOME
+import io.peekandpoke.klang.viz.liveact.measures.Orbit
+import io.peekandpoke.klang.viz.liveact.measures.Placement
+import io.peekandpoke.klang.viz.liveact.measures.REVERSE
+import io.peekandpoke.klang.viz.liveact.measures.Shot
+import io.peekandpoke.klang.viz.liveact.measures.TOTAL_DRIFT_X
+import io.peekandpoke.klang.viz.liveact.measures.TOTAL_DRIFT_Y
+import io.peekandpoke.klang.viz.liveact.measures.TOTAL_DRIFT_Z
 import io.peekandpoke.klang.viz.liveact.smoother
 import io.peekandpoke.klang.viz.liveact.theatre.Sky
 import io.peekandpoke.klang.viz.liveact.vec
@@ -58,17 +67,6 @@ import kotlin.math.tan
 // cues instead of the rounds (see CameraFilm).
 // Everything follows from the time alone, so the same moment always has the same picture; but for the aim of a close
 // shot of the hands, which follows them softly and so remembers the frame before (see SoftAim).
-
-/** The camera in the world: where it is ([pos]), what it looks at ([at]), its lens ([fov], degrees). */
-class Shot(val pos: Vector3, val at: Vector3, val fov: Double)
-
-/** The total, the start position. Never change it: copy first. */
-val HOME: Shot by lazy { Shot(pos = vec(TOTAL_FROM.x, 1.85, TOTAL_FROM.z), at = vec(0.0, 1.0, 0.0), fov = 35.0) }
-
-/** How far the total breathes from [HOME] at most (see `home`): across, up and down, and toward the stage and back. */
-const val TOTAL_DRIFT_X = 0.15
-const val TOTAL_DRIFT_Y = 0.04
-const val TOTAL_DRIFT_Z = 0.12
 
 /**
  * The looks at every player of a band that stands at [homes]: [looksOf], by what each plays ([cast]: who sits at the

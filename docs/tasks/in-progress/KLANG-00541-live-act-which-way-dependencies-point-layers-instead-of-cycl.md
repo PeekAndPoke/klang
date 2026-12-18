@@ -1,6 +1,6 @@
 # KLANG-00541: Live act: which way dependencies point, layers instead of cycles
 
-> **Status (2026-12-16): IDEA.** Topic 8 of the architecture round (KLANG-00534); nothing is decided.
+> **Status (2026-12-18): IN PROGRESS.** Topic 8 of the architecture round (KLANG-00534). The layers are decided (below, "The decision"); the build is running.
 >
 > **Part of:** KLANG-00447 (Live act: a band on a stage, played by the song)
 
@@ -67,6 +67,50 @@ talk (KLANG-00539) and the order of a frame (KLANG-00543). `LiveAct.kt` the same
 - How the upward talk goes once the cycles are cut (topic 6, KLANG-00539).
 - A check that keeps the layers (a spec reading the imports, or a module boundary), kept plain ("complexity is the
   enemy", CLAUDE.md).
+
+## The decision (2026-12-18)
+
+The maintainer, 2026-12-18, on the open questions of bucket A: "ok please go ahead then in the proposed order.
+Should you encounter anything 'unforeseen' please let me know". So the coordinator decides within the plan and
+reports what was not foreseen.
+
+**Layers, each reading only what stands before it in this list:**
+
+1. the helpers (today's root files that are no hub: `Three`, `LiveActMath`, `Switch`, `Show`, `Follower`, ...)
+2. `song`, `sound`, `triggers`
+3. the shared measures: what several packages must agree on and none of them owns (how far the sky stands, the
+   stage's round edge, the order things are drawn in, where the camera stands and how long a look is)
+4. `lights`
+5. `theatre`
+6. `band` (with `hands`, `walk`)
+7. `stage`
+8. `camera`
+9. `meet`, `scores`
+10. the hub (`LiveAct.kt` and what it alone needs: `Score`, `Trials`, `PicturePreset`, `Bench`, ...)
+
+**How the cycles are cut:** by moving a shared measure down to layer 3, never by a new indirection (no interface,
+no bus, no callback added for a cycle's sake). `stage` stands above `band`, since the wall wears the band's cloth
+and the riser glows in the drums' colour; `camera` stands above both, since it looks at them.
+
+**The check:** one spec that reads the imports of the live act's main sources and fails on an import that points
+upward. A check for the future.
+
+**Steps:** (1) the measures move and cycles 1 to 5 of the fact sheet are cut, with the check, the root still
+counted as it is; (2) the root's helpers and the hub are told apart (cycle 6), by a move or by the check's own list,
+whichever is plainer once step 1 is in. The two hubs stay one class each until the frame's order (KLANG-00543) and
+the lands' sheet (KLANG-00539) are built.
+
+### Step 1, built (2026-12-18)
+
+Cycles 1 to 4 are cut; cycle 5 (band and hands) stays inside the band's layer. The new package `measures` holds
+`StageEdge` with its GLSL twin, the camera's places (`Placement`, `REVERSE`, `Ground`, `TOTAL_FROM`, `Orbit`,
+`LOOK_BARS`, `Shot`, `HOME`, the total's drifts) and three measures that left their owners: `Stage.FAR` is now
+`STAGE_FAR`, `Fence.ORDER` is `FENCE_ORDER`, `Fence.HAZE_BEFORE` is `FENCE_HAZE_BEFORE`. The check is `LayersSpec`
+(`jvmTest`), shown red by an added upward import and by a swapped layer. One blind review round, clean. Stills
+before and after differ only within the noise between two runs of one build.
+
+Left for step 2: `files` has no layer yet (the band reads it once); `glsl()`, a number formatter for shader text,
+came along into `measures` with the stage edge's file and belongs with the root's helpers.
 
 ## Fact sheet for the round (2026-12-17): the import matrix, the cycles, the hubs' state
 
@@ -158,3 +202,6 @@ commit d800eb67c.
 - 2026-12-16: created.
 - 2026-12-16: the count after the moves and the knots left, from KLANG-00549.
 - 2026-12-17: the fact sheet for the round: the import matrix, six cycles (two not listed before), the two hubs' state.
+- 2026-12-18: the layers decided; the build begun.
+- 2026-12-18: IN PROGRESS.
+- 2026-12-18: step 1 built: cycles 1 to 4 cut by the package `measures`, the check `LayersSpec`.

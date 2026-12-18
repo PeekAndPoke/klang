@@ -12,6 +12,8 @@ import io.peekandpoke.klang.viz.liveact.lights.LampGroup
 import io.peekandpoke.klang.viz.liveact.lights.WorldLight
 import io.peekandpoke.klang.viz.liveact.lights.WorldTime
 import io.peekandpoke.klang.viz.liveact.mat4
+import io.peekandpoke.klang.viz.liveact.measures.FENCE_HAZE_BEFORE
+import io.peekandpoke.klang.viz.liveact.measures.FENCE_ORDER
 import io.peekandpoke.klang.viz.liveact.toFixed
 import io.peekandpoke.klang.viz.liveact.vec
 import io.peekandpoke.klang.workshop.threejs.BlendFactor
@@ -333,11 +335,11 @@ class GroundFog(
 
         val share = quality.share
         val seenFrom = across(camera.position)
-        // behind the mesh the sheets are drawn about the mesh (Fence.ORDER), each by how far before or behind it it
+        // behind the mesh the sheets are drawn about the mesh (FENCE_ORDER), each by how far before or behind it it
         // stands: those behind it before it, those before it (the haze reaches 2 m before it) after it
         val first = when (bed) {
             FogBed.Floor -> 10.0
-            FogBed.BehindMesh -> Fence.ORDER.toDouble() - Fence.MESH_Z * 10
+            FogBed.BehindMesh -> FENCE_ORDER.toDouble() - Fence.MESH_Z * 10
         }
 
         for (layer in layers) {
@@ -497,7 +499,7 @@ class GroundFog(
          * riser, 6 m further forward), and the last's, just before the back; in the middle, the sheets bent forward
          * with the fence toward its ends ([bend]).
          */
-        const val HAZE_FRONT = Fence.MESH_Z + Fence.HAZE_BEFORE
+        const val HAZE_FRONT = Fence.MESH_Z + FENCE_HAZE_BEFORE
         const val HAZE_BACK = Fence.BACK_Z + 0.3
 
         /** How far forward the curved fence comes [x] metres out from the middle, against its middle (Fence.CURVE). */

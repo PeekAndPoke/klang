@@ -7,6 +7,7 @@ package io.peekandpoke.klang.viz.liveact.camera
 
 import io.peekandpoke.klang.viz.liveact.band.Player
 import io.peekandpoke.klang.viz.liveact.hash01
+import io.peekandpoke.klang.viz.liveact.measures.Placement
 import kotlin.math.floor
 
 // The camera operator's sheet for one song (KLANG-00498, the camera of KLANG-00479's step 7): what the camera does and

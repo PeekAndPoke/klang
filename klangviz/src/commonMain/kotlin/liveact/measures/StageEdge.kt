@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 
-package io.peekandpoke.klang.viz.liveact.stage
+package io.peekandpoke.klang.viz.liveact.measures
 
 import io.peekandpoke.klang.viz.liveact.smooth
 import kotlin.math.hypot

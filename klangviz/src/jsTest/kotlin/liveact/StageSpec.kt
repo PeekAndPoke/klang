@@ -21,6 +21,8 @@ import io.peekandpoke.klang.viz.liveact.lights.LampGroup
 import io.peekandpoke.klang.viz.liveact.lights.ShadowQuality
 import io.peekandpoke.klang.viz.liveact.lights.WorldLook
 import io.peekandpoke.klang.viz.liveact.lights.WorldTime
+import io.peekandpoke.klang.viz.liveact.measures.STAGE_FAR
+import io.peekandpoke.klang.viz.liveact.measures.StageEdge
 import io.peekandpoke.klang.viz.liveact.stage.AroundLook
 import io.peekandpoke.klang.viz.liveact.stage.BackWall
 import io.peekandpoke.klang.viz.liveact.stage.FarScene
@@ -32,7 +34,6 @@ import io.peekandpoke.klang.viz.liveact.stage.HazeLook
 import io.peekandpoke.klang.viz.liveact.stage.LookVariants
 import io.peekandpoke.klang.viz.liveact.stage.ReflectionQuality
 import io.peekandpoke.klang.viz.liveact.stage.Stage
-import io.peekandpoke.klang.viz.liveact.stage.StageEdge
 import io.peekandpoke.klang.viz.liveact.stage.StageLook
 import io.peekandpoke.klang.viz.liveact.stage.Toolbox
 import io.peekandpoke.klang.viz.liveact.stage.UnderworldLook
@@ -579,10 +580,10 @@ class StageSpec : StringSpec({
 
             try {
                 camera.fov shouldBe 35.0
-                camera.far shouldBe Stage.FAR
+                camera.far shouldBe STAGE_FAR
                 // the audience's last row is seen from wherever the camera goes: up to some 9 m behind the stage's
                 // middle or beside it, with room to spare
-                Stage.FAR shouldBeGreaterThan CrowdPlaces.LAST + 30.0
+                STAGE_FAR shouldBeGreaterThan CrowdPlaces.LAST + 30.0
                 scene.fog.shouldNotBeNull().far shouldBe 22.0
                 renderer.asDynamic().shadowMap.enabled.unsafeCast<Boolean>() shouldBe true
 

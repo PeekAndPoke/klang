@@ -13,6 +13,7 @@ import io.peekandpoke.klang.viz.liveact.band.figure.asVec3
 import io.peekandpoke.klang.viz.liveact.band.figure.asVector3
 import io.peekandpoke.klang.viz.liveact.band.hand.Vec3
 import io.peekandpoke.klang.viz.liveact.band.members.Members
+import io.peekandpoke.klang.viz.liveact.measures.Shot
 import io.peekandpoke.klang.viz.liveact.quat
 import io.peekandpoke.klang.viz.liveact.vec
 import io.peekandpoke.klang.workshop.threejs.applyQuaternion

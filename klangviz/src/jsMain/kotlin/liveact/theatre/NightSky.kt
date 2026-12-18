@@ -8,7 +8,7 @@ package io.peekandpoke.klang.viz.liveact.theatre
 import io.peekandpoke.klang.viz.liveact.Three
 import io.peekandpoke.klang.viz.liveact.lights.SkyColors
 import io.peekandpoke.klang.viz.liveact.mat4
-import io.peekandpoke.klang.viz.liveact.stage.Stage
+import io.peekandpoke.klang.viz.liveact.measures.STAGE_FAR
 import io.peekandpoke.klang.viz.liveact.vec
 import io.peekandpoke.klang.workshop.threejs.Blending
 import io.peekandpoke.klang.workshop.threejs.ShaderMaterialParameters
@@ -200,7 +200,7 @@ class NightSky(scene: Scene) {
          * How far off the sky is drawn, in metres: within what the camera sees, with room for the moon's patch,
          * whose corners lie a little further; beyond everything else.
          */
-        private const val FAR = Stage.FAR - 10.0
+        private const val FAR = STAGE_FAR - 10.0
 
         // The sky's own light: brightest along the horizon (the look's own height: the ball goes with whoever looks),
         // fading upward, fast at first and then slowly, as haze does, and gone a little way below the horizon; stronger
