@@ -100,6 +100,23 @@ internal class PartGlow private constructor(private val attribute: BufferAttribu
         attribute.needsUpdate = true
     }
 
+    /**
+     * The point [point] of the part [part] alone gives off [color] at [intensity]: a part lit along a share of itself.
+     * Say [changed] once all points are set.
+     */
+    fun set(part: Int, point: Int, color: Color, intensity: Double) {
+        val i = part * points + point
+
+        array[3 * i] = (color.r * intensity).toFloat()
+        array[3 * i + 1] = (color.g * intensity).toFloat()
+        array[3 * i + 2] = (color.b * intensity).toFloat()
+    }
+
+    /** The points set one by one are to be drawn anew. */
+    fun changed() {
+        attribute.needsUpdate = true
+    }
+
     companion object {
         /** For a mesh drawn [count] times over ([geometry] is its shape): each time it is drawn is a part. */
         fun instanced(geometry: BufferGeometry, count: Int): PartGlow {

@@ -97,6 +97,8 @@ private class Pluck(
     val g: Double,
     /** The strings that sound, the lowest is 0. */
     val strings: List<Int>,
+    /** Where each of [strings] is stopped, from the nut along the neck (0: open): up to there it sounds. */
+    val stops: List<Double>,
     /** Where the strumming hand plays across the strings: the middle of those that sound. */
     val pick: Double,
     /** How wide the strumming hand goes through them: 1 for several strings, less for one. */
@@ -260,6 +262,11 @@ class StringPlayer(
             )
         }
 
+    /** This frame's strings, the lowest first: how bright, how far swinging, and where stopped (see [StrungInstrument.play]). */
+    private val lit = DoubleArray(design.strings)
+    private val ringing = DoubleArray(design.strings)
+    private val stops = DoubleArray(design.strings)
+
     /** For each of [notes], the latest moment it or any before it is still lit ([NoteLight.reach]): where a look back stops. */
     private var reach: DoubleArray = DoubleArray(0)
 
@@ -309,6 +316,7 @@ class StringPlayer(
             val grip = pluck.grip
             // the strings that sound: each note's own
             val sounding = grip.stops.map { it.string }.ifEmpty { listOf(0) }
+            val stopped = grip.stops.map { neck.fretAt(it.fret) }.ifEmpty { listOf(0.0) }
             // the strumming hand plays at the middle of the strings that sound; one string is picked, several are strummed
             val mid = sounding.sum().toDouble() / sounding.size
 
@@ -318,6 +326,7 @@ class StringPlayer(
                 d = n.d,
                 g = n.g,
                 strings = sounding,
+                stops = stopped,
                 pick = acrossOf(mid),
                 wide = if (sounding.size > 1) WIDE_STRUMMED else WIDE_PICKED,
                 way = pluck.way,
@@ -387,7 +396,10 @@ class StringPlayer(
         // a string's light goes by how long its note is held (NoteLight): full at the pluck, falling at once toward a
         // glow over the note's length, and a quicker fall from where the note ends (the next one at the latest), as the
         // hand damps it
-        val lit = DoubleArray(k.strings)
+        // and it swings as its note rings, up to where its brightest note stops it
+        lit.fill(0.0)
+        ringing.fill(0.0)
+        stops.fill(0.0)
         var i = notes.lastIndexAt(t)
 
         // back as far as any note is still lit: a long note's light outlasts the four seconds the look back once was
@@ -403,14 +415,20 @@ class StringPlayer(
                 energy += n.v * exp(-age / 0.25)
             }
 
-            for (string in n.strings) {
-                lit[string] = max(lit[string], n.v * level * GlowFlash.boost(age = age, share = glow))
+            for ((at, string) in n.strings.withIndex()) {
+                val bright = n.v * level * GlowFlash.boost(age = age, share = glow)
+
+                if (bright > lit[string]) {
+                    lit[string] = bright
+                    ringing[string] = n.v * level
+                    stops[string] = n.stops[at]
+                }
             }
 
             i--
         }
 
-        instrument.light(lit = lit, least = STRINGS_GLOW * glow)
+        instrument.play(t = t, lit = lit, ringing = ringing, stops = stops, least = STRINGS_GLOW * glow)
 
         // how busy the player is, for the body: by the notes of the last and the next moments, never by a single
         // stroke (see busyAt); the strings' light and the eyes go by each note as ever (energy)

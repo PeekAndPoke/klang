@@ -124,7 +124,7 @@ audio as a Transport).
 - `dress/`: `Eyes.kt`, `EyesInShadow.kt`, `Medusa.kt` (snake logic).
 - `instruments/<name>/`: one folder each for `drums`, `marimba`, `guitar`, `bass`, `trumpet`, plus `strings/` shared by guitar and bass.
   The `*Plan.kt` files say how the part is played (`DrumPlan`, `MarimbaPlan`, `StringPlan`, `TrumpetPlan`, `Fingering`, `StrollRoute`);
-  `MarimbaLayout` where a marimba's bars lie, `FretWiggle` the fretting hand's vibrato.
+  `MarimbaLayout` where a marimba's bars lie, `FretWiggle` the fretting hand's vibrato, `StringSwing` how a played string swings and is lit along its sounding part.
   `Equipment.kt` says what a player holds.
 - `skills/`: `Skill.kt` (sealed: `ChanceSkill`, `TimedSkill`, `CameraGlance`, `CameraStare`, `BandGlance`, `usesAt`), `IdleSkill.kt`,
   `CrowdGaze.kt`,

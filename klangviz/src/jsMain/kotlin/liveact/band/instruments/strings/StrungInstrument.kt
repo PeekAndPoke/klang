@@ -11,6 +11,7 @@ import io.peekandpoke.klang.viz.liveact.band.figure.Side
 import io.peekandpoke.klang.viz.liveact.band.instruments.PartGlow
 import io.peekandpoke.klang.viz.liveact.band.instruments.glowsByPart
 import io.peekandpoke.klang.viz.liveact.band.instruments.merged
+import io.peekandpoke.klang.workshop.threejs.BufferAttribute
 import io.peekandpoke.klang.workshop.threejs.clone
 import io.peekandpoke.klang.workshop.threejs.copied
 import io.peekandpoke.klang.workshop.threejs.createColor
@@ -23,6 +24,9 @@ import io.peekandpoke.kraft.addons.threejs.js.Group
 import io.peekandpoke.kraft.addons.threejs.js.MaterialParameters
 import io.peekandpoke.kraft.addons.threejs.js.MeshStandardMaterial
 import io.peekandpoke.kraft.utils.jsObject
+import org.khronos.webgl.Float32Array
+import org.khronos.webgl.get
+import org.khronos.webgl.set
 import kotlin.math.PI
 import kotlin.math.max
 
@@ -76,7 +80,7 @@ internal object StringMaterials {
 /**
  * A strung instrument of the [design], built for the figure [rig] and standing in its scene, with the body [outline]
  * (the design's own unless the player has another; the design's gold lies where its own outline is). Its strings
- * light up as they are played ([light]).
+ * light up as they are played ([play]).
  *
  * [hand]: the hand that strums it. For a right-handed player ([Side.R]) it is as the design draws it; for a
  * left-handed one it is its mirror across the neck, as a left-handed instrument is built: the body's outline, the head,
@@ -105,6 +109,9 @@ class StrungInstrument(rig: Rig, design: StringDesign, outline: BodyOutline, han
     /** The neck's thickness, from the fretboard's face to its back. */
     val neckDeep = NECK_DEEP * s
 
+    /** How many strings it has. */
+    private val count: Int = design.strings
+
     /**
      * The instrument, in its own space: x along the neck toward the head, y across the strings (up), z out of its
      * face. A left-handed player's is mirrored in y (see [StrungInstrument]).
@@ -116,6 +123,13 @@ class StrungInstrument(rig: Rig, design: StringDesign, outline: BodyOutline, han
 
     /** The light of each string, the lowest first, lit on its own when it is the one played. */
     private val strings: PartGlow
+
+    /** The strings' points: how many each string has, where they are (written anew in [play]), and for each point its
+     * cross-section along the string ([StringSwing.ringAt]) and where it lies across from its string's middle. */
+    private val wirePoints: Int
+    private val wirePlaces: BufferAttribute
+    private val wireRings: IntArray
+    private val wireRest: DoubleArray
 
     /**
      * The body's own material where it wears gold (the gold differs from instrument to instrument): it takes the
@@ -209,16 +223,27 @@ class StrungInstrument(rig: Rig, design: StringDesign, outline: BodyOutline, han
                 metalness = 0.9
             },
         )
+        // each string in stretches along its length, so that the part that sounds can swing and be lit alone (see
+        // StringSwing): its cross-sections are placed anew in every frame ([play])
         val wires = merged(
             (0 until k.strings).map { i ->
-                val y = (0.5 - i.toDouble() / (k.strings - 1)) * spread         // the lowest string is the upper one
-
-                addon.createBoxGeometry(nut - bridge, 0.0025 * s, 0.0025 * s).translate((nut + bridge) / 2, y, stringsAt)
+                addon.create<BufferGeometry>("BoxGeometry", nut - bridge, 0.0025 * s, 0.0025 * s, StringSwing.RINGS - 1)
+                    .translate((nut + bridge) / 2, acrossOf(i), stringsAt)
             },
         )
 
+        wirePoints = wires.asDynamic().attributes.position.count.unsafeCast<Int>() / k.strings
+        wirePlaces = wires.asDynamic().attributes.position.unsafeCast<BufferAttribute>()
+
+        val places = wirePlaces.asDynamic().array.unsafeCast<Float32Array>()
+
+        wireRings = IntArray(k.strings * wirePoints) { point ->
+            StringSwing.ringOf(at = places[3 * point].toDouble(), bridge = bridge, nut = nut)
+        }
+        wireRest = DoubleArray(k.strings * wirePoints) { point -> places[3 * point + 1] - acrossOf(point / wirePoints) }
+
         glowsByPart(wire)
-        strings = PartGlow.perPoint(geometry = wires, points = wires.asDynamic().attributes.position.count.unsafeCast<Int>() / k.strings)
+        strings = PartGlow.perPoint(geometry = wires, points = wirePoints)
         g.add(addon.createMesh(wires, wire))
 
         // only the body, the neck and the head throw a shadow: the hardware's shadow falls inside theirs, a tuner's
@@ -235,15 +260,40 @@ class StrungInstrument(rig: Rig, design: StringDesign, outline: BodyOutline, han
         (rig.root.parent ?: error("The figure stands in no scene")).add(g)
     }
 
+    /** Where the [string] (0 the lowest) lies across the instrument: the lowest is the upper one. */
+    private fun acrossOf(string: Int): Double = if (count > 1) (0.5 - string.toDouble() / (count - 1)) * spread else 0.0
+
     /**
-     * Lights each string as [lit] says (0 dark to 1, the lowest string first), none less than [least] (the stage gone
-     * dark for the glow: every string is seen); a body with gold of its own takes the lacquer's finish ([follow]).
+     * The strings at the show's time [t], the lowest first. Each is lit as [lit] says (0 dark to 1) and swings as far
+     * as [ringing] says (0 still to 1), both only along the part that sounds: from the bridge to where it is stopped,
+     * [stops] from the nut in the figure's measure (0: open). No string is darker than [least] anywhere (the stage
+     * gone dark for the glow: every string is seen, whole). A body with gold of its own takes the lacquer's finish
+     * ([follow]).
+     *
+     * Cost: every point of the strings is placed and lit anew in each frame, some 300 points a string; one draw as
+     * before.
      */
-    fun light(lit: DoubleArray, least: Double = 0.0) {
-        for (index in 0 until strings.parts) {
-            strings.set(part = index, color = glow, intensity = 3.4 * max(lit[index], least))
+    fun play(t: Double, lit: DoubleArray, ringing: DoubleArray, stops: DoubleArray, least: Double = 0.0) {
+        val places = wirePlaces.asDynamic().array.unsafeCast<Float32Array>()
+        for (string in 0 until count) {
+            val stop = nut - stops[string] * s
+            val swing = StringSwing.swing(t = t, string = string, strings = count, level = ringing[string]) * s
+            val across = acrossOf(string)
+            val bright = 3.4 * max(lit[string], least)
+            val dim = 3.4 * least
+
+            for (point in 0 until wirePoints) {
+                val index = string * wirePoints + point
+                val ring = wireRings[index]
+
+                places[3 * index] = StringSwing.ringAt(ring = ring, bridge = bridge, stop = stop, nut = nut).toFloat()
+                places[3 * index + 1] = (across + wireRest[index] + swing * StringSwing.bow(ring)).toFloat()
+                strings.set(part = string, point = point, color = glow, intensity = if (StringSwing.sounds(ring)) bright else dim)
+            }
         }
 
+        wirePlaces.needsUpdate = true
+        strings.changed()
         ownBody?.let { follow(it) }
     }
 
