@@ -178,6 +178,7 @@ gates the band's shadows).
 
 ## History
 
+- 2026-12-18: the flight to the mixing desk picks one of three places by the seed, 4 m left of the middle stair, on it, or 4 m right as before (`Flight.desk`).
 - 2026-12-18: a played string swings and is lit only along its sounding part, bridge to fret (`StringSwing`, `StrungInstrument.play`; KLANG-00532, point 4).
 - 2026-12-18: a frame in five named phases, its KDoc the one place for the order and the lags L1 to L8; `Stage.light` in named parts (KLANG-00543, step 1).
 - 2026-12-18: the root's files placed in the layers by name, `files` placed, the preset's cycle cut (KLANG-00541, step 2).

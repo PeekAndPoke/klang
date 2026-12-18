@@ -30,6 +30,16 @@ class FlightSpec : StringSpec({
         }
     }
 
+    "the desk of a flight: left of the middle stair, on it, or right of it where it always was, a third each" {
+        Flight.desk(0.0) shouldBe -4.0
+        Flight.desk(0.33) shouldBe -4.0
+        Flight.desk(0.34) shouldBe 0.0
+        Flight.desk(0.66) shouldBe 0.0
+        Flight.desk(0.67) shouldBe 4.0
+        Flight.desk(1.0) shouldBe 4.0
+        Flight.desk(Double.NaN) shouldBe STADIUM.pos.first
+    }
+
     "every way is at the desk from bar 30 to bar 38" {
         for (way in FlightWay.entries) {
             Flight.share(way, 30.0) shouldBe 1.0

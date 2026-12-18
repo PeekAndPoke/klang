@@ -40,6 +40,25 @@ object Flight {
     /** The round is over: it is on the total again. */
     const val END = 48.0
 
+    /**
+     * How far to the side of the theatre's middle line the desk can be, in metres: the middle stair runs straight
+     * ahead of the stage there (`TheatreTiers`), and the desk the camera always flew to stands this far to its right
+     * ([STADIUM]).
+     */
+    const val DESK_SIDE = 4.0
+
+    /**
+     * Where the desk of one flight is, across the theatre in metres (to the right positive), by its [chance] (0 to
+     * 1), a third each: left of the middle stair, on it, or right of it where it always was (the maintainer,
+     * 2026-12-18: "it needs three target positions to choose from. Left of the walkway, center, and the current
+     * position"). NaN-guard: a chance of no number is where it always was.
+     */
+    fun desk(chance: Double): Double = when {
+        chance < 1.0 / 3 -> -DESK_SIDE
+        chance < 2.0 / 3 -> 0.0
+        else -> DESK_SIDE
+    }
+
     /** The way of a round, by its [chance] (0 to 1): a third each. */
     fun way(chance: Double): FlightWay = when {
         chance < 1.0 / 3 -> FlightWay.OutAndBack

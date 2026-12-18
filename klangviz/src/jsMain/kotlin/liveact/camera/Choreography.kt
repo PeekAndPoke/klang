@@ -364,10 +364,11 @@ class Choreography(
     /**
      * The camera [share] of the way from the total [home] (0) to the mixing desk far back in the audience (1), at
      * [t]: backward and upward over the audience's lights in a straight line, the look sinking from the band to the
-     * ground before the stage, the lens closing. At the desk it is never quite still either.
+     * ground before the stage, the lens closing. At the desk it is never quite still either. [side]: where this
+     * flight's desk is across the theatre ([Flight.desk]).
      */
-    private fun flight(share: Double, home: Shot, t: Double): Shot {
-        val desk = vec(STADIUM.pos).add(vec(0.30 * sin(t * 0.06), 0.10 * sin(t * 0.05 + 1), 0.0))
+    private fun flight(share: Double, home: Shot, t: Double, side: Double): Shot {
+        val desk = vec(side, STADIUM.pos.second, STADIUM.pos.third).add(vec(0.30 * sin(t * 0.06), 0.10 * sin(t * 0.05 + 1), 0.0))
 
         return Shot(
             pos = home.pos.clone().lerp(desk, share),
@@ -580,8 +581,16 @@ class Choreography(
             else -> "flight back in over the audience"
         }
 
-        return flight(share = share, home = home, t = t)
+        return flight(share = share, home = home, t = t, side = retreatDesk())
     }
+
+    /**
+     * Where the desk is for the flight the camera took off for on its own ([retreated]): by the round it took off in,
+     * so it is one place for the whole flight (and the same on two screens, but where the take-off falls within a
+     * frame of a round's first moment).
+     */
+    private fun retreatDesk(): Double =
+        Flight.desk(chance(n = floor((retreated - rounds.start) / rounds.length).toInt(), i = 1, salt = 15))
 
     /**
      * The falcon's flight at [bars] from the take-off (see [Falcon]): out to the mixing desk as ever, only shortly
@@ -590,7 +599,7 @@ class Choreography(
      */
     private fun falcon(t: Double, bars: Double, home: Shot): Shot? {
         val her = rounds.strolls?.let { rigs[it] } ?: return null
-        val out = flight(share = Falcon.out(bars), home = home, t = t)
+        val out = flight(share = Falcon.out(bars), home = home, t = t, side = retreatDesk())
 
         if (bars < Falcon.IN) {
             label = if (bars < Falcon.THERE) "flight out before the frontwoman" else "from the mixing desk, called back"
@@ -677,7 +686,7 @@ class Choreography(
                 else -> "flight back in over the audience"
             }
 
-            return if (share <= 0.0) home else flight(share = share, home = home, t = t)
+            return if (share <= 0.0) home else flight(share = share, home = home, t = t, side = Flight.desk(chance(n = n, i = 0, salt = 15)))
         }
 
         // two looks in a row in the round's first half
