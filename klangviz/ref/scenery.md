@@ -57,7 +57,7 @@ Everything the band casts on the back: the lit windows, the ghosts, the band's s
 - The peaks (`stage/Peaks.kt`, 2026-12-15): rows of single triangular peaks (`vRidge`, one in each of `RIDGE_CELLS`
   cells round a ring), each lit as a body (`vPeakFace`): a pyramid with its summit, its foot's corners on the ring and
   a front corner set to one side, so the arete leans; the point's face gives the normal, ridges and gullies on it
-  (`vGullies`) tilt it, and the land's light (`vPeakSun`, the sun turned `PEAK_SUN_TURN` to the left behind the
+  (`vGullies`) tilt it, and the land's light (`vPeakSun`, the sun turned `PEAK_SUN_TURN` to the left, beside the
   peaks; the sun on the wall stays behind the drummer) lights it: no light is painted on. Each range pales to its
   foot. The valley's sides reach in from either side ring by ring (`vValleyBend`, `vValley`) and fall in straight
   walls; the river lies on a flat floor in `vPeaksGround`, falling `RIVER_FALL` m a kilometre, some 5 m wide, a

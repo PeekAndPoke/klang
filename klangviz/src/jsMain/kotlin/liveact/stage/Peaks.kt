@@ -256,12 +256,14 @@ internal class Peaks(uniforms: Uniforms) : FarLand {
         const val RIDGE_CELLS = 30
 
         /**
-         * The light on the peaks' faces ([RIDGE_FRAGMENT]'s `vPeakSun`): the sun turned this far round to the left
-         * behind them, in radians, and at least this high (its y), so their faces turned left are lit and the others
-         * lie in shade (the maintainer, 2026-12-15: the light "should come from the geometry and lighting"). The sun on
-         * the wall stays behind the drummer; the land's light comes from the side of it.
+         * The light on the peaks' faces ([RIDGE_FRAGMENT]'s `vPeakSun`): the sun turned this far round to the left,
+         * in radians (a quarter turn and a little: straight from the side, a touch before the peaks; till 2026-12-19
+         * 1.15, behind them, which lit both faces of a peak weakly and alike), and at least this high (its y), so
+         * their faces turned left are lit and the others lie in shade (the maintainer, 2026-12-15: the light "should
+         * come from the geometry and lighting"; 2026-12-19: "more contrast in the mountains too, within the individual
+         * peaks"). The sun on the wall stays behind the drummer; the land's light comes from the side of it.
          */
-        const val PEAK_SUN_TURN = 1.15
+        const val PEAK_SUN_TURN = 1.65
         const val PEAK_SUN_LOW = 0.25
 
         /** How many steps round a ridge's ring has. */
@@ -568,7 +570,7 @@ uniform float uOutlineBaked;
 varying vec3 vWorld;
 varying vec3 vRing;
 
-// the light on the peaks' faces: the sun, turned PEAK_SUN_TURN round to the left behind them and at least
+// the light on the peaks' faces: the sun, turned PEAK_SUN_TURN round to the left, from the side of them, and at least
 // PEAK_SUN_LOW high, so a face turned left takes it and one turned right lies in shade
 vec3 vPeakSun() {
   vec3 sun = vSun();
@@ -627,7 +629,7 @@ vec3 vPeakFace(vec3 at, float angle, float dist, float slope, float i, vec4 peak
   }
   // (the relief: its slope across and down the face, as a tilt of the face's normal)
   vec3 g = vGullies(t, y, wide, peak.w);
-  float relief = wide * 0.085;
+  float relief = wide * 0.12;
   n = normalize(n - vec3(g.yz, 0.0) * relief);
   // (from the summit's frame, round the ring and in toward the stage, to the world's)
   float a0 = angle - peak.x;
@@ -641,7 +643,11 @@ vec3 vPeakFace(vec3 at, float angle, float dist, float slope, float i, vec4 peak
   // face lit by the glow alone goes flat with it; the maintainer, 2026-12-17: "The earlier version had nicer
   // contrast 'within' the triangles... we need to get this back")
   vec3 sunLight = uSunGlow + uSkyLow * 0.4;
-  vec3 light = rock * (sky * 0.38 + uVistaMist * 0.1) + rock * sunLight * vec3(1.0, 0.72, 0.45) * 2.4 * sun;
+  // (more contrast within a peak, the maintainer, 2026-12-19: less of the sky's light in the shade, more sun on the
+  // lit face, and a gully's floor darker than the spur beside it, since the sky reaches less of it)
+  float hollow = mix(0.55, 1.0, smoothstep(0.08, 0.75, g.x));
+  vec3 light = rock * (sky * 0.27 + uVistaMist * 0.06) * hollow
+    + rock * sunLight * vec3(1.0, 0.72, 0.45) * 3.3 * sun * mix(0.8, 1.0, hollow);
   // (snow is bright in the sky's light alone, and white whatever tint the sky has: as bright as the sky, no colour)
   light += snow * vec3(dot(uSkyLow + uVistaMist, vec3(0.3333))) * 1.05 * (0.55 + 0.45 * sun);
   float rim = exp(-max(-above, 0.0) * 30.0 / dist);
