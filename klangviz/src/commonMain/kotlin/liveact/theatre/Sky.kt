@@ -45,10 +45,13 @@ object Sky {
     const val LOWEST = 0.05
 
     /**
-     * Where the moon stands: low over the back rows of the audience, a little to one side, so the look back from
-     * behind the band has it over the crowd.
+     * Where the moon stands: low over the back rows of the audience, to one side, over the stair that runs all the
+     * way down there ([TheatreTiers.lowerStairs], the first beside the middle one) as the look back from behind the
+     * band has it. The wood keeps a path free of trees where that stair leaves the theatre, so the moon stands between
+     * the trees (the maintainer, 2026-12-19: "The moon needs to stand over the walkway of the stadium and between the
+     * trees"). The horizon's doors (the arch, the stones' lintel, the gap in the stumps) follow this heading.
      */
-    val MOON: Heading = Heading.of(round = -0.30, high = 0.168)
+    val MOON: Heading = Heading.of(round = -0.385, high = 0.168)
 
     /** A shooting star may fall once in this many seconds, and falls for [FALLS] seconds. */
     const val EVERY = 40.0

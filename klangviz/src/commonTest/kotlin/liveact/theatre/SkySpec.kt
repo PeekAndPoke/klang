@@ -12,7 +12,12 @@ import io.kotest.matchers.doubles.shouldBeLessThan
 import io.kotest.matchers.ints.shouldBeGreaterThan
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
+import io.peekandpoke.klang.viz.liveact.measures.REVERSE
+import kotlin.math.abs
 import kotlin.math.acos
+import kotlin.math.atan2
+import kotlin.math.cos
+import kotlin.math.sin
 import kotlin.math.sqrt
 
 private fun Heading.long(): Double = sqrt(x * x + y * y + z * z)
@@ -55,6 +60,18 @@ class SkySpec : StringSpec({
         Sky.MOON.z shouldBeGreaterThan 0.9
         Sky.MOON.height shouldBeGreaterThan 0.15
         Sky.MOON.height shouldBeLessThan 0.25
+    }
+
+    "the moon stands over a stair that runs all the way down, as the look back from behind the band has it" {
+        val moon = atan2(Sky.MOON.x, Sky.MOON.z)
+        val stair = TheatreTiers.lowerStairs.first { it < 0 && it > -0.5 }
+
+        // the stair's top at the rim and the wood's path beyond it (its first trees stand 90 m off), from that camera
+        for (off in listOf(TheatreTiers.TOP, 90.0)) {
+            val seen = atan2(off * sin(stair) - REVERSE.pos.first, off * cos(stair) - REVERSE.pos.third)
+
+            abs(seen - moon) shouldBeLessThan 0.02
+        }
     }
 
     "a shooting star is rare, short, and falls: the same one at the same time" {
