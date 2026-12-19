@@ -15,7 +15,11 @@ Its rules (from its KDoc, which is the master copy):
 - The band's shadows and the ghosts never show while a land is still seen. The fog comes in first; they show only
   as it hides the land (`HIDDEN_FROM` = 0.9 of the veil). Where a scenery offers no screen (space) they show only as
   the wall closes. They go at once, and take `SCREEN_RISE` (0.3 s) at the least to come in.
-- A land changes only behind thick fog (`Vista.SWAP_AT`); during a change only what both lands offer is on.
+- A land changes only while the wall is closed (the maintainer, 2026-12-19, KLANG-00537: a change passes through
+  the default world): asked for while another is open, it waits (`SceneryFrame.next`), the wall closes over the land
+  shown (`Vista.OPENING`, 6 s), the land changes once it is shut, and the wall opens onto it (6 s more). The fog does
+  not come in for a change; the tour asks for its next land once the fog stood thick (`Vista.SWAP_AT`) before a land
+  that was seen. Two lands never stand at once: what is on is what the land shown offers, till the wall has shut.
 - The fence and the surroundings go as the wall opens onto a scenery without them and come back as it closes,
   never in one frame (`Vista.VEIL_IN`, 2 s; the fog thins in `VEIL_OUT`, 8 s).
 

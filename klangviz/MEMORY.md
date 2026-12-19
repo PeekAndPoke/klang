@@ -48,7 +48,8 @@ gates the band's shadows).
   field in a value, its read in `LiveAct` (`ref/code-map.md`, section 1).
 - **The scenery** (KLANG-00509): `SceneryManager` (`stage/Scenery.kt`) owns one `screen` value that gates everything
   the band casts on the back wall (the windows, the ghosts, the band's shade, Sirene's eyes, the lamps' real shadows):
-  they show only where the fog hides the land. The fog is `VistaVeil` (`stage/VistaLook.kt`). `ref/scenery.md`.
+  they show only where the fog or the closing wall hides the land. The fog is `VistaVeil` (`stage/VistaLook.kt`). A
+  land changes only while the wall is closed (KLANG-00537). `ref/scenery.md`.
 - **The lands** (vistas: sea, peaks, forest, abbey, desert, space, tour) are drawn once for each picture the stage is
   drawn into, by the far scene (`stage/FarScene.kt`, KLANG-00516), with a depth of its own (2 m to 50 km); the opened
   back wall (`stage/Fence.kt`) and the band round the audience (`stage/PlaceBand.kt`) read it. Every land in one shape
@@ -178,6 +179,7 @@ gates the band's shadows).
 
 ## History
 
+- 2026-12-19: a change of land passes through the default world: the wall closes over the land shown, the land changes once it is shut, the wall opens onto it; the fog no longer comes in for a change (`VistaOpening`, `SceneryManager`, KLANG-00537).
 - 2026-12-19: `?clock=smooth`: the show's time runs on between two reports of the music's time (`SmoothTime`), off by default, to compare (KLANG-00542).
 - 2026-12-19: the ground fog's sheets follow this frame's camera (`GroundFog.follow`, lag L5 gone, KLANG-00543); Rune's elbows stay still in a stroke, as the drummer's; a doorway's tunnel is vaulted as its arch.
 - 2026-12-18: the flight to the mixing desk picks one of three places by the seed, 4 m left of the middle stair, on it, or 4 m right as before (`Flight.desk`).

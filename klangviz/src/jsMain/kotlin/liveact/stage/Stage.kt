@@ -269,11 +269,12 @@ class Stage(
      * eyes in a shadow); none before the wall, which shows no ghosts, and none where the haze stays whole
      * ([LookVariants.partsHaze], which holds only with the fence): it hides the figures, and the eyes drawn after it
      * would show over nothing (the maintainer, 2026-11-23); with a land open behind the fence the haze has given way
-     * to it, the figures show whichever haze is chosen, and so do their eyes. Only as far as the scenery lets the
+     * to it, the figures show whichever haze is chosen, and so do their eyes, as far as the wall is open (a change of
+     * land closes and opens it: they fade with it, never in one frame). Only as far as the scenery lets the
      * ghosts show ([SceneryFrame.screen]). The lamp's creep and the camera do not go by it.
      */
     val ghosts: Double
-        get() = if (variants.partsHaze || landShown >= 1.0) WorldLight.ghostShare(world) * screen else 0.0
+        get() = WorldLight.ghostShare(world) * screen * if (variants.partsHaze) 1.0 else landShown.coerceIn(0.0, 1.0)
 
     /**
      * How far the scenery behind lets the band's shadows and the ghosts show now, 0 to 1 ([SceneryFrame.screen]): for
@@ -748,7 +749,7 @@ class Stage(
             // the wall opens onto the land behind where one is chosen, and closes again where none is; the band's
             // shadows fall into it as far as the front lamp is on; its sky is the sky's own (none: as made)
             // the fog thick while the shadows or the ghosts are shown, thinning to show the land when they go; the tour
-            // and a change of land change it where it stands thick
+            // asks for the next land where it stands thick, and a change of land passes through the closed wall
             val veil = behind.veil
             val open = behind.open
 
@@ -871,13 +872,10 @@ class Stage(
         val standing = if (fenceStands) behind.surroundings else 1.0
 
         if (standing <= 0.0 && course.surrounding != null) {
-            // nothing round the audience is seen: the one wanted next stands there at once, to come in with the scenery
-            // (the coming land's own, where one waits behind the fog)
-            val coming = if (landOpen > 0.0) (behind.next ?: behind.shown).around else null
-            val wanted = coming ?: course.surrounding
-
-            aroundSwap.hold(wanted)
-            landsAround = coming != null
+            // nothing round the audience is seen (space, which has none of its own): the course's stands there at once,
+            // to come in as the wall closes
+            aroundSwap.hold(course.surrounding)
+            landsAround = false
         } else if (landOpen > 0.0 && land != null && course.surrounding != null) {
             aroundSwap.follow(wanted = land, dt = dt, settle = settle)
             landsAround = true

@@ -10,6 +10,7 @@ import io.kotest.core.spec.style.StringSpec
 import io.kotest.matchers.doubles.plusOrMinus
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
+import kotlin.math.abs
 
 /** [seconds] of frames of [dt] seconds each with the same wish; gives the last. */
 private fun SceneryManager.run(chosen: VistaLook, shadows: Double, seconds: Double, dt: Double = 0.05): SceneryFrame {
@@ -22,6 +23,38 @@ private fun SceneryManager.run(chosen: VistaLook, shadows: Double, seconds: Doub
     }
 
     return last
+}
+
+/**
+ * Frames of [dt] seconds with the same wish until the land shown changes, at most [limit] seconds (so a change that
+ * never comes fails, not hangs); [each] sees every frame that still shows the land it began with. Gives the last frame
+ * before the change and the first after it.
+ */
+private fun SceneryManager.change(
+    chosen: VistaLook,
+    shadows: Double,
+    dt: Double = 0.05,
+    limit: Double = 20.0,
+    each: (SceneryFrame) -> Unit = {},
+): Pair<SceneryFrame, SceneryFrame> {
+    val from = frame.shown
+    var before = frame
+    var seconds = 0.0
+
+    while (seconds < limit) {
+        val now = follow(chosen = chosen, shadows = shadows, dt = dt)
+
+        seconds += dt
+
+        if (now.shown != from) {
+            return before to now
+        }
+
+        each(now)
+        before = now
+    }
+
+    error("$from did not give way to $chosen within $limit s")
 }
 
 class SceneryManagerSpec : StringSpec({
@@ -90,69 +123,104 @@ class SceneryManagerSpec : StringSpec({
         closed.screen shouldBe 1.0
     }
 
-    "a land chosen while another is seen changes only behind thick fog, which then thins again" {
+    "a land chosen while another is seen: the wall closes over it, it changes once shut, the wall opens; no fog for it" {
         val scenery = SceneryManager()
 
         scenery.run(chosen = VistaLook.Sea, shadows = 0.0, seconds = 1.0)
 
-        // the forest chosen: the sea stays while the fog comes in, the forest waiting behind it
-        val coming = scenery.run(chosen = VistaLook.Forest, shadows = 0.0, seconds = 1.0)
+        // the forest chosen: the sea stays while the wall closes (6 s), the forest waiting, the fog thin all along
+        var closing = 0.0
+        val (before, after) = scenery.change(chosen = VistaLook.Forest, shadows = 0.0) {
+            it.next shouldBe VistaLook.Forest
+            it.veil shouldBe 0.0
+            closing += 0.05
+        }
 
-        coming.shown shouldBe VistaLook.Sea
-        coming.next shouldBe VistaLook.Forest
-        coming.veil shouldBe (0.5 plusOrMinus 0.03)
+        before.shown shouldBe VistaLook.Sea
+        before.open shouldBe 0.0
+        closing shouldBe (6.0 plusOrMinus 0.1)
 
-        // once it stood thick: the forest, and the fog thins (all the way in 8 s)
-        scenery.run(chosen = VistaLook.Forest, shadows = 0.0, seconds = 1.2).shown shouldBe VistaLook.Forest
+        // shut: the forest, and the wall opens onto it in 6 s more, the fog still thin
+        after.shown shouldBe VistaLook.Forest
+        after.next shouldBe null
 
-        val clear = scenery.run(chosen = VistaLook.Forest, shadows = 0.0, seconds = 8.0)
+        val half = scenery.run(chosen = VistaLook.Forest, shadows = 0.0, seconds = 3.0)
 
-        clear.shown shouldBe VistaLook.Forest
-        clear.next shouldBe null
-        clear.veil shouldBe 0.0
+        half.open shouldBe (0.5 plusOrMinus 0.01)
+        half.veil shouldBe 0.0
+
+        val open = scenery.run(chosen = VistaLook.Forest, shadows = 0.0, seconds = 3.1)
+
+        open.shown shouldBe VistaLook.Forest
+        open.open shouldBe 1.0
+        open.veil shouldBe 0.0
     }
 
-    "from space the shadows wait for the next land behind the fog: never on space, never on a land still seen" {
+    "from space the shadows come as the wall closes over it, never on space still seen, and stay on the sea behind" {
         val scenery = SceneryManager()
 
         scenery.run(chosen = VistaLook.Space, shadows = 0.0, seconds = 1.0)
 
-        // the sea chosen while the shadows are asked for: space stays till the fog stands thick, and shows none
-        var frame = scenery.follow(chosen = VistaLook.Sea, shadows = 1.0, dt = 0.05)
-        var frames = 1
+        // the sea chosen while the shadows are asked for: the fog does not come while the wall is open (space has no
+        // screen), the shadows wait till the wall has closed over space nine tenths of the way
+        var shadowed = false
+        val (before, after) = scenery.change(chosen = VistaLook.Sea, shadows = 1.0) {
+            if (it.open > 0.0) {
+                it.veil shouldBe 0.0
+            }
 
-        // (the fog is all the way in within 2 s: 40 frames; a few more at most)
-        while (frame.shown == VistaLook.Space && frames < 60) {
-            frame.screen shouldBe 0.0
-            frame = scenery.follow(chosen = VistaLook.Sea, shadows = 1.0, dt = 0.05)
-            frames++
+            if (it.open > 1.0 - SceneryManager.HIDDEN_FROM) {
+                it.screen shouldBe 0.0
+            }
+
+            if (it.screen > 0.0) {
+                shadowed = true
+            }
         }
 
-        frame.shown shouldBe VistaLook.Sea
+        shadowed shouldBe true
+        before.shown shouldBe VistaLook.Space
+        before.open shouldBe 0.0
+        before.screen shouldBe 1.0
 
-        // the sea came behind thick fog: the shadows may show, coming in over a moment, never in one frame (not even
-        // in the frame of the swap)
-        frame.veil shouldBe 1.0
-        (frame.screen <= 0.05 / SceneryManager.SCREEN_RISE + 1e-9) shouldBe true
+        // shut: the sea, the wall opening onto it, its fog standing for the shadows, which stay
+        after.shown shouldBe VistaLook.Sea
 
-        var was = frame.screen
+        // and they never blink as it opens: the sea's fog stands at once behind the shut wall
+        repeat(60) {
+            val frame = scenery.follow(chosen = VistaLook.Sea, shadows = 1.0, dt = 0.05)
 
-        repeat(10) {
-            val now = scenery.follow(chosen = VistaLook.Sea, shadows = 1.0, dt = 0.05).screen
-
-            (now - was <= 0.05 / SceneryManager.SCREEN_RISE + 1e-9) shouldBe true
-            was = now
+            withClue("the shadows ${it * 0.05} s after the change, the wall ${frame.open} open") {
+                frame.screen shouldBe 1.0
+            }
         }
 
-        was shouldBe 1.0
+        val sea = scenery.run(chosen = VistaLook.Sea, shadows = 1.0, seconds = 8.1)
+
+        sea.shown shouldBe VistaLook.Sea
+        sea.open shouldBe 1.0
+        sea.veil shouldBe 1.0
+        sea.screen shouldBe 1.0
     }
 
-    "on the tour space does not stay for good: a new wish for the shadows brings the fog, and the next land behind it" {
+    "the wall opens onto space with no fog, though the shadows were on the thick fog of the land before" {
+        val scenery = SceneryManager()
+
+        scenery.run(chosen = VistaLook.Sea, shadows = 1.0, seconds = 1.0).veil shouldBe 1.0
+
+        val (_, after) = scenery.change(chosen = VistaLook.Space, shadows = 1.0)
+
+        after.shown shouldBe VistaLook.Space
+        after.veil shouldBe 0.0
+    }
+
+    "on the tour space does not stay for good: a new wish for the shadows closes the wall, and it opens onto the sea" {
         val scenery = SceneryManager()
         var frame = scenery.run(chosen = VistaLook.Tour, shadows = 0.0, seconds = 1.0)
 
-        // on through the lands: a wish for the shadows thickens each land's fog, and the tour moves on behind it once
-        // the land was seen (the fog thins over Vista.VEIL_OUT); a bounded walk, so a tour that stops fails, not hangs
+        // on through the lands: a wish for the shadows thickens each land's fog, and once the land was seen the tour
+        // moves on through the closed wall (the fog thins over Vista.VEIL_OUT meanwhile, the wall closes and opens in
+        // 12 s); a bounded walk, so a tour that stops fails, not hangs
         var rounds = 0
 
         while (frame.shown != VistaLook.Space && rounds < 20) {
@@ -168,47 +236,70 @@ class SceneryManagerSpec : StringSpec({
         frame.shown shouldBe VistaLook.Space
         frame.veil shouldBe 0.0
 
-        // the next wish: the fog comes in, the sea comes behind it, and the shadows show there
-        frame = scenery.run(chosen = VistaLook.Tour, shadows = 1.0, seconds = 6.0)
+        // the next wish: the wall closes over space, its fog thin while it is open, and the sea comes once it is shut
+        val (before, after) = scenery.change(chosen = VistaLook.Tour, shadows = 1.0) {
+            it.next shouldBe VistaLook.Sea
+
+            if (it.open > 0.0) {
+                it.veil shouldBe 0.0
+            }
+        }
+
+        before.open shouldBe 0.0
+        after.shown shouldBe VistaLook.Sea
+
+        // the wall opens onto the sea, its fog thick for the shadows, which show there; and the sea stays while they
+        // are wished (it was not seen: the fog came in before the wall was open)
+        frame = scenery.run(chosen = VistaLook.Tour, shadows = 1.0, seconds = 30.0)
         frame.shown shouldBe VistaLook.Sea
+        frame.next shouldBe null
+        frame.open shouldBe 1.0
         frame.screen shouldBe 1.0
     }
 
-    "the fence never jumps across a change between space and a land: it goes while the fog comes in, and comes back" {
+    "the fence never jumps across a change between space and a land: it stands at the closed wall, goes as it opens" {
         val scenery = SceneryManager()
+        val gentle = 0.05 / Vista.VEIL_IN + 1e-9
+        var fence = scenery.run(chosen = VistaLook.Sea, shadows = 0.0, seconds = 1.0).fence
 
-        scenery.run(chosen = VistaLook.Sea, shadows = 0.0, seconds = 1.0).fence shouldBe 1.0
+        fence shouldBe 1.0
 
-        // to space: what both offer while the fog comes in, so the fence and the shadows go before the swap
-        var frame = scenery.follow(chosen = VistaLook.Space, shadows = 1.0, dt = 0.05)
-        var fence = frame.fence
-
-        frame.screen shouldBe 0.0
-
-        while (frame.shown == VistaLook.Sea) {
-            frame = scenery.follow(chosen = VistaLook.Space, shadows = 1.0, dt = 0.05)
-            (fence - frame.fence <= 0.05 / Vista.VEIL_IN + 1e-9) shouldBe true
-            frame.screen shouldBe 0.0
-            fence = frame.fence
+        // to space: the wall closes over the sea, the fence moving only gently, and stands at the closed wall
+        val (shut, space) = scenery.change(chosen = VistaLook.Space, shadows = 0.0) {
+            (abs(it.fence - fence) <= gentle) shouldBe true
+            fence = it.fence
         }
 
-        frame.fence shouldBe (0.0 plusOrMinus 1e-9)
+        shut.open shouldBe 0.0
+        shut.fence shouldBe 1.0
+        space.shown shouldBe VistaLook.Space
 
-        // and back to the sea: the fence comes back after the swap, as gently
-        while (frame.shown == VistaLook.Space) {
-            frame = scenery.follow(chosen = VistaLook.Sea, shadows = 0.0, dt = 0.05)
-            (frame.fence - fence <= 0.05 / Vista.VEIL_IN + 1e-9) shouldBe true
-            fence = frame.fence
-        }
+        // the wall opens onto space: the fence goes, as gently
+        fence = space.fence
 
-        repeat(50) {
-            val now = scenery.follow(chosen = VistaLook.Sea, shadows = 0.0, dt = 0.05).fence
+        repeat(130) {
+            val now = scenery.follow(chosen = VistaLook.Space, shadows = 0.0, dt = 0.05).fence
 
-            (now - fence <= 0.05 / Vista.VEIL_IN + 1e-9) shouldBe true
+            (abs(now - fence) <= gentle) shouldBe true
             fence = now
         }
 
-        fence shouldBe 1.0
+        fence shouldBe (0.0 plusOrMinus 1e-9)
+
+        // and back to the sea: it comes back as the wall closes over space, and stays as it opens onto the sea
+        val (closed, sea) = scenery.change(chosen = VistaLook.Sea, shadows = 0.0) {
+            (abs(it.fence - fence) <= gentle) shouldBe true
+            fence = it.fence
+        }
+
+        closed.fence shouldBe 1.0
+        sea.shown shouldBe VistaLook.Sea
+
+        repeat(130) {
+            val now = scenery.follow(chosen = VistaLook.Sea, shadows = 0.0, dt = 0.05).fence
+
+            now shouldBe 1.0
+        }
     }
 
     "as the wall closes over space the shadows come before it is shut, not in one frame after" {
@@ -227,7 +318,11 @@ class SceneryManagerSpec : StringSpec({
         val scenery = SceneryManager()
 
         scenery.run(chosen = VistaLook.Sea, shadows = 0.0, seconds = 1.0)
-        scenery.run(chosen = VistaLook.Forest, shadows = Double.NaN, seconds = 2.5).shown shouldBe VistaLook.Forest
+
+        val forest = scenery.run(chosen = VistaLook.Forest, shadows = Double.NaN, seconds = 7.0)
+
+        forest.shown shouldBe VistaLook.Forest
+        forest.veil shouldBe 0.0
     }
 
     "settling, it stands where a show standing at that moment comes to, whatever it showed before (KLANG-00542)" {

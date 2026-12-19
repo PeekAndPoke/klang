@@ -371,3 +371,6 @@ then a land built when first needed.
 - 2026-12-17: the question of one owner for a frame's passes during a change (vista and shadow wall overlapping).
 - 2026-12-19: fact sheet written.
 - 2026-12-19: the default world and a land's presence decided by the maintainer.
+- 2026-12-19: first step built: a change of land passes through the closed wall (`VistaOpening`,
+  `SceneryManager`); behind the shut wall the fog stands at once where the land it opens onto has it. Open: the
+  wood's whole sky in thick fog while the shadows show; the land's sky over the night sky (KLANG-00562).

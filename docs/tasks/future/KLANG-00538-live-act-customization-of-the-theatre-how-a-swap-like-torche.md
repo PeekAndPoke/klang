@@ -16,7 +16,8 @@ crystals."
   the flames dying down while the crystals grow, because the fires stand in plain view with no fog to hide a change.
 - The land decides it: `VistaLook.lights` (space has crystals, every other land fire). `Stage` reads it from the
   scenery's frame each frame and hands it to `Crowd.update(burning = ...)`; fire wherever no land is open.
-- The surroundings round the audience swap the same way, by the land (`VistaLook.around`), behind the fog.
+- The surroundings round the audience swap the same way, by the land (`VistaLook.around`), while the wall is
+  closed for the change (since 2026-12-19, KLANG-00537; behind the fog until then).
 
 ## Questions for the round
 

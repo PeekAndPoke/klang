@@ -61,17 +61,18 @@ enum class VistaLook(val word: String, val kind: Int, val around: Surrounding?) 
     Desert("desert", 6, Surrounding.Stones),
 
     /**
-     * Each land in turn ([LANDS]), the next whenever the fog stands thick before it, so it changes unseen (the
-     * maintainer, 2026-12-11: "Can we fade between them or swap them when the stage backdrop turn opaque?").
+     * Each land in turn ([LANDS]), the next whenever the fog stood thick before one that was seen (the maintainer,
+     * 2026-12-11: "Can we fade between them or swap them when the stage backdrop turn opaque?"); the change itself
+     * passes through the closed wall (the maintainer, 2026-12-19: "Yes move through the default world").
      */
     Tour("tour", -1, null);
 
     /**
      * What this scenery offers ([SceneryOffers], the [SceneryManager] goes by it): space no screen for the band's
-     * shadows and the ghosts (nothing opaque stands in the void: the fog comes in over it only to hide a change of
-     * land), no fence (its fine lit wires looked like aliasing as the camera turned, the maintainer, 2026-12-13) and
-     * nothing round the audience; everything else all of it (a land's fog thickens into the screen; the tour is each
-     * of its lands in turn).
+     * shadows and the ghosts (nothing opaque stands in the void, and the fog never comes in over it), no fence (its
+     * fine lit wires looked like aliasing as the camera turned, the maintainer, 2026-12-13) and nothing round the
+     * audience; everything else all of it (a land's fog thickens into the screen; the tour is each of its lands in
+     * turn).
      */
     val offers: SceneryOffers
         get() = when (this) {
@@ -124,10 +125,12 @@ enum class VistaLook(val word: String, val kind: Int, val around: Surrounding?) 
 
 /**
  * How far the wall behind the fence is open, frame by frame ([follow]), and which land it shows ([shown]): the one
- * chosen, or while the wall closes, the one it closes over; on the [VistaLook.Tour] each land in turn, the next once
- * the fog has stood thick all the way ([Vista.SWAP_AT]) after the land was seen through thin fog ([Vista.SEEN_BELOW]).
- * Another land chosen while one is seen waits behind the fog the same way ([changing]: the [SceneryManager] brings
- * the fog in for it). One asked for by the address is open from the first frame.
+ * chosen, or while the wall closes, the one it closes over; on the [VistaLook.Tour] each land in turn, the next asked
+ * for once the fog has stood thick all the way ([Vista.SWAP_AT]) after the land was seen through thin fog
+ * ([Vista.SEEN_BELOW]). A land changes only while the wall is closed (the maintainer, 2026-12-19: a change "passes
+ * through the default world"): a land asked for while another is open waits ([changing]), the wall closes over the
+ * one shown, the waiting one takes its place once it is shut, and the wall opens onto it. One asked for by the
+ * address is open from the first frame.
  *
  * A [Follower]: a settling frame forgets the way it came (the land shown, the tour's lands seen) and takes the first
  * frame's state anew, as a page opened at that moment does; so the tour begins with its first land again.
@@ -141,7 +144,10 @@ class VistaOpening : Follower {
     var shown: VistaLook = VistaLook.Wall
         private set
 
-    /** Whether the land shown was seen through thin fog since it came: only then does the tour move on. */
+    /**
+     * Whether the land shown was seen through thin fog, the wall open all the way, since it came: only then does the
+     * tour move on.
+     */
     private var seen = false
 
     /**
@@ -150,22 +156,22 @@ class VistaOpening : Follower {
      */
     private var calm = false
 
-    /** The land chosen in place of the one shown, waiting for the fog to stand thick before it; none: no change. */
+    /** The land asked for in place of the one shown, waiting for the wall to close over it; none: no change. */
     var waiting: VistaLook? = null
         private set
 
     /**
-     * Whether another land waits to take the place of the one shown: the fog has to come in all the way first
-     * ([Vista.SWAP_AT]), so a land never changes while it is seen.
+     * Whether another land waits to take the place of the one shown: the wall closes all the way first, so a land
+     * never changes while it is seen.
      */
     val changing: Boolean
         get() = waiting != null
 
     /**
      * The wall [dt] seconds on, with [chosen] chosen now and the fog before it [veil] thick ([VistaVeil]); gives how
-     * far it is open. [shadows]: how far the band's shadows or the ghosts are wished for now (0 to 1): on the tour, a
-     * land with no screen for them (space) gives way to the next for them (see [tour]). [settle]: as on the first
-     * frame, whatever came before.
+     * far it is open. It closes while a land waits ([changing]) and opens again onto it. [shadows]: how far the band's
+     * shadows or the ghosts are wished for now (0 to 1): on the tour, a land with no screen for them (space) gives way
+     * to the next for them (see [tour]). [settle]: as on the first frame, whatever came before.
      */
     fun follow(chosen: VistaLook, dt: Double, veil: Double = 0.0, shadows: Double = 0.0, settle: Boolean = false): Double {
         if (settle) {
@@ -182,7 +188,7 @@ class VistaOpening : Follower {
         if (chosen == VistaLook.Tour) {
             tour(veil = veil, first = first, shadows = shadows)
         } else if (wanted) {
-            toward(land = chosen, veil = veil, first = first)
+            toward(land = chosen, first = first)
         } else {
             // the wall closes over the land shown
             waiting = null
@@ -191,7 +197,7 @@ class VistaOpening : Follower {
         open = if (first) {
             if (wanted) 1.0 else 0.0
         } else {
-            Vista.follow(from = open, open = wanted, dt = dt)
+            Vista.follow(from = open, open = wanted && waiting == null, dt = dt)
         }
 
         return open
@@ -211,16 +217,17 @@ class VistaOpening : Follower {
 
     /**
      * [land] in place of the one shown: at once where none is seen (the [first] frame, or the wall closed), else once
-     * the fog [veil] stands thick before it ([changing] till then).
+     * the wall has closed ([changing] till then). The land shown asked for again: nothing waits, the wall opens again
+     * from where it is.
      */
-    private fun toward(land: VistaLook, veil: Double, first: Boolean) {
+    private fun toward(land: VistaLook, first: Boolean) {
         if (land == shown) {
             waiting = null
 
             return
         }
 
-        if (first || open <= 0.0 || veil >= Vista.SWAP_AT) {
+        if (first || open <= 0.0) {
             shown = land
             seen = false
             calm = false
@@ -231,32 +238,34 @@ class VistaOpening : Follower {
     }
 
     /**
-     * The tour's land with the fog [veil] thick: the first to begin with; the next where the fog hides it whole. A
-     * land with no screen for the band's shadows and the ghosts (space) never has its fog come for them, so it would
-     * stay for good (the maintainer, 2026-12-15: "the space scene ... seems as if it never goes away once it is
-     * shown"): there, a new wish for them once it was seen without one ([shadows] above 0) asks for the next land, which comes behind
-     * the fog as a chosen one does (the [SceneryManager] brings the fog in for it). So space stays as long as another
-     * land, till the light plan next asks for the shadows.
+     * The tour's land with the fog [veil] thick: the first to begin with; the next asked for where the fog hides a land
+     * that was seen, which comes through the closed wall as a chosen one does. A land with no screen for the band's
+     * shadows and the ghosts (space) never has its fog come for them, so it would stay for good (the maintainer,
+     * 2026-12-15: "the space scene ... seems as if it never goes away once it is shown"): there, a new wish for them
+     * once it was seen without one ([shadows] above 0) asks for the next land. So space stays as long as another land,
+     * till the light plan next asks for the shadows.
      */
     private fun tour(veil: Double, first: Boolean, shadows: Double) {
         val waits = waiting
 
         if (shown !in VistaLook.LANDS) {
-            // from the wall (the one land not on the tour): to its first, behind the fog where one is seen
-            toward(land = VistaLook.LANDS[0], veil = veil, first = first)
+            // from the wall (the one land not on the tour): to its first, once the wall is closed where one is seen
+            toward(land = VistaLook.LANDS[0], first = first)
 
             if (shown !in VistaLook.LANDS) {
                 return
             }
         } else if (waits != null) {
-            // the next land waiting, asked for from a land with no screen (or a land chosen while one was seen, which
-            // the tour now goes on from): it comes once the fog stands thick
-            toward(land = waits, veil = veil, first = first)
+            // the next land waiting (or a land chosen while one was seen, which the tour now goes on from): it comes
+            // once the wall is closed
+            toward(land = waits, first = first)
 
             return
         }
 
-        if (veil < Vista.SEEN_BELOW) {
+        // seen only with the wall open all the way (open from the first frame): a land come through the closed wall
+        // with the fog thin is not seen while the wall still opens, or a wish for the shadows then would pass it by
+        if (veil < Vista.SEEN_BELOW && (first || open >= 1.0)) {
             seen = true
         }
 
@@ -276,18 +285,16 @@ class VistaOpening : Follower {
         }
 
         if (seen && veil >= Vista.SWAP_AT) {
-            shown = next
-            seen = false
-            calm = false
+            waiting = next
         }
     }
 }
 
 /**
  * The fog before the land: thick while the band's shadows or the ghosts are shown, so they have something to fall on
- * (in the open air they would be lost), and while a land changes behind it ([SceneryManager]); thinning when they
- * have gone, so the land shows (the maintainer, 2026-12-11: "The fog can be dense when the shadow / ghosts are shown,
- * otherwise it might thin out to give way to the look into the landscape").
+ * (in the open air they would be lost); thinning when they have gone, so the land shows (the maintainer,
+ * 2026-12-11: "The fog can be dense when the shadow / ghosts are shown, otherwise it might thin out to give way to
+ * the look into the landscape").
  */
 class VistaVeil : Follower {
     /** How thick the fog is, 0 (thin, the land shows) to 1 (a screen); below 0 before the first frame. */
@@ -384,7 +391,10 @@ object Vista {
     /** How thin the fog must have been for the land to count as seen: the tour moves on only from a land seen. */
     const val SEEN_BELOW = 0.2
 
-    /** How thick the fog stands when the tour changes the land behind it: all the way, the land hidden whole. */
+    /**
+     * How thick the fog must stand before a land that was seen for the tour to ask for the next: all the way, the land
+     * hidden whole. The change itself passes through the closed wall ([VistaOpening]).
+     */
     const val SWAP_AT = 1.0
 
     /**

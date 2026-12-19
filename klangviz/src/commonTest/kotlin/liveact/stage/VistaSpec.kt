@@ -14,6 +14,16 @@ import io.peekandpoke.klang.viz.liveact.lights.SkyColors
 import io.peekandpoke.klang.viz.liveact.theatre.TheatreLights
 import io.peekandpoke.klang.viz.liveact.theatre.TheatreLightsFade
 
+/**
+ * On the tour, the land shown seen through thin fog, then hidden by thick fog: the next is asked for and the wall
+ * closes over the land shown (one frame of [Vista.OPENING]), then it changes and the wall opens onto it (one more).
+ */
+private fun VistaOpening.passOn() {
+    follow(chosen = VistaLook.Tour, dt = 0.016, veil = 0.1)
+    follow(chosen = VistaLook.Tour, dt = Vista.OPENING, veil = 1.0)
+    follow(chosen = VistaLook.Tour, dt = Vista.OPENING, veil = 1.0)
+}
+
 class VistaSpec : StringSpec({
 
     "the address asks for a land behind the fence; without it, or with an unknown one, the wall" {
@@ -110,28 +120,82 @@ class VistaSpec : StringSpec({
         thin.follow(shown = 1.0, dt = 0.5) shouldBe (0.25 plusOrMinus 1e-9)
     }
 
-    "the tour shows each land in turn, the next only where the fog hid a land that was seen" {
+    "the tour shows each land in turn, the next only where the fog hid a land that was seen, through the closed wall" {
         val tour = VistaOpening()
 
         tour.follow(chosen = VistaLook.Tour, dt = 0.016, veil = 0.0) shouldBe 1.0
         tour.shown shouldBe VistaLook.Sea
-        // thick, but not all the way: the land stays
-        tour.follow(chosen = VistaLook.Tour, dt = 0.016, veil = 0.95)
+        // thick, but not all the way: the land stays, nothing waits
+        tour.follow(chosen = VistaLook.Tour, dt = 0.0, veil = 0.95) shouldBe 1.0
         tour.shown shouldBe VistaLook.Sea
-        // all the way: the next
-        tour.follow(chosen = VistaLook.Tour, dt = 0.016, veil = 1.0)
+        tour.changing shouldBe false
+        // all the way: the next waits, and the wall closes over the sea (6 s), which stays till it is shut
+        tour.follow(chosen = VistaLook.Tour, dt = 3.0, veil = 1.0) shouldBe (0.5 plusOrMinus 1e-12)
+        tour.shown shouldBe VistaLook.Sea
+        tour.waiting shouldBe VistaLook.Peaks
+        tour.follow(chosen = VistaLook.Tour, dt = 3.0, veil = 1.0) shouldBe 0.0
+        tour.shown shouldBe VistaLook.Sea
+        // shut: the peaks, and the wall opens onto them
+        tour.follow(chosen = VistaLook.Tour, dt = 3.0, veil = 1.0) shouldBe (0.5 plusOrMinus 1e-12)
         tour.shown shouldBe VistaLook.Peaks
+        tour.changing shouldBe false
         // the fog stays, or thins only part of the way: no further
-        tour.follow(chosen = VistaLook.Tour, dt = 0.016, veil = 1.0)
+        tour.follow(chosen = VistaLook.Tour, dt = 3.0, veil = 1.0) shouldBe 1.0
         tour.follow(chosen = VistaLook.Tour, dt = 0.016, veil = 0.5)
-        tour.follow(chosen = VistaLook.Tour, dt = 0.016, veil = 1.0)
+        tour.follow(chosen = VistaLook.Tour, dt = 0.016, veil = 1.0) shouldBe 1.0
         tour.shown shouldBe VistaLook.Peaks
+        tour.changing shouldBe false
         // seen through thin fog, then hidden: the next, and after the last the first again
         for (next in listOf(VistaLook.Forest, VistaLook.Abbey, VistaLook.Desert, VistaLook.Space, VistaLook.Sea)) {
-            tour.follow(chosen = VistaLook.Tour, dt = 0.016, veil = 0.1)
-            tour.follow(chosen = VistaLook.Tour, dt = 0.016, veil = 1.0)
+            tour.passOn()
             tour.shown shouldBe next
+            tour.open shouldBe 1.0
         }
+    }
+
+    "a land chosen while another is open: the wall closes over it, the land changes once it is shut, the wall opens" {
+        val wall = VistaOpening()
+
+        wall.follow(chosen = VistaLook.Sea, dt = 0.016) shouldBe 1.0
+        // the forest chosen: the sea stays while the wall closes (6 s), thick fog or not
+        wall.follow(chosen = VistaLook.Forest, dt = 1.5, veil = 1.0) shouldBe (0.75 plusOrMinus 1e-12)
+        wall.shown shouldBe VistaLook.Sea
+        wall.waiting shouldBe VistaLook.Forest
+        wall.follow(chosen = VistaLook.Forest, dt = 4.4, veil = 1.0) shouldBe (0.1 / 6.0 plusOrMinus 1e-12)
+        wall.shown shouldBe VistaLook.Sea
+        // the frame it shuts still shows the sea; the next the forest, the wall opening onto it
+        wall.follow(chosen = VistaLook.Forest, dt = 0.2, veil = 1.0) shouldBe 0.0
+        wall.shown shouldBe VistaLook.Sea
+        wall.follow(chosen = VistaLook.Forest, dt = 1.5) shouldBe (0.25 plusOrMinus 1e-12)
+        wall.shown shouldBe VistaLook.Forest
+        wall.changing shouldBe false
+        wall.follow(chosen = VistaLook.Forest, dt = 4.5) shouldBe 1.0
+        wall.shown shouldBe VistaLook.Forest
+    }
+
+    "the land shown chosen again while the wall closes: nothing waits, it opens again from where it is" {
+        val wall = VistaOpening()
+
+        wall.follow(chosen = VistaLook.Sea, dt = 0.016)
+        wall.follow(chosen = VistaLook.Forest, dt = 1.5) shouldBe (0.75 plusOrMinus 1e-12)
+        wall.follow(chosen = VistaLook.Sea, dt = 0.75) shouldBe (0.875 plusOrMinus 1e-12)
+        wall.shown shouldBe VistaLook.Sea
+        wall.changing shouldBe false
+    }
+
+    "on the tour a land is seen only once the wall is open all the way: thick fog before that does not pass it by" {
+        val tour = VistaOpening()
+
+        tour.follow(chosen = VistaLook.Tour, dt = 0.016, veil = 0.0)
+        tour.follow(chosen = VistaLook.Tour, dt = 0.016, veil = 0.1)
+        tour.follow(chosen = VistaLook.Tour, dt = Vista.OPENING, veil = 1.0) shouldBe 0.0
+        // the peaks come through the closed wall with the fog thin, and the fog thickens while the wall still opens
+        tour.follow(chosen = VistaLook.Tour, dt = 1.5, veil = 0.0) shouldBe (0.25 plusOrMinus 1e-12)
+        tour.shown shouldBe VistaLook.Peaks
+        tour.follow(chosen = VistaLook.Tour, dt = 1.5, veil = 0.0) shouldBe (0.5 plusOrMinus 1e-12)
+        tour.follow(chosen = VistaLook.Tour, dt = 0.016, veil = 1.0)
+        tour.changing shouldBe false
+        tour.shown shouldBe VistaLook.Peaks
     }
 
     "the tour does not move on before its first land was seen, and a chosen land never moves" {
@@ -147,7 +211,7 @@ class VistaSpec : StringSpec({
         pinned.shown shouldBe VistaLook.Forest
     }
 
-    "on the tour space gives way at the next wish for the shadows, not at the one it came with, behind the fog" {
+    "on the tour space gives way at the next wish for the shadows, not at the one it came with, through the closed wall" {
         val tour = VistaOpening()
 
         tour.follow(chosen = VistaLook.Tour, dt = 0.016, veil = 0.0)
@@ -156,14 +220,13 @@ class VistaSpec : StringSpec({
         var rounds = 0
 
         while (tour.shown != VistaLook.Space && rounds < 20) {
-            tour.follow(chosen = VistaLook.Tour, dt = 0.016, veil = 0.1)
-            tour.follow(chosen = VistaLook.Tour, dt = 0.016, veil = 1.0)
+            tour.passOn()
             rounds++
         }
 
         tour.shown shouldBe VistaLook.Space
 
-        // the wish that brought the fog for the change still stands as space is seen: space stays
+        // the wish the change came with still stands as space is seen: space stays
         repeat(3) {
             tour.follow(chosen = VistaLook.Tour, dt = 0.016, veil = 0.0, shadows = 1.0)
         }
@@ -171,15 +234,18 @@ class VistaSpec : StringSpec({
         tour.shown shouldBe VistaLook.Space
         tour.changing shouldBe false
 
-        // let go, and wished for anew: the next land waits behind the fog, which space never brings on its own
-        tour.follow(chosen = VistaLook.Tour, dt = 0.016, veil = 0.0, shadows = 0.0)
+        // let go, and wished for anew: the next land waits, and the wall closes over space, the fog thin
+        tour.follow(chosen = VistaLook.Tour, dt = 0.0, veil = 0.0, shadows = 0.0)
         tour.changing shouldBe false
-        tour.follow(chosen = VistaLook.Tour, dt = 0.016, veil = 0.0, shadows = 0.6)
+        tour.follow(chosen = VistaLook.Tour, dt = 0.0, veil = 0.0, shadows = 0.6) shouldBe 1.0
         tour.changing shouldBe true
         tour.waiting shouldBe VistaLook.Sea
-        tour.follow(chosen = VistaLook.Tour, dt = 0.016, veil = 0.9, shadows = 0.6)
+        tour.follow(chosen = VistaLook.Tour, dt = 3.0, veil = 0.0, shadows = 0.6) shouldBe (0.5 plusOrMinus 1e-12)
         tour.shown shouldBe VistaLook.Space
-        tour.follow(chosen = VistaLook.Tour, dt = 0.016, veil = 1.0, shadows = 0.6)
+        tour.follow(chosen = VistaLook.Tour, dt = 3.0, veil = 0.0, shadows = 0.6) shouldBe 0.0
+        tour.shown shouldBe VistaLook.Space
+        // shut: the sea, the wall opening onto it
+        tour.follow(chosen = VistaLook.Tour, dt = 3.0, veil = 0.0, shadows = 0.6) shouldBe (0.5 plusOrMinus 1e-12)
         tour.shown shouldBe VistaLook.Sea
         tour.changing shouldBe false
 
@@ -190,7 +256,7 @@ class VistaSpec : StringSpec({
         tour.changing shouldBe false
     }
 
-    "on the tour space is seen before it gives way: a wish that lapses and comes back in the fog it came behind keeps it" {
+    "on the tour space is seen before it gives way: a wish that lapses and comes back in the fog it came in keeps it" {
         val tour = VistaOpening()
 
         tour.follow(chosen = VistaLook.Tour, dt = 0.016, veil = 0.0)
@@ -198,14 +264,13 @@ class VistaSpec : StringSpec({
         var rounds = 0
 
         while (tour.shown != VistaLook.Space && rounds < 20) {
-            tour.follow(chosen = VistaLook.Tour, dt = 0.016, veil = 0.1)
-            tour.follow(chosen = VistaLook.Tour, dt = 0.016, veil = 1.0)
+            tour.passOn()
             rounds++
         }
 
         tour.shown shouldBe VistaLook.Space
 
-        // still in the fog it came behind, not seen yet: the wish lapses and comes back
+        // still in the thick fog it came in, not seen yet: the wish lapses and comes back
         tour.follow(chosen = VistaLook.Tour, dt = 0.016, veil = 0.9, shadows = 0.0)
         tour.follow(chosen = VistaLook.Tour, dt = 0.016, veil = 0.9, shadows = 1.0)
         tour.changing shouldBe false
