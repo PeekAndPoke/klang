@@ -33,6 +33,26 @@ internal const val SILL = 0.44
 internal const val SPACE_DECK = 0.012
 
 /**
+ * What makes the dome's windows read as windows of a vessel and not as screens (the maintainer, 2026-12-19: "less
+ * like giant screens but really like windows of a vessel ... 1. Real frames 2. Faint reflections (need to cheap)
+ * 3. Some hints of the ships outside"; the windows stay as big as they are: "Imagine an advanced civ has such a
+ * material"):
+ * - [FRAME_DEEP]: how deep a frame is, in metres, from its inner face (where the running lights are) out to the
+ *   glass: its side face shows from every camera off the dome's middle.
+ * - [GLASS_MIRROR]: how much of the lit lines on the deck and of the crowd's lights the glass mirrors, seen straight
+ *   on (more at a flat angle).
+ * - The vessel's outer ring beyond the glass: [RING_HIGH] m over the deck, [RING_WIDE] m off its axis, half as wide
+ *   as [RING_BAND] m, with [RING_PARTS] hull plates round it. Near enough that it moves against the stars as the
+ *   camera does.
+ */
+internal const val FRAME_DEEP = 4.0
+internal const val GLASS_MIRROR = 0.3
+internal const val RING_HIGH = 260.0
+internal const val RING_WIDE = 560.0
+internal const val RING_BAND = 13.0
+internal const val RING_PARTS = 96.0
+
+/**
  * Where the white dwarf stands: as high as the night's moon, in the middle of the window the moon stands in or beside
  * (the ribs stand a step apart, one straight ahead). The moon itself stands over a stair that runs all the way down
  * ([Sky.MOON]), and the dome has a rib at every such stair, so the dwarf at the moon's own place stood behind a rib
@@ -143,6 +163,48 @@ float vMeteor(vec3 dir) {
   return on * exp(-d * d / 1.5e-6) * u * (1.0 - s / 0.9) * step(0.0, dot(dir, from));
 }
 
+// how deep inside a window's pane the place [on] of the dome lies, in metres (below 0: on a rib, the sill, the ring
+// or in a corner's round; above the ring the crown is open, and it is how far above the ring)
+float vPaneDeep(vec3 on) {
+  float up = asin(clamp(on.y / ${(DOME * DOME_HIGH).toFixed(1)}, -1.0, 1.0));
+  float step_ = 6.2831853 / ${RIBS.toFixed(1)};
+  float off = abs(mod(atan(on.x, -on.z) + step_ * 0.5, step_) - step_ * 0.5) * length(on.xz);
+  float below = (${CROWN.toFixed(3)} - up) * ${DOME.toFixed(1)} - ${RIB.toFixed(2)};
+  vec2 inPane = vec2(off - ${RIB.toFixed(2)}, min(on.y - ${SILL.toFixed(2)}, below));
+  float deep = ${WINDOW_ROUND.toFixed(1)} - length(max(vec2(${WINDOW_ROUND.toFixed(1)}) - inPane, 0.0));
+  return up <= ${CROWN.toFixed(3)} ? deep : (up - ${CROWN.toFixed(3)}) * ${DOME.toFixed(1)} - ${RIB.toFixed(2)};
+}
+
+// the vessel's outer ring beyond the glass: a flat band round the vessel's axis, high over the deck and a little
+// tilted, dark hull plates with seams, small lights along its inner edge, its plates toward the white dwarf lit;
+// its light and how much of the pixel it covers
+vec4 vOuterRing(vec3 eye, vec3 dir, vec3 toDwarf) {
+  vec3 axis = normalize(vec3(0.16, 1.0, 0.10));
+  vec3 middle = vec3(0.0, ${RING_HIGH.toFixed(1)}, 0.0);
+  float t = dot(axis, middle - eye) / max(dot(axis, dir), 1e-4);
+  vec3 p = eye + dir * t - middle;
+  float r = length(p);
+  float across = abs(r - ${RING_WIDE.toFixed(1)});
+  // (its edge no softer than the band is wide: far off along the ring's plane a pixel spans the whole sky)
+  float px = min(fwidth(across), ${(RING_BAND * 0.5).toFixed(1)}) + 1e-4;
+  float band = (1.0 - smoothstep(${RING_BAND.toFixed(1)} - px, ${RING_BAND.toFixed(1)} + px, across)) * step(0.0, dot(axis, dir));
+  float round_ = atan(p.x, p.z) * ${(RING_PARTS / (2 * PI)).toFixed(4)};
+  float part = floor(round_);
+  float along = fract(round_);
+  // the seams between the plates, and a line along the band's middle
+  float seam = 1.0 - 0.5 * (1.0 - smoothstep(0.0, 0.06, min(along, 1.0 - along)));
+  seam *= 1.0 - 0.4 * (1.0 - smoothstep(0.0, 1.2, across));
+  float day = max(dot(normalize(p), toDwarf), 0.0);
+  vec3 hull = vec3(0.012, 0.014, 0.019) * (0.6 + 0.8 * vHash(vec2(part, 7.7))) * seam;
+  hull += vec3(0.9, 0.95, 1.0) * 0.05 * day * day;
+  // a small light on some plates, at the inner edge
+  float lamp = step(0.72, vHash(vec2(part, 2.9)));
+  vec2 from = vec2((along - 0.5) * ${(2 * PI * RING_WIDE / RING_PARTS).toFixed(2)}, r - ${(RING_WIDE - RING_BAND * 0.7).toFixed(1)});
+  float glow = exp(-dot(from, from) / (1.5 + px * px * 2.0));
+  hull += mix(vec3(1.0, 0.78, 0.45), vec3(0.6, 0.8, 1.0), step(0.5, vHash(vec2(part, 5.1)))) * 0.8 * lamp * glow;
+  return vec4(hull * band, band);
+}
+
 vec3 vSpaceLand(vec3 eye, vec3 dir, out float cover) {
   vec3 c = vNebulaAt(dir, uVistaTime);
   vec3 stars = vStarLayer(dir, 90.0, 0.93) + 0.5 * vStarLayer(dir, 220.0, 0.97) + 2.5 * vStarLayer(dir, 28.0, 0.985);
@@ -156,6 +218,9 @@ vec3 vSpaceLand(vec3 eye, vec3 dir, out float cover) {
   // the planet before all of it
   vec4 planet = vPlanet(dir);
   c = c * (1.0 - planet.a) + planet.rgb;
+  // and the vessel's own outer ring before the planet and the stars
+  vec4 outer = vOuterRing(eye, dir, toDwarf);
+  c = c * (1.0 - outer.a) + outer.rgb;
   vec3 lit = vec3(0.6, 0.8, 1.0);
   // (all worked out for every pixel and only then chosen between: a derivative inside a branch is not defined)
   // where the ray leaves the dome, a half sphere round the stage's middle with its foot on the deck, flattened to
@@ -197,8 +262,45 @@ vec3 vSpaceLand(vec3 eye, vec3 dir, out float cover) {
   // vertical lines to avoid aliassing ... the same color", and 2026-12-16: "not in between them. So the short
   // distance must not have them, but the long one does"; upright on the dome, so it is as thick on the screen)
   float paneLight = (1.0 - smoothstep(0.12, 0.12 + dx, abs(deep + 0.2))) * step(up, ${CROWN.toFixed(3)});
-  // the glass darkens a little what lies behind it, below the ring only: the crown is open
-  vec3 dome = c * (1.0 - 0.1 * step(up, ${CROWN.toFixed(3)}));
+  // the glass lies FRAME_DEEP further out than the frames' inner faces: where the ray leaves that wider dome
+  float q2 = dot(se, se) - ${((DOME + FRAME_DEEP) * (DOME + FRAME_DEEP)).toFixed(1)};
+  vec3 on2 = eye + dir * ((-b + sqrt(max(b * b - sa * q2, 0.0))) / sa);
+  float deep2 = vPaneDeep(on2 * ${(DOME / (DOME + FRAME_DEEP)).toFixed(5)});
+  // a frame's side face: where the look passes the inner face's edge but meets the frame before the glass. It
+  // faces back along the look's way across the dome; lit where that is toward the white dwarf, whose light falls
+  // in through the window beside it, and a little by its own running light
+  float ex = min(fwidth(deep2), 0.5) + 1e-4;
+  float reveal = (1.0 - frame) * (1.0 - smoothstep(-ex, ex, deep2));
+  vec3 out3 = normalize(on * vec3(1.0, ${(1.0 / (DOME_HIGH * DOME_HIGH)).toFixed(3)}, 1.0));
+  vec3 sideways = dir - out3 * dot(dir, out3);
+  float faces = max(dot(-normalize(sideways + vec3(1e-5)), toDwarf), 0.0);
+  vec3 side = vec3(0.022, 0.025, 0.033) + vec3(0.9, 0.95, 1.0) * 0.10 * faces + lit * 0.015;
+  // the glass darkens a little what lies behind it, below the ring only: the crown is open; and it mirrors the
+  // inside faintly (one mirrored ray, no pass of its own), more at a flat angle
+  float glass = step(up, ${CROWN.toFixed(3)});
+  vec3 back = reflect(dir, -out3);
+  // the crowd's lights, where the mirrored look comes down among them (seldom: the dome's glass leans over the deck)
+  float fall = (6.0 - on2.y) / min(back.y, -1e-4);
+  vec2 seenAt = on2.xz + back.xz * fall;
+  float far_ = length(seenAt);
+  float crowd = smoothstep(18.0, 28.0, far_) * (1.0 - smoothstep(54.0, 66.0, far_)) * smoothstep(-6.0, 6.0, seenAt.y);
+  crowd *= 0.45 + 0.55 * vNoise(seenAt * 0.35);
+  // and the sun's rays on the deck below the glass, which is what the glass above them mirrors: the same lines
+  // (see the deck below), upside down in the pane
+  vec2 deckAt = on2.xz - back.xz * (on2.y / min(back.y, -1e-4));
+  float deckFar = length(deckAt);
+  float sector_ = ${(PI / TheatreTiers.LOWER).toFixed(5)};
+  float beside = abs(mod(atan(deckAt.x, deckAt.y) + sector_ * 0.5, sector_) - sector_ * 0.5) * deckFar;
+  float bx = min(fwidth(beside), ${(SUN_RAY * 6.0).toFixed(2)}) + 1e-4;
+  float rayLine = 1.0 - smoothstep(${SUN_RAY.toFixed(2)} - bx, ${SUN_RAY.toFixed(2)} + bx, beside);
+  rayLine += exp(-beside / ${(SUN_RAY * 4.0).toFixed(2)}) * 0.25;
+  rayLine *= (0.7 + 0.3 * sin(deckFar * 0.08 - uVistaTime * 1.2)) * mix(1.0, 0.25, smoothstep(20.0, ${DOME.toFixed(1)}, deckFar));
+  rayLine *= smoothstep(60.0, 72.0, deckFar) * step(deckFar, ${DOME.toFixed(1)});
+  float flat_ = pow(1.0 - max(dot(dir, out3), 0.0), 4.0);
+  vec3 mirrored = vec3(1.0, 0.85, 0.6) * crowd + vec3(1.0, 0.78, 0.45) * ${SUN_LIGHT.toFixed(2)} * rayLine;
+  mirrored *= step(back.y, 0.0);
+  vec3 dome = c * (1.0 - 0.1 * glass) + mirrored * glass * (${GLASS_MIRROR.toFixed(3)} + 0.5 * flat_);
+  dome = mix(dome, side, reveal);
   dome = mix(dome, vec3(0.008, 0.009, 0.013), frame) + lit * 2.0 * paneLight;
   // the deck, dark, where the ray meets it before the dome (its ring of lights where the plateau ends crossed the sun's
   // rays: the maintainer, 2026-12-15, "can the light ring connect with the vertical bars instead of crossing the sun
