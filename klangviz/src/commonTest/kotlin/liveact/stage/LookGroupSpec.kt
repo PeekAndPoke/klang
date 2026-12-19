@@ -45,7 +45,7 @@ class LookGroupSpec : StringSpec({
             listOf("Cold", "Red", "Green"),
             listOf("Off", "On"),
             listOf("Turns", "Forest", "Ruins", "Stones", "Off"),
-            listOf("Wall", "Sea", "Peaks", "Forest", "Abbey", "Space", "Desert", "Tour"),
+            listOf("Wall", "Sea", "Peaks", "Forest", "Abbey", "Space", "Desert", "Twin", "Tour"),
         )
     }
 

@@ -84,6 +84,7 @@ internal class FarScene(uniforms: Uniforms) {
             VistaLook.Forest -> Wood(uniforms)
             VistaLook.Abbey -> Abbey(uniforms)
             VistaLook.Desert -> Desert(uniforms)
+            VistaLook.Twin -> Twin(uniforms)
             // (space's pass draws it whole; the wall and the tour are no land of their own)
             VistaLook.Space, VistaLook.Wall, VistaLook.Tour -> null
         }

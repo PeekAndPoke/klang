@@ -66,6 +66,13 @@ Everything the band casts on the back: the lit windows, the ghosts, the band's s
   low along the stage's line to the statue), dunes of a fixed size (`DUNE_SPACING`) from two winds, fading far off,
   level near the fence and round the ruins; coloured in sediment bands by height. The statue, its ruins and the
   pyramids are two `farMerged` meshes; the cape blows in a wind of its own.
+- The shadow theatre (`stage/Twin.kt`, KLANG-00565): the theatre's other half behind the fence, the same half ring
+  mirrored along the line through the stage's middle (`scale.z = -1`), so the two close the circle. It is the
+  theatre's own stone (`StoneTheatre.stones`, `flamePoints`), its shaders made with the define `TWIN`: no crowd, the
+  colour graded cold (`drawn`), directions and the fires' places mirrored (`own`), cold flames whose size comes from
+  the far picture's height. Its pass (`_vista_twin.kt`) draws only the theatre's dark floor. The theatre's shader
+  uniforms are the land's, under the theatre's names (set in `Twin`). Left out so far: the stumps on the rim, the
+  baskets, a crowd.
 - The far pass's quad is drawn first (`renderOrder` -1000): three.js sorts solid things before it by distance
   otherwise, and the quad, which covers every pixel without depth, would wipe them.
 - The floor (KLANG-00517): a land never lights the theatre. The scene's distance fog stays the theatre's dark

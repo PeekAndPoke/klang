@@ -483,7 +483,7 @@ class StageSpec : StringSpec({
             scene.visible = false
             noted.target = "the screen"
 
-            val kinds = listOf(0, 1, 2, 3, 4, 5, 6)
+            val kinds = listOf(0, 1, 2, 3, 4, 5, 6, 7)
 
             kinds.forEach { _ ->
                 fence.warm(renderer = renderer, camera = camera, scene = scene, mirrored = true) shouldBe false
@@ -558,8 +558,8 @@ class StageSpec : StringSpec({
                 }
 
                 frames shouldBeLessThan 100
-                // seven programs (none, six lands), the wall's and the band's, on the screen and into the mirror
-                types shouldBe List(28) { 1 }
+                // eight programs (none, seven lands), the wall's and the band's, on the screen and into the mirror
+                types shouldBe List(32) { 1 }
             } finally {
                 stage.dispose()
             }

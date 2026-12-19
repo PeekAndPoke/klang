@@ -61,6 +61,15 @@ enum class VistaLook(val word: String, val kind: Int, val around: Surrounding?) 
     Desert("desert", 6, Surrounding.Stones),
 
     /**
+     * The shadow theatre (KLANG-00565; the maintainer, 2026-12-19: "a mirror of the theater behind the fence, but
+     * with cold colors", then: "only the theater to complete the circle"): the theatre's other half behind the fence,
+     * its stands, walls and doorways mirrored along the line through the stage's middle, so the two halves close the
+     * circle round the stage; empty, its stone cold, cold flames where the theatre's fires stand. Nothing of its own round the
+     * audience. On the [Tour] after the desert, before space.
+     */
+    Twin("twin", 7, null),
+
+    /**
      * Each land in turn ([LANDS]), the next whenever the fog stood thick before one that was seen (the maintainer,
      * 2026-12-11: "Can we fade between them or swap them when the stage backdrop turn opaque?"); the change itself
      * passes through the closed wall (the maintainer, 2026-12-19: "Yes move through the default world").
@@ -77,7 +86,7 @@ enum class VistaLook(val word: String, val kind: Int, val around: Surrounding?) 
     val offers: SceneryOffers
         get() = when (this) {
             Space -> SceneryOffers(screen = false, fence = false, surroundings = false)
-            Wall, Sea, Peaks, Forest, Abbey, Desert, Tour -> SceneryOffers.ALL
+            Wall, Sea, Peaks, Forest, Abbey, Desert, Twin, Tour -> SceneryOffers.ALL
         }
 
     /**
@@ -87,18 +96,19 @@ enum class VistaLook(val word: String, val kind: Int, val around: Surrounding?) 
     val lights: TheatreLights
         get() = when (this) {
             Space -> TheatreLights.BlueCrystals
-            Wall, Sea, Peaks, Forest, Abbey, Desert, Tour -> TheatreLights.Fire
+            Wall, Sea, Peaks, Forest, Abbey, Desert, Twin, Tour -> TheatreLights.Fire
         }
 
     /**
      * Which edge the theatre's floor has while this land is open (the stage's `FLOOR_EDGE_GLSL` draws them): 0 the
-     * plateau as made, 1 the cliff over the sea, 2 the dark surface close behind the fence.
+     * plateau as made (the shadow theatre stands on it), 1 the cliff over the sea, 2 the dark surface close behind
+     * the fence.
      */
     val floorEdge: Double
         get() = when (this) {
             Sea -> 1.0
             Peaks, Forest, Abbey, Space, Desert -> 2.0
-            Wall, Tour -> 0.0
+            Wall, Twin, Tour -> 0.0
         }
 
     companion object {
@@ -106,7 +116,7 @@ enum class VistaLook(val word: String, val kind: Int, val around: Surrounding?) 
          * The lands, in the order the [Tour] shows them; each drawn all round the theatre, by the far scene (KLANG-00516:
          * the abbey too since step 4, until then painted behind the fence only).
          */
-        val LANDS = listOf(Sea, Peaks, Forest, Abbey, Desert, Space)
+        val LANDS = listOf(Sea, Peaks, Forest, Abbey, Desert, Twin, Space)
 
         /** What the address asks for: `?vista=` one of the words; any other value, or none, [Wall]. */
         fun of(switches: Switches): VistaLook = entries.firstOrNull { it.word == switches[Switch.Vista] } ?: Wall

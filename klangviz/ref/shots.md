@@ -22,7 +22,7 @@ the show" and waits (`WAITS`, default 28 s; 40 s lets the fog settle).
 
 - The maintainer's pair for a land (2026-12-15): `CAMS=front,stadium`, the band total and the FoH camera; send both for
   each land shown.
-- A land is the `vista=` switch: sea, peaks, forest, abbey, desert, space, tour. Any other word leaves the wall closed.
+- A land is the `vista=` switch: sea, peaks, forest, abbey, desert, twin (the shadow theatre), space, tour. Any other word leaves the wall closed.
 - Cameras (`CAMS=a,b`): front, wide, crane, topdown, left, right, reverse (over the audience), stadium. With all eight
   it also makes `sheet-<land>.jpg`. `CAMQ='cam=x,y,z&at=x,y,z'` is a camera of your own.
 - `EXTRA='&front=1'` adds switches (`front=1`: the front lamp on, so the band's shadows fall on the back).

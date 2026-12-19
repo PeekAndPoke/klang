@@ -1,0 +1,50 @@
+# KLANG-00565: Live act: the shadow theatre, the theatre mirrored behind the fence in cold colours
+
+> **Status (2026-12-19): IN PROGRESS.** The maintainer, 2026-12-19: 'we need a "shadow theater" vista. Basically a mirror of the theater behind the fence, but with cold colors', then: 'On the mirror world only the theater to complete the circle. If the place where the band would be feels to empty we need to think further.'
+>
+> **Part of:** KLANG-00447 (Live act: a band on a stage, played by the song)
+
+## Why this exists
+
+The maintainer wants a land that is the theatre itself, once more, behind the fence: a shadow of the place the
+audience stands in, in cold colours. Asked whether the band should be mirrored too, they said: only the theatre, to
+complete the circle; if the middle feels too empty, think further.
+
+## Decide before implementing
+
+- Built twin, not a live mirror (the maintainer's choice, 2026-12-19): no second drawing of the band.
+- Where the mirror stands: the theatre is half a ring round the stage's middle, so its mirror along the line through
+  the stage's middle is the other half ring, and the two close the circle round the one stage.
+
+## The work
+
+- `VistaLook.Twin` (`?vista=twin`, kind 7), on the tour after the desert; no surrounding of its own, fire in the
+  theatre, the plateau's floor.
+- `stage/Twin.kt`, a `FarLand`: the theatre's stone (`StoneTheatre.stones`, without the stands' ends) and its flames
+  (`flamePoints`), mirrored by `scale.z = -1`, drawn into the far picture.
+- `StoneTheatre`'s shaders with the define `TWIN`: no crowd, directions mirrored (`own`), the colour graded cold
+  (`drawn`, `TWIN_COLOUR`, `TWIN_COLD`, `TWIN_DEEP`), cold flames.
+- `_vista_twin.kt`: the pass draws the theatre's dark floor.
+
+## Acceptance
+
+- The stands behind the fence continue the theatre's in one ring, from the band's camera and from the stadium's.
+- Cold beside the warm theatre; the maintainer's word on the look.
+- All tests green; frame rate on the Mac mini still at the baseline (the maintainer measures).
+
+## Open
+
+- The middle: nothing stands where the land's own subject would be. Wait for the maintainer's look.
+- Left out: the column stumps on the rim, the baskets' iron, a crowd of cold lights.
+- The lowest rows beside the stage lie before the fence's line and are seen through it as if behind.
+- Frame rate not measured here.
+
+## History
+
+- 2026-12-19: created.
+- 2026-12-19: a first version built; stills from the band, the stadium, the side, the drummer and in the glow world.
+- 2026-12-19: reviewed, one round (opus high): clean, no critical or major finding. Taken from it: the twin no
+  longer takes the land's level twice while a show's lights come up; a wiring spec (`TwinSpec`, mutation-checked: a
+  wrong uniform name and a missing mirror both go red). Left: the flames' size reads the far picture's height one
+  frame late (2 px on the very first frame); `things` holds the flames' points as a mesh.
+- 2026-12-19: the real theatre compared before and after at two cameras, pixel for pixel: identical.

@@ -51,7 +51,7 @@ The main ones:
 - Stage and theatre: `nosky`, `stage=mesh` (fence instead of wall), `floor=mirror`, `haze=parts`,
   `world=day|twilight|night|ember|ghosts|drift`,
   `ghosts=`, `drift=`, `opening=`, `underworld=on`, `around=forest|ruins|stones|turns|off`, `theatre=tiers`,
-  `vista=sea|peaks|forest|abbey|desert|space|tour`.
+  `vista=sea|peaks|forest|abbey|desert|twin|space|tour`.
 - `look=new`: all the new variants at once (`LookVariants.NEW`). Single switches beside it win. The app adds `dev`, `notest`.
 - Keys while the show plays: space and arrows (`ShowClock`); camera by hand q w e r t y u 1 to 7 9 a s d, 0 or Escape gives it back
   (`View`); f front lamp colours (`Lights`); o oversampling; g fog; m p h i l n v b turn a look variant; x flips old and new look

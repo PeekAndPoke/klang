@@ -38,13 +38,13 @@ class VistaSpec : StringSpec({
         VistaLook.of(Switches.parse("?vista=tour")) shouldBe VistaLook.Tour
     }
 
-    "the shader's numbers: the wall 0, the lands 1 to 6, each its own; the tour none (-1)" {
-        VistaLook.entries.map { it.kind } shouldBe listOf(0, 1, 2, 3, 4, 5, 6, -1)
+    "the shader's numbers: the wall 0, the lands 1 to 7, each its own; the tour none (-1)" {
+        VistaLook.entries.map { it.kind } shouldBe listOf(0, 1, 2, 3, 4, 5, 6, 7, -1)
         VistaLook.Wall.kind shouldBe 0
     }
 
-    "the lands are the shader's 1 to 6, every one of them; neither the wall nor the tour is one" {
-        VistaLook.LANDS.map { it.kind }.sorted() shouldBe listOf(1, 2, 3, 4, 5, 6)
+    "the lands are the shader's 1 to 7, every one of them; neither the wall nor the tour is one" {
+        VistaLook.LANDS.map { it.kind }.sorted() shouldBe listOf(1, 2, 3, 4, 5, 6, 7)
         VistaLook.entries.filter { it.kind > 0 && it !in VistaLook.LANDS } shouldBe emptyList()
     }
 
@@ -146,7 +146,7 @@ class VistaSpec : StringSpec({
         tour.shown shouldBe VistaLook.Peaks
         tour.changing shouldBe false
         // seen through thin fog, then hidden: the next, and after the last the first again
-        for (next in listOf(VistaLook.Forest, VistaLook.Abbey, VistaLook.Desert, VistaLook.Space, VistaLook.Sea)) {
+        for (next in listOf(VistaLook.Forest, VistaLook.Abbey, VistaLook.Desert, VistaLook.Twin, VistaLook.Space, VistaLook.Sea)) {
             tour.passOn()
             tour.shown shouldBe next
             tour.open shouldBe 1.0

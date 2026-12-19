@@ -50,12 +50,12 @@ gates the band's shadows).
   the band casts on the back wall (the windows, the ghosts, the band's shade, Sirene's eyes, the lamps' real shadows):
   they show only where the fog or the closing wall hides the land. The fog is `VistaVeil` (`stage/VistaLook.kt`). A
   land changes only while the wall is closed (KLANG-00537). `ref/scenery.md`.
-- **The lands** (vistas: sea, peaks, forest, abbey, desert, space, tour) are drawn once for each picture the stage is
+- **The lands** (vistas: sea, peaks, forest, abbey, desert, twin, space, tour) are drawn once for each picture the stage is
   drawn into, by the far scene (`stage/FarScene.kt`, KLANG-00516), with a depth of its own (2 m to 50 km); the opened
   back wall (`stage/Fence.kt`) and the band round the audience (`stage/PlaceBand.kt`) read it. Every land in one shape
   (step 4, `stage/FarLand.kt`): the pass draws what has no outline (sky, ground, water, deck: `vLand` in `VISTA_GLSL`,
   put together in `stage/_vista_painting.kt` from the shared head, one piece per land beside it in
-  `_vista_<land>.kt`, and the switch; KLANG-00550), each land's `FarLand` (one file each: `Sea`, `Peaks`, `Wood`, `Abbey`, `Desert`; space
+  `_vista_<land>.kt`, and the switch; KLANG-00550), each land's `FarLand` (one file each: `Sea`, `Peaks`, `Wood`, `Abbey`, `Desert`, `Twin`; space
   has none) adds its things: outline cards laid far to near (`FarDraw.OVER`, mostly on `FarRing`s round the stage) and
   solid meshes with depth and live light (`FarDraw.SOLID`: the peaks' ground, the desert's sand and statue, the sea's
   shore and its rocks built of worn layers, `SeaRocks`, KLANG-00528). The peaks
@@ -179,6 +179,7 @@ gates the band's shadows).
 
 ## History
 
+- 2026-12-19: the shadow theatre, a new land (`?vista=twin`, `VistaLook.Twin`, KLANG-00565; the maintainer: "a mirror of the theater behind the fence, but with cold colors", "only the theater to complete the circle"): the theatre's other half mirrored behind the fence (`stage/Twin.kt`), built of the theatre's own stone (`StoneTheatre.stones`, its shaders with `TWIN`: empty, graded cold, cold flames); on the tour after the desert.
 - 2026-12-19: the forest's trees round the audience are flat shapes (the maintainer: "they have this pseudo 3d-shape with the edges and this does not fit the trees behind them"): `FOREST_FLAT` (0.9) takes their relief's lean and their lit edges, on the horizon and beside the stage (`Around.kt`); the stones and the ruins keep theirs. Light lane.
 - 2026-12-19: the forest has a little colour (the maintainer: "just a little to get of that monochrome"): tints on what the wood keeps of its light, `WOOD_BARK` (warm), `WOOD_MOSS` (a stem's lowest metres and the near ground) and `WOOD_NEEDLES` in `_vista_forest.kt`, fading with the mist, and `FOREST_TINT` on the trees round the audience (`Around.kt`). Light lane.
 - 2026-12-19: more contrast within a peak (the maintainer: "more contrast in the mountains too, within the individual peaks"): the peaks' sun stands at the side (`PEAK_SUN_TURN` 1.65, was 1.15 behind them), so a peak's left face is lit and its right in shade; less sky light in the shade, more sun, deeper relief, and a gully's floor darker than its spur (`hollow` in `vPeakFace`). Light lane.
