@@ -6,10 +6,12 @@
 package io.peekandpoke.klang.viz.liveact.stage
 
 import io.peekandpoke.klang.viz.liveact.Three
+import io.peekandpoke.klang.viz.liveact.theatre.Sky
 import io.peekandpoke.klang.viz.liveact.toFixed
 import io.peekandpoke.klang.workshop.threejs.Uniforms
 import io.peekandpoke.klang.workshop.threejs.frustumCulled
 import io.peekandpoke.kraft.addons.threejs.js.Mesh
+import kotlin.math.sqrt
 
 /**
  * The abbey (`?vista=abbey`) in the far scene, a [FarLand] (KLANG-00516, step 4d), no longer worked out on the wall
@@ -38,7 +40,7 @@ internal class Abbey(uniforms: Uniforms) : FarLand {
             draw = FarDraw.OVER,
         )
 
-        val hillRing = FarRing(id = 0, r = HILLS_R, foot = -1.0, top = 14.0)
+        val hillRing = FarRing(id = 0, r = HILLS_R, foot = -1.0, top = HILLS_TOP)
 
         hills = Three.addon.createMesh(farRings(rings = listOf(hillRing), round = 256), hillLook)
         hills.frustumCulled = false
@@ -59,6 +61,17 @@ internal class Abbey(uniforms: Uniforms) : FarLand {
         const val HILLS_R = 150.0
 
         /**
+         * The ridges behind the hills, drawn on the hills' ring: how high the ring's card is for them, how far off
+         * each lies for the mist, in metres, and where the moon stands over the ring (the valley between them).
+         */
+        private const val HILLS_TOP = 52.0
+        private const val RIDGE_NEAR = 215.0
+        private const val RIDGE_FAR = 330.0
+        private val MOON_ROUND = sqrt(Sky.MOON.x * Sky.MOON.x + Sky.MOON.z * Sky.MOON.z)
+        private val MOON_X = Sky.MOON.x / MOON_ROUND
+        private val MOON_Z = Sky.MOON.z / MOON_ROUND
+
+        /**
          * Where the ruin's front stands along z (38 m behind the surface behind the fence), how wide and high its card is
          * (its stones end 27 m to either side; the card no wider, so its shader runs on few pixels).
          */
@@ -75,11 +88,23 @@ varying vec3 vRing;
 void main() {
   // (the noise taken along the ring itself, so it closes round without a seam)
   float hill = -3.0 + 7.0 * vFbm(vWorld.xz * 0.04 + vec2(0.0, 2.0)) + 3.0 * pow(vNoise(vWorld.xz * 0.6 + 3.0), 6.0);
-  float k = vCover(vWorld.y - hill) * step(0.0, vWorld.y);
+  // two ridges behind them, each further off and paler in the mist: what gives the land its depth over the theatre's
+  // rim; a valley between them where the moon stands, so they never cover it
+  float moonward = dot(normalize(vWorld.xz), vec2(${MOON_X.toFixed(4)}, ${MOON_Z.toFixed(4)}));
+  float valley = mix(0.5, 1.0, 1.0 - smoothstep(0.955, 0.992, moonward));
+  float near_ = (11.0 + 17.0 * vFbm(vWorld.xz * 0.021 + vec2(3.0, 9.0))) * valley;
+  float far_ = (23.0 + 26.0 * vFbm(vWorld.xz * 0.011 + vec2(7.0, 1.0))) * valley;
+  float kHill = vCover(vWorld.y - hill);
+  float kNear = vCover(vWorld.y - near_);
+  float kFar = vCover(vWorld.y - far_);
+  float k = max(kHill, max(kNear, kFar)) * step(0.0, vWorld.y);
   if (k <= 0.0) {
     discard;
   }
-  gl_FragColor = vec4(vShape(vRing.y, 120.0, 0.0) * k, k);
+  vec3 c = vShape(${RIDGE_FAR.toFixed(1)}, 120.0, 0.0);
+  c = mix(c, vShape(${RIDGE_NEAR.toFixed(1)}, 120.0, 0.0), kNear);
+  c = mix(c, vShape(vRing.y, 120.0, 0.0), kHill);
+  gl_FragColor = vec4(c * k, k);
 }"""
 
         /**

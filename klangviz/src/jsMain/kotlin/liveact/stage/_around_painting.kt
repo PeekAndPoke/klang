@@ -1005,15 +1005,37 @@ private class Painter(
      * high at the sides and broken down toward the middle, crumbled course by course as a wall falls ([ruinTop]): the
      * piers stand longest, an arch between two of them breaks at its crown and leaves where it sprang. In it, part of
      * it, the great gate round the moon ([RUIN_GATE]), from whose edges the bays are counted, so no bay is cut by
-     * it. Behind the low middle, dimmer, pieces of the wall's far side.
+     * it. Behind the low middle, dimmer, pieces of the wall's far side. Not much of it is left, and what has grown
+     * since stands in it and behind it: cypresses and umbrella pines ([cypress], [stonePine]), bushes on its top,
+     * creepers in its arches.
      */
     fun ruinsFar(horizon: Horizon) {
         val moon = horizon.moonAt
         val origin = moon - RUIN_GATE
         val step = BLOCK / 2
 
-        // the far side's pieces, behind the low middle: smaller bays, further off
+        // what has grown behind it since: cypresses and umbrella pines, a wood of them, taller toward the sides; none
+        // before the moon
         far()
+
+        var grown = -horizon.reach
+
+        while (grown < horizon.reach) {
+            val top = horizon.top(grown) * dice.between(0.62, 0.98) + 3.0
+            val pine = dice.roll() < 0.4
+
+            if (abs(grown - moon) > 6.5) {
+                if (pine) {
+                    stonePine(x = grown, base = Around.FAR_BASE - 2.0, height = top - Around.FAR_BASE + 2.0)
+                } else {
+                    cypress(x = grown, base = Around.FAR_BASE - 2.0, height = top - Around.FAR_BASE + 2.0)
+                }
+            }
+
+            grown += if (pine) dice.between(7.0, 12.0) else dice.between(3.0, 8.0)
+        }
+
+        // the far side's pieces, behind the low middle: smaller bays, further off
 
         for (at in listOf(-0.21, -0.03, 0.16)) {
             val middle = (horizon.middle + at) * Around.FAR_RADIUS + dice.between(-3.0, 3.0)
@@ -1024,16 +1046,40 @@ private class Painter(
                 continue
             }
 
+            // highest in its middle, broken down to both ends
+            fun rough(x: Double): Double {
+                val share = abs(x - middle) / half
+
+                return high - 5.5 * share * share + 2.4 * (wave(x / 6.1 + 91.0) - 0.5)
+            }
+
+            // (as the wall itself: over a broken arch nothing is left, see [ruinTop])
+            fun top(x: Double): Double {
+                val from = x - (middle - half + 1.6)
+                val inBay = from - floor(from / 5.4) * 5.4
+                var y = rough(x)
+
+                if (from >= 0.0 && inBay < 3.4) {
+                    val left = x - inBay
+                    val least = (0..6).minOf { rough(left + it * 3.4 / 6) }
+
+                    y = when {
+                        least < 13.4 + 1.7 + 0.8 -> min(y, Around.FAR_BASE + 2.0)
+                        least < 18.5 + 1.3 + 0.8 -> min(y, 16.4)
+                        else -> y
+                    }
+                }
+
+                return Around.FAR_BASE + floor((y - Around.FAR_BASE) / COURSE) * COURSE
+            }
+
             val xy = mutableListOf(middle - half, Around.FAR_BASE)
             var x = middle - half
 
             while (x < middle + half) {
-                // highest in its middle, broken down to both ends
-                val share = abs(x + step / 2 - middle) / half
-                val y = high - 5.5 * share * share + 2.4 * (wave(x / 6.1 + 91.0) - 0.5)
-                val top = Around.FAR_BASE + floor((y - Around.FAR_BASE) / COURSE) * COURSE
+                val y = top(x + step / 2)
 
-                xy += listOf(x, top, x + step, top)
+                xy += listOf(x, y, x + step, y)
                 x += step
             }
 
@@ -1189,21 +1235,185 @@ private class Painter(
             }
         }
 
-        // and a young tree that has taken root on the wall, bare, on either side
-        for (at in listOf(-0.47, 0.41)) {
-            val x = (horizon.middle + at) * Around.FAR_RADIUS
+        // nature has claimed it back (the maintainer, 2026-12-19: "a very old abendoned roman theater... not much
+        // left of it and nature has claimed it back"): bushes on what is left of its top, creepers hanging in its
+        // arches, a bare tree where it has fallen, and a few great trees before it toward the sides
+        var green = -horizon.reach + dice.between(0.0, 5.0)
 
-            limb(x = x, y = ruinTop(s = x, horizon = horizon) - 0.3, angle = dice.between(-0.2, 0.2), length = 2.6, width = 0.42, depth = 4)
+        while (green < horizon.reach) {
+            val top = ruinTop(s = green, horizon = horizon)
+
+            if (top > Around.FAR_BASE + 4.5 && abs(green - moon) > RUIN_GATE - 1.5) {
+                bush(x = green, y = top, size = dice.between(0.7, 1.5))
+            } else if (top <= Around.FAR_BASE + 4.5 && dice.roll() < 0.5 && abs(green - moon) > RUIN_GATE + 3.0) {
+                val long = dice.between(2.2, 3.2)
+
+                limb(x = green, y = Around.FAR_BASE + 1.0, angle = dice.between(-0.15, 0.15), length = long, width = 0.6, depth = 2)
+            }
+
+            green += dice.between(4.0, 11.0)
+        }
+
+        var hung = floor((-horizon.reach - origin) / RUIN_BAY).toInt()
+
+        while (origin + hung * RUIN_BAY < horizon.reach) {
+            val middle = origin + hung * RUIN_BAY + RUIN_BAY / 2
+            val some = dice.roll() < 0.45
+            val low = dice.roll() < 0.5
+
+            if (some && hung != 0 && hung != 1) {
+                val spring = if (low) 12.6 else 18.8
+                val radius = if (low) 2.3 else 2.0
+
+                if (ruinTop(s = middle, horizon = horizon) > spring + radius) {
+                    creepers(x = middle, spring = spring, radius = radius)
+                }
+            }
+
+            hung++
+        }
+
+        for (at in listOf(-0.52, -0.36, 0.33, 0.55)) {
+            val x = (horizon.middle + at) * Around.FAR_RADIUS + dice.between(-3.0, 3.0)
+            val high = horizon.top(x) * dice.between(0.8, 0.98) - Around.FAR_BASE + 2.0
+            val pine = dice.roll() < 0.5
+
+            if (abs(x - moon) < RUIN_GATE + 6.0) {
+                continue
+            }
+
+            if (pine) {
+                stonePine(x = x, base = Around.FAR_BASE - 2.0, height = high)
+            } else {
+                cypress(x = x, base = Around.FAR_BASE - 2.0, height = high)
+            }
+        }
+    }
+
+    /** A cypress at [x], its foot at [base], [height] tall: a slim dark flame, ragged at its edge, on a short trunk. */
+    fun cypress(x: Double, base: Double, height: Double) {
+        val half = height * dice.between(0.04, 0.06)
+        val lean = dice.between(-0.02, 0.02)
+        val foot = base + height * 0.05
+        val steps = 11
+        val left = mutableListOf<Double>()
+        val right = mutableListOf<Double>()
+
+        g.fillRect(x - half * 0.14, base - 0.3, half * 0.28, height * 0.08 + 0.3)
+
+        for (i in 0..steps) {
+            val u = i.toDouble() / steps
+            // widest a third up, a point at its top
+            val wide = half * 2.1 * u.pow(0.45) * (1 - u).pow(0.6)
+            val y = foot + (height - height * 0.05) * u
+            val middle = x + lean * height * u
+
+            left += listOf(middle - wide * dice.between(0.78, 1.14), y)
+            right += listOf(y, middle + wide * dice.between(0.78, 1.14))
+        }
+
+        // (up its left edge, down its right one)
+        polygon(left + right.reversed())
+    }
+
+    /**
+     * An umbrella pine at [x], its foot at [base], [height] tall: a long bare trunk, a few boughs fanning out of its
+     * top, and on them a flat crown of rounded cushions.
+     */
+    fun stonePine(x: Double, base: Double, height: Double) {
+        val lean = dice.between(-0.07, 0.07) * height
+        val forkX = x + lean
+        val forkY = base + height * dice.between(0.56, 0.66)
+        val crown = base + height * 0.86
+        val reach = height * dice.between(0.17, 0.24)
+
+        taper(x0 = x, y0 = base - 0.3, w0 = height * 0.036, x1 = forkX, y1 = forkY, w1 = height * 0.022)
+
+        for (way in listOf(-1.0, -0.35, 0.3, 1.0)) {
+            val toX = forkX + way * reach * 0.8
+            val toY = crown - abs(way) * height * 0.035
+
+            taper(x0 = forkX, y0 = forkY, w0 = height * 0.015, x1 = toX, y1 = toY, w1 = height * 0.007)
+        }
+
+        val cushions = 7
+
+        for (i in 0 until cushions) {
+            val across = (i.toDouble() / (cushions - 1) - 0.5) * 2
+            val wide = reach * dice.between(0.4, 0.6)
+
+            g.beginPath()
+            g.ellipse(
+                forkX + across * reach * 0.85 + dice.between(-0.1, 0.1) * reach,
+                crown + (1 - across * across) * height * 0.06 + dice.between(-0.02, 0.02) * height,
+                wide,
+                wide * dice.between(0.44, 0.6),
+                0.0,
+                0.0,
+                2 * PI,
+            )
+            g.fill()
+        }
+    }
+
+    /** A bush at ([x], [y]), about [size] metres: a few rounded cushions of leaves, sitting on what is below it. */
+    fun bush(x: Double, y: Double, size: Double) {
+        for (i in 0 until 4) {
+            disc(x = x + dice.between(-0.9, 0.9) * size, y = y + dice.between(-0.1, 0.45) * size, radius = size * dice.between(0.35, 0.6))
+        }
+    }
+
+    /** Creepers hanging in an arch at [x] that springs at [spring] with [radius]: thin strands from its crown, each its own length. */
+    fun creepers(x: Double, spring: Double, radius: Double) {
+        val strands = 3 + (dice.roll() * 4).toInt()
+
+        for (i in 0 until strands) {
+            val across = dice.between(-0.85, 0.85) * radius
+            val from = spring + sqrt(radius * radius - across * across)
+            val long = dice.between(0.8, 3.4)
+            val sway = dice.between(-0.25, 0.25)
+
+            taper(x0 = x + across, y0 = from + 0.1, w0 = 0.22, x1 = x + across + sway, y1 = from - long, w1 = 0.1)
         }
     }
 
     /**
      * How high the ruins' wall still stands at [s] metres along the ring, on a course of its blocks: about as high as
      * the [horizon] asks, more here and less there in long waves; whole up to a cornice where it is near one (a
-     * cornice holds a wall together); higher on a pier than over the arch beside it; fallen to the ground in a few
-     * places of the low middle; and the gate round the moon whole, but for a corner.
+     * cornice holds a wall together); higher on a pier than over the arch beside it; fallen to the ground in
+     * places; over a broken arch down to its tier's floor, so nothing hangs over; and the gate round the moon whole,
+     * but for a corner.
      */
     private fun ruinTop(s: Double, horizon: Horizon): Double {
+        val raw = ruinRough(s = s, horizon = horizon)
+        val from = s - (horizon.moonAt - RUIN_GATE)
+        val bay = floor(from / RUIN_BAY)
+        val middle = horizon.moonAt - RUIN_GATE + (bay + 0.5) * RUIN_BAY
+
+        // the gate is whole; so is a pier, whatever is left of it
+        if ((from >= 0.0 && from < 2 * RUIN_GATE) || abs(s - middle) > RUIN_ARCH) {
+            return raw
+        }
+
+        // over an arch the wall stands only if the arch is whole: where it is broken anywhere along its span, all that
+        // lay on it is down, to the floor of its tier (the maintainer, 2026-12-19: "I really do not like the
+        // overhanging arches": half an arch in the air with wall on it)
+        var least = raw
+
+        for (i in 0..8) {
+            least = min(least, ruinRough(s = middle + (i / 4.0 - 1.0) * RUIN_ARCH, horizon = horizon))
+        }
+
+        return when {
+            least < 12.6 + RUIN_ARCH + 0.9 -> min(raw, Around.FAR_BASE + 3 * COURSE)
+            least < 18.8 + 2.0 + 0.9 -> min(raw, RUIN_CORNICES[0])
+            least < 27.2 + 0.9 + 0.7 -> min(raw, RUIN_CORNICES[1])
+            else -> raw
+        }
+    }
+
+    /** [ruinTop] before its arches are asked: how high the wall would stand at [s], each place by itself. */
+    private fun ruinRough(s: Double, horizon: Horizon): Double {
         val moon = horizon.moonAt
         val from = s - (moon - RUIN_GATE)
 
@@ -1223,7 +1433,9 @@ private class Painter(
 
         // (the horizon's own dip under the moon is the gate's now: the wall beside the gate is as high as further on)
         val asked = max(horizon.top(s), horizon.top(s + if (s < moon) -2 * Horizon.MOON_GAP else 2 * Horizon.MOON_GAP))
-        var top = asked + 6.0 * (wave(s / 17.0) - 0.62) + 2.2 * (wave(s / 5.3 + 40.0) - 0.5)
+        // (not much of it is left: three quarters of what the horizon asks at the most, long stretches lower still)
+        var top = 0.74 * asked + 7.0 * (wave(s / 17.0) - 0.62) + 2.2 * (wave(s / 5.3 + 40.0) - 0.5) -
+            6.0 * max(0.0, 0.5 - wave(s / 31.0 + 3.0))
 
         for (cornice in RUIN_CORNICES) {
             if (abs(top - cornice) < 1.4) {
@@ -1248,8 +1460,10 @@ private class Painter(
 
         top = max(top, RUIN_CORNICES[1] - 0.5 - 0.62 * beside - 1.2 * hash01(floor(s / 2.3) * 3.3))
 
-        // fallen to the ground here and there in the low middle (the audience's last rows hide what is left)
-        if (abs(round) < 0.27 && wave(s / 9.0 + 7.0) < 0.3 && abs(s - moon) > RUIN_GATE + 3 * RUIN_BAY) {
+        // fallen to the ground here and there, most in the low middle (the audience's last rows hide what is left)
+        val fallen = if (abs(round) < 0.27) 0.36 else 0.27
+
+        if (wave(s / 9.0 + 7.0) < fallen && abs(s - moon) > RUIN_GATE + 2 * RUIN_BAY) {
             top = Around.FAR_BASE + 2.0 + 2.0 * hash01(pier * 3.3)
         }
 
@@ -1327,6 +1541,9 @@ private class Painter(
         const val RUIN_BAY = 7.2
         const val RUIN_GATE = RUIN_BAY
         const val RUIN_CORNICE = 0.6
+
+        /** Half the width of an arch of the lowest tier, in metres: between the piers, a bay's wall lies on its arches. */
+        const val RUIN_ARCH = 2.3
         val RUIN_CORNICES = listOf(16.6, 23.8, 30.6)
 
         /**
