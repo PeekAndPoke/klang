@@ -46,6 +46,10 @@ internal const val SPACE_DECK = 0.012
  *   camera does.
  */
 internal const val FRAME_DEEP = 4.0
+
+/** The running light round each window: half its width, in metres, and how strong it is (it was 0.12 and 2.0). */
+internal const val PANE_LIGHT_WIDE = 0.08
+internal const val PANE_LIGHT = 0.7
 internal const val GLASS_MIRROR = 0.3
 internal const val RING_HIGH = 260.0
 internal const val RING_WIDE = 560.0
@@ -261,7 +265,10 @@ vec3 vSpaceLand(vec3 eye, vec3 dir, out float cover) {
   // into it; none across a rib between its own two lights (the maintainer, 2026-12-15: "the same thickness as the
   // vertical lines to avoid aliassing ... the same color", and 2026-12-16: "not in between them. So the short
   // distance must not have them, but the long one does"; upright on the dome, so it is as thick on the screen)
-  float paneLight = (1.0 - smoothstep(0.12, 0.12 + dx, abs(deep + 0.2))) * step(up, ${CROWN.toFixed(3)});
+  // (dimmer and thinner since 2026-12-20: at full strength and 24 cm it made a bright outline round each pane, which
+  // "shouts 'screen'", the maintainer)
+  float paneLight = (1.0 - smoothstep(${PANE_LIGHT_WIDE.toFixed(2)}, ${PANE_LIGHT_WIDE.toFixed(2)} + dx, abs(deep + 0.2)))
+    * step(up, ${CROWN.toFixed(3)});
   // the glass lies FRAME_DEEP further out than the frames' inner faces: where the ray leaves that wider dome
   float q2 = dot(se, se) - ${((DOME + FRAME_DEEP) * (DOME + FRAME_DEEP)).toFixed(1)};
   vec3 on2 = eye + dir * ((-b + sqrt(max(b * b - sa * q2, 0.0))) / sa);
@@ -301,7 +308,7 @@ vec3 vSpaceLand(vec3 eye, vec3 dir, out float cover) {
   mirrored *= step(back.y, 0.0);
   vec3 dome = c * (1.0 - 0.1 * glass) + mirrored * glass * (${GLASS_MIRROR.toFixed(3)} + 0.5 * flat_);
   dome = mix(dome, side, reveal);
-  dome = mix(dome, vec3(0.008, 0.009, 0.013), frame) + lit * 2.0 * paneLight;
+  dome = mix(dome, vec3(0.008, 0.009, 0.013), frame) + lit * ${PANE_LIGHT.toFixed(2)} * paneLight;
   // the deck, dark, where the ray meets it before the dome (its ring of lights where the plateau ends crossed the sun's
   // rays: the maintainer, 2026-12-15, "can the light ring connect with the vertical bars instead of crossing the sun
   // rays?"; now the bars from rib to rib above)

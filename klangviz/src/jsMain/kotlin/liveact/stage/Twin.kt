@@ -9,13 +9,16 @@ import io.peekandpoke.klang.viz.liveact.Three
 import io.peekandpoke.klang.viz.liveact.theatre.Crowd
 import io.peekandpoke.klang.viz.liveact.theatre.CrowdPlaces
 import io.peekandpoke.klang.viz.liveact.theatre.StoneTheatre
+import io.peekandpoke.klang.viz.liveact.toFixed
 import io.peekandpoke.klang.viz.liveact.vec
 import io.peekandpoke.klang.workshop.threejs.ShaderMaterial
 import io.peekandpoke.klang.workshop.threejs.Uniforms
+import io.peekandpoke.klang.workshop.threejs.createCylinderGeometry
 import io.peekandpoke.klang.workshop.threejs.createPoints
 import io.peekandpoke.klang.workshop.threejs.frustumCulled
 import io.peekandpoke.klang.workshop.threejs.uniform
 import io.peekandpoke.kraft.addons.threejs.js.Mesh
+import kotlin.math.PI
 
 /**
  * The shadow theatre ([VistaLook.Twin], KLANG-00565; the maintainer, 2026-12-19: "a mirror of the theater behind the
@@ -34,6 +37,17 @@ import io.peekandpoke.kraft.addons.threejs.js.Mesh
  * Cost: five draws of the theatre's stone shaders on the pixels of the far picture the stands cover, one of a few
  * points (the flames) and one of the crowd's points (as many as the theatre's own); no picture, no light. Left out
  * for now: the column stumps on the rim, the baskets' iron.
+ *
+ * Round it (the maintainer, 2026-12-20, of dark shapes round it and a mist that swallows the rim: "Can we combine 1.
+ * and 3."): the horizon that stands round the audience, once more behind the twin's rim, dark and flat
+ * ([Around.shadow] hands its pictures over; nothing is painted twice), and a cold mist that thickens with the distance
+ * from the stage (`TWIN_MIST_GLSL`): the upper rows, the rim, the lights and those shapes go into it, the ground and
+ * the low air too (`vTwinLand`). Cost: one more card, two picture reads a pixel.
+ *
+ * The crowd as an oscilloscope (the maintainer's idea of 2026-12-13, KLANG-00509, and 2026-12-20: "Can we combine the
+ * audience in the shadow theater with the oscilloscope idea"): each hit of the bass drum reaches a light the later the
+ * farther it stands, so a ring of brightness runs outward through the crowd ([Crowd.KICK_AGES]); in light only, they
+ * still barely move.
  */
 internal class Twin(uniforms: Uniforms) : FarLand {
 
@@ -79,7 +93,39 @@ internal class Twin(uniforms: Uniforms) : FarLand {
         )
 
         crowd.frustumCulled = false
-        things = stones + flames.unsafeCast<Mesh>() + crowd.unsafeCast<Mesh>()
+        // how long ago the bass drum's last hits were, for the rings that run through the crowd: long ago until the
+        // stage says
+        shared[Crowd.KICK_AGES] = uniform(vec(Crowd.NO_KICK, Crowd.NO_KICK, Crowd.NO_KICK))
+
+        // the horizon round the audience once more, behind the twin's rim: nothing until [Around] hands it over
+        shared[AROUND_NEAR] = uniform<Any?>(null)
+        shared[AROUND_DEEP] = uniform<Any?>(null)
+        shared[AROUND_PICK] = uniform(vec(0.0, 0.0, 0.0))
+        shared[AROUND_SHOWN] = uniform(0.0)
+
+        val horizon = Three.addon.createMesh(
+            Three.addon.createCylinderGeometry(
+                radiusTop = Around.FAR_RADIUS,
+                radiusBottom = Around.FAR_RADIUS,
+                height = Around.FAR_SPAN,
+                radialSegments = 160,
+                heightSegments = 1,
+                openEnded = true,
+                // only the part of the circle the horizon round the audience leaves open, so the two never overlap
+                thetaStart = -HORIZON_HALF,
+                thetaLength = 2 * HORIZON_HALF,
+            ),
+            twin(farMaterial(uniforms = uniforms, look = look, vertex = HORIZON_VERTEX, fragment = HORIZON_FRAGMENT, draw = FarDraw.OVER)),
+        )
+
+        horizon.position.y = Around.FAR_FLOOR + Around.FAR_SPAN / 2
+        horizon.frustumCulled = false
+        // the lights are laid over the shapes behind them, never the shapes over the lights (things of one order are
+        // sorted by their middles, which says nothing here)
+        horizon.renderOrder = HORIZON_ORDER
+        flames.renderOrder = LIGHTS_ORDER
+        crowd.renderOrder = LIGHTS_ORDER
+        things = stones + horizon + flames.unsafeCast<Mesh>() + crowd.unsafeCast<Mesh>()
         // mirrored along the line through the stage's middle, across the band's view
         things.forEach { it.scale.z = -1.0 }
     }
@@ -87,8 +133,75 @@ internal class Twin(uniforms: Uniforms) : FarLand {
     /** [material] with the theatre's shaders in their shadow theatre's form (`TWIN`). */
     private fun twin(material: ShaderMaterial): ShaderMaterial = material.also { it.asDynamic().defines.TWIN = 1 }
 
-    private companion object {
+    companion object {
         /** The colour of the shadow theatre's light on its stone: a cold blue. */
-        val COLD_LIGHT = Triple(0.25, 0.55, 1.0)
+        private val COLD_LIGHT = Triple(0.25, 0.55, 1.0)
+
+        /**
+         * The names under which [Around] hands its horizon over ([Around.shadow]): its near and its deep picture,
+         * which surrounding is shown (a channel of the pictures) and how far.
+         */
+        const val AROUND_NEAR = "uAroundNear"
+        const val AROUND_DEEP = "uAroundDeep"
+        const val AROUND_PICK = "uAroundPick"
+        const val AROUND_SHOWN = "uAroundShown"
+
+        /** The order of the far scene's see-through things here: the horizon's shapes, then the lights over them. */
+        const val HORIZON_ORDER = 1
+        const val LIGHTS_ORDER = 2
+
+        /**
+         * Half the angle the horizon's shadow spans, round the line behind the stage: what [Around]'s own horizon
+         * (to [Around.FAR_WRAP] either side of the audience's middle) leaves open of the circle.
+         */
+        const val HORIZON_HALF = PI - Around.FAR_WRAP
+
+        private val HORIZON_VERTEX = """
+varying vec2 vUv;
+varying vec3 vWorld;
+void main() {
+  vUv = uv;
+  vWorld = (modelMatrix * vec4(position, 1.0)).xyz;
+  gl_Position = projectionMatrix * viewMatrix * vec4(vWorld, 1.0);
+}"""
+
+        /**
+         * The horizon's shadow: the shapes that stand round the audience (the trees, the ruins or the stones, as
+         * [Around] has them painted), mirrored behind the twin's rim, with no light on them: dark, flat, deep in the
+         * mist, the row behind paler still; what is not there is not drawn.
+         */
+        private val HORIZON_FRAGMENT = """
+${Fence.SUN_GLOW}
+$VISTA_GLSL
+uniform sampler2D $AROUND_NEAR, $AROUND_DEEP;
+uniform vec3 $AROUND_PICK;
+uniform float $AROUND_SHOWN;
+varying vec2 vUv;
+varying vec3 vWorld;
+${Around.WIND_GLSL}
+void main() {
+  if ($AROUND_SHOWN <= 0.0) {
+    discard;
+  }
+  // the card is a shorter stretch of the ring than the pictures are painted for: the middle of them, at their own
+  // scale, so a shape is as wide here as round the audience
+  vec2 uv = vec2(0.5 + (vUv.x - 0.5) * ${(HORIZON_HALF / Around.FAR_WRAP).toFixed(5)}, vUv.y);
+  // (the trees wave as the forest's own do, [Around.WIND_GLSL])
+  float along = uv.x * ${(2 * Around.FAR_WRAP * Around.FAR_RADIUS).toFixed(1)};
+  float wide = $AROUND_PICK.r / ${(2 * Around.FAR_WRAP * Around.FAR_RADIUS).toFixed(1)};
+  float near_ = dot(texture2D($AROUND_NEAR, uv + vec2(wide * windSway(along, uv.y, uVistaTime, 0.0), 0.0)).rgb, $AROUND_PICK);
+  float deep = dot(texture2D($AROUND_DEEP, uv + vec2(wide * windSway(along, uv.y, uVistaTime, 31.7), 0.0)).rgb, $AROUND_PICK)
+    * (1.0 - near_);
+  float k = clamp((near_ + deep) * $AROUND_SHOWN, 0.0, 1.0);
+  if (k < 0.003) {
+    discard;
+  }
+  float misty = twinMisty(length(vWorld.xz));
+  // (the higher, the deeper in the mist's light: a shape's top goes into the sky)
+  float up = smoothstep(${Around.FAR_BASE.toFixed(1)}, ${(Around.FAR_BASE + Around.FAR_HIGH).toFixed(1)}, vWorld.y);
+  float pale = mix(0.72, 0.9, deep / max(near_ + deep, 1e-4)) + 0.08 * up;
+  vec3 c = mix(twinMist() * 0.06, twinMist(), min(pale * misty / ${StoneTheatre.TWIN_MISTY.toFixed(2)}, 1.0));
+  gl_FragColor = vec4(c * k, k);
+}"""
     }
 }

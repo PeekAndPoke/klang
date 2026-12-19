@@ -16,6 +16,7 @@ import io.peekandpoke.klang.workshop.threejs.Blending
 import io.peekandpoke.klang.workshop.threejs.ShaderMaterial
 import io.peekandpoke.klang.workshop.threejs.ShaderMaterialParameters
 import io.peekandpoke.klang.workshop.threejs.TextureFormat
+import io.peekandpoke.klang.workshop.threejs.Uniforms
 import io.peekandpoke.klang.workshop.threejs.createColor
 import io.peekandpoke.klang.workshop.threejs.createCylinderGeometry
 import io.peekandpoke.klang.workshop.threejs.createShaderMaterial
@@ -89,6 +90,14 @@ class Around(private val scene: Scene) {
     /** How much of the shapes is there, 0 to 1. */
     private val shown = uniform(1.0)
 
+    /** The horizon's pictures and which surrounding is shown, for whoever draws its shadow ([shadow]). */
+    private val farNear = uniform(farPicture)
+    private val farDeep = uniform(farDeepPicture)
+    private val picked = uniform(pick)
+
+    /** The show's time, in seconds: the wind in the forest's trees goes by it. */
+    private val time = uniform(0.0)
+
     /** How far the shapes beside the stage are there: as [shown], less as far as they give way to the land. */
     private val sideShown = uniform(1.0)
 
@@ -122,9 +131,12 @@ class Around(private val scene: Scene) {
     /**
      * Sets them for this frame: the surrounding of [moment] as far as it is there; the light at the time of day
      * [world]; [level] (0 to 1) how bright what gives light of its own is (the stage's light coming up in a show that
-     * opens, from pitch black; 1 otherwise).
+     * opens, from pitch black; 1 otherwise); [t] the show's time, in seconds (the wind in the trees).
      */
-    fun light(moment: AroundMoment, world: WorldTime, level: Double) {
+    fun light(moment: AroundMoment, world: WorldTime, level: Double, t: Double) {
+        // NaN-guard: a time of no number leaves the trees where they stand
+        time.value = if (t != t) 0.0 else t
+
         when (moment.surrounding) {
             Surrounding.Forest -> pick.set(1.0, 0.0, 0.0)
             Surrounding.Ruins -> pick.set(0.0, 1.0, 0.0)
@@ -157,6 +169,20 @@ class Around(private val scene: Scene) {
         // NaN-guard: an opening of no number gives nothing way
         yielded = if (open != open) 0.0 else open.coerceIn(0.0, 1.0)
         sideShown.value = shown.value * (1.0 - yielded)
+    }
+
+    /**
+     * Hands the horizon to the shadow theatre ([Twin], KLANG-00565), which draws it once more behind its own rim, as
+     * dark shapes in its mist: its pictures (near and deep rows), which surrounding is shown and how far, under
+     * [Twin]'s names [into] the lands' uniforms. The same objects each time, so it may be called every frame.
+     */
+    internal fun shadow(into: Uniforms) {
+        val lands = into.asDynamic()
+
+        lands[Twin.AROUND_NEAR] = farNear
+        lands[Twin.AROUND_DEEP] = farDeep
+        lands[Twin.AROUND_PICK] = picked
+        lands[Twin.AROUND_SHOWN] = shown
     }
 
     /** Shows the shapes beside the stage ([visible]: the fence stands) or hides them (the wall stands before them). */
@@ -302,6 +328,7 @@ class Around(private val scene: Scene) {
             "uSpread" to uniform(spread),
             "uMetres" to uniform(Three.addon.createVector2(x = 2 * FAR_WRAP * FAR_RADIUS, y = FAR_SPAN)),
             "uGrain" to uniform(grain),
+            "uTime" to time,
             "uRound" to uniform(FAR_ROUND),
             "uRough" to uniform(FAR_ROUGH),
             "uRelief" to uniform(farReliefPicture),
@@ -452,6 +479,24 @@ class Around(private val scene: Scene) {
         const val EDGE = 0.15
         const val FAR_EDGE = 0.35
 
+        /**
+         * The wind in the forest's trees round the audience (the maintainer, 2026-12-20: "Can the trees behind the
+         * stadium slightly wave in the wind?"): how far, in metres along the band, a shape leans at [along] m along it
+         * and at the share [up] of the band's height, at the time [t]; [shift] sets a row apart from the others.
+         * Nothing at the foot, [WIND] m at the very top; each stretch of some tens of metres in its own slow time, and a gust
+         * that travels along the band. The shadow theatre's shapes wave by the same ([Twin]).
+         */
+        internal val WIND_GLSL = """
+  float windSway(float along, float up, float t, float shift) {
+    // (slow along the band, so a whole crown leans together and is not stretched or squeezed)
+    float own = sin(along * 0.08 + shift) * 2.1 + sin(along * 0.031 + shift * 1.7) * 3.3;
+    float gust = 0.6 + 0.4 * sin(t * 0.13 - along * 0.021 + shift);
+    return ${WIND.toFixed(2)} * up * up * gust * (0.65 * sin(t * 0.55 + own) + 0.35 * sin(t * 0.93 + own * 1.9));
+  }"""
+
+        /** How far a tree's top leans in the wind at most, in metres ([WIND_GLSL]). */
+        const val WIND = 0.45
+
         private val VERTEX = """
   varying vec2 vUv;
   varying vec3 vWorld;
@@ -536,9 +581,10 @@ class Around(private val scene: Scene) {
   // how far the forest's trees lose their relief and their lit edges, 0 (as the stones have them) to 1 (flat)
   const float FOREST_FLAT = 0.9;
   uniform vec2 uMetres, uGrain, uTexel, uCarvingsTexel;
-  uniform float uBelow, uShow, uFoot, uFall, uGain, uSpread, uRound, uRough, uCarve, uCut, uGold;
+  uniform float uBelow, uShow, uFoot, uFall, uGain, uSpread, uRound, uRough, uCarve, uCut, uGold, uTime;
   varying vec2 vUv;
   varying vec3 vWorld;
+  $WIND_GLSL
   float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
   float bumps(vec2 p) {
     vec2 i = floor(p), f = fract(p);
@@ -560,9 +606,14 @@ class Around(private val scene: Scene) {
   // it is against the near row; [painted]: it wears the painted relief (1), else a grain slid by [shift]; [side],
   // [up_], [face]: along the band, up, and out of it.
   vec3 row(sampler2D map, float dim, float glow, float painted, float shift, vec3 side, vec3 up_, vec3 face) {
-    float v = dot(texture2D(map, vUv).rgb, uPick);
+    // the forest's trees wave slightly in the wind (uPick.r: how far the forest is the surrounding shown)
+    vec2 uv = vUv;
+    if (uPick.r > 0.0) {
+      uv.x += uPick.r * windSway(vUv.x * uMetres.x, vUv.y, uTime, shift) / uMetres.x;
+    }
+    float v = dot(texture2D(map, uv).rgb, uPick);
     if (v < 0.003) return vec3(0.0);
-    float below = dot(texture2D(map, vUv - vec2(0.0, uBelow)).rgb, uPick);
+    float below = dot(texture2D(map, uv - vec2(0.0, uBelow)).rgb, uPick);
     // no rim where what is below lies under the shapes' base ([FAR_BASE]): a ruin or a stone stands there on nothing
     // painted, now that the band reaches the ground for the conifers ([FAR_FLOOR]), and its foot caught a lit strip;
     // the audience's last rows hide that height anyway
@@ -571,23 +622,23 @@ class Around(private val scene: Scene) {
     vec2 e = vec2(0.35) / uMetres;
     vec2 ex = vec2(e.x, 0.0);
     vec2 ey = vec2(0.0, e.y);
-    float along = uRound * (body(map, vUv + ex) - body(map, vUv - ex)) / 0.7;
-    float rise = uRound * (body(map, vUv + ey) - body(map, vUv - ey)) / 0.7;
+    float along = uRound * (body(map, uv + ex) - body(map, uv - ex)) / 0.7;
+    float rise = uRound * (body(map, uv + ey) - body(map, uv - ey)) / 0.7;
     if (painted > 0.5) {
       vec2 tx = vec2(uTexel.x, 0.0);
       vec2 ty = vec2(0.0, uTexel.y);
-      along += uCarve * (carved(vUv + tx) - carved(vUv - tx)) / (2.0 * uTexel.x * uMetres.x);
-      rise += uCarve * (carved(vUv + ty) - carved(vUv - ty)) / (2.0 * uTexel.y * uMetres.y);
+      along += uCarve * (carved(uv + tx) - carved(uv - tx)) / (2.0 * uTexel.x * uMetres.x);
+      rise += uCarve * (carved(uv + ty) - carved(uv - ty)) / (2.0 * uTexel.y * uMetres.y);
       // the standing stones' carvings (uPick.b: how far the stones are the surrounding shown): their walls lean
       if (uPick.b > 0.0) {
         vec2 cx = vec2(uCarvingsTexel.x, 0.0);
         vec2 cy = vec2(0.0, uCarvingsTexel.y);
-        along -= uPick.b * uCut * (cut(vUv + cx) - cut(vUv - cx)) / (2.0 * uCarvingsTexel.x * uMetres.x);
-        rise -= uPick.b * uCut * (cut(vUv + cy) - cut(vUv - cy)) / (2.0 * uCarvingsTexel.y * uMetres.y);
+        along -= uPick.b * uCut * (cut(uv + cx) - cut(uv - cx)) / (2.0 * uCarvingsTexel.x * uMetres.x);
+        rise -= uPick.b * uCut * (cut(uv + cy) - cut(uv - cy)) / (2.0 * uCarvingsTexel.y * uMetres.y);
       }
     } else {
-      along += uRough * (rough(vUv + ex, shift) - rough(vUv - ex, shift)) / 0.7;
-      rise += uRough * (rough(vUv + ey, shift) - rough(vUv - ey, shift)) / 0.7;
+      along += uRough * (rough(uv + ex, shift) - rough(uv - ex, shift)) / 0.7;
+      rise += uRough * (rough(uv + ey, shift) - rough(uv - ey, shift)) / 0.7;
     }
     // the forest's trees are flat shapes, as the ranks of the wood behind them are: all but no lean on them and no
     // lit edge (the maintainer, 2026-12-19: "they have this pseudo 3d-shape with the edges and this does not fit the

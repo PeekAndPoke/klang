@@ -9,6 +9,7 @@ import io.kotest.assertions.withClue
 import io.kotest.core.spec.style.StringSpec
 import io.kotest.matchers.shouldBe
 import io.peekandpoke.klang.viz.liveact.stage.Twin
+import io.peekandpoke.klang.viz.liveact.theatre.Crowd
 import io.peekandpoke.klang.workshop.threejs.uniform
 import io.peekandpoke.klang.workshop.threejs.uniformsOf
 
@@ -41,7 +42,23 @@ class TwinSpec : StringSpec({
             }
 
             // every thing mirrored along z and drawn with the theatre's shaders in their shadow form
-            twin.things.size shouldBe 7
+            twin.things.size shouldBe 8
+
+            // the lights are drawn over the horizon's shapes, whatever the camera's place: the one card of the far
+            // picture's see-through things comes first
+            val orders = twin.things.map { it.renderOrder.toInt() }.filter { it != 0 }
+
+            orders shouldBe listOf(Twin.HORIZON_ORDER, Twin.LIGHTS_ORDER, Twin.LIGHTS_ORDER)
+            (Twin.HORIZON_ORDER < Twin.LIGHTS_ORDER) shouldBe true
+
+            // the crowd hears the bass drum's hits under the name the stage writes them to
+            // (three of them, in a vector the stage sets; no hit yet)
+            shared[Crowd.KICK_AGES].value.z.unsafeCast<Double>() shouldBe Crowd.NO_KICK
+
+            // the horizon's shadow shows nothing until the surroundings hand their pictures over
+            shared[Twin.AROUND_SHOWN].value.unsafeCast<Double>() shouldBe 0.0
+            (shared[Twin.AROUND_NEAR] != undefined && shared[Twin.AROUND_DEEP] != undefined) shouldBe true
+            (shared[Twin.AROUND_PICK].value != undefined) shouldBe true
             twin.things.forEach { thing ->
                 thing.scale.z shouldBe -1.0
                 thing.asDynamic().material.defines.TWIN.unsafeCast<Int>() shouldBe 1

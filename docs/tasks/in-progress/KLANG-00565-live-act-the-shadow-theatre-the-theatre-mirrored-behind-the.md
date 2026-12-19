@@ -52,3 +52,8 @@ complete the circle; if the middle feels too empty, think further.
   interesting"). Reviewed in one round (opus high): clean; its points taken (the comments that still said empty, one
   constant for a light's size). Open for the maintainer: the cold lights stand over bare stone, with no dark mass of
   people under them.
+- 2026-12-20: surroundings and mist (the maintainer chose the surroundings as dark shapes together with a mist that
+  swallows the rim), and the crowd as an oscilloscope (the idea of 2026-12-13 in KLANG-00509: a ring from each bass
+  drum hit runs outward through the lights, at a third of the speed of sound so the eye can follow). Review: round 1
+  (opus high) found two MAJORs (the shapes' card could be drawn over the lights; it overlapped the real horizon at
+  the sides), both fixed with the smaller points; round 2 (opus xhigh): see the commit.

@@ -72,7 +72,8 @@ object Bass {
         ornaments: Ornaments = Ornaments.NONE,
     ): StringDesign = StringDesign(
         name = name, scale = 0.84, bodyHalfLength = 0.25, bodyHalfWidth = 0.17, strings = 4, neck = 0.05, tilt = 0.62,
-        swing = 0.040, tau = 0.02, hang = -0.13, arm = 0.35, outline = outline,
+        // (the swing was 0.040: the maintainer, 2026-12-20, "for the bass guitar it could be a little more")
+        swing = 0.050, tau = 0.02, hang = -0.13, arm = 0.35, outline = outline,
         pickups = listOf(0.0, 0.07),
         knobs = knobs,
         head = HEAD,

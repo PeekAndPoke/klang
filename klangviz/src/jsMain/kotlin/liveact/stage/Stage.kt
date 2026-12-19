@@ -746,6 +746,7 @@ class Stage(
             fence.light(front = front.level, sun = sunColor, level = sun, size = size, height = height)
             fence.beyond(front = lights.front, share = beyond)
             fence.presence(behind.fence)
+            fence.kick(kickAges(t))
             // the wall opens onto the land behind where one is chosen, and closes again where none is; the band's
             // shadows fall into it as far as the front lamp is on; its sky is the sky's own (none: as made)
             // the fog thick while the shadows or the ghosts are shown, thinning to show the land when they go; the tour
@@ -893,8 +894,11 @@ class Stage(
                 moment = course.copy(surrounding = aroundSwap.shown, presence = course.presence * aroundSwap.share * standing),
                 world = world,
                 level = glow,
+                t = t,
             )
             it.yieldTo(landOpen)
+            // (the shadow theatre draws the horizon's shadow behind its own rim)
+            fence?.surround(it)
         }
     }
 
@@ -938,12 +942,15 @@ class Stage(
     }
 
     /** How long ago the bass drum was last hit at [t], in seconds; null before its first hit and without a song. */
-    private fun sinceKick(t: Double): Double? {
+    private fun sinceKick(t: Double): Double? = kickAges(t).firstOrNull()
+
+    /** How long ago the bass drum's last three hits were at [t], in seconds, the latest first; fewer before its third hit. */
+    private fun kickAges(t: Double): List<Double> {
         val kicks = show.times(kick)
         // the last hit at or before t: the first one after it, less one
         val after = kicks.binarySearch { if (it <= t) -1 else 1 }.let { -(it + 1) }
 
-        return kicks.getOrNull(after - 1)?.let { t - it }
+        return (1..3).mapNotNull { back -> kicks.getOrNull(after - back)?.let { t - it } }
     }
 
     /** The desert's statue's shape, kept for a fence made later. */

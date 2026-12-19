@@ -72,7 +72,15 @@ Everything the band casts on the back: the lit windows, the ghosts, the band's s
   colour graded cold (`drawn`), directions and the fires' places mirrored (`own`), cold flames whose size comes from
   the far picture's height. Its pass (`_vista_twin.kt`) draws only the theatre's dark floor. The theatre's shader
   uniforms are the land's, under the theatre's names (set in `Twin`). Left out so far: the stumps on the rim, the
-  baskets, a crowd.
+  baskets. Its crowd is the theatre's own in mirrored places (`Crowd.lightPoints`, `Crowd`'s shaders with `TWIN`):
+  cold lights that barely move, and with each hit of the bass drum a ring of brightness runs outward through them
+  (`Crowd.KICK_AGES`, the last three hits, from `Stage.kickAges` through `Fence.kick`). Round it: the horizon that
+  stands round the audience once more, as dark flat shapes behind the rim (a card over the part of the circle
+  `Around`'s horizon leaves open, reading `Around`'s pictures, handed over by `Around.shadow`), and a cold mist that
+  thickens with the distance from the stage (`TWIN_MIST_GLSL`: stone, flames, lights, shapes, the ground and the low
+  air go into it). Its see-through things have an order: the shapes, then the lights (`renderOrder`).
+- The forest's trees round the audience wave slightly in the wind (`Around.WIND_GLSL`: a lean that grows with the
+  height, by the show's time; the ruins and the stones stand still); the shadow theatre's shapes wave by the same.
 - The far pass's quad is drawn first (`renderOrder` -1000): three.js sorts solid things before it by distance
   otherwise, and the quad, which covers every pixel without depth, would wipe them.
 - The floor (KLANG-00517): a land never lights the theatre. The scene's distance fog stays the theatre's dark

@@ -140,7 +140,9 @@ object Guitar {
         fretboard: Fretboard = Fretboard(),
     ): StringDesign = StringDesign(
         name = name, scale = 0.64, bodyHalfLength = 0.22, bodyHalfWidth = 0.165, strings = 6, neck = 0.044, tilt = 0.50,
-        swing = 0.095, tau = 0.028, hang = -0.09, arm = 0.15, outline = outline,
+        // (the swing was 0.095: the maintainer, 2026-12-20, "the rhythm handmovements of the guitar players are a little
+        // too far")
+        swing = 0.080, tau = 0.028, hang = -0.09, arm = 0.15, outline = outline,
         pickups = listOf(0.01, 0.072),
         knobs = knobs,
         head = head,

@@ -179,6 +179,8 @@ gates the band's shadows).
 
 ## History
 
+- 2026-12-20: the shadow theatre has surroundings and a mist (the maintainer: "Can we combine 1. and 3."): the horizon round the audience once more behind its rim as dark shapes (`Twin`'s card, `Around.shadow`), a cold mist (`TWIN_MIST_GLSL`); its crowd is an oscilloscope: a ring of brightness from each bass drum hit (`Crowd.KICK_AGES`).
+- 2026-12-20: the forest's trees round the audience wave in the wind (`Around.WIND_GLSL`, `Around.light(t)`); the spaceship windows' running light is dimmer and thinner (`PANE_LIGHT`, `PANE_LIGHT_WIDE`); the strumming hand goes less far on the guitars (swing 0.080) and further on the bass (0.050).
 - 2026-12-20: the shadow theatre has a crowd (the maintainer: "Crowds of cold light, but they barely move"): the theatre's own crowd in its mirrored places (`Crowd.lightPoints`, the crowd's shaders with `TWIN`: cold, a centimetre of slow sway, no beat), drawn into the far picture by `Twin`.
 - 2026-12-19: the shadow theatre, a new land (`?vista=twin`, `VistaLook.Twin`, KLANG-00565; the maintainer: "a mirror of the theater behind the fence, but with cold colors", "only the theater to complete the circle"): the theatre's other half mirrored behind the fence (`stage/Twin.kt`), built of the theatre's own stone (`StoneTheatre.stones`, its shaders with `TWIN`: graded cold, cold flames); on the tour after the desert.
 - 2026-12-19: the forest's trees round the audience are flat shapes (the maintainer: "they have this pseudo 3d-shape with the edges and this does not fit the trees behind them"): `FOREST_FLAT` (0.9) takes their relief's lean and their lit edges, on the horizon and beside the stage (`Around.kt`); the stones and the ruins keep theirs. Light lane.

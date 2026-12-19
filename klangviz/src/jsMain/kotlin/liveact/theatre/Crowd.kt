@@ -186,6 +186,22 @@ class Crowd(private val scene: Scene, look: TheatreLook = TheatreLook.Open) {
         /** A light's size: a hand's width at a metre, as a share of the picture's height (the shadow theatre's too). */
         const val HAND = 0.18
 
+        /**
+         * The ring that runs through the shadow theatre's crowd with each hit of the bass drum: how fast it runs
+         * outward, in metres a second (a third of the speed of sound, so the eye can follow it: some 0.4 s from the
+         * first row to the last); how much brighter a light is as it arrives; how fast that dies away, per second.
+         */
+        const val TWIN_RING_SPEED = 120.0
+        const val TWIN_RING = 3.5
+        const val TWIN_RING_FADE = 6.0
+
+        /**
+         * The name under which the stage says how long ago the bass drum's last three hits were, in seconds, the
+         * latest first (`Fence.kick`), and what stands there for a hit that was not.
+         */
+        const val KICK_AGES = "uKickAges"
+        const val NO_KICK = 99.0
+
         /** The held-up [lights] as points: each one's place, its own number (`seed`) and its group's (`group`). */
         internal fun lightPoints(lights: List<CrowdLight>): BufferGeometry {
             val geometry = Three.addon.createBufferGeometry()
@@ -208,6 +224,9 @@ class Crowd(private val scene: Scene, look: TheatreLook = TheatreLook.Open) {
   uniform float uTime, uSize, uEnergy, uLow, uBeat;
 #ifdef TWIN
   uniform vec2 uLandSize;
+  uniform vec3 uVistaMist, uSkyLow;
+  uniform vec3 $KICK_AGES;
+  ${StoneTheatre.TWIN_MIST_GLSL}
 #endif
   varying float vGlow;
   varying vec3 vTint;
@@ -258,7 +277,15 @@ class Crowd(private val scene: Scene, look: TheatreLook = TheatreLook.Open) {
 #ifdef TWIN
     // (cold: from a deep blue to a pale one, about one in twelve nearly white; steadier, the slow wander only, and
     // dimmer than the theatre's; as large in the far picture as a light is on the screen)
-    vGlow = (0.75 + 0.5 * fract(seed * 29.0)) * (0.62 + 0.30 * wander) * 0.7;
+    // (and fainter the deeper they stand in the shadow theatre's mist)
+    vGlow = (0.75 + 0.5 * fract(seed * 29.0)) * (0.62 + 0.30 * wander) * 0.7 * (1.0 - twinMisty(length(position.xz)));
+    // the crowd as an oscilloscope: the bass drum's hit reaches a light the later the farther it stands, and it flares
+    // and dies away, so a ring of brightness runs outward through the crowd with each hit
+    // (the last three hits, the brightest of their rings: a quick run of hits sends one ring after the other)
+    vec3 reached = $KICK_AGES - (length(position.xz) - ${CrowdPlaces.FIRST.toFixed(1)}) / ${TWIN_RING_SPEED.toFixed(1)};
+    // (a ring has gone dark by its age before a fourth hit can push it out: nothing vanishes at once in a quick run)
+    vec3 rings = step(0.0, reached) * exp(-reached * ${TWIN_RING_FADE.toFixed(1)}) * (1.0 - smoothstep(0.3, 0.42, $KICK_AGES));
+    vGlow *= 1.0 + ${TWIN_RING.toFixed(2)} * max(rings.x, max(rings.y, rings.z));
     vTint = fract(seed * 97.0) > 0.92
       ? vec3(0.85, 0.93, 1.0)
       : mix(vec3(0.16, 0.38, 1.0), vec3(0.50, 0.78, 1.0), fract(seed * 71.0));
