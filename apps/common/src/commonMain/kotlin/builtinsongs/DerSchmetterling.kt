@@ -23,7 +23,7 @@ import * from "sprudel"
 let feel          =   15    // 0.0 .. guitar | 100.0 .. rave | 200.0 .. hyper
 let transposition =   -4    // -1 .. D# | 0 .. E | 1 .. F
 let drunk         =  0.8    // How many liters of beers did each band member have?
-let snareHz       =  220    // Where does the snare cut through?
+let snareHz       =  240    // Where does the snare cut through?
 
 // INSTRUMENTS: the guitar rig, the guitars, the bass, the marimba, the trumpet, the drums  -------------------------------------------------------------------
 
@@ -130,10 +130,11 @@ let cabStock = Kat.fn(x => x.lowpass(5000).lowpass(5000))
 // 4x12 closed back: the air in the sealed box thumps, the speaker barks in the upper mids, and above 5 kHz there is a wall.
 let cab4x12 = Kat.fn(x => x
   .eq(e => e
-    .band(freq =  120, q = 0.7, db =  3.75)        // thump: closed-back box resonance
-    .band(freq =  320, q = 0.7, db =  3.40)        // roar:  low mids
-    .band(freq =  720, q = 0.7, db =  2.20)        // roar:  low mids
-    .band(freq = 2700, q = 0.7, db =  3.80)        // bark:  the upper-mid speaker peak
+    .band(freq =  120, q = 0.7, db =   3.75)        // thump: closed-back box resonance
+    .band(freq =  320, q = 0.7, db =   3.40)        // roar:  low mids
+    .band(freq =  850, q = 0.7, db =   2.20)        // roar:  low mids
+    .band(freq = 1200, q = 0.7, db =  -2.00)        // roar:  low mids
+    .band(freq = 2700, q = 1.0, db =   3.20)        // bark:  the upper-mid speaker peak
   )
   .lowpass(5000, 0.707, x => x.passes(2))          // the wall: 36 dB/oct, the fizz is gone
   .highpass(95, 0.707, x => x.passes(1))
@@ -227,7 +228,7 @@ let bassCrack = (() => {
 
   // Harmonics: sine partials at 2f .. 6f, gain 1/n, the fundamental left to the sub above. On the
   // low E that is 82 to 328 Hz, the band a small speaker can play and the ear folds back into 41 Hz.
-  let harmonics = Ign.sine(x => x.harmonics(6, 0.85).fundamental(0).analog(pAnalog).analogSpread(0.2)).mul(pHarm)
+  let harmonics = Ign.sine(x => x.harmonics(7, 0.90).fundamental(0).analog(pAnalog).analogSpread(0.2)).mul(pHarm)
 
   // the pluck: the string's upper partials, bright at the hit and gone in 60 ms (a saw, its low end left to the above)
   let pluck = Ign.saw(x => x.analog(pAnalog)).highpass(400).lowpass(5000, 0.7).adsr(0.001, 0.150, 0.0, 0.02).mul(0.5)
@@ -236,8 +237,7 @@ let bassCrack = (() => {
   let clank = Ign.whitenoise().bandpass(2400, 1.2).adsr(0.0005, 0.100, 0.0, 0.005).mul(0.5)
 
   return sub.plus(harmonics).plus(pluck.plus(clank).mul(pCrack))
-    .mul(0.30)
-    .distort(0.05, "soft")
+    .mul(0.35)
     .classic()
 })()
 
@@ -546,9 +546,9 @@ export bass_pat =
     [0 0  2 4  0 0 -2 -1] [0 0 2 4       0 0 -2 -1]
     [0 0 -1 3  7 0 -2 -1] [0 0 3 [0 -2]  0 0  0 -1]>/8`
 
-export bass_shape = x => x.velocity("0.98 0.96 0.97 0.96".fast(2)).sound(bassCrack).gain(0.30) // . mute()
-    .ignp("sub", 0.90).ignp("harmonics", 1.00).clip("0.90".sub(perlin(0.0, 0.05).slow(8)))  //  . solo()
-    .adsr(0.003, 10.00, 0.00, 0.015).hpf(35)
+export bass_shape = x => x.velocity("0.98 0.96 0.97 0.96".fast(2)).sound(bassCrack).gain(0.32) // . mute()
+    .ignp("sub", 0.93).ignp("harmonics", 1.00).clip("0.90".sub(perlin(0.0, 0.05).slow(8)))  //  . solo()
+    .adsr(0.003, 7.00, 0.00, 0.015).hpf(35)
 
 export bass_arrange = x => x.cylinder(4) // . mute()
   .scale("e1:minor").notch(freq = snareHz, q = 1.0).mute("<0!160 1!32>")
@@ -593,7 +593,7 @@ export kick = sound(kick_pat).apply(kick_shape).tag("kick")  // . solo()
 export snare_pat =
   `<[~!2]!2  [~!4]!2  [~!8]!2  [~!16]  [~!24]  [~  sd  ~ sd]!15 [[~ sd] sd  [[sd? sd?] sd] [sd!4]] [~  sd  ~ sd]!16 [~ sd ~ sd]!32>`
 export snare_shape = x => x.sound(metalSnare).adsrOff().freq(pure(snareHz).add(perlin(-2, 2)))
-  .gain(0.19).pan(0.575).hpf(125).lpf(13500)
+  .gain(0.20).pan(0.575).hpf(125).lpf(13500)
 export snare_arrange = x => x.cylinder(7).mute("<0!160 1!32>").late(berlin(0.005, 0.0015).mul(drunk).seg(4))
 export snare = sound(snare_pat).apply(snare_shape).tag("snare") // .solo()
 
@@ -602,7 +602,7 @@ export hats_pat =
     [cr hh oh hh] [hh hh oh hh]!7 [cr hh oh hh] [hh hh oh hh]!7 [cr hh oh hh] [hh hh oh hh]!7
     [cr hh cr hh]!24 
     [cr rd ~ rd] [~ rd ~ rd]!15 [cr rd ~ rd] [~ rd ~ rd]!15>`
-export hats_shape = x => x.gain(0.16).pan(0.425)
+export hats_shape = x => x.gain(0.17).pan(0.425)
   .hpf(300).adsr(perlin(0.001, 0.003), 0.1, 0.90, 3.0)
 
 export hats_arrange = x => x.cylinder(8).katalyst(hatsDesk)
