@@ -367,6 +367,23 @@ internal class Desert(uniforms: Uniforms) : FarLand {
          * mist from around, the sun on the faces turned to it, the edges caught where the sun stands behind it, all into
          * the haze by distance. `vSolidLit` takes the face from the picture's own steps (flat to each face; it is far).
          */
+        /**
+         * The desert's grade, the last thing done to each of its colours: less colour, a little more contrast round
+         * the haze's own brightness, a little darker (the maintainer, 2026-12-19: "The desert scene is too bright. It
+         * needs less saturation without losing the contrast ... maybe even a little more contrast").
+         */
+        private const val GRADE_COLOUR = 0.58
+        private const val GRADE_CONTRAST = 1.3
+        private const val GRADE_LEVEL = 0.86
+
+        private val GRADE_GLSL = """
+vec3 vDesertGrade(vec3 c) {
+  float grey = dot(c, vec3(0.3, 0.55, 0.15));
+  float pivot = 0.6 * dot(uVistaMist, vec3(0.3, 0.55, 0.15));
+  c = mix(vec3(grey), c, ${GRADE_COLOUR.toFixed(2)});
+  return max((c - pivot) * ${GRADE_CONTRAST.toFixed(2)} + pivot, 0.0) * ${GRADE_LEVEL.toFixed(2)};
+}"""
+
         val SOLID_GLSL = """
 vec3 vSolidLitN(vec3 world, vec3 n, vec3 albedo) {
   vec3 toEye = normalize(cameraPosition - world);
@@ -610,6 +627,7 @@ void main() {
 ${Fence.SUN_GLOW}
 $VISTA_GLSL
 $SOLID_GLSL
+$GRADE_GLSL
 $DUNE_GLSL
 varying vec3 vWorld;
 varying vec3 vUp;
@@ -655,7 +673,7 @@ void main() {
   vec3 dust = uVistaMist * vec3(1.05, 0.97, 0.85);
   lit = mix(lit, dust * 1.05, drift * (1.0 - smoothstep(1500.0, 4000.0, t)));
   lit = mix(lit, dust * 0.95, vMisty(t, 3000.0));
-  gl_FragColor = vec4(vFloorBeyond(t, vWorld.xz, lit, 10.0, 2.0), 1.0);
+  gl_FragColor = vec4(vFloorBeyond(t, vWorld.xz, vDesertGrade(lit), 10.0, 2.0), 1.0);
 }"""
 
         /** The figure's corners with its own faces' directions: carved smooth, not flat to each face as the ruins are. */
@@ -672,19 +690,21 @@ void main() {
 ${Fence.SUN_GLOW}
 $VISTA_GLSL
 $SOLID_GLSL
+$GRADE_GLSL
 varying vec3 vWorld;
 varying vec3 vFace;
 void main() {
-  gl_FragColor = vec4(vSolidLitN(vWorld, normalize(vFace), vec3(0.55, 0.47, 0.38)), 1.0);
+  gl_FragColor = vec4(vDesertGrade(vSolidLitN(vWorld, normalize(vFace), vec3(0.55, 0.47, 0.38))), 1.0);
 }"""
 
         val STONE_FRAGMENT = """
 ${Fence.SUN_GLOW}
 $VISTA_GLSL
 $SOLID_GLSL
+$GRADE_GLSL
 varying vec3 vWorld;
 void main() {
-  gl_FragColor = vec4(vSolidLit(vWorld, vec3(0.55, 0.47, 0.38)), 1.0);
+  gl_FragColor = vec4(vDesertGrade(vSolidLit(vWorld, vec3(0.55, 0.47, 0.38))), 1.0);
 }"""
 
         /**
@@ -722,6 +742,7 @@ void main() {
 ${Fence.SUN_GLOW}
 $VISTA_GLSL
 $SOLID_GLSL
+$GRADE_GLSL
 varying vec3 vWorld;
 varying vec2 vCloth;
 void main() {
@@ -731,7 +752,7 @@ void main() {
   if (vCloth.x > 0.93 + 0.07 * vNoise(vec2(vCloth.y * 23.0, 1.0))) {
     discard;
   }
-  gl_FragColor = vec4(lit, 1.0);
+  gl_FragColor = vec4(vDesertGrade(lit), 1.0);
 }"""
     }
 }
