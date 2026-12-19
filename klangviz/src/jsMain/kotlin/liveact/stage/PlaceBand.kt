@@ -25,12 +25,20 @@ import io.peekandpoke.kraft.utils.jsObject
 /**
  * The far land all round the theatre (KLANG-00509, round 1's pilot: the peaks): a ball round whoever looks, as the
  * sky is ([NightSky]), just inside it and drawn just after it, showing the land where the eye's ray meets it and the
- * sky through it everywhere else. The land is the one the wall behind the fence opens onto, read from the same
- * picture ([FarScene]: worked out once for the eye's ray through each pixel), so the two meet without a seam; the
- * wall's surface stays where it is, for the band's shadows. Every land is drawn all round ([VistaLook.LANDS]).
+ * land's own sky everywhere else, over the night's. The land is the one the wall behind the fence opens onto, read
+ * from the same picture ([FarScene]: worked out once for the eye's ray through each pixel), and its sky is the same
+ * one (`vSky`), so the two meet without a seam and the surface behind the fence ends in no edge; the wall's surface
+ * stays where it is, for the band's shadows. Every land is drawn all round ([VistaLook.LANDS]).
  *
- * Its light is the land's on the wall: the same uniforms, handed in as [uniforms] (the sun, the mist, the land's level
- * and how far the fog before it hides it), and how far it shows ([show], 0 to 1).
+ * One sky for the whole picture while a land is there (the maintainer, 2026-12-19: "Overlay the skies color to avoid
+ * the edge at the end of the fence", KLANG-00562; the dead wood had it since 2026-12-12, the other lands showed the
+ * night between their shapes till then): it covers the night's stars, and holds the night's moon, pale. It comes and
+ * goes with the wall's opening ([show]), so a change of land passes through the night sky. The fog for the band's
+ * shadows stands behind the fence only and never out here (the maintainer, 2026-12-19: "in the wood keep the fog
+ * only behind the fence"; till then the land out here sank into a dark mist with it, the wood's whole sky).
+ *
+ * Its light is the land's on the wall: the same uniforms, handed in as [uniforms] (the sun, the mist, the land's
+ * level), and how far it shows ([show], 0 to 1).
  */
 internal class PlaceBand(scene: Scene, uniforms: Uniforms) {
 
@@ -107,55 +115,25 @@ void main() {
 ${Fence.SUN_GLOW}
 $VISTA_GLSL
 ${FarScene.READ_GLSL}
-uniform float uBandShow, uVistaLevel, uVeil;
+uniform float uBandShow, uVistaLevel;
 varying vec3 vWorld;
 void main() {
-  vec3 dir = normalize(vWorld - cameraPosition);
-  vec3 sun = vSun();
-  float hidden = clamp(uVeil / ${SceneryManager.HIDDEN_FROM.toFixed(2)}, 0.0, 1.0);
-  // the wood covers the whole sky: where the fog hides it whole, only its mist is left, and the land need not be
-  // worked out at all (the dearest thing on the screen, KLANG-00515)
-#if VISTA == 3
-#define VISTA_WOOD 1
-#endif
-#ifdef VISTA_WOOD
-  if (uVeil >= ${SceneryManager.HIDDEN_FROM.toFixed(2)} && uVista > 2.5 && uVista < 3.5) {
-    gl_FragColor = vec4(uVistaMist * 0.3 * uVistaLevel, uBandShow);
-    if (uBandShow <= 0.002) {
-      discard;
-    }
-    #include <tonemapping_fragment>
-    #include <colorspace_fragment>
-    return;
-  }
-#endif
-  // the land as the far scene drew it at this pixel this frame ([FarScene])
-  vec4 seen = farLand();
-  float cover = seen.a;
-  vec3 land = seen.rgb;
-  // the wood's sky stands all round, over the night's: one sky for the land behind the fence and round the stadium,
-  // so the fence's ends meet nothing (the maintainer, 2026-12-12: the two "should not meet")
-#ifdef VISTA_WOOD
-  if (uVista > 2.5 && uVista < 3.5) {
-    // and the night's moon in it, where the night sky has it (NightSky's disc and halo), pale through the mist
-    // (the maintainer, 2026-12-12: "Sadly the moon is gone")
-    vec3 toMoon = normalize(vec3(${Sky.MOON.x.toFixed(4)}, ${Sky.MOON.y.toFixed(4)}, ${Sky.MOON.z.toFixed(4)}));
-    float r = acos(clamp(dot(dir, toMoon), -1.0, 1.0)) / ${NightSky.PATCH.toFixed(3)};
-    float disc = 1.0 - smoothstep(0.150, 0.165, r);
-    float halo = 0.30 * exp(-r * 7.0) + 0.04 * exp(-r * 2.6);
-    vec3 moon = vec3(0.92, 0.94, 1.0) * (disc * 0.4 + halo * 0.6);
-    land += (vSky(dir, sun) + moon) * (1.0 - cover);
-    cover = 1.0;
-  }
-#endif
-  // as the fog behind the fence hides the land there, the land out here sinks into a dark mist (made see-through,
-  // it let the night's dark show beside the fence)
-  float a = cover * uBandShow;
-  if (a <= 0.002) {
+  if (uBandShow <= 0.002) {
     discard;
   }
-  vec3 c = mix(land / max(cover, 1e-4), uVistaMist * 0.3, hidden);
-  gl_FragColor = vec4(c * uVistaLevel, a);
+  vec3 dir = normalize(vWorld - cameraPosition);
+  // the land as the far scene drew it at this pixel this frame ([FarScene])
+  vec4 seen = farLand();
+  // and the night's moon in the land's sky, where the night sky has it (NightSky's disc and halo), pale through the
+  // mist (the maintainer, 2026-12-12, of the wood: "Sadly the moon is gone")
+  vec3 toMoon = normalize(vec3(${Sky.MOON.x.toFixed(4)}, ${Sky.MOON.y.toFixed(4)}, ${Sky.MOON.z.toFixed(4)}));
+  float r = acos(clamp(dot(dir, toMoon), -1.0, 1.0)) / ${NightSky.PATCH.toFixed(3)};
+  float disc = 1.0 - smoothstep(0.150, 0.165, r);
+  float halo = 0.30 * exp(-r * 7.0) + 0.04 * exp(-r * 2.6);
+  vec3 moon = vec3(0.92, 0.94, 1.0) * (disc * 0.4 + halo * 0.6);
+  // the land's sky wherever the land covers nothing, over the night's: one sky behind the fence and round the stadium
+  vec3 c = seen.rgb + (vSky(dir, vSun()) + moon) * (1.0 - seen.a);
+  gl_FragColor = vec4(c * uVistaLevel, uBandShow);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }"""

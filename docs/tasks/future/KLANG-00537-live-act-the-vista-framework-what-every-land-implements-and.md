@@ -374,3 +374,7 @@ then a land built when first needed.
 - 2026-12-19: first step built: a change of land passes through the closed wall (`VistaOpening`,
   `SceneryManager`); behind the shut wall the fog stands at once where the land it opens onto has it. Open: the
   wood's whole sky in thick fog while the shadows show; the land's sky over the night sky (KLANG-00562).
+- 2026-12-19: both built. Every land's sky stands all round over the night's, as the wood's did (`PlaceBand`), and
+  the fog stands behind the fence only, thinning out to the surface's ends and top (the maintainer: "in the wood
+  keep the fog only behind the fence, but need a way for a soft transition at the edges of the fence"). The fact
+  sheet above is as of its date: `goneInThickFog` is gone since, the land is worked out in thick fog too.

@@ -304,7 +304,7 @@ class Fence internal constructor(scene: Scene, toolbox: Toolbox) {
             shader.vertexShader = shader.vertexShader.withWorld()
             backLean.into(shader)
             shader.fragmentShader = shader.fragmentShader
-                .replaceFirst("#include <common>", "#include <common>\nvarying vec3 vWorld;\nvarying vec2 vSurf;\n$SUN_GLOW\n$STAINS\n$BEYOND\n$GHOST\n$VISTA_GLSL\n${FarScene.READ_GLSL}\n$VISTA_SEEN\nuniform float uShadowReady, uVistaShade, uVeil, uVistaLevel, uScreen;")
+                .replaceFirst("#include <common>", "#include <common>\nvarying vec3 vWorld;\nvarying vec2 vSurf;\n$SUN_GLOW\n$STAINS\n$BEYOND\n$GHOST\n$VISTA_GLSL\n${FarScene.READ_GLSL}\n$VISTA_SEEN\nuniform float uShadowReady, uVistaShade, uVeil, uVistaLevel, uScreen;\n$FOG_EDGE")
                 .replaceFirst(
                     "#include <color_fragment>",
                     // where the wall has opened only the mist is left of it, lying low: it takes the lamps' light
@@ -312,15 +312,18 @@ class Fence internal constructor(scene: Scene, toolbox: Toolbox) {
                     // all the way up, pale and drifting, and takes the lamps' light as the wall did, the band's
                     // shadows falling on it
                     "#include <color_fragment>\nfloat stain = stains(vSurf);\nfloat opened = vistaOpen(vec3(vSurf, vWorld.z));\n" +
+                        // the fog as thick as it stands here: thinning out toward the surface's ends and its top
+                        // ([FOG_EDGE]), so it meets the land all round softly
+                        "float veil = uVeil * fogEdge(vSurf);\n" +
                         // how much of the lamps' shadows falls here: all on the wall, on the opened part only as far
                         // as the scenery lets the band's shadows show and the fog hides the land there (read in the
                         // lights, below)
-                        "float shadowKeep = mix(1.0, uScreen * smoothstep(${SceneryManager.HIDDEN_FROM.toFixed(2)}, 1.0, uVeil), opened);\n" +
+                        "float shadowKeep = mix(1.0, uScreen * smoothstep(${SceneryManager.HIDDEN_FROM.toFixed(2)}, 1.0, veil), opened);\n" +
                         "float drift = 0.0;\n" +
                         "if (uVeil > 0.0) {\n" +
                         "  drift = vFbm(vSurf * vec2(0.16, 0.3) + vec2(uVistaTime * 0.05, uVistaTime * 0.012));\n" +
                         "}\n" +
-                        "float fog = mix(mix(0.22, 0.0, smoothstep(2.0, 9.0, vWorld.y)), ${FOG_PALE.toFixed(2)} * (0.65 + 0.7 * drift), uVeil);\n" +
+                        "float fog = mix(mix(0.22, 0.0, smoothstep(2.0, 9.0, vWorld.y)), ${FOG_PALE.toFixed(2)} * (0.65 + 0.7 * drift), veil);\n" +
                         "diffuseColor.rgb *= mix(0.55 + 0.6 * stain, fog, opened);\n" +
                         // above where the surface stood before it rose for the land, it is there only where open
                         "if (vWorld.y > ${CLOSED_HIGH.toFixed(1)} && opened <= 0.0) discard;",
@@ -338,15 +341,15 @@ class Fence internal constructor(scene: Scene, toolbox: Toolbox) {
                     // as the fog comes in; the fog then holds what the wall held (the sun, the cold world through
                     // the shadows: `screen`); the sun of the land is the land's own
                     "#include <emissivemap_fragment>\n" +
-                        "float screen = 1.0 - opened * (1.0 - uVeil);\n" +
+                        "float screen = 1.0 - opened * (1.0 - veil);\n" +
                         "totalEmissiveRadiance += uSunGlow * sunGlow(vSurf) * (0.8 + 0.4 * stain) * screen;\n" +
                         // (branched on the uniforms, not on `opened`, which differs from pixel to pixel: the land's
                         // edges are worked out from how it changes between neighbouring pixels)
-                        // (and not where the fog hides it whole: its share there is none, and working it out is the
-                        // dearest thing on the screen, KLANG-00515)
-                        "if (uOpen > 0.0 && uVista > 0.5 && uVeil < ${SceneryManager.HIDDEN_FROM.toFixed(2)}) {\n" +
+                        // (in thick fog too: the land shows through it at the surface's ends and top, [FOG_EDGE];
+                        // here it is one read of the far scene's picture and the sky)
+                        "if (uOpen > 0.0 && uVista > 0.5) {\n" +
                         "  float held = uShadowReady > 0.5 && uVistaShade > 0.0 ? windowAt(vWorld) * uVistaShade : 0.0;\n" +
-                        "  totalEmissiveRadiance += uVistaLevel * opened * vistaSeen(vWorld) * (1.0 - 0.75 * held) * (1.0 - clamp(uVeil / ${SceneryManager.HIDDEN_FROM.toFixed(2)}, 0.0, 1.0));\n" +
+                        "  totalEmissiveRadiance += uVistaLevel * opened * vistaSeen(vWorld) * (1.0 - 0.75 * held) * (1.0 - clamp(veil / ${SceneryManager.HIDDEN_FROM.toFixed(2)}, 0.0, 1.0));\n" +
                         "}\n" +
                         "totalEmissiveRadiance += uGhostDepth * (0.7 + 0.6 * stain);\n" +
                         "if (uBeyond > 0.0) {\n" +
@@ -386,7 +389,6 @@ class Fence internal constructor(scene: Scene, toolbox: Toolbox) {
             "uSkyLow" to uniform(skyLow),
             "uSkyHigh" to uniform(skyHigh),
             "uVistaLevel" to vistaLevel,
-            "uVeil" to vistaVeil,
             *toolbox.uniforms().toTypedArray(),
         )
         band = PlaceBand(scene = scene, uniforms = landUniforms)
@@ -649,9 +651,9 @@ class Fence internal constructor(scene: Scene, toolbox: Toolbox) {
         vistaVeil.value = veil
         vistaLevel.value = level
         band.show(show = if (shown) open else 0.0, drawn = look in VistaLook.LANDS)
-        // the land is worked out where the wall or the band shows it: not where thick fog hides it whole (the wall
-        // shows no land behind thick fog; which land's band is gone with it, its sheet says)
-        far.need(shown && open > 0.0 && look in VistaLook.LANDS && !(look.goneInThickFog && veil >= SceneryManager.HIDDEN_FROM))
+        // the land is worked out wherever the wall is open onto one: in thick fog too, where the band round the eye
+        // and the surface's ends still show it
+        far.need(shown && open > 0.0 && look in VistaLook.LANDS)
         shapes.show(look = if (shown && open > 0.5) look else VistaLook.Wall)
         vistaKind.value = look.kind.toDouble()
         programFor(look.kind.coerceAtLeast(0))
@@ -723,6 +725,15 @@ class Fence internal constructor(scene: Scene, toolbox: Toolbox) {
 
         /** How pale the fog is where it stands thick, as the wall's stone is at 1 (it takes the lamps' light). */
         private const val FOG_PALE = 0.75
+
+        /**
+         * Where the fog before a land thins out, in metres: over the last [FOG_SOFT_SIDE] along the curve to either
+         * end of the surface, and from [FOG_SOFT_FROM] up to its top ([BACK_HIGH]). The fog stands behind the fence
+         * only, and the land goes on all round it ([PlaceBand]); so it must not end in an edge (the maintainer,
+         * 2026-12-19: "need a way for a soft transition at the edges of the fence").
+         */
+        private const val FOG_SOFT_SIDE = 12.0
+        private const val FOG_SOFT_FROM = 24.0
 
         /** How bright the sun glows on the surface at its middle, at its full brightness. */
         private const val GLOW = 0.5
@@ -834,6 +845,17 @@ class Fence internal constructor(scene: Scene, toolbox: Toolbox) {
 
             return CURVE_MIDDLE_Z - sqrt(radius * radius - x * x)
         }
+
+        /**
+         * How much of the fog stands at a place (x along the curve, y) of the surface (`fogEdge`): all of it over the
+         * stage, none at the surface's ends and its top ([FOG_SOFT_SIDE], [FOG_SOFT_FROM]).
+         */
+        private val FOG_EDGE = """
+float fogEdge(vec2 at) {
+  float side = 1.0 - smoothstep(${(WIDE / 2 - FOG_SOFT_SIDE).toFixed(2)}, ${(WIDE / 2).toFixed(2)}, abs(at.x));
+  float top = 1.0 - smoothstep(${FOG_SOFT_FROM.toFixed(1)}, ${BACK_HIGH.toFixed(1)}, at.y);
+  return side * top;
+}"""
 
         /**
          * The land through the opened wall at [world] (`vistaSeen`): as the far scene drew it at this pixel, the sky

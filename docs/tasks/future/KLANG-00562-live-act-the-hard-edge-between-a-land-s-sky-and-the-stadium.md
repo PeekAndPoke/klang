@@ -39,3 +39,5 @@ KLANG-00543 and what a land is):
 
 - 2026-12-17: created.
 - 2026-12-19: decided: the land's sky over the whole night sky.
+- 2026-12-19: built (`PlaceBand`: `vSky` and the night's moon wherever the land covers nothing, for every land). The
+  night's stars are covered while a land is there. Waits for the maintainer's eye.

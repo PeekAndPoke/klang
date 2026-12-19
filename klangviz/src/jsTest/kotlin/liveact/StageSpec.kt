@@ -412,14 +412,11 @@ class StageSpec : StringSpec({
             frame() shouldBe emptyList()
             stage.onAfterRender(renderer, scene, eye)
 
-            // the wood hidden whole by the fog: not drawn (only its mist shows); the sea in the same fog still is (the
-            // band round the eye keeps its shape)
-            open(VistaLook.Forest, veil = 1.0)
-            frame() shouldBe emptyList()
-            stage.onAfterRender(renderer, scene, eye)
-            open(VistaLook.Forest, veil = 0.0)
-
+            // behind thick fog a land is drawn as well, the wood too: the fog stands behind the fence only, and the band
+            // round the eye and the surface's ends show the land through it
             // (the screen's picture kept through the few frames without a land)
+            open(VistaLook.Forest, veil = 1.0)
+
             val again = frame()
 
             again.size shouldBe 2

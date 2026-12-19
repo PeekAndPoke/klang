@@ -28,6 +28,9 @@ the show" and waits (`WAITS`, default 28 s; 40 s lets the fog settle).
 - `EXTRA='&front=1'` adds switches (`front=1`: the front lamp on, so the band's shadows fall on the back).
 - `WEBGL=soft` renders in software (slow, no GPU lock needed).
 - The browser profile and the plan live in `tmp/liveact-shots/` (not committed). Put stills under `tmp/` too.
+- A profile used before may show the build before this one: Chrome keeps the page's script from its cache for a
+  while (2026-12-19: a round of stills came out pixel for pixel as before the change). After a rebuild give the plan
+  a new, empty profile folder.
 - The browser's console is kept in `<out dir>/console.log` (`console.py` runs app-shot with Chrome logging), and the
   tool names every shader error in it: no spec compiles the lands' shaders (2026-12-15).
 - It says when it starts and ends: nobody uses the browser on the machine meanwhile (it crashed when both ran,

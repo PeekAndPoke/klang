@@ -38,8 +38,7 @@ Everything the band casts on the back: the lit windows, the ghosts, the band's s
 - `stage/FarScene.kt` (KLANG-00516): the land, drawn once for each picture the stage is drawn into (the screen's, the
   mirror's), from the stage scene's `onBeforeRender`, into a half-float picture as large as that picture (light times
   cover, and the cover), with a depth of its own (its camera the stage's lens, its depth 2 m to 50 km). The wall
-  (`vistaSeen`) and the band round the eye read it at their pixel. Not drawn where no land shows (the wall closed, the
-  wood hidden whole by fog).
+  (`vistaSeen`) and the band round the eye read it at their pixel. Not drawn where no land shows (the wall closed).
 - **Every land in one shape** (`stage/FarLand.kt`, KLANG-00516 step 4): the far scene's pass draws what has no
   outline of its own (`vLand`: the sky, the ground, the water, the deck; one program per land), and each land's
   `FarLand` (one file each: `Sea.kt`, `Peaks.kt`, `Wood.kt`, `Abbey.kt`, `Desert.kt`) adds its things, drawn after the
@@ -85,7 +84,12 @@ Everything the band casts on the back: the lit windows, the ghosts, the band's s
   depth, and are tested against what is solid); the shafts of light a ring segment drawn last. Pinned by
   `jsTest/.../WoodSpec.kt`.
 - `stage/PlaceBand.kt`: the band of land round the audience, read from the far scene's picture so the two meet; every
-  land is drawn all round (`VistaLook.LANDS`, the abbey too since step 4).
+  land is drawn all round (`VistaLook.LANDS`, the abbey too since step 4). It holds the land's own sky (`vSky`) all
+  round, over the night's, with the night's moon in it, pale: one sky behind the fence and round the stadium, so the
+  surface behind the fence ends in no edge (KLANG-00562). It comes and goes with the wall's opening.
+- **The fog stands behind the fence only**, never on the band: on the surface it thins out over the last 12 m to
+  either end and from 24 m up to the top (`Fence.FOG_EDGE`), so it meets the land all round softly. The land is
+  therefore worked out in thick fog too (the wood as well: its cost while the shadows show is the wood's own).
 - `stage/_vista_painting.kt`: `VISTA_GLSL`, the lands' passes as functions, pure: no globals written. Put together
   (KLANG-00550) from the shared head (`VISTA_COMMON_GLSL`: the uniforms, the toolbox, the noise, `vistaOpen`, the
   floor's edge, the shore, the theatre's floor, `vSky`, `vShape`, `vSun`, `vRound`), each land's piece in today's

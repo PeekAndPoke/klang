@@ -179,6 +179,7 @@ gates the band's shadows).
 
 ## History
 
+- 2026-12-19: a land's sky stands all round, over the night's, with the night's moon (`PlaceBand`, KLANG-00562: no edge at the fence's ends); the fog stands behind the fence only and thins out to its ends and top (`Fence.FOG_EDGE`), so the land is worked out in thick fog too (`VistaLook.goneInThickFog` gone).
 - 2026-12-19: a change of land passes through the default world: the wall closes over the land shown, the land changes once it is shut, the wall opens onto it; the fog no longer comes in for a change (`VistaOpening`, `SceneryManager`, KLANG-00537).
 - 2026-12-19: `?clock=smooth`: the show's time runs on between two reports of the music's time (`SmoothTime`), off by default, to compare (KLANG-00542).
 - 2026-12-19: the ground fog's sheets follow this frame's camera (`GroundFog.follow`, lag L5 gone, KLANG-00543); Rune's elbows stay still in a stroke, as the drummer's; a doorway's tunnel is vaulted as its arch.

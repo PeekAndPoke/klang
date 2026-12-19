@@ -101,16 +101,6 @@ enum class VistaLook(val word: String, val kind: Int, val around: Surrounding?) 
             Wall, Tour -> 0.0
         }
 
-    /**
-     * Whether thick fog hides this land whole, so that it need not be worked out behind it: the wood, whose band
-     * round the eye shows only its mist then. The other lands' band keeps its shape in the fog.
-     */
-    val goneInThickFog: Boolean
-        get() = when (this) {
-            Forest -> true
-            Wall, Sea, Peaks, Abbey, Space, Desert, Tour -> false
-        }
-
     companion object {
         /**
          * The lands, in the order the [Tour] shows them; each drawn all round the theatre, by the far scene (KLANG-00516:
