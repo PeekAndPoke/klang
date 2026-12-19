@@ -64,7 +64,8 @@ enum class VistaLook(val word: String, val kind: Int, val around: Surrounding?) 
      * The shadow theatre (KLANG-00565; the maintainer, 2026-12-19: "a mirror of the theater behind the fence, but
      * with cold colors", then: "only the theater to complete the circle"): the theatre's other half behind the fence,
      * its stands, walls and doorways mirrored along the line through the stage's middle, so the two halves close the
-     * circle round the stage; empty, its stone cold, cold flames where the theatre's fires stand. Nothing of its own round the
+     * circle round the stage; its stone cold, cold flames where the theatre's fires stand, a crowd of cold lights that
+     * barely move. Nothing of its own round the
      * audience. On the [Tour] after the desert, before space.
      */
     Twin("twin", 7, null),

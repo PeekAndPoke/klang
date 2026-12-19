@@ -22,6 +22,7 @@ import io.peekandpoke.klang.workshop.threejs.setAttribute
 import io.peekandpoke.klang.workshop.threejs.toneMapped
 import io.peekandpoke.klang.workshop.threejs.uniform
 import io.peekandpoke.klang.workshop.threejs.uniformsOf
+import io.peekandpoke.kraft.addons.threejs.js.BufferGeometry
 import io.peekandpoke.kraft.addons.threejs.js.MaterialParameters
 import io.peekandpoke.kraft.addons.threejs.js.MaterialSide
 import io.peekandpoke.kraft.addons.threejs.js.Mesh
@@ -91,14 +92,7 @@ class Crowd(private val scene: Scene, look: TheatreLook = TheatreLook.Open) {
 
     /** The held-up [lights] as points in the scene. */
     private fun lights(lights: List<CrowdLight>): Points {
-        val geometry = Three.addon.createBufferGeometry()
-        geometry.setAttribute(
-            "position",
-            Three.addon.createFloat32Attribute(lights.flatMap { listOf(it.x, it.y, it.z) }.toTypedArray(), 3),
-        )
-        geometry.setAttribute("seed", Three.addon.createFloat32Attribute(lights.map { it.seed }.toTypedArray(), 1))
-        geometry.setAttribute("group", Three.addon.createFloat32Attribute(lights.map { it.group }.toTypedArray(), 1))
-
+        val geometry = lightPoints(lights)
         val uniforms = uniformsOf("uTime" to time, "uSize" to size, "uEnergy" to energy, "uLow" to low, "uBeat" to beat, "uLevel" to level)
 
         val material = Three.addon.createShaderMaterial(jsObject<ShaderMaterialParameters> {
@@ -185,13 +179,36 @@ class Crowd(private val scene: Scene, look: TheatreLook = TheatreLook.Open) {
         this.energy.value = energy
         this.low.value = low
         this.beat.value = beat
-        size.value = 0.18 * height          // a light about a hand wide, whatever the picture's size
+        size.value = HAND * height          // a light about a hand wide, whatever the picture's size
     }
 
-    private companion object {
+    internal companion object {
+        /** A light's size: a hand's width at a metre, as a share of the picture's height (the shadow theatre's too). */
+        const val HAND = 0.18
+
+        /** The held-up [lights] as points: each one's place, its own number (`seed`) and its group's (`group`). */
+        internal fun lightPoints(lights: List<CrowdLight>): BufferGeometry {
+            val geometry = Three.addon.createBufferGeometry()
+
+            geometry.setAttribute(
+                "position",
+                Three.addon.createFloat32Attribute(lights.flatMap { listOf(it.x, it.y, it.z) }.toTypedArray(), 3),
+            )
+            geometry.setAttribute("seed", Three.addon.createFloat32Attribute(lights.map { it.seed }.toTypedArray(), 1))
+            geometry.setAttribute("group", Three.addon.createFloat32Attribute(lights.map { it.group }.toTypedArray(), 1))
+
+            return geometry
+        }
+
+        // With TWIN: the shadow theatre's crowd (`stage/Twin.kt`, KLANG-00565; the maintainer, 2026-12-19: "Crowds
+        // of cold light, but they barely move"): the same people in the same places, mirrored, their lights cold and
+        // all but still: the slow sway only, a fraction of it, no beat, a steadier glow; drawn into the far picture
         val VERTEX = """
   attribute float seed, group;
   uniform float uTime, uSize, uEnergy, uLow, uBeat;
+#ifdef TWIN
+  uniform vec2 uLandSize;
+#endif
   varying float vGlow;
   varying vec3 vTint;
   void main() {
@@ -213,12 +230,17 @@ class Crowd(private val scene: Scene, look: TheatreLook = TheatreLook.Open) {
     float off = 1.5 * (seed - 0.5);
     // (the sway goes along the row, which is a circle round the stage: sideways for whoever looks at the stage)
     vec2 along = normalize(vec2(position.z, -position.x));
+#ifdef TWIN
+    // (barely moving: a centimetre of the slow sway, at a third of its pace, whatever the music does)
+    p.xz += along * lively * 0.012 * sin(uTime * 0.3 * (0.7 + 0.5 * g) * (0.94 + 0.12 * own) + g * 40.0 + off);
+#else
     p.xz += along * lively * (0.03 + 0.11 * uEnergy) * sin(uTime * (0.7 + 0.5 * g) * (0.94 + 0.12 * own) + g * 40.0 + off);
     p.y += 0.03 * sin(uTime * (0.9 + 0.4 * g) + g * 71.0 + off);
     float beat = uBeat * (fract(g * 7.0) > 0.7 ? 0.5 : 1.0) + fract(g * 13.0) + 0.20 * (seed - 0.5);
     // (a hand that rises and sinks softly with the beat, by a hand's width, 12 cm at the very most: they hold a
     // light up, they do not jump; the maintainer, 2026-11-17: "too jumpy... as if they would jump 2m high")
     p.y += lively * uEnergy * (0.025 + 0.03 * uLow) * (0.5 - 0.5 * cos(6.28318 * beat));
+#endif
     // a small flame, analog: its brightness wanders slowly on its own, shivers faintly on top of that, and now and
     // then it nearly goes out; some are brighter than others to begin with
     float wander = 0.5 + 0.5 * sin(uTime * (0.31 + 0.4 * fract(seed * 43.0)) + seed * 37.0)
@@ -233,8 +255,18 @@ class Crowd(private val scene: Scene, look: TheatreLook = TheatreLook.Open) {
       : mix(vec3(1.0, 0.58, 0.22), vec3(1.0, 0.84, 0.58), fract(seed * 71.0));
     vec4 mv = modelViewMatrix * vec4(p, 1.0);
     gl_Position = projectionMatrix * mv;
+#ifdef TWIN
+    // (cold: from a deep blue to a pale one, about one in twelve nearly white; steadier, the slow wander only, and
+    // dimmer than the theatre's; as large in the far picture as a light is on the screen)
+    vGlow = (0.75 + 0.5 * fract(seed * 29.0)) * (0.62 + 0.30 * wander) * 0.7;
+    vTint = fract(seed * 97.0) > 0.92
+      ? vec3(0.85, 0.93, 1.0)
+      : mix(vec3(0.16, 0.38, 1.0), vec3(0.50, 0.78, 1.0), fract(seed * 71.0));
+    gl_PointSize = max(1.5, ${HAND.toFixed(2)} * uLandSize.y * (0.7 + 0.6 * fract(seed * 53.0)) / -mv.z);
+#else
     // its size: from seven tenths to thirteen tenths of a hand's width
     gl_PointSize = max(1.5, uSize * (0.7 + 0.6 * fract(seed * 53.0)) / -mv.z);
+#endif
   }"""
 
         val FRAGMENT = """
@@ -244,7 +276,12 @@ class Crowd(private val scene: Scene, look: TheatreLook = TheatreLook.Open) {
   void main() {
     float d = length(gl_PointCoord - 0.5) * 2.0;
     float a = (1.0 - smoothstep(0.0, 1.0, d)) * vGlow;
+#ifdef TWIN
+    // (in the far picture a light's cover is its light)
+    gl_FragColor = vec4(vTint * a * 1.6 * uLevel, min(a * 1.6 * uLevel, 1.0));
+#else
     gl_FragColor = vec4(vTint * a * 1.6 * uLevel, 1.0);
+#endif
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
   }"""

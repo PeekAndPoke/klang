@@ -569,7 +569,7 @@ class StoneTheatre(scene: Scene, time: Uniform<Double>, level: Uniform<Double>, 
   const vec3 DARK = vec3(2.0, 3.0, 8.0) / 255.0;
   float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
   // The shadow theatre (TWIN, `stage/Twin.kt`, KLANG-00565): this theatre's other half, mirrored along z behind the
-  // fence to close the circle, empty, in cold colours. Its stone is this code, so the two halves match: [own] turns a
+  // fence to close the circle, in cold colours, its crowd only their cold lights. Its stone is this code, so the two halves match: [own] turns a
   // direction or a place of the world into the theatre's own (mirrored for the twin), [drawn] grades its colour cold
   // for the far picture (the theatre's own colours go to the screen as they are)
   vec3 own(vec3 world) {
@@ -697,7 +697,7 @@ $NUMBERS
     // the candle light reaches a little way onto the stairs from either side
     float spill = stair * (1.0 - smoothstep(0.0, 0.7, HALF_STAIR - across));
 #ifdef TWIN
-    // (nobody stands in the shadow theatre: no heads, no candles; only the paved stone below)
+    // (the shadow theatre's crowd is only its cold lights, Crowd's TWIN: no heads, no warm candle light on the stone)
     crowd = vec3(0.0);
 #else
     stone += vec3(0.040, 0.022, 0.008) * max(spill, walk * 0.5);

@@ -35,7 +35,7 @@ complete the circle; if the middle feels too empty, think further.
 ## Open
 
 - The middle: nothing stands where the land's own subject would be. Wait for the maintainer's look.
-- Left out: the column stumps on the rim, the baskets' iron, a crowd of cold lights.
+- Left out: the column stumps on the rim, the baskets' iron.
 - The lowest rows beside the stage lie before the fence's line and are seen through it as if behind.
 - Frame rate not measured here.
 
@@ -48,3 +48,7 @@ complete the circle; if the middle feels too empty, think further.
   wrong uniform name and a missing mirror both go red). Left: the flames' size reads the far picture's height one
   frame late (2 px on the very first frame); `things` holds the flames' points as a mesh.
 - 2026-12-19: the real theatre compared before and after at two cameras, pixel for pixel: identical.
+- 2026-12-20: a crowd of cold lights that barely move (the maintainer's word; the empty theatre "also looks
+  interesting"). Reviewed in one round (opus high): clean; its points taken (the comments that still said empty, one
+  constant for a light's size). Open for the maintainer: the cold lights stand over bare stone, with no dark mass of
+  people under them.

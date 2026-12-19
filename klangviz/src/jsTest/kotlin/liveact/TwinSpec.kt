@@ -41,7 +41,7 @@ class TwinSpec : StringSpec({
             }
 
             // every thing mirrored along z and drawn with the theatre's shaders in their shadow form
-            twin.things.size shouldBe 6
+            twin.things.size shouldBe 7
             twin.things.forEach { thing ->
                 thing.scale.z shouldBe -1.0
                 thing.asDynamic().material.defines.TWIN.unsafeCast<Int>() shouldBe 1
