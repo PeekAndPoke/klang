@@ -179,6 +179,7 @@ gates the band's shadows).
 
 ## History
 
+- 2026-12-19: the forest's trees round the audience are flat shapes (the maintainer: "they have this pseudo 3d-shape with the edges and this does not fit the trees behind them"): `FOREST_FLAT` (0.9) takes their relief's lean and their lit edges, on the horizon and beside the stage (`Around.kt`); the stones and the ruins keep theirs. Light lane.
 - 2026-12-19: the forest has a little colour (the maintainer: "just a little to get of that monochrome"): tints on what the wood keeps of its light, `WOOD_BARK` (warm), `WOOD_MOSS` (a stem's lowest metres and the near ground) and `WOOD_NEEDLES` in `_vista_forest.kt`, fading with the mist, and `FOREST_TINT` on the trees round the audience (`Around.kt`). Light lane.
 - 2026-12-19: more contrast within a peak (the maintainer: "more contrast in the mountains too, within the individual peaks"): the peaks' sun stands at the side (`PEAK_SUN_TURN` 1.65, was 1.15 behind them), so a peak's left face is lit and its right in shade; less sky light in the shade, more sun, deeper relief, and a gully's floor darker than its spur (`hollow` in `vPeakFace`). Light lane.
 - 2026-12-19: the desert has a grade (`Desert.GRADE_GLSL`, `vDesertGrade`): its sand, stones, statue and cloth lose two fifths of their colour, gain contrast (1.3) round the haze's brightness and are a little darker (the maintainer: "too bright ... less saturation without losing the contrast"). The sky is as it was.

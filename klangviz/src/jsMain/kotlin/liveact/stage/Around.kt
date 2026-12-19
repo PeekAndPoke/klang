@@ -475,6 +475,8 @@ class Around(private val scene: Scene) {
   // what the forest's trees keep of the light on them: a little green, so the wood is not all one tone (the
   // maintainer, 2026-12-19)
   const vec3 FOREST_TINT = vec3(0.72, 1.0, 0.84);
+  // how far the forest's trees lose their relief and their lit edges, 0 (as the stones have them) to 1 (flat)
+  const float FOREST_FLAT = 0.9;
   uniform vec2 uReach;
   uniform float uWay, uHigh, uEdge, uShow, uFall, uGain, uHides, uSink;
   varying vec3 vWorld;
@@ -494,7 +496,8 @@ class Around(private val scene: Scene) {
     float below = shapeAt(map, along, up - uEdge / uHigh);
     float inward = shapeAt(map, along - uEdge / uReach.y, up);
     float glow = exp(-max(at.y, 0.0) / uFall);
-    float rim = max(v - below, 0.0) + 0.6 * max(v - inward, 0.0);
+    // (the forest's trees flat, without a lit edge: FOREST_FLAT)
+    float rim = (max(v - below, 0.0) + 0.6 * max(v - inward, 0.0)) * (1.0 - FOREST_FLAT * uPick.r);
     float stands = smoothstep(0.0, uSink, at.y);
     float lit = (v * v * (0.01 + glow) + rim * (0.02 + 0.9 * glow)) * dim * stands;
     return vec4(vec3(lit), clamp(v * 2.2, 0.0, 1.0) * uHides * stands);
@@ -530,6 +533,8 @@ class Around(private val scene: Scene) {
   // what the forest's trees keep of the light on them: a little green, so the wood is not all one tone (the
   // maintainer, 2026-12-19)
   const vec3 FOREST_TINT = vec3(0.72, 1.0, 0.84);
+  // how far the forest's trees lose their relief and their lit edges, 0 (as the stones have them) to 1 (flat)
+  const float FOREST_FLAT = 0.9;
   uniform vec2 uMetres, uGrain, uTexel, uCarvingsTexel;
   uniform float uBelow, uShow, uFoot, uFall, uGain, uSpread, uRound, uRough, uCarve, uCut, uGold;
   varying vec2 vUv;
@@ -584,6 +589,13 @@ class Around(private val scene: Scene) {
       along += uRough * (rough(vUv + ex, shift) - rough(vUv - ex, shift)) / 0.7;
       rise += uRough * (rough(vUv + ey, shift) - rough(vUv - ey, shift)) / 0.7;
     }
+    // the forest's trees are flat shapes, as the ranks of the wood behind them are: all but no lean on them and no
+    // lit edge (the maintainer, 2026-12-19: "they have this pseudo 3d-shape with the edges and this does not fit the
+    // trees behind them")
+    float flat_ = 1.0 - FOREST_FLAT * uPick.r;
+    along *= flat_;
+    rise *= flat_;
+    rim *= flat_;
     vec3 n = normalize(face - along * side - rise * up_);
     // lit from below and from either side; a flat face is as bright as it was without relief
     float under = max(dot(n, normalize(face - 0.9 * up_)), 0.0) / 0.743;
