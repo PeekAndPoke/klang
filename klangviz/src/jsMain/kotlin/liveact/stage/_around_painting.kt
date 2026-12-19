@@ -999,63 +999,270 @@ private class Painter(
         TheatreTiers.lowerStairs.any { abs(s - it * Around.FAR_RADIUS) < FOREST_PATH }
 
     /**
-     * The ruins round the audience: the outer ring of the colossal theatre, three tiers of arches, broken: high at the
-     * sides, only stumps of the lowest tier in the middle with a few columns standing, and one great arch whole round
-     * the moon.
+     * The ruins round the audience: the outer wall of the colossal theatre, one building and not pieces put side by
+     * side (the maintainer, 2026-12-19: "more interesting and look less like 'lego-bricks' put together"). One wall
+     * all round, in bays of an arch each, three tiers with a cornice between them and a half column on each pier;
+     * high at the sides and broken down toward the middle, crumbled course by course as a wall falls ([ruinTop]): the
+     * piers stand longest, an arch between two of them breaks at its crown and leaves where it sprang. In it, part of
+     * it, the great gate round the moon ([RUIN_GATE]), from whose edges the bays are counted, so no bay is cut by
+     * it. Behind the low middle, dimmer, pieces of the wall's far side.
      */
     fun ruinsFar(horizon: Horizon) {
+        val moon = horizon.moonAt
+        val origin = moon - RUIN_GATE
+        val step = BLOCK / 2
+
+        // the far side's pieces, behind the low middle: smaller bays, further off
+        far()
+
+        for (at in listOf(-0.21, -0.03, 0.16)) {
+            val middle = (horizon.middle + at) * Around.FAR_RADIUS + dice.between(-3.0, 3.0)
+            val half = dice.between(8.0, 13.0)
+            val high = dice.between(17.0, 20.5)
+
+            if (abs(middle - moon) < half + RUIN_GATE + 3.0) {
+                continue
+            }
+
+            val xy = mutableListOf(middle - half, Around.FAR_BASE)
+            var x = middle - half
+
+            while (x < middle + half) {
+                // highest in its middle, broken down to both ends
+                val share = abs(x + step / 2 - middle) / half
+                val y = high - 5.5 * share * share + 2.4 * (wave(x / 6.1 + 91.0) - 0.5)
+                val top = Around.FAR_BASE + floor((y - Around.FAR_BASE) / COURSE) * COURSE
+
+                xy += listOf(x, top, x + step, top)
+                x += step
+            }
+
+            xy += listOf(x, Around.FAR_BASE)
+            polygon(xy)
+            cut()
+
+            var bay = middle - half + 1.6
+
+            while (bay + 3.4 < middle + half) {
+                g.fillRect(bay, Around.FAR_BASE, 3.4, 13.4 - Around.FAR_BASE)
+                disc(x = bay + 1.7, y = 13.4, radius = 1.7)
+                g.fillRect(bay + 0.4, 17.2, 2.6, 1.3)
+                disc(x = bay + 1.7, y = 18.5, radius = 1.3)
+                bay += 5.4
+            }
+
+            far()
+        }
+
+        // the wall, all of it one shape: its top as it has crumbled, a block and a half at a time
         near()
 
-        val module = 7.2
-        val pier = 2.6
-        var left = -horizon.reach
+        val first = floor(-horizon.reach / step).toInt()
+        val last = floor(horizon.reach / step).toInt()
+        val xy = mutableListOf(first * step, Around.FAR_BASE)
 
-        while (left < horizon.reach) {
-            val middle = left + module / 2
+        for (n in first..last) {
+            val x = n * step
+            val top = ruinTop(s = x + step / 2, horizon = horizon)
+            // (no block lies quite level any more)
+            val tilt = 0.14 * (hash01(n * 7.31 + 2.0) - 0.5)
 
-            if (abs(middle - horizon.moonAt) < 9.5) {
-                left += module
+            xy += listOf(x + 0.12 * hash01(n * 3.17), top + tilt, x + step, top - tilt)
+        }
+
+        xy += listOf((last + 1) * step, Around.FAR_BASE)
+        polygon(xy)
+
+        // the relief: courses of blocks of uneven length, here and there one fallen out; the cornices and the piers'
+        // half columns stand out
+        within(xy) {
+            var course = 0
+
+            while (Around.FAR_BASE + course * COURSE < Around.FAR_BASE + Around.FAR_HIGH) {
+                val y = Around.FAR_BASE + course * COURSE
+                var x = -horizon.reach - BLOCK * hash01(course * 5.7)
+                var block = 0
+
+                while (x < horizon.reach) {
+                    val seed = course * 17.3 + block * 3.1
+                    val long = BLOCK * (0.62 + 0.9 * hash01(seed + 0.5))
+                    val gone = hash01(seed + 0.9) < 0.025
+
+                    g.fillStyle = grey(if (gone) 0.1 else 0.42 + 0.2 * hash01(seed))
+                    g.fillRect(x, y, long, COURSE)
+                    g.fillStyle = grey(0.27)
+                    g.fillRect(x, y, long, JOINT * 0.8)
+                    g.fillRect(x, y, JOINT, COURSE)
+                    x += long
+                    block++
+                }
+
+                course++
+            }
+
+            for (cornice in RUIN_CORNICES) {
+                g.fillStyle = grey(0.8)
+                g.fillRect(-horizon.reach, cornice - RUIN_CORNICE, 2 * horizon.reach, RUIN_CORNICE)
+                g.fillStyle = grey(0.16)
+                g.fillRect(-horizon.reach, cornice - RUIN_CORNICE - 0.16, 2 * horizon.reach, 0.16)
+            }
+
+            // a half column on each pier, in the two lower tiers; the gate's two stand from the ground to its attic
+            fun halfColumn(x: Double, wide: Double, from: Double, to: Double) {
+                val round = g.createLinearGradient(x - wide / 2, 0.0, x + wide / 2, 0.0)
+
+                round.addColorStop(0.0, grey(0.3))
+                round.addColorStop(0.5, grey(0.86))
+                round.addColorStop(1.0, grey(0.3))
+                g.fillStyle = round
+                g.fillRect(x - wide / 2, from, wide, to - from - 0.45)
+                g.fillStyle = grey(0.8)
+                g.fillRect(x - wide * 0.75, to - 0.45, wide * 1.5, 0.45)
+                g.fillRect(x - wide * 0.7, from, wide * 1.4, 0.4)
+            }
+
+            var pier = floor((-horizon.reach - origin) / RUIN_BAY).toInt()
+
+            while (origin + pier * RUIN_BAY < horizon.reach) {
+                val x = origin + pier * RUIN_BAY
+
+                if (pier != 1) {
+                    val gate = pier == 0 || pier == 2
+
+                    if (gate) {
+                        val at = x + if (pier == 0) 1.3 else -1.3
+
+                        halfColumn(x = at, wide = 1.3, from = Around.FAR_BASE, to = RUIN_CORNICES[1] - RUIN_CORNICE)
+                    } else {
+                        halfColumn(x = x, wide = 0.95, from = Around.FAR_BASE, to = RUIN_CORNICES[0] - RUIN_CORNICE)
+                        halfColumn(x = x, wide = 0.85, from = RUIN_CORNICES[0], to = RUIN_CORNICES[1] - RUIN_CORNICE)
+                    }
+                }
+
+                pier++
+            }
+
+            // the gate's attic: a panel let into it, where its makers' words stood
+            g.fillStyle = grey(0.26)
+            g.fillRect(moon - 3.6, RUIN_CORNICES[1] + 0.6, 7.2, 1.5)
+        }
+
+        // the arches: one a bay in the two lower tiers, a narrow window in the third; the great arch in the gate
+        var bay = floor((-horizon.reach - origin) / RUIN_BAY).toInt()
+
+        while (origin + bay * RUIN_BAY < horizon.reach) {
+            val left = origin + bay * RUIN_BAY
+            val middle = left + RUIN_BAY / 2
+            // how high the wall still stands over this bay, at its highest
+            val stands = max(
+                ruinTop(s = left + 0.6, horizon = horizon),
+                max(ruinTop(s = middle, horizon = horizon), ruinTop(s = left + RUIN_BAY - 0.6, horizon = horizon)),
+            )
+
+            if (bay == 0 || bay == 1) {
+                bay++
 
                 continue
             }
 
-            val top = max(Around.FAR_BASE + 4.0, horizon.top(middle) + dice.between(-2.2, 1.4))
+            opening(left = middle - 2.3, right = middle + 2.3, bottom = Around.FAR_BASE, spring = 12.6)
 
-            broken(left = left, right = left + module, bottom = Around.FAR_BASE, top = top, rough = 0.9)
-
-            if (top > 17.0) {
-                g.fillRect(left - 0.15, 16.0, module + 0.3, 0.6)
+            if (stands > 18.4) {
+                opening(left = middle - 2.0, right = middle + 2.0, bottom = 17.0, spring = 18.8)
             }
 
-            opening(left = left + pier, right = left + module, bottom = Around.FAR_BASE, spring = 12.6)
-
-            if (top > 19.0) {
-                opening(left = left + pier + 0.3, right = left + module - 0.3, bottom = 17.0, spring = 18.8)
+            if (stands > 26.4) {
+                opening(left = middle - 0.9, right = middle + 0.9, bottom = 25.0, spring = 27.2)
             }
 
-            if (top > 26.0) {
-                cut()
-                g.fillRect(left + pier + 1.0, 23.8, module - pier - 2.0, 1.8)
-                near()
-            }
-
-            left += module
+            bay++
         }
 
-        // the great arch round the moon, as the reverse total sees it
-        val moon = horizon.moonAt
-
-        broken(left = moon - 7.8, right = moon + 7.8, bottom = Around.FAR_BASE, top = 24.2, rough = 1.0)
         opening(left = moon - 4.6, right = moon + 4.6, bottom = Around.FAR_BASE, spring = 17.2)
 
-        // columns standing in the middle, where the ring is broken down
+        // columns standing in the middle, where the wall is broken down
         for (at in listOf(-0.16, 0.05, 0.19)) {
             val x = (horizon.middle + at) * Around.FAR_RADIUS + dice.between(-2.0, 2.0)
 
-            if (abs(x - moon) > 9.0) {
+            if (abs(x - moon) > RUIN_GATE + 2.0) {
                 column(x = x, base = Around.FAR_BASE, width = 1.7, height = dice.between(8.0, 10.0), whole = dice.roll() < 0.4)
             }
         }
+
+        // and a young tree that has taken root on the wall, bare, on either side
+        for (at in listOf(-0.47, 0.41)) {
+            val x = (horizon.middle + at) * Around.FAR_RADIUS
+
+            limb(x = x, y = ruinTop(s = x, horizon = horizon) - 0.3, angle = dice.between(-0.2, 0.2), length = 2.6, width = 0.42, depth = 4)
+        }
+    }
+
+    /**
+     * How high the ruins' wall still stands at [s] metres along the ring, on a course of its blocks: about as high as
+     * the [horizon] asks, more here and less there in long waves; whole up to a cornice where it is near one (a
+     * cornice holds a wall together); higher on a pier than over the arch beside it; fallen to the ground in a few
+     * places of the low middle; and the gate round the moon whole, but for a corner.
+     */
+    private fun ruinTop(s: Double, horizon: Horizon): Double {
+        val moon = horizon.moonAt
+        val from = s - (moon - RUIN_GATE)
+
+        if (from >= 0.0 && from < 2 * RUIN_GATE) {
+            // the gate: its shoulders as high as the second cornice, between them its attic, whose left end has
+            // fallen, a course at a time
+            val inner = from - 2.0
+
+            return RUIN_CORNICES[1] + when {
+                inner < 0.0 || from > 2 * RUIN_GATE - 2.0 -> 0.0
+                inner < 3.4 -> floor(inner / 1.1) * COURSE
+                else -> 3 * COURSE
+            }
+        }
+
+        val round = s / Around.FAR_RADIUS - horizon.middle
+
+        // (the horizon's own dip under the moon is the gate's now: the wall beside the gate is as high as further on)
+        val asked = max(horizon.top(s), horizon.top(s + if (s < moon) -2 * Horizon.MOON_GAP else 2 * Horizon.MOON_GAP))
+        var top = asked + 6.0 * (wave(s / 17.0) - 0.62) + 2.2 * (wave(s / 5.3 + 40.0) - 0.5)
+
+        for (cornice in RUIN_CORNICES) {
+            if (abs(top - cornice) < 1.4) {
+                top = cornice
+            }
+        }
+
+        // on a pier (the bays' edges) it stands higher than over the arch
+        val inBay = from - floor(from / RUIN_BAY) * RUIN_BAY
+        val pier = floor((from + RUIN_BAY / 2) / RUIN_BAY)
+
+        val off = min(inBay, RUIN_BAY - inBay)
+        val more = hash01(pier * 12.7 + 5.0)
+
+        // (every other pier or so, and less toward its edges: a stump, not a battlement)
+        if (off < 1.7 && more > 0.45) {
+            top += 5.0 * (more - 0.45) * (1.0 - off / 1.7)
+        }
+
+        // beside the gate the wall comes down from the gate's shoulder, not all at once
+        val beside = if (from < 0.0) -from else from - 2 * RUIN_GATE
+
+        top = max(top, RUIN_CORNICES[1] - 0.5 - 0.62 * beside - 1.2 * hash01(floor(s / 2.3) * 3.3))
+
+        // fallen to the ground here and there in the low middle (the audience's last rows hide what is left)
+        if (abs(round) < 0.27 && wave(s / 9.0 + 7.0) < 0.3 && abs(s - moon) > RUIN_GATE + 3 * RUIN_BAY) {
+            top = Around.FAR_BASE + 2.0 + 2.0 * hash01(pier * 3.3)
+        }
+
+        return Around.FAR_BASE + floor((max(top, Around.FAR_BASE + 2.0) - Around.FAR_BASE) / COURSE + 0.5) * COURSE
+    }
+
+    /** A slow wave of numbers from 0 to 1 along [x], the same every time: one number for each whole x, eased between. */
+    private fun wave(x: Double): Double {
+        val at = floor(x)
+        val f = x - at
+        val eased = f * f * (3 - 2 * f)
+
+        return hash01(at * 1.37 + 11.0) * (1 - eased) + hash01((at + 1) * 1.37 + 11.0) * eased
     }
 
     /**
@@ -1112,6 +1319,15 @@ private class Painter(
         const val COURSE = 0.95
         const val BLOCK = 2.1
         const val JOINT = 0.13
+
+        /**
+         * The ruins' wall round the audience ([ruinsFar]): how wide a bay of it is, half the width of the gate round
+         * the moon (the gate is two bays), where its cornices' tops lie, and how high a cornice is, in metres.
+         */
+        const val RUIN_BAY = 7.2
+        const val RUIN_GATE = RUIN_BAY
+        const val RUIN_CORNICE = 0.6
+        val RUIN_CORNICES = listOf(16.6, 23.8, 30.6)
 
         /**
          * A standing stone's carvings: how wide a cut line is, in the picture's pixels (as fine as the picture carries:
