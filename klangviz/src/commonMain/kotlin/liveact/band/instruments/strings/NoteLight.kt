@@ -54,12 +54,13 @@ object NoteLight {
 
     /**
      * How long after its pluck a note held [held] seconds is looked at, in seconds: while it is held and five falls of
-     * [DAMP] after, never under [WINDOW]. NaN-guard: a held time of no number is none.
+     * [damp] after (the light's own [DAMP]; the string player looks as far as the swing rings on), never under
+     * [WINDOW]. NaN-guard: a held time of no number is none.
      */
-    fun lasts(held: Double): Double {
+    fun lasts(held: Double, damp: Double = DAMP): Double {
         val gate = if (held.isFinite() && held > 0.0) held else 0.0
 
-        return max(WINDOW, gate + FALLS * DAMP)
+        return max(WINDOW, gate + FALLS * damp)
     }
 
     /**
@@ -81,9 +82,10 @@ object NoteLight {
 
     /**
      * The light [age] seconds after the pluck of a note held [held] seconds. An age before the pluck, or of no number,
-     * is dark; a [held] of no number, or below 0, is none.
+     * is dark; a [held] of no number, or below 0, is none. From the note's end it goes out in [damp] seconds to 1/e
+     * (the light's own [DAMP]; a string's swing rings on longer, `StringSwing.RINGS_ON`).
      */
-    fun level(age: Double, held: Double): Double {
+    fun level(age: Double, held: Double, damp: Double = DAMP): Double {
         // NaN-guard: no time, or a time before the pluck, is no light
         if (!(age >= 0.0)) {
             return 0.0
@@ -96,6 +98,6 @@ object NoteLight {
         val standing = FLOOR + (1.0 - FLOOR) * exp(-min(age, gate) / fall)
         val after = max(0.0, age - gate)
 
-        return standing * exp(-after / DAMP)
+        return standing * exp(-after / damp)
     }
 }

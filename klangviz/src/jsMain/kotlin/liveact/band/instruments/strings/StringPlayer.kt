@@ -259,7 +259,8 @@ class StringPlayer(
             frettingHand = FrettingHand(plucks = planned.plucks, neck = neck)
             reach = NoteLight.reach(
                 starts = DoubleArray(value.size) { value[it].t },
-                lasts = DoubleArray(value.size) { NoteLight.lasts(held = value[it].g) },
+                // (as far back as a string's swing rings on, which outlasts its light)
+                lasts = DoubleArray(value.size) { NoteLight.lasts(held = value[it].g, damp = StringSwing.RINGS_ON) },
             )
         }
 
@@ -268,7 +269,10 @@ class StringPlayer(
     private val ringing = DoubleArray(design.strings)
     private val stops = DoubleArray(design.strings)
 
-    /** For each of [notes], the latest moment it or any before it is still lit ([NoteLight.reach]): where a look back stops. */
+    /** This frame's strings whose last pluck has been met in the look back: its swing rings on from that one. */
+    private val plucked = BooleanArray(design.strings)
+
+    /** For each of [notes], the latest moment it or any before it is still lit or ringing ([NoteLight.reach]): where a look back stops. */
     private var reach: DoubleArray = DoubleArray(0)
 
     /**
@@ -397,13 +401,15 @@ class StringPlayer(
         // a string's light goes by how long its note is held (NoteLight): full at the pluck, falling at once toward a
         // glow over the note's length, and a quicker fall from where the note ends (the next one at the latest), as the
         // hand damps it
-        // and it swings as its note rings, up to where its brightest note stops it
+        // and it swings as its note rings, up to where its brightest note stops it; and rings on for a moment after
+        // its last pluck's end (StringSwing.RINGS_ON), stopped where its brightest note stops it, else where that pluck was
         lit.fill(0.0)
         ringing.fill(0.0)
         stops.fill(0.0)
+        plucked.fill(false)
         var i = notes.lastIndexAt(t)
 
-        // back as far as any note is still lit: a long note's light outlasts the four seconds the look back once was
+        // back as far as any note is still lit or ringing: a long note's light outlasts the four seconds the look back once was
         while (i >= 0 && reach[i] > t) {
             val n = notes[i]
             val age = t - n.t
@@ -419,9 +425,16 @@ class StringPlayer(
             for ((at, string) in n.strings.withIndex()) {
                 val bright = n.v * level * GlowFlash.boost(age = age, share = glow)
 
+                // (the look goes back in time: the first note met on a string is its last pluck)
+                if (!plucked[string]) {
+                    plucked[string] = true
+                    ringing[string] = n.v * NoteLight.level(age = age, held = held, damp = StringSwing.RINGS_ON)
+                    stops[string] = n.stops[at]
+                }
+
                 if (bright > lit[string]) {
                     lit[string] = bright
-                    ringing[string] = n.v * level
+                    ringing[string] = max(ringing[string], n.v * level)
                     stops[string] = n.stops[at]
                 }
             }

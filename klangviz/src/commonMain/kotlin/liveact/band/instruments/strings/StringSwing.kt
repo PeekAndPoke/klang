@@ -44,6 +44,14 @@ object StringSwing {
     const val RATE = 19.0
     const val RATE_UP = 0.09
 
+    /**
+     * How a string's swing dies once its note has ended, in seconds to 1/e: a plucked string rings on for a moment,
+     * where its light goes out at once (`NoteLight.DAMP`). Without it each string of a quick arpeggio swung two or
+     * three times and stood still, which read as no swing at all (the maintainer, 2026-12-19: "The strings on Sirenes
+     * and Runes guitar do not seem to whobble yet"; the swing's width is right as it is, on long notes it showed).
+     */
+    const val RINGS_ON = 0.35
+
     /** Where the cross-section [ring] of a string lies along it, between [bridge] and [nut], stopped at [stop]. */
     fun ringAt(ring: Int, bridge: Double, stop: Double, nut: Double): Double = when {
         ring <= STRETCHES -> bridge + (stop - bridge) * ring / STRETCHES
@@ -69,7 +77,7 @@ object StringSwing {
 
     /**
      * Where the middle of [string] of [strings] is at the show's time [t], to the side of its rest, in the figure's
-     * measure: ringing at [level] (0 still to 1, as its note's light has it). NaN-guard: a time or a level of no
+     * measure: ringing at [level] (0 still to 1, as its note rings). NaN-guard: a time or a level of no
      * number is the string at rest.
      */
     fun swing(t: Double, string: Int, strings: Int, level: Double): Double {

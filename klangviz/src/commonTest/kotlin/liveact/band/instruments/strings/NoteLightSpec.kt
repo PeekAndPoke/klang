@@ -8,6 +8,7 @@ package io.peekandpoke.klang.viz.liveact.band.instruments.strings
 import io.kotest.assertions.withClue
 import io.kotest.core.spec.style.StringSpec
 import io.kotest.matchers.doubles.plusOrMinus
+import io.kotest.matchers.doubles.shouldBeLessThan
 import io.kotest.matchers.shouldBe
 
 private const val EPS = 1e-6
@@ -68,6 +69,9 @@ class NoteLightSpec : StringSpec({
         NoteLight.lasts(held = -9.0) shouldBe 4.0
         // where a light is no longer looked at, it is out
         (NoteLight.level(age = NoteLight.lasts(held = 5.4), held = 5.4) < 0.01) shouldBe true
+        // and so is a swing that rings on longer, looked at as much longer
+        NoteLight.lasts(held = 5.4, damp = 0.35) shouldBe (7.15 plusOrMinus EPS)
+        (NoteLight.level(age = NoteLight.lasts(held = 5.4, damp = 0.35), held = 5.4, damp = 0.35) < 0.01) shouldBe true
     }
 
     "a long note held alone glows to its end, and the look back still reaches it from later notes" {
@@ -82,5 +86,16 @@ class NoteLightSpec : StringSpec({
         (NoteLight.level(age = 5.0, held = 5.4) > 0.35) shouldBe true
         // where nothing long came before: the reach is the latest note's own
         NoteLight.reach(starts = doubleArrayOf(0.0, 1.0), lasts = doubleArrayOf(0.5, 0.5)).toList() shouldBe listOf(0.5, 1.5)
+    }
+
+    "with a longer fall after the note's end it rings on: the same while held, more after" {
+        // while the note is held the fall after its end plays no part
+        NoteLight.level(age = 0.1, held = 0.25, damp = 0.35) shouldBe (0.545776 plusOrMinus EPS)
+        NoteLight.level(age = 0.1, held = 0.25) shouldBe (0.545776 plusOrMinus EPS)
+
+        // 0.2 s after the end of a short note: the light is gone, a swing of 0.35 s to 1/e is still over half there
+        NoteLight.level(age = 0.25, held = 0.25) shouldBe (0.382362 plusOrMinus EPS)
+        NoteLight.level(age = 0.45, held = 0.25) shouldBeLessThan 0.02
+        NoteLight.level(age = 0.45, held = 0.25, damp = 0.35) shouldBe (0.215927 plusOrMinus EPS)
     }
 })
