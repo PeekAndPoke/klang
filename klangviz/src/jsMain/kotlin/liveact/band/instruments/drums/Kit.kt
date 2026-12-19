@@ -25,7 +25,9 @@ import io.peekandpoke.klang.workshop.threejs.emissiveIntensity
 import io.peekandpoke.klang.workshop.threejs.isMesh
 import io.peekandpoke.klang.workshop.threejs.map
 import io.peekandpoke.klang.workshop.threejs.quaternion
+import io.peekandpoke.klang.workshop.threejs.setTo
 import io.peekandpoke.kraft.addons.threejs.js.BufferGeometry
+import io.peekandpoke.kraft.addons.threejs.js.Color
 import io.peekandpoke.kraft.addons.threejs.js.Group
 import io.peekandpoke.kraft.addons.threejs.js.MaterialParameters
 import io.peekandpoke.kraft.addons.threejs.js.MaterialSide
@@ -276,6 +278,9 @@ class Kit(rig: Rig, name: String) {
     /** The sticks' length, as the drummer's equipment says ([DRUMS_EQUIPMENT]). */
     val stickLength: Double = DRUMS_EQUIPMENT.length * s
 
+    /** The sticks' wood: the kit's ([KitMaterials.wood]), their own so that they alone glow ([glowSticks]). */
+    private val stickLook: MeshStandardMaterial = KitMaterials.wood.asDynamic().clone().unsafeCast<MeshStandardMaterial>()
+
     /** The sticks, one in each hand: they stand on the stage beside the figure, not in its skeleton. */
     val sticks: Map<Side, Mesh>
 
@@ -345,13 +350,13 @@ class Kit(rig: Rig, name: String) {
             lights = DrumLights(materials = listOf(frontMaterial), glow = KICK_GLOW),
         )
 
-        // the sticks
+        // the sticks, of a wood of their own, as the kit's but able to glow ([glowSticks])
         sticks = listOf(Side.L, Side.R).associateWith {
             val stick = Three.addon.createMesh(
                 cylinder(
                     radiusTop = 0.008 * s, radiusBottom = 0.011 * s, height = stickLength, segments = 8,
                 ),
-                KitMaterials.wood,
+                stickLook,
             )
 
             // a stick stands on the stage, not in the kit's group: it casts its shadow by its own flag
@@ -552,6 +557,19 @@ class Kit(rig: Rig, name: String) {
     }
 
     /**
+     * The sticks glow in [color] as far as [share] says, 0 (not at all) to 1: for the stage gone dark for the glow
+     * (`WorldLook.Glow`), with the hands that hold them and fainter than they (the maintainer, 2026-12-19: "Should
+     * the drum-sticks and the marimaba mallets also glow in the glow-world, like the hands maybe a bit fainter?").
+     */
+    fun glowSticks(color: Color, share: Double) {
+        // NaN-guard: a share of no number is no glow
+        val by = if (share != share) 0.0 else share.coerceIn(0.0, 1.0)
+
+        stickLook.emissive.setTo(color)
+        stickLook.emissiveIntensity = GLOW_STICKS * by
+    }
+
+    /**
      * The kit at [t] (seconds), answering [hits] (sorted by time): what was hit lately lights up, a cymbal swings,
      * the kick is pushed.
      */
@@ -608,6 +626,9 @@ class Kit(rig: Rig, name: String) {
     }
 
     companion object {
+        /** How brightly the sticks glow at the most ([glowSticks]): fainter than the hands (`HandBodies.GLOW_LINKS`, 1.6). */
+        const val GLOW_STICKS = 0.4
+
         private fun cylinder(radiusTop: Double, radiusBottom: Double, height: Double, segments: Int): BufferGeometry =
             Three.addon.createCylinderGeometry(
                 radiusTop = radiusTop, radiusBottom = radiusBottom, height = height, radialSegments = segments,

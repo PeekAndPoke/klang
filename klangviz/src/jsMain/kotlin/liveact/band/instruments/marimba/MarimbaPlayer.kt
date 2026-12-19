@@ -6,6 +6,7 @@
 package io.peekandpoke.klang.viz.liveact.band.instruments.marimba
 
 import io.peekandpoke.klang.viz.liveact.Show
+import io.peekandpoke.klang.viz.liveact.Three
 import io.peekandpoke.klang.viz.liveact.X_AXIS
 import io.peekandpoke.klang.viz.liveact.Y_AXIS
 import io.peekandpoke.klang.viz.liveact.Z_AXIS
@@ -45,6 +46,7 @@ import io.peekandpoke.klang.viz.liveact.song.Note
 import io.peekandpoke.klang.viz.liveact.song.Part
 import io.peekandpoke.klang.viz.liveact.vec
 import io.peekandpoke.klang.workshop.threejs.addScaledVector
+import io.peekandpoke.klang.workshop.threejs.createColor
 import io.peekandpoke.klang.workshop.threejs.cross
 import io.peekandpoke.klang.workshop.threejs.dot
 import io.peekandpoke.klang.workshop.threejs.emissiveIntensity
@@ -52,6 +54,7 @@ import io.peekandpoke.klang.workshop.threejs.lengthSq
 import io.peekandpoke.klang.workshop.threejs.lerp
 import io.peekandpoke.klang.workshop.threejs.lerpVectors
 import io.peekandpoke.klang.workshop.threejs.quaternion
+import io.peekandpoke.kraft.addons.threejs.js.Color
 import io.peekandpoke.kraft.addons.threejs.js.Vector3
 import kotlin.math.PI
 import kotlin.math.abs
@@ -114,6 +117,8 @@ class MarimbaPlayer(
             // NaN-guard: a share of no number is no glow
             field = if (value != value) 0.0 else value.coerceIn(0.0, 1.0)
         }
+
+    private val white: Color = Three.addon.createColor(0xffffff)
 
     /** Her crossed mallets, where her sheet has them. */
     private val crossing: CrossedMallets? = crossingOf(skills)
@@ -238,6 +243,8 @@ class MarimbaPlayer(
 
         // the bars just hit glow and fade; the marimba hovers, and the mallets follow it
         marimba.answer(t = t, notes = notes, glow = glow)
+        // and the mallets glow with the hands, in the colour of her eyes
+        marimba.glowMallets(color = rig.eyeColor ?: white, share = glow)
 
         val hover = marimba.hoverAt(t)
 

@@ -179,6 +179,7 @@ gates the band's shadows).
 
 ## History
 
+- 2026-12-19: in the glow world the drummer's sticks and the marimba's mallets glow with the hands, in the eyes' colour and fainter (`Kit.glowSticks` 0.4, `Marimba.glowMallets` shafts 0.25, heads 0.6, the hands 1.6): each instrument owns copies of the shared wood and felt for it. First guesses for the maintainer's eye.
 - 2026-12-19: a plucked string rings on after its note's end (`StringSwing.RINGS_ON`, 0.35 s; the light still goes out at once, `NoteLight.DAMP`): in a quick arpeggio each string had swung two or three times and stood still, which read as no swing on Sirene's and Rune's guitars. The swing's width is as it was. The string player's look back reaches as far as the ring.
 - 2026-12-19: Sirene carries herself upright over a guitar and wears it closer (`Bearing.ahead`, her own `Bearing`; it rules her seated lean in Kokon too). In space the white dwarf has its own heading, the middle of the moon's window (`DWARF`, `SpaceSpec`): the dome has a rib at the stair the moon stands over. The demo host shows the standing band with `?score=dinge`.
 - 2026-12-19: the moon stands over the stair that runs all the way down beside the middle one, as the reverse total sees it, so in the wood it stands on the path between the trees (`Sky.MOON`, round -0.385; `SkySpec`). The horizon's doors (arch, lintel, stumps' gap) follow `Sky.MOON` by themselves.

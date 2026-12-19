@@ -6,6 +6,7 @@
 package io.peekandpoke.klang.viz.liveact.band.instruments.drums
 
 import io.peekandpoke.klang.viz.liveact.Show
+import io.peekandpoke.klang.viz.liveact.Three
 import io.peekandpoke.klang.viz.liveact.X_AXIS
 import io.peekandpoke.klang.viz.liveact.Y_AXIS
 import io.peekandpoke.klang.viz.liveact.Z_AXIS
@@ -47,6 +48,7 @@ import io.peekandpoke.klang.workshop.threejs.Quaternion
 import io.peekandpoke.klang.workshop.threejs.addScaledVector
 import io.peekandpoke.klang.workshop.threejs.applyAxisAngle
 import io.peekandpoke.klang.workshop.threejs.applyQuaternion
+import io.peekandpoke.klang.workshop.threejs.createColor
 import io.peekandpoke.klang.workshop.threejs.crossVectors
 import io.peekandpoke.klang.workshop.threejs.emissiveIntensity
 import io.peekandpoke.klang.workshop.threejs.getWorldQuaternion
@@ -54,6 +56,7 @@ import io.peekandpoke.klang.workshop.threejs.lengthSq
 import io.peekandpoke.klang.workshop.threejs.lerp
 import io.peekandpoke.klang.workshop.threejs.quaternion
 import io.peekandpoke.klang.workshop.threejs.worldToLocal
+import io.peekandpoke.kraft.addons.threejs.js.Color
 import io.peekandpoke.kraft.addons.threejs.js.Vector3
 import kotlin.math.PI
 import kotlin.math.exp
@@ -109,6 +112,7 @@ class Drummer(
 
     private val mover = Mover(show = show, seed = seed, traits = traits)
     private val s: Double = rig.s
+    private val white: Color = Three.addon.createColor(0xffffff)
     private var all: List<DrumHit> = emptyList()
 
     /** The kit he plays, and the sticks he plays it with (see [Kit]). */
@@ -166,6 +170,8 @@ class Drummer(
 
         // what was hit: a cymbal swings, a drum dips (the kit answers), and it all feeds the body
         kit.answer(t = t, hits = all, glow = glow)
+        // and the sticks glow with the hands, in the colour of his eyes
+        kit.glowSticks(color = rig.eyeColor ?: white, share = glow)
 
         var energy = 0.0
         var snare = 0.0

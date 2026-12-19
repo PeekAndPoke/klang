@@ -26,9 +26,12 @@ import io.peekandpoke.klang.workshop.threejs.createColor
 import io.peekandpoke.klang.workshop.threejs.createExtrudeGeometry
 import io.peekandpoke.klang.workshop.threejs.createInstancedMesh
 import io.peekandpoke.klang.workshop.threejs.createShape
+import io.peekandpoke.klang.workshop.threejs.emissive
+import io.peekandpoke.klang.workshop.threejs.emissiveIntensity
 import io.peekandpoke.klang.workshop.threejs.isMesh
 import io.peekandpoke.klang.workshop.threejs.map
 import io.peekandpoke.klang.workshop.threejs.quaternion
+import io.peekandpoke.klang.workshop.threejs.setTo
 import io.peekandpoke.kraft.addons.threejs.js.BufferGeometry
 import io.peekandpoke.kraft.addons.threejs.js.Color
 import io.peekandpoke.kraft.addons.threejs.js.Group
@@ -217,6 +220,13 @@ class Marimba(rig: Rig, notes: List<Note>, grows: Boolean, home: Place? = null) 
      * skeleton.
      */
     val mallets: Map<Side, List<Group>>
+
+    /**
+     * The mallets' wood and felt: the marimba's ([MarimbaMaterials.wood], [MarimbaMaterials.felt]), their own so that
+     * they alone glow ([glowMallets]); freed with the mallets when the marimba leaves (`disposeOwn`).
+     */
+    private val shaftLook: MeshStandardMaterial = MarimbaMaterials.wood.asDynamic().clone().unsafeCast<MeshStandardMaterial>()
+    private val headLook: MeshStandardMaterial = MarimbaMaterials.felt.asDynamic().clone().unsafeCast<MeshStandardMaterial>()
 
     init {
         val stage = rig.root.parent ?: error("The marimba player's figure stands on no stage")
@@ -471,13 +481,13 @@ class Marimba(rig: Rig, notes: List<Note>, grows: Boolean, home: Place? = null) 
                     Three.addon.createCylinderGeometry(
                         radiusTop = 0.005 * s, radiusBottom = 0.006 * s, height = malletLength, radialSegments = 6,
                     ),
-                    materials.wood,
+                    shaftLook,
                 )
             )
 
             val head = Three.addon.createMesh(
                 Three.addon.createSphereGeometry(radius = 0.022 * s, widthSegments = 12, heightSegments = 8),
-                materials.felt,
+                headLook,
             )
 
             head.position.y = malletLength / 2
@@ -499,6 +509,22 @@ class Marimba(rig: Rig, notes: List<Note>, grows: Boolean, home: Place? = null) 
     /** The bar of the note [midi]: its own, or the same note as many octaves nearer as it takes where it lies beyond the bars. */
     internal fun barOf(midi: Int): MarimbaBar {
         return bars[layout.fold(midi)] ?: bars.getValue(lowest)
+    }
+
+    /**
+     * The mallets glow in [color] as far as [share] says, 0 (not at all) to 1: for the stage gone dark for the glow
+     * (`WorldLook.Glow`), with the hands that hold them and fainter than they; the heads more than the shafts (the
+     * maintainer, 2026-12-19: "Should the drum-sticks and the marimaba mallets also glow in the glow-world, like the
+     * hands maybe a bit fainter?").
+     */
+    fun glowMallets(color: Color, share: Double) {
+        // NaN-guard: a share of no number is no glow
+        val by = if (share != share) 0.0 else share.coerceIn(0.0, 1.0)
+
+        shaftLook.emissive.setTo(color)
+        shaftLook.emissiveIntensity = GLOW_SHAFTS * by
+        headLook.emissive.setTo(color)
+        headLook.emissiveIntensity = GLOW_HEADS * by
     }
 
     /** How far it hovers above the stage at [t] (seconds): a slow breath up and down; the mallets follow it. */
@@ -552,6 +578,13 @@ class Marimba(rig: Rig, notes: List<Note>, grows: Boolean, home: Place? = null) 
     }
 
     companion object {
+        /**
+         * How brightly the mallets glow at the most ([glowMallets]), their shafts and their heads: fainter than the
+         * hands (`HandBodies.GLOW_LINKS`, 1.6).
+         */
+        const val GLOW_SHAFTS = 0.25
+        const val GLOW_HEADS = 0.6
+
         /** The highest bar of a marimba whose song still grows: the c three octaves above the middle one. */
         private const val GROWING_TOP = 96
 
