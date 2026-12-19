@@ -1,6 +1,6 @@
 # KLANG-00543: Live act: the order of a frame, who reads what when
 
-> **Status (2026-12-18): IN PROGRESS.** Topic 10 of the architecture round (KLANG-00534). Decided below ("The decision"); step 1 is built. L5 waits for the maintainer's word.
+> **Status (2026-12-18): IN PROGRESS.** Topic 10 of the architecture round (KLANG-00534). Decided below ("The decision"); step 1 is built, and L5 is fixed (2026-12-19).
 >
 > **Part of:** KLANG-00447 (Live act: a band on a stage, played by the song)
 
@@ -78,6 +78,9 @@ crosses a sheet's plane or lands close to one: to or from a very low camera (the
 0.50), or to or from behind the mesh (the haze's sheets, z -6 to -10.2). The loop can move behind the camera's look
 (called from `Stage.follow()`), about twenty lines; `ghostPull`, which the look reads, is not touched by it. Asked
 of the maintainer, 2026-12-18: fix or keep.
+
+Fixed, 2026-12-19 (the maintainer: "if we can fix it easily do it, otherwise not that important"): the loop is
+`GroundFog.follow(camera)`, called from `Stage.follow()`; `GroundFog.update` keeps the lamps and the maps.
 
 ## Fact sheet for the round (2026-12-17): one frame as the code runs it today
 

@@ -94,7 +94,8 @@ import kotlin.random.Random
 /**
  * The fog of [scene], on the floor or behind the mesh as [bed] says, drawn by [renderer] at [quality] (its number of
  * sheets; not [FogQuality.Off], which is no fog to make). Each frame, after the lamps are set and before the scene is
- * drawn: [update] (behind the mesh, after [sun]). When the stage goes, or the fog is made anew at another quality:
+ * drawn: [update] (behind the mesh, after [sun]), and once the camera stands, [follow]: without it no sheet shows.
+ * When the stage goes, or the fog is made anew at another quality:
  * [dispose].
  *
  * The fog is worked out as maps of the stage (see the top of the file), where the graphics card can hold such a
@@ -317,7 +318,10 @@ class GroundFog(
         house.value = level
     }
 
-    /** Sets the fog for [t], lit by the first of [lamps], seen by [camera]; and works out its maps. */
+    /**
+     * Sets the fog for [t], lit by the first of [lamps], and works out its maps ([camera]: any, a map fills its
+     * picture whatever the camera sees). How the sheets show to the camera is [follow]'s.
+     */
     fun update(t: Double, lamps: List<Lamp>, camera: Camera) {
         time.value = t
 
@@ -333,6 +337,18 @@ class GroundFog(
             cosines[i] = cos(light.angle)
         }
 
+        // the maps are worked out only while the fog is there: given way to a land, it costs nothing
+        if (present > 0.0) {
+            maps?.draw(camera)
+        }
+    }
+
+    /**
+     * Shows the sheets to the [camera]: how far each fades and when it is drawn go by where the camera stands. Call
+     * it once the camera stands where this frame is seen from, after [update]: on a cut the sheets then stand for
+     * the new place at once (till 2026-12-19 they stood for the old one for a frame, KLANG-00543).
+     */
+    fun follow(camera: Camera) {
         val share = quality.share
         val seenFrom = across(camera.position)
         // behind the mesh the sheets are drawn about the mesh (FENCE_ORDER), each by how far before or behind it it
@@ -351,11 +367,6 @@ class GroundFog(
             // drawn from the far side toward the camera: from the floor up when it looks from above, from the back
             // toward the band when it looks from the front
             layer.mesh.drawOrder = first + (if (seenFrom > at) 1 else -1) * at * 10
-        }
-
-        // the maps are worked out only while the fog is there: given way to a land, it costs nothing
-        if (present > 0.0) {
-            maps?.draw(camera)
         }
     }
 

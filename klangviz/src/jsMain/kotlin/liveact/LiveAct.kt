@@ -746,7 +746,7 @@ class LiveAct(ctx: Ctx<Props>) : Component<LiveAct.Props>(ctx) {
      *    lamps, the time of day, the lands, the fog and its maps, the mirror, the sky, the crowd), the band's own light
      *    at the stage's level, Sirene's eyes in her shadow (`?eyes=shadow`) and the lacquer's room (`?skin=lacquer`).
      * 4. [placeCamera]: reads the band as posed and [Stage.ghostPull]; writes the camera and the scene's fog
-     *    ([View.look]), what goes with the camera ([Stage.follow]: the sky, the fence), then the cut: [viewer], the
+     *    ([View.look]), what goes with the camera ([Stage.follow]: the sky, the fence, the fog's sheets), then the cut: [viewer], the
      *    lens and the camera's speed, and at a cut maybe the pixels.
      * 5. [housekeeping]: the measuring run's step (which may change the picture's qualities and the look), the
      *    counting and judging of the frames (which may change the pixels or the oversampling), the line at the top.
@@ -760,8 +760,8 @@ class LiveAct(ctx: Ctx<Props>) : Component<LiveAct.Props>(ctx) {
      * - L3: the frontwoman's reach reads [Stage.shadowReach] of the last frame: the same.
      * - L4: the looks at the camera aim at [viewer], copied after the last frame's look: the camera comes after the
      *   bodies that look at it.
-     * - L5: the ground fog's sheets fade and are sorted by where the camera stood in the last frame (the fog in
-     *   [lightWorld], the camera in [placeCamera]): looked at on its own, KLANG-00543 step 2.
+     * - L5: none any more (2026-12-19): the ground fog's sheets fade and are sorted in [Stage.follow], once the
+     *   camera stands (till then by where it stood in the last frame).
      * - L6: the sky and the crowd read the pixels' size before this frame's cut or judging may change it: they are
      *   lit with the stage, and one frame at the old size is not seen.
      * - L7: the ground fog's maps read the front lamp's shadow map as the last drawing made it (three.js draws the

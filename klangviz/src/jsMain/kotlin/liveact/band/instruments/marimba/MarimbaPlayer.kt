@@ -24,9 +24,11 @@ import io.peekandpoke.klang.viz.liveact.band.hand.HandPreset
 import io.peekandpoke.klang.viz.liveact.band.hand.HeldLine
 import io.peekandpoke.klang.viz.liveact.band.hand.Vec3
 import io.peekandpoke.klang.viz.liveact.band.instruments.GlowFlash
+import io.peekandpoke.klang.viz.liveact.band.instruments.HIT_SNAP
 import io.peekandpoke.klang.viz.liveact.band.instruments.StickHold
 import io.peekandpoke.klang.viz.liveact.band.instruments.StickPose
 import io.peekandpoke.klang.viz.liveact.band.instruments.Stroke
+import io.peekandpoke.klang.viz.liveact.band.instruments.elbowFor
 import io.peekandpoke.klang.viz.liveact.band.instruments.gripStick
 import io.peekandpoke.klang.viz.liveact.band.instruments.holdStick
 import io.peekandpoke.klang.viz.liveact.band.instruments.strokeAt
@@ -254,6 +256,9 @@ class MarimbaPlayer(
         val crossed = crossing?.at(t = t, plays = notes, rises = (READY + RISE) * cycle, falls = DONE + FALL, arrives = arrives) ?: 0.0
         val bones = crossed * (1 - up)
 
+        // how far each hand's heads are pulled back toward the shoulder as they rise (the stroke's own, see strokeAt):
+        // where they land is that much further out
+        val pulls = mutableMapOf<Side, Vector3>()
         val strokes = listOf(Side.L, Side.R).associateWith { side ->
             val shoulder = rig.shoulder.getValue(side)
             val pose = strokeAt(
@@ -266,6 +271,7 @@ class MarimbaPlayer(
                 hover = 0.25,
             )
 
+            pulls[side] = vec((pose.tip.x - pose.aim.x) * up, 0.0, (pose.tip.z - pose.aim.z) * up)
             pose.tip.y += hover
 
             val down = vec(shoulder.x + 0.05 * side.sign * s, rig.pelvis.y - 0.34 * s, 0.14 * s)
@@ -373,21 +379,43 @@ class MarimbaPlayer(
             // the hand holds both: it reaches for the place between the two heads, each of them about a mallet's hold
             // away. Each mallet is then set from its head, so the head is where the blow asks whatever the angle
             // between the two; only where the hand holds the shaft gives a little
+            val out = rig.dir(0.6 * side.sign, -1.0, -0.5)
+            val reach = sqrt(max(0.25 * held * held, held * held - half.lengthSq()))
+            // the elbow stays where it is as the heads land: the forearm and the wrist strike, as the drummer's do
+            // (the maintainer, 2026-12-19: "The elbows must stay in place and only the forearm should move.
+            // Currently it looks a little like stabbing"). It is where the arm has it with the heads down on the
+            // bars, and goes with the arm's reach for the lifted heads only a little
+            val landing = hand.tip.clone().sub(pulls.getValue(side)).also { it.y = min(it.y, hand.aim.y + hover) }
+
+            fun elbowAt(at: Vector3, wrist: Double): Vector3 = elbowFor(
+                rig = rig,
+                side = side,
+                tip = at,
+                bend = wrist,
+                length = marimba.malletLength,
+                pole = out,
+                reach = reach,
+                lead = hold.lead,
+            )
+
+            val elbow = elbowAt(at = landing, wrist = -HIT_SNAP * up).lerp(elbowAt(at = hand.tip, wrist = hand.bend), ELBOW_GOES)
             val grip = holdStick(
                 rig = rig,
                 side = side,
                 tip = hand.tip,
                 bend = hand.bend,
                 length = marimba.malletLength,
-                pole = rig.dir(0.6 * side.sign, -1.0, -0.5),
-                reach = sqrt(max(0.25 * held * held, held * held - half.lengthSq())),
+                pole = out,
+                reach = reach,
                 lead = hold.lead,
+                elbow = elbow,
             )
             val heads = listOf(1.0, -1.0).map { way -> rig.root.localToWorld(hand.tip.clone().addScaledVector(half, way)) }
+            // the hand takes the mallets with the arm bent toward that elbow, so it stays there
             val pole = if (bones > 0) {
                 crossMallets(side = side, grip = grip, heads = heads, share = bones)
             } else {
-                rig.dir(0.6 * side.sign, -1.0, -0.5)
+                elbow.clone().sub(rig.at("elbow$side"))
             }
             // the fingers round the two: the hand along the way between them, the palm on the side of their plane
             // that faces down
@@ -539,6 +567,9 @@ class MarimbaPlayer(
 
         /** Where along a mallet the hand holds it, from its head, as a share of its length. */
         private const val GRIP = 0.80
+
+        /** How much of the arm's reach for the lifted heads the elbow takes in a stroke: almost none (as the drummer's). */
+        private const val ELBOW_GOES = 0.1
 
         /** How far apart across the instrument the two hands' inner heads stay at least, as a share of her scale. */
         private const val BETWEEN_HANDS = 0.035

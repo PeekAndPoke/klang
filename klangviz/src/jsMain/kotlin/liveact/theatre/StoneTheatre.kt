@@ -686,20 +686,28 @@ $NUMBERS
   const float DOOR_HALF = 0.62;
   const float DOOR_SPRING = 1.0;
   // What is seen through a doorway at [u] (across it and up, in metres) looking along [d] (across, up, in) from [off]
-  // m away: a tunnel as wide and as high as the doorway, with a small light of the theatre's kind far inside it and
+  // m away: a tunnel as wide and as high as the doorway, vaulted as its arch, with a small light of the theatre's kind far inside it and
   // its glow on the walls. Not built: worked out from the look alone, so it has depth as the camera moves and costs no shape.
   vec3 tunnel(vec2 u, vec3 d, float seed, float off) {
     const vec3 BLACK = vec3(0.003, 0.003, 0.005);
     if (d.z < 0.02) {
       return BLACK;
     }
-    // where the look meets a side, the floor or the roof, or the tunnel's end
+    // where the look meets a side or the floor, or the vault above them (a half barrel on the sides, as the
+    // doorway's arch: the glow on it follows the arch; a flat roof showed as a rectangle of light in a round
+    // doorway, the maintainer, 2026-12-19), or the tunnel's end
     float sx = d.x >= 0.0 ? 1.0 : -1.0;
-    float sy = d.y >= 0.0 ? 1.0 : 0.0;
     float roof = DOOR_SPRING + DOOR_HALF;
     float tx = (sx * DOOR_HALF - u.x) / (sx * max(abs(d.x), 1e-4));
-    float ty = (sy * roof - u.y) / ((sy * 2.0 - 1.0) * max(abs(d.y), 1e-4));
-    float t = min(min(tx, ty), TUNNEL_DEEP / d.z);
+    float ty = d.y < 0.0 ? u.y / max(-d.y, 1e-4) : 1e9;
+    float t = min(tx, ty);
+    if (u.y + d.y * t > DOOR_SPRING) {
+      vec2 o = u - vec2(0.0, DOOR_SPRING);
+      float a = max(dot(d.xy, d.xy), 1e-8);
+      float b = dot(o, d.xy);
+      t = (-b + sqrt(max(b * b - a * (dot(o, o) - DOOR_HALF * DOOR_HALF), 0.0))) / a;
+    }
+    t = min(t, TUNNEL_DEEP / d.z);
     vec3 from = vec3(u, 0.0);
     // (held on the tunnel's faces: a sum's last digit would put the floor now over, now under a course's joint)
     vec3 hit = clamp(from + d * t, vec3(-DOOR_HALF, 0.0, 0.0), vec3(DOOR_HALF, roof, TUNNEL_DEEP));

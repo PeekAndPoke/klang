@@ -932,10 +932,11 @@ class Stage(
         )
     }
 
-    /** What goes with the camera (the sky): call it once the camera stands where this frame is seen from. */
+    /** What goes with the camera (the sky, the fence, the fog's sheets): call it once the camera stands where this frame is seen from. */
     fun follow() {
         sky?.follow(camera)
         fence?.follow(camera)
+        groundFog?.follow(camera)
     }
 
     /** How long ago the bass drum was last hit at [t], in seconds; null before its first hit and without a song. */
