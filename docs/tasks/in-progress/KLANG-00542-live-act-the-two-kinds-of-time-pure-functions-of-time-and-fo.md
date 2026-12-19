@@ -194,7 +194,13 @@ What stands in the code now (see `ShowStep.kt`, `Follower.kt`, `klangviz/MEMORY.
 
 Found on the way, open: in the app the show's time is the audio's last report and moves in steps of about 21 ms, so
 at 120 frames a second most frames draw the same moment as the one before. Put to the maintainer: the show's clock
-runs on between two reports and is steered by them. Not decided.
+runs on between two reports and is steered by them.
+
+Built behind a switch, 2026-12-19 (the maintainer: "continue with everything that is straight forward"):
+`?clock=smooth` makes the show's time `SmoothTime` (`sound/SmoothTime.kt`): on by the page's clock between two
+reports, steered by a twentieth of its distance to the report with each picture, never backward; a report more than
+a quarter of a second off (a skip, a jump) is taken at once; music that stands gives its report. Without the switch
+nothing changes. Open: the maintainer's comparison on a 120 Hz screen, then on by default or not.
 
 The test of a running show (2026-12-18): `?t=120&lead=6,30` on the demo host plays the last 6 seconds before the
 frozen time in frames of a fixed length and stands then (`Lead.kt`); `same.py` with `LEAD=6` compares two frame

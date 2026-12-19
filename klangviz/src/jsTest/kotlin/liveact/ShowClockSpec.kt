@@ -362,6 +362,42 @@ class ShowClockSpec : StringSpec({
         next.calls shouldBe listOf("play", "release")
     }
 
+    "with the smooth clock: music that stands gives its report, and the next song's time begins anew" {
+        val first = Asked()
+        val next = Asked()
+        val clock = ShowClock(show = Show(seed = 1, music = Counted(first)), notice = null, intro = 0.0, smooth = true)
+
+        try {
+            window.dispatchEvent(Event("click"))
+            clock.showTime() shouldBe 0.0
+            first.time = 30.0
+            clock.showTime() shouldBe 30.0
+
+            // paused a little before where the time stood: the report itself, not held at the time before
+            first.standing = true
+            first.time = 29.9
+            clock.showTime() shouldBe 29.9
+
+            // the first song is a tenth of a second in when it is let go, and the next begins at 0
+            first.standing = false
+            first.time = 0.1
+            clock.showTime() shouldBe 0.1
+            clock.hush()
+
+            val after = clock.showTime()
+
+            clock.changeTo(music = Counted(next), at = after)
+            clock.showTime() shouldBe after
+            next.time = 0.0
+            clock.showTime() shouldBe after
+            // and the song's moment is under the smooth time too
+            next.time = 5.0
+            clock.showTime() shouldBe after + 5.0
+        } finally {
+            clock.dispose()
+        }
+    }
+
     "a song that begins later is waited for on the show's running time, and a frozen show changes nothing" {
         val first = Asked()
         val next = Asked()

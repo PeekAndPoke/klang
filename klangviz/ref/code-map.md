@@ -39,7 +39,7 @@ Where they are read (KLANG-00547): once, at the edge, into plain values; no part
 - Two kinds: what a concert would choose (the look, the opening, the seed) and the tools for trials (`Trials`, the frozen time).
   Which of them a concert's DSL takes over is KLANG-00535's question.
 The main ones:
-- Show: `seed=` (the performance's seed), `t=` (freeze the show at that second, for stills), `lead=6,30` (with `t=`: play the last 6 s before it in frames of a fixed length, for the test of a running show), `test` (test notes, no song),
+- Show: `seed=` (the performance's seed), `t=` (freeze the show at that second, for stills), `lead=6,30` (with `t=`: play the last 6 s before it in frames of a fixed length, for the test of a running show), `test` (test notes, no song), `clock=smooth` (the show's time runs on between the music's reports, to compare),
   `meet=` (the Meet the Band view in the demo page).
 - Picture: `quality=low|medium|high|max` (sets fog, shadows, reflections), `fog=`, `shadows=`, `reflections=`, `oversample=0.5|1|2|4`,
   `sharp`, `soft`, `nohud`.

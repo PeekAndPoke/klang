@@ -8,6 +8,7 @@ package io.peekandpoke.klang.viz.liveact
 import io.peekandpoke.klang.viz.liveact.lights.LightsUp
 import io.peekandpoke.klang.viz.liveact.lights.WorldLook
 import io.peekandpoke.klang.viz.liveact.sound.Music
+import io.peekandpoke.klang.viz.liveact.sound.SmoothTime
 import io.peekandpoke.klang.viz.liveact.sound.Transport
 import io.peekandpoke.klang.viz.liveact.sound.TransportControls
 import kotlinx.browser.window
@@ -38,6 +39,9 @@ import kotlin.math.min
  * A show can go from one song to the next without ending ([hush], [changeTo]): its time then runs on by the page's
  * clock between the two, and with the next song's music from the moment that song begins.
  *
+ * [smooth]: the music's time runs on between its reports (`?clock=smooth`, [SmoothTime]); without it the show's time
+ * is the report, which moves in steps.
+ *
  * [opens]: the show opens (`?opening=ember`, [WorldLook.opens]): its light comes up from pitch black as the band walks
  * in ([houseAt], [LightsUp]).
  */
@@ -47,7 +51,11 @@ class ShowClock(
     private val intro: Double,
     private val begun: Boolean = false,
     private val opens: Boolean = false,
+    smooth: Boolean = false,
 ) {
+    /** The music's time made smooth, where the show asks for it ([SmoothTime]); null: the time as reported. */
+    private val smoothed: SmoothTime? = if (smooth) SmoothTime() else null
+
     /**
      * What plays the music, listened to from here until [dispose]: the stage's time is its time once it runs. A
      * frozen show and one without a song do not listen at all.
@@ -118,6 +126,7 @@ class ShowClock(
         }
 
         hush()
+        smoothed?.anew()
         transport = music.listen()
         controls = transport?.controls
         nextAt = at
@@ -203,7 +212,9 @@ class ShowClock(
         val controls = controls
 
         if (playing || controls == null) {
-            return songAt + transport.time
+            val reported = transport.time
+
+            return songAt + (smoothed?.at(reported = reported, now = now() / 1000, stands = transport.paused) ?: reported)
         }
 
         val since = introAt ?: return -intro
@@ -224,7 +235,8 @@ class ShowClock(
      * [Show.lead], once it has come there); music that is paused (or, the
      * app's, not heard yet: a followed song before it begins); and the wait for the click before the walk-in began. It
      * runs between two songs and without a song (on the page's clock), during the walk-in, and while the music plays,
-     * also where its time moves in steps from report to report or holds at the song's start until the sound is heard.
+     * also where its time moves in steps from report to report or holds at the song's start until the sound is heard
+     * (without `?clock=smooth`; with it the time runs on between the reports, [SmoothTime]).
      */
     fun stands(): Boolean {
         if (show.frozen != null) {

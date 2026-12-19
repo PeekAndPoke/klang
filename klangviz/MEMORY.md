@@ -178,6 +178,7 @@ gates the band's shadows).
 
 ## History
 
+- 2026-12-19: `?clock=smooth`: the show's time runs on between two reports of the music's time (`SmoothTime`), off by default, to compare (KLANG-00542).
 - 2026-12-19: the ground fog's sheets follow this frame's camera (`GroundFog.follow`, lag L5 gone, KLANG-00543); Rune's elbows stay still in a stroke, as the drummer's; a doorway's tunnel is vaulted as its arch.
 - 2026-12-18: the flight to the mixing desk picks one of three places by the seed, 4 m left of the middle stair, on it, or 4 m right as before (`Flight.desk`).
 - 2026-12-18: a played string swings and is lit only along its sounding part, bridge to fret (`StringSwing`, `StrungInstrument.play`; KLANG-00532, point 4).

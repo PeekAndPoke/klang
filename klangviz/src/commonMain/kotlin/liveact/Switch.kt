@@ -39,6 +39,12 @@ enum class Switch(val key: String) {
      */
     Meet("meet"),
 
+    /**
+     * `?clock=smooth`: the show's time runs on between two reports of the music's time (`SmoothTime`, KLANG-00542),
+     * to compare with the time as reported (without it, or with any other value).
+     */
+    Clock("clock"),
+
     // The picture
 
     /**

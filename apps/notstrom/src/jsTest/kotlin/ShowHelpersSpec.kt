@@ -241,5 +241,8 @@ class ShowHelpersSpec : StringSpec({
         keepsTest("?opening=off&dev") shouldBe true
         keepsTest("?opening=night&nostrobe") shouldBe true
         keepsTest("?opening=ember&seed=3") shouldBe false
+        // nor does the smooth clock: it changes which moment a frame draws, not what drawing it costs
+        keepsTest("?clock=smooth") shouldBe true
+        keepsTest("?clock=smooth&fog=off") shouldBe false
     }
 })

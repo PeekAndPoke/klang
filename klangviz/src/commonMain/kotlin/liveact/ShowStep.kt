@@ -10,7 +10,8 @@ import kotlin.math.min
 /**
  * One frame's step on the show's clock (KLANG-00542): the show's time [t] in seconds; the show's time since the frame
  * before [dt], which is 0 while the show stands, and also in a running show between two of the music's reports (its
- * time moves in steps, every 20 ms or so, and holds at a song's start until the sound is heard); and whether this
+ * time moves in steps, every 20 ms or so, and holds at a song's start until the sound is heard; not so with
+ * `?clock=smooth`, see `SmoothTime`); and whether this
  * frame [settle]s: every [Follower] then forgets the way it came and stands where it would come to rest for this
  * frame's targets (its [dt] is 0).
  *

@@ -128,7 +128,8 @@ val APP_SWITCHES: Set<String> = setOf(Switch.NoStrobe.key, Switch.NoHud.key, Swi
  * ([NOT_KEPT] says so on the result screen). Keys that name no switch (`?fbclid=...`, `?utm_source=...`, from a shared link) cannot change
  * the picture and do not count; nor does `?look=new`, which only names the look notstrom shows anyway ([NEW_LOOK]),
  * nor `?opening=` of any value: the opening is drawn before the song only, and the test's stage stands frozen at the
- * song's start, where no show opens ([OPENING]).
+ * song's start, where no show opens ([OPENING]); nor `?clock=`, which changes which moment a frame draws and not
+ * what drawing it costs.
  */
 fun keepsTest(query: String): Boolean =
     query.removePrefix("?").split("&").filter { it.isNotEmpty() }.none { part ->
@@ -136,6 +137,7 @@ fun keepsTest(query: String): Boolean =
 
         key !in APP_SWITCHES &&
             key != Switch.Opening.key &&
+            key != Switch.Clock.key &&
             part != "${Switch.Look.key}=$NEW_LOOK" &&
             Switch.entries.any { it.key == key }
     }

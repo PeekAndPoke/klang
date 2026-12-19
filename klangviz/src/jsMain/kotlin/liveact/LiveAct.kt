@@ -715,6 +715,7 @@ class LiveAct(ctx: Ctx<Props>) : Component<LiveAct.Props>(ctx) {
                 intro = score.plot.intro,
                 begun = props.walkInAtOnce,
                 opens = opening != WorldLook.Off,
+                smooth = props.switches[Switch.Clock] == "smooth",
             )
 
             clock.start()
