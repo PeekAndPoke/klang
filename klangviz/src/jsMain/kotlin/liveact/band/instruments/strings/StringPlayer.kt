@@ -212,6 +212,7 @@ class StringPlayer(
     private val bang: Double = bearing?.bang ?: 0.2
     private val bounce: Double = bearing?.bounce ?: 0.03
     private val step: Double = bearing?.step ?: 0.0
+    private val ahead: Double = bearing?.ahead ?: Bearing.AHEAD
 
     /** When the player straightens up from the instrument, where their sheet has it; never without. */
     private val straighten: Straighten? = skills.filterIsInstance<Straighten>().firstOrNull()
@@ -637,7 +638,7 @@ class StringPlayer(
         val at = waist.clone()
             .addScaledVector(rig.dir(mirror, 0.0, 0.0), -0.13 * s)
             .addScaledVector(rig.dir(0.0, 1.0, 0.0), k.hang * s)
-            .addScaledVector(rig.dir(0.0, 0.0, 1.0), 0.17 * s)
+            .addScaledVector(rig.dir(0.0, 0.0, 1.0), ahead * s)
 
         if (seated > 0) {
             when (lap) {

@@ -88,6 +88,12 @@ data class Character(val seed: Double, val traits: Traits, val wildness: Int, va
 /**
  * How a member carries themselves over an instrument on a strap: [lean], how the trunk leans (back is negative);
  * [bang], how much the head goes; [bounce], how far the hips dip on the beat; [step], how much they dance from one
- * leg to the other, two beats on each (0: the feet stay planted; 1: the weight goes right over each leg in turn).
+ * leg to the other, two beats on each (0: the feet stay planted; 1: the weight goes right over each leg in turn);
+ * [ahead], how far before the chest the instrument hangs, in the figure's own measure (a slim figure wears it closer).
  */
-data class Bearing(val lean: Double, val bang: Double, val bounce: Double, val step: Double = 0.0)
+data class Bearing(val lean: Double, val bang: Double, val bounce: Double, val step: Double = 0.0, val ahead: Double = AHEAD) {
+    companion object {
+        /** How far before the chest an instrument on a strap hangs where a member has no bearing of their own. */
+        const val AHEAD = 0.17
+    }
+}

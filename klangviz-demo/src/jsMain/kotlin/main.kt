@@ -14,6 +14,7 @@ import io.peekandpoke.klang.viz.liveact.Switches
 import io.peekandpoke.klang.viz.liveact.band.Player
 import io.peekandpoke.klang.viz.liveact.scores.DER_SCHMETTERLING
 import io.peekandpoke.klang.viz.liveact.scores.KOKON
+import io.peekandpoke.klang.viz.liveact.scores.NOCH_SELTSAMERE_DINGE
 import io.peekandpoke.klang.viz.liveact.song.Recording
 import io.peekandpoke.klang.viz.liveact.song.Song
 import io.peekandpoke.klang.viz.liveact.sound.Loudness
@@ -94,8 +95,10 @@ fun main() {
             // the demo serves its figures fresh from the build: its version is a fixed word
             // (`?score=kokon`: Kokon's band and places, to look at them; its song is not recorded here, so with
             // `?test` they play the test notes, and without it they stand)
+            // (`?score=dinge`: Noch seltsamere Dinge's band, which stands, Sirene with a guitar; with `?test` too)
             val kokon = window.location.search.contains("score=kokon")
-            val own = if (kokon) KOKON else DER_SCHMETTERLING
+            val dinge = window.location.search.contains("score=dinge")
+            val own = if (kokon) KOKON else if (dinge) NOCH_SELTSAMERE_DINGE else DER_SCHMETTERLING
 
             LiveAct(show = show, score = own, switches = switches, models = MODELS, version = "dev", changes = changes)
         }

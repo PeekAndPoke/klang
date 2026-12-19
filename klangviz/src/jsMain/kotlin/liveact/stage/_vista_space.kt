@@ -5,10 +5,13 @@
 
 package io.peekandpoke.klang.viz.liveact.stage
 
+import io.peekandpoke.klang.viz.liveact.theatre.Heading
 import io.peekandpoke.klang.viz.liveact.theatre.Sky
 import io.peekandpoke.klang.viz.liveact.theatre.TheatreTiers
 import io.peekandpoke.klang.viz.liveact.toFixed
 import kotlin.math.PI
+import kotlin.math.atan2
+import kotlin.math.floor
 
 /**
  * The dome over the theatre afloat in space ([VistaLook.Space]): its radius round the stage's middle, in metres (wide
@@ -28,6 +31,17 @@ internal const val WINDOW_ROUND = 4.0
 internal const val SILL = 0.44
 
 internal const val SPACE_DECK = 0.012
+
+/**
+ * Where the white dwarf stands: as high as the night's moon, in the middle of the window the moon stands in or beside
+ * (the ribs stand a step apart, one straight ahead). The moon itself stands over a stair that runs all the way down
+ * ([Sky.MOON]), and the dome has a rib at every such stair, so the dwarf at the moon's own place stood behind a rib
+ * (the maintainer, 2026-12-19: "the sun/moon now sits directly behind the window-frame").
+ */
+internal val DWARF: Heading = Heading.of(
+    round = (floor(atan2(Sky.MOON.x, Sky.MOON.z) / (2 * PI / RIBS)) + 0.5) * (2 * PI / RIBS),
+    high = Sky.MOON.height,
+)
 
 /**
  * How high space's dome is, as a share of its radius [DOME] (the maintainer, 2026-12-14: "maybe 75%"; 2026-12-15: "The
@@ -53,8 +67,8 @@ internal const val METEOR = 9.0
  * (`vSpaceLand`). Space has no [FarLand]: its pass draws it whole.
  */
 internal val VISTA_SPACE_GLSL = """
-// 5: space all round, seen through the glass of a dome: a nebula of magenta and deep blue, stars, a white dwarf where
-// the moon would be, a red planet low on the left, now and then a shooting star; the dome's dark ribs with cool
+// 5: space all round, seen through the glass of a dome: a nebula of magenta and deep blue, stars, a white dwarf beside
+// where the moon would be, a red planet low on the left, now and then a shooting star; the dome's dark ribs with cool
 // running lights rise from its rim and end in a ring of light short of the top, the crown open (the sky always seen, no
 // roof), a lit bar at the foot from rib to rib; inside it a dark deck (VistaLook.Space)
 // the gas, made once into the toolbox's picture (NEBULA_GLSL); the noise for the stars' random numbers
@@ -81,7 +95,7 @@ vec3 vStarLayer(vec3 dir, float k, float share) {
   return tint * b * exp(-d * d / wide) * (0.85 + 0.15 * sin(uVistaTime * (1.0 + 3.0 * h) + h * 60.0));
 }
 
-// a planet, large and low behind the stage on the left, lit by the white dwarf where the night's moon stands (the
+// a planet, large and low behind the stage on the left, lit by the white dwarf (DWARF) (the
 // maintainer, 2026-12-15: "the lighting of the planet has to match the position where the 'sun' ... stands"; the
 // dwarf so far off that its light comes along one direction), its night side turned away from it: a red desert
 // world, no ring (the maintainer, 2026-12-15: "I also would somehow prefer Mars of Saturn (which is too clichee i
@@ -89,7 +103,7 @@ vec3 vStarLayer(vec3 dir, float k, float share) {
 // its light and how much of the pixel it covers
 vec4 vPlanet(vec3 dir) {
   vec3 at = normalize(vec3(-0.42, 0.14, -0.9));
-  vec3 light = normalize(vec3(${Sky.MOON.x.toFixed(4)}, ${Sky.MOON.y.toFixed(4)}, ${Sky.MOON.z.toFixed(4)}));
+  vec3 light = normalize(vec3(${DWARF.x.toFixed(4)}, ${DWARF.y.toFixed(4)}, ${DWARF.z.toFixed(4)}));
   float sinR = sin(${PLANET.toFixed(3)});
   float cosA = dot(dir, at);
   // the pixel's place on the planet's disc, 0 in its middle, 1 at its edge, and the planet's normal there (the planet
@@ -133,9 +147,9 @@ vec3 vSpaceLand(vec3 eye, vec3 dir, out float cover) {
   vec3 c = vNebulaAt(dir, uVistaTime);
   vec3 stars = vStarLayer(dir, 90.0, 0.93) + 0.5 * vStarLayer(dir, 220.0, 0.97) + 2.5 * vStarLayer(dir, 28.0, 0.985);
   c += (stars + vec3(0.9, 0.95, 1.0) * 1.5 * vMeteor(dir)) * (1.0 - 0.6 * clamp(length(c) * 3.0, 0.0, 1.0));
-  // the white dwarf where the night's moon stands (Sky.MOON, where the flight's stop looks up): a hard white disc and
-  // a wide cold glare
-  vec3 toDwarf = normalize(vec3(${Sky.MOON.x.toFixed(4)}, ${Sky.MOON.y.toFixed(4)}, ${Sky.MOON.z.toFixed(4)}));
+  // the white dwarf, in the window beside where the night's moon stands (DWARF): a hard white disc and a wide cold
+  // glare
+  vec3 toDwarf = normalize(vec3(${DWARF.x.toFixed(4)}, ${DWARF.y.toFixed(4)}, ${DWARF.z.toFixed(4)}));
   float a = acos(clamp(dot(dir, toDwarf), -1.0, 1.0));
   float disc = 1.0 - smoothstep(0.030, 0.034, a);
   c += vec3(0.9, 0.95, 1.0) * (disc * 3.0 + 0.5 * exp(-a * 16.0) + 0.12 * exp(-a * 3.5));

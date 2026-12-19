@@ -44,7 +44,10 @@ val SIRENE: Member = Member(
             parts = Traits.Parts(head = 1.0, trunk = 1.0, knees = 1.0, sway = 1.0),
         ),
     ),
-    bearing = null,
+    // upright and proud over the guitar, a little back from it, and the guitar close to her (the maintainer,
+    // 2026-12-19: "She needs to be more upright... proud", "the guitar a bit closer to her body"); the head and the
+    // hips go as they do for one without a bearing of their own
+    bearing = Bearing(lean = -0.05, bang = 0.2, bounce = 0.03, ahead = 0.13),
     // in the order of rank: she answers a look; she stares at the camera seldom and long (a chance every 23 s, a third
     // of them taken, held four to six seconds, and then not again for 30 s); she glances at one of the band (a chance
     // every 14 s, half of them taken, there a second or two); she looks at nothing (a chance every 19 s, half of them

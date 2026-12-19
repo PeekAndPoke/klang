@@ -41,8 +41,8 @@ enum class VistaLook(val word: String, val kind: Int, val around: Surrounding?) 
     Abbey("abbey", 4, Surrounding.Ruins),
 
     /**
-     * Space all round, through the glass of a dome: a nebula of magenta and deep blue, stars, a white dwarf where the
-     * night's moon stands, a red planet low on the left (a ringed one until 2026-12-15), now and then a shooting star;
+     * Space all round, through the glass of a dome: a nebula of magenta and deep blue, stars, a white dwarf beside where
+     * the night's moon stands, a red planet low on the left (a ringed one until 2026-12-15), now and then a shooting star;
      * the dome's dark ribs with running lights end in a ring short of the top, the crown open; inside it a dark deck, a
      * lit bar at the foot from rib to rib, none across a rib (until 2026-12-15 a ring of lights where the plateau
      * ends) (the maintainer, 2026-12-13, after the concept art "the void cathedral": "the idea stands", and of its
