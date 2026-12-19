@@ -472,6 +472,9 @@ class Around(private val scene: Scene) {
         private val SIDE_FRAGMENT = """
   uniform sampler2D uNear, uDeep;
   uniform vec3 uPick, uCold, uWarm;
+  // what the forest's trees keep of the light on them: a little green, so the wood is not all one tone (the
+  // maintainer, 2026-12-19)
+  const vec3 FOREST_TINT = vec3(0.72, 1.0, 0.84);
   uniform vec2 uReach;
   uniform float uWay, uHigh, uEdge, uShow, uFall, uGain, uHides, uSink;
   varying vec3 vWorld;
@@ -508,6 +511,8 @@ class Around(private val scene: Scene) {
     seen += (1.0 - seen.a) * next;
     if (seen.a < 0.003) discard;
     vec3 light = mix(uCold, uWarm, step(0.0, uWay));
+    // (the forest's trees a little green: FOREST_TINT)
+    light *= mix(vec3(1.0), FOREST_TINT, uPick.r);
     gl_FragColor = vec4(light * seen.rgb * uGain * uShow, seen.a * uShow);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
@@ -522,6 +527,9 @@ class Around(private val scene: Scene) {
         private val FRAGMENT = """
   uniform sampler2D uMap, uDeep, uRelief, uCarvings;
   uniform vec3 uPick, uCold, uWarm;
+  // what the forest's trees keep of the light on them: a little green, so the wood is not all one tone (the
+  // maintainer, 2026-12-19)
+  const vec3 FOREST_TINT = vec3(0.72, 1.0, 0.84);
   uniform vec2 uMetres, uGrain, uTexel, uCarvingsTexel;
   uniform float uBelow, uShow, uFoot, uFall, uGain, uSpread, uRound, uRough, uCarve, uCut, uGold;
   varying vec2 vUv;
@@ -613,6 +621,8 @@ class Around(private val scene: Scene) {
       float groove = uPick.b * near.z * smoothstep(0.44, 1.0, cut(vUv));
       light += vec3(1.0, 0.72, 0.30) * groove * uGold * dot(light, vec3(0.3333)) * smoothstep(${AroundLight.TRACE.toFixed(2)}, 0.6, uShow);
     }
+    // (the forest's trees a little green: FOREST_TINT)
+    light *= mix(vec3(1.0), FOREST_TINT, uPick.r);
     gl_FragColor = vec4(light * uGain * uShow, there * uShow);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
