@@ -39,7 +39,7 @@ let pickupSingle = Ign.fn(x => x
 
 // Humbucker at the bridge: a lower, broader resonance, fat and dark, hot output that pushes the amp harder.
 let pickupHumbucker = Ign.fn(x => x
-  .lowpass(3260, 1.35)                              // the peak, low and wide
+  .lowpass(3700, 1.20)                              // the peak, low and wide
   .mul(1.3))                                       // hot output
 
 // Humbucker at the neck: darker still, and the neck position cancels the 4th harmonic (the hollow, woody tell).
@@ -440,12 +440,14 @@ let melodyBus = x => x.cylinder(1).katalyst(melodyAmp)
 
 // The rhythm guitarists' cylinder: guitars 2 and 3 play through ONE amp. Everything the cylinder does is written here
 // once, so the two never write different bus settings (only the newest voice's would be heard).
-let rhythmBus = x => x.cylinder(2).katalyst(rhythmAmp)
+let rhythmBus = x => x.cylinder(2)
+  .gain(0.5)
+  .katalyst(rhythmAmp)
   // How hard the amp is hit: the maintainer's by ear. Two guitars feed one amp now, and one compressor.
   // One amp, one wood: the maintainer's by ear. Maple was guitar 2's, mahogany guitar 3's.
   .body(material = "maple", wet = 0.15)
   .compressor(threshold = -14.9, ratio = 4, knee = 6, attack = 0.001, release = beats(0.1))
-  .katp("gain.gain", 0.35)
+  .katp("gain.gain", 0.55)
 
 // THE SONG: the parts, then the arrangement  -----------------------------------------------------------------------------------------------------------------
 
@@ -455,7 +457,7 @@ export guitarDyna = (s) => "0.98!2 0.75!2 0.82!2 0.75!2  0.85!2 0.75!2 0.87!2 0.
   .sub(perlin(0.00, 0.05).seed(s)).mul("[1.00 0.90 0.95 0.90  1.00 0.90 0.95 0.90]")
 export guitarClip = (s) => "<0.97!30 0.87 0.84 0.97!30 0.85 0.82 0.97!30 0.84 0.81>"
   .sub("<[0.0!7 0.05] [0.0!7 0.06] [0.0!7 0.05] [0.0!7 0.07]>").add(perlin(0.02, 0.04).slow(8).seed(s))
-export guitarDecay = (s) => "5.0".mul(perlin(0.975, 1.025).slow(4).seed(s))
+export guitarDecay = (s) => "8.0".mul(perlin(0.975, 1.025).slow(4).seed(s))
 
 // Lead - Inspired by: Editors - Papillon  --------------------------------------------------------------------------------------------------------------------
 
@@ -464,7 +466,7 @@ export lead_pat =
 
 export lead_shape = x => x.sound(marimba).ply("1|1|1|1|1|1|2".fast(5.sqrt())).adsrOff()
   .velocity(guitarDyna(0)).body(material = "steel", wet = 0.2)
-  .hpf(450, 0.7).lpf(7500, 0.7)
+  .hpf(300, 0.7).lpf(7500, 0.7)
   .pan(0.25).superimpose(pan(0.75)) // . solo()
   .clip(0.80)
 
@@ -544,7 +546,7 @@ export bass_pat =
     [0 0  2 4  0 0 -2 -1] [0 0 2 4       0 0 -2 -1]
     [0 0 -1 3  7 0 -2 -1] [0 0 3 [0 -2]  0 0  0 -1]>/8`
 
-export bass_shape = x => x.velocity("0.98 0.96 0.97 0.96".fast(2)).sound(bassCrack).gain(0.28) // . mute()
+export bass_shape = x => x.velocity("0.98 0.96 0.97 0.96".fast(2)).sound(bassCrack).gain(0.30) // . mute()
     .ignp("sub", 0.90).ignp("harmonics", 1.00).clip("0.90".sub(perlin(0.0, 0.05).slow(8)))  //  . solo()
     .adsr(0.003, 10.00, 0.00, 0.015).hpf(35)
 
@@ -658,7 +660,7 @@ export song = stack(
   , // Master
   master(Katalyst(k => k
     .reverb(0.10, 7.5, 4500)
-    .mul(0.70) // the "saturation" knob
+    .mul(0.75) // the "saturation" knob
     .oversampleAtLeast(8, r => r
       .bands(b => b
         .band(low => low.mul(1.00)).cut(150)
