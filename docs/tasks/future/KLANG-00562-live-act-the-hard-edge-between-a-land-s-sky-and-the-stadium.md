@@ -17,6 +17,10 @@ round, over the night's.
 
 ## Decide before implementing
 
+Decided, 2026-12-19 (the maintainer: "Overlay the skies color to avoid the edge at the end of the fence"): a land's
+sky colours are laid over the whole night sky while the land is present, fading with its presence (KLANG-00537,
+"Decided").
+
 ## The work
 
 Nothing is started. First to be thought through, in the architecture round (KLANG-00534, the frame's order
@@ -34,3 +38,4 @@ KLANG-00543 and what a land is):
 ## History
 
 - 2026-12-17: created.
+- 2026-12-19: decided: the land's sky over the whole night sky.

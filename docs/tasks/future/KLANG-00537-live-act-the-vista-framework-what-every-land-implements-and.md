@@ -325,6 +325,26 @@ Which passes are drawn in the same frames:
   are materials).
 - The shader bodies of the land files were read for their declarations, uniforms and calls, not line by line.
 
+## Decided (the maintainer, 2026-12-19): the default world, and a land's presence
+
+The maintainer: "For step 1 we need some general rule what happens between transition. Today the moon behind the
+stadium is sometimes overdrawn by a fully opaque background during transition. I think we need a 'default' background
+and sky box that is shown when everything else is faded out." And on the three questions put to them: "Yes move
+through the default world. Keep the default ground behind fence for now. Overlay the skies color to avoid the edge at
+the end of the fence".
+
+1. A default world is always there: the stadium's night sky with its stars and moon, and the dark ground behind the
+   fence as the closed wall shows it today. Nothing covers it but a land that is fully present.
+2. Every land has one number, its presence, 0 to 1. All of the land follows it: its sky, its far things, its fog,
+   the band round the eye, what burns at the aisles. At 0 nothing of it is drawn or paid for.
+3. A change of land passes through the default world: the old land goes to 0, then the new one comes from 0. No pass
+   is opaque on its own during a change. (Until now thick fog on the surface behind the fence hid the change.)
+4. A land's sky colours are laid over the whole night sky while it is present, so the edge at the fence's end goes
+   (KLANG-00562). A land that replaces the sky (the wood, space) fades with its presence too.
+
+Proposed order, not yet confirmed: who owns a frame's passes first (the Mac mini's overlap), then one file per land,
+then a land built when first needed.
+
 ## Questions for the round
 
 - The contract: what a land must give (its pass, its things, its offers, its surrounding, its look in the theatre),
@@ -350,3 +370,4 @@ Which passes are drawn in the same frames:
 - 2026-12-16: created from the maintainer's question.
 - 2026-12-17: the question of one owner for a frame's passes during a change (vista and shadow wall overlapping).
 - 2026-12-19: fact sheet written.
+- 2026-12-19: the default world and a land's presence decided by the maintainer.
