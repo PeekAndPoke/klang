@@ -68,9 +68,6 @@ class Show(
     /** The sound's energy at [t] seconds. */
     fun energyAt(t: Double): Energy = music.energyAt(t)
 
-    /** The sound's wave just before [t] seconds, into [into]; how many samples a second, 0.0 for none ([Music.wave]). */
-    fun wave(t: Double, into: FloatArray): Double = music.wave(t = t, into = into)
-
     /** When the events with any of [tags] start, sorted; none without a song. */
     fun times(vararg tags: String): List<Double> = song?.times(tags.toList()).orEmpty()
 

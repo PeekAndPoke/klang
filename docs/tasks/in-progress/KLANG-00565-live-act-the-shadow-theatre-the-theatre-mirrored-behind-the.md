@@ -68,3 +68,8 @@ complete the circle; if the middle feels too empty, think further.
   brightness ring is gone. To tune in the running show, which stills cannot tell: how fast the wave runs
   (`Crowd.TWIN_WAVE_SPEED`), how far a light goes (`TWIN_WAVE`, `TWIN_WAVE_BACK`), up to what pitch the wave is kept
   (`WaveTrail.CUTOFF`).
+
+- 2026-12-20: the oscilloscope taken out (the maintainer, after seeing it in the show: "it is not good. just make the
+  audience move slightly, less than on the 'real' side"): the wave's trail and its way from the player are removed;
+  the lights sway slowly and rise a little (`Crowd.TWIN_SWAY` 4.5 cm, `TWIN_RISE` 1.5 cm, `TWIN_PACE` 0.6 of the
+  theatre's pace), whatever the music does.

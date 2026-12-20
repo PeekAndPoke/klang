@@ -179,6 +179,9 @@ gates the band's shadows).
 
 ## History
 
+- 2026-12-20: the shadow theatre's crowd is no oscilloscope any more (the maintainer: "it is not good. just make the
+  audience move slightly, less than on the 'real' side"): `WaveTrail`, `Music.wave`, `Stage.hearWave` and the wave's
+  uniforms are gone; the lights sway slowly and rise a little of their own (`Crowd.TWIN_SWAY`, `TWIN_RISE`, `TWIN_PACE`).
 - 2026-12-20: the shadow theatre's crowd is an oscilloscope of the sound itself (the maintainer: by "the osc data the
   music-player produces", "just motion"): each light stands higher or lower by the wave as it left the stage
   (`WaveTrail`, `Music.wave`, `Stage.hearWave`, `Crowd.WAVE`); the brightness ring by the bass drum's hits is gone.

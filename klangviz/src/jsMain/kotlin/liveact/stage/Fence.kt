@@ -16,8 +16,6 @@ import io.peekandpoke.klang.viz.liveact.measures.FENCE_ORDER
 import io.peekandpoke.klang.viz.liveact.quat
 import io.peekandpoke.klang.viz.liveact.toFixed
 import io.peekandpoke.klang.viz.liveact.vec
-import io.peekandpoke.klang.viz.liveact.sound.WaveTrail
-import io.peekandpoke.klang.viz.liveact.theatre.Crowd
 import io.peekandpoke.klang.viz.liveact.theatre.TheatreTiers
 import io.peekandpoke.klang.workshop.threejs.CompiledShader
 import io.peekandpoke.klang.workshop.threejs.RenderTargetOptions
@@ -619,15 +617,6 @@ class Fence internal constructor(scene: Scene, toolbox: Toolbox) {
             angle = front.light.angle,
             ghosts = beyondShare.value > 0.0 && ghostShare.value > 0.0,
         )
-    }
-
-    /** Whether the land behind moves by the sound's wave: the shadow theatre's crowd does ([wave]). */
-    internal val movesByWave: Boolean get() = program == VistaLook.Twin.kind
-
-    /** Hands the sound's wave of the last moments to the shadow theatre's crowd, which moves by it. */
-    internal fun wave(trail: WaveTrail) {
-        landUniforms.asDynamic()[Crowd.WAVE].value = trail.values
-        landUniforms.asDynamic()[Crowd.WAVE_LAG].value = trail.lag
     }
 
     /** Hands the horizon round the audience to the shadow theatre, which draws its shadow ([Around.shadow]). */

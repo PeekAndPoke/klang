@@ -8,11 +8,7 @@ package io.peekandpoke.klang.viz.liveact
 import io.kotest.assertions.withClue
 import io.kotest.core.spec.style.StringSpec
 import io.kotest.matchers.shouldBe
-import io.kotest.matchers.string.shouldContain
-import io.peekandpoke.klang.viz.liveact.sound.WaveTrail
 import io.peekandpoke.klang.viz.liveact.stage.Twin
-import io.peekandpoke.klang.viz.liveact.theatre.Crowd
-import io.peekandpoke.klang.viz.liveact.theatre.CrowdPlaces
 import io.peekandpoke.klang.workshop.threejs.uniform
 import io.peekandpoke.klang.workshop.threejs.uniformsOf
 
@@ -53,17 +49,6 @@ class TwinSpec : StringSpec({
 
             orders shouldBe listOf(Twin.HORIZON_ORDER, Twin.LIGHTS_ORDER, Twin.LIGHTS_ORDER)
             (Twin.HORIZON_ORDER < Twin.LIGHTS_ORDER) shouldBe true
-
-            // the crowd moves by the sound's wave, under the names the stage hands it over by: flat until then, and
-            // as long as the shader reads it (four values to a vector)
-            shared[Crowd.WAVE].value.unsafeCast<FloatArray>().toList() shouldBe List(WaveTrail.SIZE) { 0f }
-            shared[Crowd.WAVE_LAG].value.unsafeCast<Double>() shouldBe 0.0
-            Crowd.VERTEX shouldContain "uniform vec4 uWave[${WaveTrail.SIZE / 4}];"
-            // and the trail holds the wave's whole way through the crowd, to its last light: a slower wave wants a
-            // longer trail
-            val way = (CrowdPlaces.LAST + 0.5 - CrowdPlaces.FIRST) / Crowd.TWIN_WAVE_SPEED
-
-            (way < (WaveTrail.SIZE - 2) / WaveTrail.RATE) shouldBe true
 
             // the horizon's shadow shows nothing until the surroundings hand their pictures over
             shared[Twin.AROUND_SHOWN].value.unsafeCast<Double>() shouldBe 0.0

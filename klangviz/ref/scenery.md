@@ -73,9 +73,9 @@ Everything the band casts on the back: the lit windows, the ghosts, the band's s
   the far picture's height. Its pass (`_vista_twin.kt`) draws only the theatre's dark floor. The theatre's shader
   uniforms are the land's, under the theatre's names (set in `Twin`). Left out so far: the stumps on the rim, the
   baskets. Its crowd is the theatre's own in mirrored places (`Crowd.lightPoints`, `Crowd`'s shaders with `TWIN`):
-  cold lights that barely move of their own, and stand higher or lower by the sound's wave as it was when it left the
-  stage, so the wave runs outward through the rows, weaker toward the back (`Crowd.WAVE`: a `WaveTrail`, the low end
-  of the player's scope wave, fed by `Stage.hearWave` and handed over by `Fence.wave`; in motion only, no brighter).
+  cold lights that move slightly, less than the theatre's own: a slow sway and a small rise, whatever the music does
+  (`Crowd.TWIN_SWAY`, `TWIN_RISE`, `TWIN_PACE`). The crowd as an oscilloscope was tried twice and taken out
+  (2026-12-20).
   Round it: the horizon that
   stands round the audience once more, as dark flat shapes behind the rim (a card over the part of the circle
   `Around`'s horizon leaves open, reading `Around`'s pictures, handed over by `Around.shadow`), and a cold mist that
