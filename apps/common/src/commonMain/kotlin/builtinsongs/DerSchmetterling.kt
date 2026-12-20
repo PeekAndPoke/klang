@@ -23,7 +23,7 @@ import * from "sprudel"
 let feel          =   15    // 0.0 .. guitar | 100.0 .. rave | 200.0 .. hyper
 let transposition =   -4    // -1 .. D# | 0 .. E | 1 .. F
 let drunk         =  0.8    // How many liters of beers did each band member have?
-let snareHz       =  240    // Where does the snare cut through?
+let snareHz       =  200    // Where does the snare cut through?
 
 // INSTRUMENTS: the guitar rig, the guitars, the bass, the marimba, the trumpet, the drums  -------------------------------------------------------------------
 
@@ -39,7 +39,7 @@ let pickupSingle = Ign.fn(x => x
 
 // Humbucker at the bridge: a lower, broader resonance, fat and dark, hot output that pushes the amp harder.
 let pickupHumbucker = Ign.fn(x => x
-  .lowpass(3700, 1.20)                              // the peak, low and wide
+  .lowpass(3000, 1.50)                              // the peak, low and wide
   .mul(1.3))                                       // hot output
 
 // Humbucker at the neck: darker still, and the neck position cancels the 4th harmonic (the hollow, woody tell).
@@ -132,9 +132,9 @@ let cab4x12 = Kat.fn(x => x
   .eq(e => e
     .band(freq =  120, q = 0.7, db =   3.75)        // thump: closed-back box resonance
     .band(freq =  320, q = 0.7, db =   3.40)        // roar:  low mids
-    .band(freq =  850, q = 0.7, db =   2.20)        // roar:  low mids
-    .band(freq = 1200, q = 0.7, db =  -2.00)        // roar:  low mids
-    .band(freq = 2700, q = 1.0, db =   3.20)        // bark:  the upper-mid speaker peak
+    .band(freq =  800, q = 0.7, db =   2.70)        // roar:  low mids
+    .band(freq = 1000, q = 0.7, db =  -1.50)        // roar:  low mids
+    .band(freq = 2700, q = 1.0, db =   3.40)        // bark:  the upper-mid speaker peak
   )
   .lowpass(5000, 0.707, x => x.passes(2))          // the wall: 36 dB/oct, the fizz is gone
   .highpass(95, 0.707, x => x.passes(1))
@@ -228,7 +228,7 @@ let bassCrack = (() => {
 
   // Harmonics: sine partials at 2f .. 6f, gain 1/n, the fundamental left to the sub above. On the
   // low E that is 82 to 328 Hz, the band a small speaker can play and the ear folds back into 41 Hz.
-  let harmonics = Ign.sine(x => x.harmonics(7, 0.90).fundamental(0).analog(pAnalog).analogSpread(0.2)).mul(pHarm)
+  let harmonics = Ign.sine(x => x.harmonics(7, 1.00).fundamental(0).analog(pAnalog).analogSpread(0.2)).mul(pHarm)
 
   // the pluck: the string's upper partials, bright at the hit and gone in 60 ms (a saw, its low end left to the above)
   let pluck = Ign.saw(x => x.analog(pAnalog)).highpass(400).lowpass(5000, 0.7).adsr(0.001, 0.150, 0.0, 0.02).mul(0.5)
@@ -447,7 +447,7 @@ let rhythmBus = x => x.cylinder(2)
   // One amp, one wood: the maintainer's by ear. Maple was guitar 2's, mahogany guitar 3's.
   .body(material = "maple", wet = 0.15)
   .compressor(threshold = -14.9, ratio = 4, knee = 6, attack = 0.001, release = beats(0.1))
-  .katp("gain.gain", 0.55)
+  .katp("gain.gain", 0.53)
 
 // THE SONG: the parts, then the arrangement  -----------------------------------------------------------------------------------------------------------------
 
@@ -546,8 +546,8 @@ export bass_pat =
     [0 0  2 4  0 0 -2 -1] [0 0 2 4       0 0 -2 -1]
     [0 0 -1 3  7 0 -2 -1] [0 0 3 [0 -2]  0 0  0 -1]>/8`
 
-export bass_shape = x => x.velocity("0.98 0.96 0.97 0.96".fast(2)).sound(bassCrack).gain(0.32) // . mute()
-    .ignp("sub", 0.93).ignp("harmonics", 1.00).clip("0.90".sub(perlin(0.0, 0.05).slow(8)))  //  . solo()
+export bass_shape = x => x.velocity("0.98 0.96 0.97 0.96".fast(2)).sound(bassCrack).gain(0.29) // . mute()
+    .ignp("sub", 0.93).ignp("harmonics", 1.00).clip("0.85".sub(perlin(0.0, 0.05).slow(8)))  //  . solo()
     .adsr(0.003, 7.00, 0.00, 0.015).hpf(35)
 
 export bass_arrange = x => x.cylinder(4) // . mute()
@@ -592,7 +592,7 @@ export kick = sound(kick_pat).apply(kick_shape).tag("kick")  // . solo()
 
 export snare_pat =
   `<[~!2]!2  [~!4]!2  [~!8]!2  [~!16]  [~!24]  [~  sd  ~ sd]!15 [[~ sd] sd  [[sd? sd?] sd] [sd!4]] [~  sd  ~ sd]!16 [~ sd ~ sd]!32>`
-export snare_shape = x => x.sound(metalSnare).adsrOff().freq(pure(snareHz).add(perlin(-2, 2)))
+export snare_shape = x => x.sound(metalSnare).adsrOff().freq(pure(snareHz).add(perlin(-3, 3)))
   .gain(0.20).pan(0.575).hpf(125).lpf(13500)
 export snare_arrange = x => x.cylinder(7).mute("<0!160 1!32>").late(berlin(0.005, 0.0015).mul(drunk).seg(4))
 export snare = sound(snare_pat).apply(snare_shape).tag("snare") // .solo()
@@ -660,7 +660,7 @@ export song = stack(
   , // Master
   master(Katalyst(k => k
     .reverb(0.10, 7.5, 4500)
-    .mul(0.75) // the "saturation" knob
+    .mul(0.70) // the "saturation" knob
     .oversampleAtLeast(8, r => r
       .bands(b => b
         .band(low => low.mul(1.00)).cut(150)
