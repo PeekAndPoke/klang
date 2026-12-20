@@ -371,6 +371,7 @@ class Lacquer private constructor(
          * none shares a row or a column with another), for the patterns' crossings, ends and curved lines, which no
          * single line's soft edge gets right. Cost: the pattern four times for a pixel of a body; the band is what
          * the show is about (the maintainer, 2026-12-20: "Cost is very well invested here").
+         * Ways to make it cheaper, none tried: KLANG-00569.
          */
         private const val INLAY_TAPS = "float klInlay() { vec3 dx = dFdx(vRest); vec3 dy = dFdy(vRest); " +
             "return 0.25 * (klInlayAt(vRest + 0.125 * dx + 0.375 * dy) + klInlayAt(vRest - 0.375 * dx + 0.125 * dy) + " +
