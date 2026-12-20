@@ -154,6 +154,8 @@ vec3 vSky(vec3 dir, vec3 sun) {
   return c;
 }
 
+$SKY_CLOUDS_GLSL
+
 // a silhouette of [dist] m off in the mist, its edge caught by the light where [rim] says
 vec3 vShape(float dist, float thick, float rim) {
   vec3 dark = uVistaMist * 0.05 + uSunGlow * 0.04 * rim;

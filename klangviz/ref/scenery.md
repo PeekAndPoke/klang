@@ -79,6 +79,11 @@ Everything the band casts on the back: the lit windows, the ghosts, the band's s
   `Around`'s horizon leaves open, reading `Around`'s pictures, handed over by `Around.shadow`), and a cold mist that
   thickens with the distance from the stage (`TWIN_MIST_GLSL`: stone, flames, lights, shapes, the ground and the low
   air go into it). Its see-through things have an order: the shapes, then the lights (`renderOrder`).
+- The lands' skies have clouds (KLANG-00567, `_sky_clouds.kt`): one picture painted once (`SkyClouds`: billows, wisps,
+  the sun's light on them), laid on a flat ceiling over the land and drifting by the show's time (`vSkyClouds`, two
+  reads a pixel above the horizon, the forest's far conifers too; `CLOUDS_BY_LAND` says how many each land has;
+  space and the shadow theatre none; the
+  water mirrors the sky without them).
 - The forest's trees round the audience wave slightly in the wind (`Around.WIND_GLSL`: a lean that grows with the
   height, by the show's time; the ruins and the stones stand still); the shadow theatre's shapes wave by the same. The
   forest's trees beside the stage wave too, by less (`SIDE_WIND`): they stand nearer.
@@ -100,7 +105,7 @@ Everything the band casts on the back: the lit windows, the ghosts, the band's s
   depth, and are tested against what is solid); the shafts of light a ring segment drawn last. Pinned by
   `jsTest/.../WoodSpec.kt`.
 - `stage/PlaceBand.kt`: the band of land round the audience, read from the far scene's picture so the two meet; every
-  land is drawn all round (`VistaLook.LANDS`, the abbey too since step 4). It holds the land's own sky (`vSky`) all
+  land is drawn all round (`VistaLook.LANDS`, the abbey too since step 4). It holds the land's own sky (`vSkyClouds`) all
   round, over the night's, with the night's moon in it, pale: one sky behind the fence and round the stadium, so the
   surface behind the fence ends in no edge (KLANG-00562). It comes and goes with the wall's opening.
 - **The fog stands behind the fence only**, never on the band: on the surface it thins out over the last 12 m to

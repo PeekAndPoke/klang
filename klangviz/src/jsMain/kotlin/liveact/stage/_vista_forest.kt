@@ -174,7 +174,7 @@ vec4 vFirCard(vec3 world, float x, float y, float px, float id, float i, float r
   vec3 dir = normalize(world - cameraPosition);
   // a gentler mist than the stems': each rank a clear step paler than the one before it, fading into the sky right
   // behind it, not the horizon's brighter one: the far ranks melt into the sky over them instead of standing lighter
-  vec3 c = mix(uVistaMist * 0.05, vSky(dir, vSun()), vMisty(r * (0.8 + 0.4 * tone), 480.0));
+  vec3 c = mix(uVistaMist * 0.05, vSkyClouds(dir, vSun()), vMisty(r * (0.8 + 0.4 * tone), 480.0));
   // (its needles a dark green, less of it the farther it stands: see WOOD_NEEDLES)
   c *= mix(WOOD_NEEDLES, vec3(1.0), 0.6 * vMisty(r * (0.8 + 0.4 * tone), 480.0));
   // the foot into the ground it stands on

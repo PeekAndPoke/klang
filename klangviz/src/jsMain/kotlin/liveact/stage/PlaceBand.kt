@@ -27,7 +27,8 @@ import io.peekandpoke.kraft.utils.jsObject
  * sky is ([NightSky]), just inside it and drawn just after it, showing the land where the eye's ray meets it and the
  * land's own sky everywhere else, over the night's. The land is the one the wall behind the fence opens onto, read
  * from the same picture ([FarScene]: worked out once for the eye's ray through each pixel), and its sky is the same
- * one (`vSky`), so the two meet without a seam and the surface behind the fence ends in no edge; the wall's surface
+ * one (`vSkyClouds`: `vSky` with the land's clouds), so the two meet without a seam and the surface behind the fence
+ * ends in no edge; the wall's surface
  * stays where it is, for the band's shadows. Every land is drawn all round ([VistaLook.LANDS]).
  *
  * One sky for the whole picture while a land is there (the maintainer, 2026-12-19: "Overlay the skies color to avoid
@@ -132,7 +133,7 @@ void main() {
   float halo = 0.30 * exp(-r * 7.0) + 0.04 * exp(-r * 2.6);
   vec3 moon = vec3(0.92, 0.94, 1.0) * (disc * 0.4 + halo * 0.6);
   // the land's sky wherever the land covers nothing, over the night's: one sky behind the fence and round the stadium
-  vec3 c = seen.rgb + (vSky(dir, vSun()) + moon) * (1.0 - seen.a);
+  vec3 c = seen.rgb + (vSkyClouds(dir, vSun()) + moon) * (1.0 - seen.a);
   gl_FragColor = vec4(c * uVistaLevel, uBandShow);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>

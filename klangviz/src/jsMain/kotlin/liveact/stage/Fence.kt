@@ -105,6 +105,9 @@ class Fence internal constructor(scene: Scene, toolbox: Toolbox) {
     /** The land's light for the band and the far scene, and the far scene's picture for all its readers. */
     private val landUniforms: Uniforms
 
+    /** The clouds of the lands' skies, painted once ([paintClouds]); it goes on where it began, to every side. */
+    private val cloudsPicture = cloudsTexture()
+
     /** The land's near shapes, one at each end of the fence ([PlaceShapes]). */
     private val shapes: PlaceShapes
 
@@ -302,6 +305,7 @@ class Fence internal constructor(scene: Scene, toolbox: Toolbox) {
             shader.uniforms["uScreen"] = screenShare
             shader.uniforms["uLandPicture"] = landUniforms.asDynamic()["uLandPicture"]
             shader.uniforms["uLandSize"] = landUniforms.asDynamic()["uLandSize"]
+            shader.uniforms[CLOUDS_UNIFORM] = landUniforms.asDynamic()[CLOUDS_UNIFORM]
             shader.vertexShader = shader.vertexShader.withWorld()
             backLean.into(shader)
             shader.fragmentShader = shader.fragmentShader
@@ -390,6 +394,7 @@ class Fence internal constructor(scene: Scene, toolbox: Toolbox) {
             "uSkyLow" to uniform(skyLow),
             "uSkyHigh" to uniform(skyHigh),
             "uVistaLevel" to vistaLevel,
+            CLOUDS_UNIFORM to uniform(cloudsPicture),
             *toolbox.uniforms().toTypedArray(),
         )
         band = PlaceBand(scene = scene, uniforms = landUniforms)
@@ -640,6 +645,7 @@ class Fence internal constructor(scene: Scene, toolbox: Toolbox) {
     fun dispose() {
         silhouette.dispose()
         far.dispose()
+        cloudsPicture.dispose()
         // the stage's renders no longer draw the land (a render of the scene after this would make a picture anew)
         val hooked: dynamic = stageScene
 
@@ -881,7 +887,7 @@ float fogEdge(vec2 at) {
         private val VISTA_SEEN = """
 vec3 vistaSeen(vec3 world) {
   vec4 seen = farLand();
-  return seen.rgb + vSky(normalize(world - cameraPosition), vSun()) * (1.0 - seen.a);
+  return seen.rgb + vSkyClouds(normalize(world - cameraPosition), vSun()) * (1.0 - seen.a);
 }"""
 
         /**
