@@ -8,6 +8,7 @@ package io.peekandpoke.klang.viz.liveact.stage
 import io.peekandpoke.klang.viz.liveact.Follower
 import io.peekandpoke.klang.viz.liveact.Show
 import io.peekandpoke.klang.viz.liveact.ShowStep
+import io.peekandpoke.klang.viz.liveact.sound.WaveTrail
 import io.peekandpoke.klang.viz.liveact.Three
 import io.peekandpoke.klang.viz.liveact.band.dress.dressLevel
 import io.peekandpoke.klang.viz.liveact.lights.FrontFade
@@ -746,7 +747,7 @@ class Stage(
             fence.light(front = front.level, sun = sunColor, level = sun, size = size, height = height)
             fence.beyond(front = lights.front, share = beyond)
             fence.presence(behind.fence)
-            fence.kick(kickAges(t))
+            hearWave(step = step, waiting = waiting, fence = fence)
             // the wall opens onto the land behind where one is chosen, and closes again where none is; the band's
             // shadows fall into it as far as the front lamp is on; its sky is the sky's own (none: as made)
             // the fog thick while the shadows or the ghosts are shown, thinning to show the land when they go; the tour
@@ -942,15 +943,41 @@ class Stage(
     }
 
     /** How long ago the bass drum was last hit at [t], in seconds; null before its first hit and without a song. */
-    private fun sinceKick(t: Double): Double? = kickAges(t).firstOrNull()
-
-    /** How long ago the bass drum's last three hits were at [t], in seconds, the latest first; fewer before its third hit. */
-    private fun kickAges(t: Double): List<Double> {
+    private fun sinceKick(t: Double): Double? {
         val kicks = show.times(kick)
         // the last hit at or before t: the first one after it, less one
         val after = kicks.binarySearch { if (it <= t) -1 else 1 }.let { -(it + 1) }
 
-        return (1..3).mapNotNull { back -> kicks.getOrNull(after - back)?.let { t - it } }
+        return kicks.getOrNull(after - 1)?.let { t - it }
+    }
+
+    /** The sound's wave of the last moments, and the player's newest samples it is fed from ([hearWave]). */
+    private val waveTrail = WaveTrail()
+    private val waveSamples = FloatArray(WAVE_SAMPLES)
+
+    /**
+     * Hears the sound's wave at [step] for what behind the [fence] moves by it (the shadow theatre's crowd), and hands
+     * it over; none before the click ([waiting]). Not heard where nothing moves by it. Cost: [WaveTrail]'s, and the
+     * player's samples copied once, on the frames the shadow theatre is the land.
+     */
+    private fun hearWave(step: ShowStep, waiting: Boolean, fence: Fence) {
+        if (!fence.movesByWave || step.settle) {
+            waveTrail.clear()
+        }
+
+        if (!fence.movesByWave) {
+            return
+        }
+
+        val rate = if (waiting || step.t < 0) 0.0 else show.wave(t = step.t, into = waveSamples)
+
+        if (rate > 0.0) {
+            waveTrail.feed(samples = waveSamples, sampleRate = rate, dt = step.dt)
+        } else {
+            waveTrail.rest(dt = step.dt)
+        }
+
+        fence.wave(waveTrail)
     }
 
     /** The desert's statue's shape, kept for a fence made later. */
@@ -1045,6 +1072,9 @@ class Stage(
     companion object {
         /** The dark behind everything and in the distance, as made: a breath of blue in the black. */
         private const val DARK = 0x020308
+
+        /** How many of the player's newest samples the stage asks for each frame: as many as its scope holds. */
+        private const val WAVE_SAMPLES = 2048
 
         /**
          * [DARK] in linear light, red, green and blue, as three.js turns a colour given in sRGB: for a shader that has

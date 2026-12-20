@@ -7,6 +7,7 @@ package io.peekandpoke.klang.viz.liveact.theatre
 
 import io.peekandpoke.klang.viz.liveact.Three
 import io.peekandpoke.klang.viz.liveact.lights.SkyColors
+import io.peekandpoke.klang.viz.liveact.sound.WaveTrail
 import io.peekandpoke.klang.viz.liveact.toFixed
 import io.peekandpoke.klang.workshop.threejs.Blending
 import io.peekandpoke.klang.workshop.threejs.Points
@@ -187,20 +188,22 @@ class Crowd(private val scene: Scene, look: TheatreLook = TheatreLook.Open) {
         const val HAND = 0.18
 
         /**
-         * The ring that runs through the shadow theatre's crowd with each hit of the bass drum: how fast it runs
-         * outward, in metres a second (a third of the speed of sound, so the eye can follow it: some 0.4 s from the
-         * first row to the last); how much brighter a light is as it arrives; how fast that dies away, per second.
+         * The shadow theatre's crowd as an oscilloscope: a light stands higher or lower by the sound's wave as it
+         * was when it left the stage ([WaveTrail], its low end). How fast the wave runs outward, in metres a second
+         * (well under the speed of sound, so the eye can follow it: some 0.4 s from the first row to the last, which
+         * is all a [WaveTrail] holds: a slower wave wants a longer trail, `TwinSpec` says so); how far a light goes for a wave at full swing in the first row, in metres;
+         * and how much of that is left in the last row (weaker, but still moving).
          */
-        const val TWIN_RING_SPEED = 120.0
-        const val TWIN_RING = 3.5
-        const val TWIN_RING_FADE = 6.0
+        const val TWIN_WAVE_SPEED = 130.0
+        const val TWIN_WAVE = 3.0
+        const val TWIN_WAVE_BACK = 0.3
 
         /**
-         * The name under which the stage says how long ago the bass drum's last three hits were, in seconds, the
-         * latest first (`Fence.kick`), and what stands there for a hit that was not.
+         * The names under which the stage hands the wave over (`Fence.wave`): [WaveTrail.values], four to a vector,
+         * and how old the newest of them is, in seconds ([WaveTrail.lag]).
          */
-        const val KICK_AGES = "uKickAges"
-        const val NO_KICK = 99.0
+        const val WAVE = "uWave"
+        const val WAVE_LAG = "uWaveLag"
 
         /** The held-up [lights] as points: each one's place, its own number (`seed`) and its group's (`group`). */
         internal fun lightPoints(lights: List<CrowdLight>): BufferGeometry {
@@ -218,14 +221,23 @@ class Crowd(private val scene: Scene, look: TheatreLook = TheatreLook.Open) {
 
         // With TWIN: the shadow theatre's crowd (`stage/Twin.kt`, KLANG-00565; the maintainer, 2026-12-19: "Crowds
         // of cold light, but they barely move"): the same people in the same places, mirrored, their lights cold and
-        // all but still: the slow sway only, a fraction of it, no beat, a steadier glow; drawn into the far picture
+        // all but still of their own (the slow sway only, a fraction of it, no beat, a steadier glow), moved up and
+        // down by the sound's wave; drawn into the far picture
         val VERTEX = """
   attribute float seed, group;
   uniform float uTime, uSize, uEnergy, uLow, uBeat;
 #ifdef TWIN
   uniform vec2 uLandSize;
   uniform vec3 uVistaMist, uSkyLow;
-  uniform vec3 $KICK_AGES;
+  uniform vec4 $WAVE[${WaveTrail.SIZE / 4}];
+  uniform float $WAVE_LAG;
+  // the sound's wave as it was `age` seconds ago, read between two of its values
+  float waveAt(float age) {
+    float at = clamp((age - $WAVE_LAG) * ${WaveTrail.RATE.toFixed(1)}, 0.0, ${(WaveTrail.SIZE - 2).toDouble().toFixed(1)});
+    int i = int(at);
+    int j = i + 1;
+    return mix($WAVE[i >> 2][i & 3], $WAVE[j >> 2][j & 3], at - float(i));
+  }
   ${StoneTheatre.TWIN_MIST_GLSL}
 #endif
   varying float vGlow;
@@ -250,8 +262,14 @@ class Crowd(private val scene: Scene, look: TheatreLook = TheatreLook.Open) {
     // (the sway goes along the row, which is a circle round the stage: sideways for whoever looks at the stage)
     vec2 along = normalize(vec2(position.z, -position.x));
 #ifdef TWIN
-    // (barely moving: a centimetre of the slow sway, at a third of its pace, whatever the music does)
+    // (barely moving of their own: a centimetre of the slow sway, at a third of its pace, whatever the music does)
     p.xz += along * lively * 0.012 * sin(uTime * 0.3 * (0.7 + 0.5 * g) * (0.94 + 0.12 * own) + g * 40.0 + off);
+    // the crowd as an oscilloscope (the maintainer, 2026-12-20: "displace the individual audience member by the value
+    // according to their position in the audience ... this wave moves backwards through the crowd, getting weaker
+    // the further back, while still moving the 'people' furthers back", and: "just motion"): each stands higher or
+    // lower by the sound's wave as it was when it left the stage, so the wave runs outward through the rows
+    float waveAge = (length(position.xz) - ${CrowdPlaces.FIRST.toFixed(1)}) / ${TWIN_WAVE_SPEED.toFixed(1)};
+    p.y += ${TWIN_WAVE.toFixed(2)} * mix(1.0, ${TWIN_WAVE_BACK.toFixed(2)}, back) * waveAt(waveAge);
 #else
     p.xz += along * lively * (0.03 + 0.11 * uEnergy) * sin(uTime * (0.7 + 0.5 * g) * (0.94 + 0.12 * own) + g * 40.0 + off);
     p.y += 0.03 * sin(uTime * (0.9 + 0.4 * g) + g * 71.0 + off);
@@ -279,13 +297,6 @@ class Crowd(private val scene: Scene, look: TheatreLook = TheatreLook.Open) {
     // dimmer than the theatre's; as large in the far picture as a light is on the screen)
     // (and fainter the deeper they stand in the shadow theatre's mist)
     vGlow = (0.75 + 0.5 * fract(seed * 29.0)) * (0.62 + 0.30 * wander) * 0.7 * (1.0 - twinMisty(length(position.xz)));
-    // the crowd as an oscilloscope: the bass drum's hit reaches a light the later the farther it stands, and it flares
-    // and dies away, so a ring of brightness runs outward through the crowd with each hit
-    // (the last three hits, the brightest of their rings: a quick run of hits sends one ring after the other)
-    vec3 reached = $KICK_AGES - (length(position.xz) - ${CrowdPlaces.FIRST.toFixed(1)}) / ${TWIN_RING_SPEED.toFixed(1)};
-    // (a ring has gone dark by its age before a fourth hit can push it out: nothing vanishes at once in a quick run)
-    vec3 rings = step(0.0, reached) * exp(-reached * ${TWIN_RING_FADE.toFixed(1)}) * (1.0 - smoothstep(0.3, 0.42, $KICK_AGES));
-    vGlow *= 1.0 + ${TWIN_RING.toFixed(2)} * max(rings.x, max(rings.y, rings.z));
     vTint = fract(seed * 97.0) > 0.92
       ? vec3(0.85, 0.93, 1.0)
       : mix(vec3(0.16, 0.38, 1.0), vec3(0.50, 0.78, 1.0), fract(seed * 71.0));

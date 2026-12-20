@@ -83,6 +83,29 @@ class PlayingMusic(
         return loudness.feed(now = now, total = sqrt(total), low = sqrt(low), mid = sqrt(mid), high = sqrt(high))
     }
 
+    /**
+     * The wave as the player's scope shows it (the analyser's newest buffer, as the studio's oscilloscope reads it):
+     * asked for here, once a frame, so nothing is subscribed and nothing is left to let go. Cost: 2048 samples
+     * copied twice (the browser into the scope's buffer, then here).
+     */
+    override fun wave(t: Double, into: FloatArray): Double {
+        val history = analyser()?.waveform?.invoke() ?: return 0.0
+
+        if (history.size == 0) {
+            return 0.0
+        }
+
+        // (an analyser's buffer is a Float32Array, as a FloatArray is here)
+        val newest = history[0].unsafeCast<FloatArray>()
+        val count = minOf(into.size, newest.size)
+
+        for (i in 0 until count) {
+            into[into.size - count + i] = newest[newest.size - count + i]
+        }
+
+        return SAMPLE_RATE
+    }
+
     override fun listen(): Transport = listen.invoke()
 
     private companion object {

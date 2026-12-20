@@ -73,8 +73,10 @@ Everything the band casts on the back: the lit windows, the ghosts, the band's s
   the far picture's height. Its pass (`_vista_twin.kt`) draws only the theatre's dark floor. The theatre's shader
   uniforms are the land's, under the theatre's names (set in `Twin`). Left out so far: the stumps on the rim, the
   baskets. Its crowd is the theatre's own in mirrored places (`Crowd.lightPoints`, `Crowd`'s shaders with `TWIN`):
-  cold lights that barely move, and with each hit of the bass drum a ring of brightness runs outward through them
-  (`Crowd.KICK_AGES`, the last three hits, from `Stage.kickAges` through `Fence.kick`). Round it: the horizon that
+  cold lights that barely move of their own, and stand higher or lower by the sound's wave as it was when it left the
+  stage, so the wave runs outward through the rows, weaker toward the back (`Crowd.WAVE`: a `WaveTrail`, the low end
+  of the player's scope wave, fed by `Stage.hearWave` and handed over by `Fence.wave`; in motion only, no brighter).
+  Round it: the horizon that
   stands round the audience once more, as dark flat shapes behind the rim (a card over the part of the circle
   `Around`'s horizon leaves open, reading `Around`'s pictures, handed over by `Around.shadow`), and a cold mist that
   thickens with the distance from the stage (`TWIN_MIST_GLSL`: stone, flames, lights, shapes, the ground and the low

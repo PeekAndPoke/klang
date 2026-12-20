@@ -179,6 +179,9 @@ gates the band's shadows).
 
 ## History
 
+- 2026-12-20: the shadow theatre's crowd is an oscilloscope of the sound itself (the maintainer: by "the osc data the
+  music-player produces", "just motion"): each light stands higher or lower by the wave as it left the stage
+  (`WaveTrail`, `Music.wave`, `Stage.hearWave`, `Crowd.WAVE`); the brightness ring by the bass drum's hits is gone.
 - 2026-12-20: the lacquer suits' fine lines without flicker (KLANG-00568): `klStripes` works the lines' cover out as
   the mean over the pixel (the angle round the body read both ways, `stripes`), the pattern is read at four places a
   pixel (`klInlay`), and the gold is duller where its lines are fine (`GOLD_FINE`). The ornaments' `klLine` is as it was.

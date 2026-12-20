@@ -65,7 +65,7 @@ enum class VistaLook(val word: String, val kind: Int, val around: Surrounding?) 
      * with cold colors", then: "only the theater to complete the circle"): the theatre's other half behind the fence,
      * its stands, walls and doorways mirrored along the line through the stage's middle, so the two halves close the
      * circle round the stage; its stone cold, cold flames where the theatre's fires stand, a crowd of cold lights that
-     * barely move. Nothing of its own round the
+     * barely move of their own and go up and down by the sound's wave. Nothing of its own round the
      * audience. On the [Tour] after the desert, before space.
      */
     Twin("twin", 7, null),

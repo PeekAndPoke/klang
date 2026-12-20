@@ -16,6 +16,7 @@ import io.peekandpoke.klang.viz.liveact.measures.FENCE_ORDER
 import io.peekandpoke.klang.viz.liveact.quat
 import io.peekandpoke.klang.viz.liveact.toFixed
 import io.peekandpoke.klang.viz.liveact.vec
+import io.peekandpoke.klang.viz.liveact.sound.WaveTrail
 import io.peekandpoke.klang.viz.liveact.theatre.Crowd
 import io.peekandpoke.klang.viz.liveact.theatre.TheatreTiers
 import io.peekandpoke.klang.workshop.threejs.CompiledShader
@@ -620,15 +621,13 @@ class Fence internal constructor(scene: Scene, toolbox: Toolbox) {
         )
     }
 
-    /**
-     * Tells the shadow theatre's crowd how long ago the bass drum's last hits were ([ages], in seconds, the latest
-     * first; three are heard, fewer where it was not hit as often yet).
-     */
-    internal fun kick(ages: List<Double>) {
-        // NaN-guard: a time of no number is no hit
-        fun age(n: Int): Double = ages.getOrNull(n)?.takeIf { it == it } ?: Crowd.NO_KICK
+    /** Whether the land behind moves by the sound's wave: the shadow theatre's crowd does ([wave]). */
+    internal val movesByWave: Boolean get() = program == VistaLook.Twin.kind
 
-        landUniforms.asDynamic()[Crowd.KICK_AGES]?.value?.set(age(0), age(1), age(2))
+    /** Hands the sound's wave of the last moments to the shadow theatre's crowd, which moves by it. */
+    internal fun wave(trail: WaveTrail) {
+        landUniforms.asDynamic()[Crowd.WAVE].value = trail.values
+        landUniforms.asDynamic()[Crowd.WAVE_LAG].value = trail.lag
     }
 
     /** Hands the horizon round the audience to the shadow theatre, which draws its shadow ([Around.shadow]). */

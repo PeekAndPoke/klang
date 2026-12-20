@@ -6,6 +6,7 @@
 package io.peekandpoke.klang.viz.liveact.stage
 
 import io.peekandpoke.klang.viz.liveact.Three
+import io.peekandpoke.klang.viz.liveact.sound.WaveTrail
 import io.peekandpoke.klang.viz.liveact.theatre.Crowd
 import io.peekandpoke.klang.viz.liveact.theatre.CrowdPlaces
 import io.peekandpoke.klang.viz.liveact.theatre.StoneTheatre
@@ -26,8 +27,9 @@ import kotlin.math.PI
  * theatre is half a ring round the stage's middle, on the side the band looks to; this is the same half ring mirrored
  * along the line through the stage's middle, so it stands behind the fence and the two close the circle. Its stone
  * is bare and paved, the ways, the walls with their doorways and tunnels, all in cold colours, a cold flame where each
- * of the theatre's fires has its mirror place; and a crowd of cold lights stands in it, all but still (the maintainer,
- * 2026-12-19: "Crowds of cold light, but they barely move"), the theatre's own crowd in its mirrored places
+ * of the theatre's fires has its mirror place; and a crowd of cold lights stands in it, all but still of its own (the
+ * maintainer, 2026-12-19: "Crowds of cold light, but they barely move") and moved by the sound's wave (below), the
+ * theatre's own crowd in its mirrored places
  * ([Crowd.lightPoints], its shaders with `TWIN`).
  *
  * It is the theatre's own stone ([StoneTheatre.stones], its shaders made with `TWIN`), so a change to the theatre is
@@ -45,9 +47,11 @@ import kotlin.math.PI
  * the low air too (`vTwinLand`). Cost: one more card, two picture reads a pixel.
  *
  * The crowd as an oscilloscope (the maintainer's idea of 2026-12-13, KLANG-00509, and 2026-12-20: "Can we combine the
- * audience in the shadow theater with the oscilloscope idea"): each hit of the bass drum reaches a light the later the
- * farther it stands, so a ring of brightness runs outward through the crowd ([Crowd.KICK_AGES]); in light only, they
- * still barely move.
+ * audience in the shadow theater with the oscilloscope idea", then: "displace the individual audience member by the
+ * value according to their position in the audience ... really on the osc data the music-player produces"): each
+ * light stands higher or lower by the sound's wave as it was when it left the stage ([Crowd.WAVE], a [WaveTrail]
+ * the stage feeds), so the wave runs outward through the rows, weaker toward the back; in motion only, no brighter.
+ * Cost: 128 numbers handed over a frame, two of them read for each light.
  */
 internal class Twin(uniforms: Uniforms) : FarLand {
 
@@ -86,16 +90,16 @@ internal class Twin(uniforms: Uniforms) : FarLand {
 
         flames.frustumCulled = false
 
-        // its crowd: the theatre's people in their mirrored places, their lights cold and all but still
+        // its crowd: the theatre's people in their mirrored places, their lights cold, moved by the sound's wave
         val crowd = Three.addon.createPoints(
             Crowd.lightPoints(CrowdPlaces.seated),
             twin(farMaterial(uniforms = uniforms, look = look, vertex = Crowd.VERTEX, fragment = Crowd.FRAGMENT, draw = FarDraw.ADD)),
         )
 
         crowd.frustumCulled = false
-        // how long ago the bass drum's last hits were, for the rings that run through the crowd: long ago until the
-        // stage says
-        shared[Crowd.KICK_AGES] = uniform(vec(Crowd.NO_KICK, Crowd.NO_KICK, Crowd.NO_KICK))
+        // the sound's wave, by which the crowd moves: flat until the stage hands it over
+        shared[Crowd.WAVE] = uniform(FloatArray(WaveTrail.SIZE))
+        shared[Crowd.WAVE_LAG] = uniform(0.0)
 
         // the horizon round the audience once more, behind the twin's rim: nothing until [Around] hands it over
         shared[AROUND_NEAR] = uniform<Any?>(null)

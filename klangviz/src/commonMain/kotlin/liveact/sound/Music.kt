@@ -6,6 +6,8 @@
 package io.peekandpoke.klang.viz.liveact.sound
 
 import io.peekandpoke.klang.viz.liveact.song.Song
+import kotlin.math.PI
+import kotlin.math.sin
 
 /**
  * The music as the live act knows it. This is all it asks of whoever plays: a recording beside its audio, or the
@@ -25,6 +27,14 @@ interface Music {
 
     /** The sound's energy at [t] seconds of the song. */
     fun energyAt(t: Double): Energy
+
+    /**
+     * The sound's wave about [t] seconds of the song, into [into]: its newest samples, the last of them now, as many as
+     * [into] holds. Returns how many samples a second they are; 0.0 where no wave is known ([into] is then left as it
+     * was). For what moves by the wave itself ([WaveTrail]). A live player's wave is what it plays right now, which
+     * the listener hears a moment later (the output's latency): the wave leads what is heard by as much.
+     */
+    fun wave(t: Double, into: FloatArray): Double = 0.0
 
     /**
      * Starts to listen: what moves the music and tells where it is, for this one listener; null where nothing
@@ -88,4 +98,32 @@ class RecordedMusic(
     override fun listen(): Transport? = makeTransport()
 
     override fun energyAt(t: Double): Energy = loudness?.at(t) ?: Energy.even
+
+    /**
+     * A recording's wave is not kept, only its loudness: a stand-in, a low tone ([STAND_IN_HZ]) as loud as the
+     * recording's low end was at each moment ([STAND_IN_LEVEL] of it, about what a bass line swings by), so what
+     * moves by the wave moves to a recording too; none without a measured loudness. Slow samples ([STAND_IN_RATE] a
+     * second), so one call holds half a second: a still of a moment shows the whole wave. The level is this moment's
+     * for all of it (a loudness moves far slower than the wave).
+     *
+     * Cost: one sine a sample each call, and the loudness read once (one small object, as [energyAt] makes).
+     */
+    override fun wave(t: Double, into: FloatArray): Double {
+        val level = STAND_IN_LEVEL * (loudness ?: return 0.0).at(t).low.coerceIn(0.0, 1.0)
+
+        for (i in into.indices) {
+            val at = t - (into.size - 1 - i) / STAND_IN_RATE
+
+            into[i] = (level * sin(2.0 * PI * STAND_IN_HZ * at)).toFloat()
+        }
+
+        return STAND_IN_RATE
+    }
+
+    private companion object {
+        /** The stand-in wave's tone, in Hz, and how many samples a second it is handed out as. */
+        const val STAND_IN_HZ = 55.0
+        const val STAND_IN_RATE = 4000.0
+        const val STAND_IN_LEVEL = 0.4
+    }
 }

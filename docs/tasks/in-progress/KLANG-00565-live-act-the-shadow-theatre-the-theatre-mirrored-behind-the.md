@@ -60,3 +60,11 @@ complete the circle; if the middle feels too empty, think further.
 - 2026-12-20: a dark mass of people under the cold lights (the maintainer chose it from the offered extras): where
   the crowd stands the stone's paving, shine and most of the cold flames' light are hidden, a faint cold grain head
   by head instead. Light lane (look tuning at the maintainer's word; stills at 1x and 2x).
+- 2026-12-20: the oscilloscope anew (the maintainer: "displace the individual audience member by the value according
+  to their position in the audience. Not only on bass drum kick, but really on the osc data the music-player
+  produces, similar to how it is done in the studio ui. And this wave moves backwards through the crowd, getting
+  weaker the further back", and: "they should probably not become brighter ... just motion"). Each light stands
+  higher or lower by the low end of the player's scope wave as it was when it left the stage (`WaveTrail`); the
+  brightness ring is gone. To tune in the running show, which stills cannot tell: how fast the wave runs
+  (`Crowd.TWIN_WAVE_SPEED`), how far a light goes (`TWIN_WAVE`, `TWIN_WAVE_BACK`), up to what pitch the wave is kept
+  (`WaveTrail.CUTOFF`).
