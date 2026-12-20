@@ -668,7 +668,7 @@ export song = stack(
         .band(low => low.mul(1.20).reverb(wet = 0.25, size = 8))
       ) // the glue on the mids only: the kick and the hats stay clean
     )
-    .mul(4.60)
+    .mul(4.50)
     .limiter(threshold = -3.0, ratio = 20.0, knee = 2.0, attack = 0.005 , release = 0.10, lookahead = 0.005)
   ))
 )
