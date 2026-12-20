@@ -179,6 +179,9 @@ gates the band's shadows).
 
 ## History
 
+- 2026-12-20: the lacquer suits' fine lines without flicker (KLANG-00568): `klStripes` works the lines' cover out as
+  the mean over the pixel (the angle round the body read both ways, `stripes`), the pattern is read at four places a
+  pixel (`klInlay`), and the gold is duller where its lines are fine (`GOLD_FINE`). The ornaments' `klLine` is as it was.
 - 2026-12-20: clouds in the lands' skies (KLANG-00567): one picture painted once (`SkyClouds`, `cloudsTexture`), read twice a pixel above the horizon by `vSkyClouds` (`_sky_clouds.kt`); the sea, the peaks, the forest, the abbey, fewer in the desert; nothing worked out per frame.
 - 2026-12-20: the shadow theatre's crowd is a dark mass under its cold lights (`StoneTheatre` with `TWIN`: `TWIN_HEADS`, `TWIN_MASS`; no paving or shine where they stand), and the forest's trees beside the stage wave too (`Around`'s `SIDE_WIND`); the maintainer chose both.
 - 2026-12-20: Sirene scans the audience (KLANG-00566): the timed skill `CrowdScan`, one slow even pass from one side of the crowd to the other, the way by the roll; on her sheet above the wandering gaze.

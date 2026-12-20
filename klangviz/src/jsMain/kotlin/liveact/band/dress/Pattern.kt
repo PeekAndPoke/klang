@@ -42,6 +42,15 @@ var dressLevel: Double
 private const val BRAID_LIFT = 0.0375
 
 /**
+ * `klStripes` for the lines at every whole number of [x] (GLSL), each [w] to either side ([INLAY_GLSL]). It is handed
+ * [x] twice: as it is, and with the angle round the body starting again on the other side (`atan` jumps where it
+ * starts again), so the pixel's width can be read where neither jumps. This holds for an [x] that takes the angle as
+ * `atan(p.z, p.x)`, written so, times a number (plus what does not jump).
+ */
+private fun stripes(x: String, w: String): String =
+    "klStripes($x, ${x.replace("atan(p.z, p.x)", "(atan(-p.z, -p.x) + PI)")}, $w)"
+
+/**
  * A pattern a body can wear: [key] names it (in the program's cache key), [glsl] is its value at the place `p`, an
  * expression; [before] are statements that work out what that expression needs, where one line is not enough.
  *
@@ -55,21 +64,21 @@ enum class ClothPattern(val key: String, val glsl: String, val inlay: String, va
     Tiger(
         key = "tiger",
         glsl = "smoothstep(0.42, 0.58, fract(p.y * 6.5 + 0.16 * sin(p.x * 13.0) + 0.12 * sin(p.z * 17.0)))",
-        inlay = "klLine(klNear(p.y * 6.5 + 0.16 * sin(p.x * 13.0) + 0.12 * sin(p.z * 17.0) - 0.75), 0.03)",
+        inlay = stripes(x = "p.y * 6.5 + 0.16 * sin(p.x * 13.0) + 0.12 * sin(p.z * 17.0) - 0.75", w = "0.03"),
     ),
 
     /** Fine upright pinstripes; inlaid, a hairline along the middle of each. */
     Pinstripe(
         key = "pinstripe",
         glsl = "smoothstep(0.30, 0.45, abs(fract(atan(p.z, p.x) * 4.14) - 0.5) * 2.0)",
-        inlay = "klLine(klNear(atan(p.z, p.x) * 4.14), 0.03)",
+        inlay = stripes(x = "atan(p.z, p.x) * 4.14", w = "0.03"),
     ),
 
     /** One stripe winding up the body; inlaid, a line along its middle. */
     Spiral(
         key = "spiral",
         glsl = "smoothstep(0.40, 0.60, fract(p.y * 4.5 + atan(p.z, p.x) * 0.955))",
-        inlay = "klLine(klNear(p.y * 4.5 + atan(p.z, p.x) * 0.955 - 0.78), 0.03)",
+        inlay = stripes(x = "p.y * 4.5 + atan(p.z, p.x) * 0.955 - 0.78", w = "0.03"),
     ),
 
     /** Round spots, row by row offset; inlaid, a ring round each. */
@@ -101,7 +110,9 @@ enum class ClothPattern(val key: String, val glsl: String, val inlay: String, va
     Diamonds(
         key = "diamonds",
         glsl = "step(0.5, fract((floor(p.y * 9.0 + atan(p.z, p.x) * 1.91) + floor(p.y * 9.0 - atan(p.z, p.x) * 1.91)) * 0.5))",
-        inlay = "klLine(min(klNear(p.y * 9.0 + atan(p.z, p.x) * 1.91), klNear(p.y * 9.0 - atan(p.z, p.x) * 1.91)), 0.022)",
+        // (either line or both: where they crowd, the two covers add up as chances do)
+        inlay = "klEither(" + stripes(x = "p.y * 9.0 + atan(p.z, p.x) * 1.91", w = "0.022") + ", " +
+            stripes(x = "p.y * 9.0 - atan(p.z, p.x) * 1.91", w = "0.022") + ")",
     ),
 
     /**
@@ -123,20 +134,31 @@ enum class ClothPattern(val key: String, val glsl: String, val inlay: String, va
         key = "strands",
         glsl = "smoothstep(0.25, 0.5, fract(p.x * 75.0 + 0.5 * sin(p.y * 11.0))) * " +
             "(1.0 - smoothstep(0.62, 0.9, fract(p.x * 75.0 + 0.5 * sin(p.y * 11.0))))",
-        inlay = "klLine(klNear(p.x * 75.0 + 0.5 * sin(p.y * 11.0) - 0.44), 0.08)",
+        inlay = stripes(x = "p.x * 75.0 + 0.5 * sin(p.y * 11.0) - 0.44", w = "0.08"),
     ),
 }
 
 /**
  * The functions a [ClothPattern.inlay] draws its lines with, in GLSL:
- * - `klNear(x)`: how far `x` is from the nearest whole number, 0 to 0.5.
  * - `klLine(d, w)`: a line where the distance `d` is below `w`, 1 inside and 0 outside, its edge one pixel soft. Where
  *   the line is thinner than a pixel it is drawn a pixel wide and that much fainter, so a figure seen from afar shows
  *   a calm, darker gold and no line that flickers from pixel to pixel.
+ * - `klStripes(x, x2, w)`: lines at every whole number of `x`, each `w` to either side: how much of the pixel they
+ *   cover, worked out exactly as the mean over the pixel's width along `x` (`klPulse` is the lines' cover added up
+ *   along `x`). So a line thinner than a pixel is fainter by as much, and lines that crowd closer than the pixels (far
+ *   off, and wherever a body's surface turns away from the eye) melt into their mean and do not beat against the
+ *   pixels' grid (the maintainer, 2026-12-20: "on Beben the fine lines alias quite a bit when the camera is moving or
+ *   he is rocking"). `x2` is `x` with the angle round the body starting again on the other side ([stripes]): the
+ *   pixel's width is the smaller of the two's, since each is wrong only where its own angle jumps. Cost: two
+ *   `fwidth` and two `floor` a call, and the second angle.
+ * - `klEither(a, b)`: the cover of two families of lines together, `a` or `b` or both.
  */
-const val INLAY_GLSL: String = "float klNear(float x) { return abs(fract(x + 0.5) - 0.5); }\n" +
-    "float klLine(float d, float w) { float fw = max(fwidth(d), 1e-5); " +
-    "return clamp(0.5 + (w - d) / fw, 0.0, 1.0) * min(1.0, 2.0 * w / fw); }"
+const val INLAY_GLSL: String = "float klLine(float d, float w) { float fw = max(fwidth(d), 1e-5); " +
+    "return clamp(0.5 + (w - d) / fw, 0.0, 1.0) * min(1.0, 2.0 * w / fw); }\n" +
+    "float klPulse(float x, float w) { return 2.0 * w * floor(x + 0.5) + clamp(fract(x + 0.5) - 0.5 + w, 0.0, 2.0 * w); }\n" +
+    "float klStripes(float x, float x2, float w) { float fw = max(min(fwidth(x), fwidth(x2)), 1e-4); " +
+    "return (klPulse(x + 0.5 * fw, w) - klPulse(x - 0.5 * fw, w)) / fw; }\n" +
+    "float klEither(float a, float b) { return a + b - a * b; }"
 
 /** Where hair is worn as a pattern: the head's [centre] (in the body's rest space) and its [radius]. */
 class HairPart(val centre: Vector3, val radius: Double)

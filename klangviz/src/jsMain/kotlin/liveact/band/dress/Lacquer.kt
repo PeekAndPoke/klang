@@ -357,6 +357,25 @@ class Lacquer private constructor(
         /** The gold's roughness: polished, a little softer than the coat, so a thin line catches light over more angles. */
         private const val GOLD_ROUGH = 0.18
 
+        /**
+         * The gold where its lines are thin on the screen (the maintainer, 2026-12-20, of the fine lines flickering):
+         * duller, so a line a pixel or two wide spreads its highlight and does not sparkle from frame to frame. From
+         * what size of a pixel on the body it is as dull as that (a quarter of it: as polished as made): in metres,
+         * measured as the shader does (`length(fwidth(vRest))`, some 1.4 to 2 times the pixel's width on the body).
+         */
+        private const val GOLD_ROUGH_FINE = 0.34
+        private const val GOLD_FINE = 0.004
+
+        /**
+         * The gold at a pixel (`klInlay`): the mean of the pattern at four places in it, set as a turned square (so
+         * none shares a row or a column with another), for the patterns' crossings, ends and curved lines, which no
+         * single line's soft edge gets right. Cost: the pattern four times for a pixel of a body; the band is what
+         * the show is about (the maintainer, 2026-12-20: "Cost is very well invested here").
+         */
+        private const val INLAY_TAPS = "float klInlay() { vec3 dx = dFdx(vRest); vec3 dy = dFdy(vRest); " +
+            "return 0.25 * (klInlayAt(vRest + 0.125 * dx + 0.375 * dy) + klInlayAt(vRest - 0.375 * dx + 0.125 * dy) + " +
+            "klInlayAt(vRest + 0.375 * dx - 0.125 * dy) + klInlayAt(vRest - 0.125 * dx - 0.375 * dy)); }"
+
         /** How much of the clear coat lies over the gold: less, so the gold's own colour leads its highlight. */
         private const val GOLD_COAT = 0.25
 
@@ -436,16 +455,21 @@ class Lacquer private constructor(
                 shader.fragmentShader = shader.fragmentShader
                     .replaceFirst(
                         "#include <common>",
-                        "#include <common>\nvarying vec3 vRest;\nuniform vec3 uKlGold;\nuniform vec3 uKlGlow;\n$INLAY_GLSL",
+                        "#include <common>\nvarying vec3 vRest;\nuniform vec3 uKlGold;\nuniform vec3 uKlGlow;\n$INLAY_GLSL\n" +
+                            // the gold at one place of the body, and at this pixel: the mean of four places in it
+                            "float klInlayAt(vec3 p) { ${cloth.before} return clamp(${cloth.inlay}, 0.0, 1.0); }\n$INLAY_TAPS",
                     )
                     .replaceFirst(
                         "#include <color_fragment>",
-                        "#include <color_fragment>\nfloat klGold; { vec3 p = vRest; ${cloth.before} klGold = clamp(${cloth.inlay}, 0.0, 1.0); }\n" +
+                        "#include <color_fragment>\nfloat klGold = klInlay();\n" +
                             "diffuseColor.rgb = mix(diffuseColor.rgb, uKlGold, klGold);",
                     )
                     .replaceFirst(
                         "#include <roughnessmap_fragment>",
-                        "#include <roughnessmap_fragment>$combed\nroughnessFactor = mix(roughnessFactor, ${GOLD_ROUGH.toFixed(3)}, klGold);",
+                        "#include <roughnessmap_fragment>$combed\n" +
+                            "float klFine = smoothstep(${(GOLD_FINE / 4).toFixed(5)}, ${GOLD_FINE.toFixed(5)}, length(fwidth(vRest)));\n" +
+                            "float klRough = mix(${GOLD_ROUGH.toFixed(3)}, ${GOLD_ROUGH_FINE.toFixed(3)}, klFine);\n" +
+                            "roughnessFactor = mix(roughnessFactor, klRough, klGold);",
                     )
                     .replaceFirst(
                         "#include <metalnessmap_fragment>",

@@ -42,6 +42,11 @@ class LacquerSpec : StringSpec({
         withThree { three ->
             Three.addon = three
 
+            // the lines' cover is the mean over the pixel's width, the smaller of the two angles' widths
+            ClothPattern.Pinstripe.inlay shouldBe "klStripes(atan(p.z, p.x) * 4.14, (atan(-p.z, -p.x) + PI) * 4.14, 0.03)"
+            INLAY_GLSL shouldContain "float klStripes(float x, float x2, float w) { float fw = max(min(fwidth(x), fwidth(x2)), 1e-4); " +
+                "return (klPulse(x + 0.5 * fw, w) - klPulse(x - 0.5 * fw, w)) / fw; }"
+
             for (cloth in ClothPattern.entries) {
                 val material = Lacquer.lacquerFor(name = "sirene_dark", cloth = cloth, hair = null, room = null)
                 val (vertex, fragment) = compiled(three, material)
@@ -51,12 +56,23 @@ class LacquerSpec : StringSpec({
                 material.asDynamic().name.unsafeCast<String>() shouldBe "sirene_dark_lacquer"
                 vertex shouldContain "vRest = position;"
                 fragment shouldContain INLAY_GLSL
-                fragment shouldContain "klGold = clamp(${cloth.inlay}, 0.0, 1.0);"
+                // a pattern that goes round the body hands its lines the angle both ways, each starting on its own side
+                if (cloth.inlay.contains("klStripes(") && cloth.inlay.contains("atan(p.z, p.x)")) {
+                    Regex("atan\\(-p\\.z, -p\\.x\\) \\+ PI").findAll(cloth.inlay).count() shouldBe
+                        Regex("atan\\(p\\.z, p\\.x\\)").findAll(cloth.inlay).count()
+                }
+                // the gold at one place, and the pixel's as the mean of four places in it
+                fragment shouldContain "float klInlayAt(vec3 p) { ${cloth.before} return clamp(${cloth.inlay}, 0.0, 1.0); }"
+                fragment shouldContain "float klGold = klInlay();"
+                Regex("klInlayAt\\(vRest").findAll(fragment).count() shouldBe 4
                 fragment shouldContain "uniform vec3 uKlGold;"
                 fragment shouldContain "diffuseColor.rgb = mix(diffuseColor.rgb, uKlGold, klGold);"
                 fragment shouldContain "uniform vec3 uKlGlow;"
                 fragment shouldContain "totalEmissiveRadiance += uKlGlow * klGold;"
-                fragment shouldContain "roughnessFactor = mix(roughnessFactor, 0.180, klGold);"
+                // as polished as made, duller where its lines are fine on the screen
+                fragment shouldContain "float klFine = smoothstep(0.00100, 0.00400, length(fwidth(vRest)));"
+                fragment shouldContain "float klRough = mix(0.180, 0.340, klFine);"
+                fragment shouldContain "roughnessFactor = mix(roughnessFactor, klRough, klGold);"
                 fragment shouldContain "metalnessFactor = mix(metalnessFactor, 1.0, klGold);"
                 fragment shouldContain "material.clearcoat *= mix(1.0, 0.250, klGold);"
                 // no glitter in the lacquer
