@@ -80,7 +80,8 @@ Everything the band casts on the back: the lit windows, the ghosts, the band's s
   thickens with the distance from the stage (`TWIN_MIST_GLSL`: stone, flames, lights, shapes, the ground and the low
   air go into it). Its see-through things have an order: the shapes, then the lights (`renderOrder`).
 - The forest's trees round the audience wave slightly in the wind (`Around.WIND_GLSL`: a lean that grows with the
-  height, by the show's time; the ruins and the stones stand still); the shadow theatre's shapes wave by the same.
+  height, by the show's time; the ruins and the stones stand still); the shadow theatre's shapes wave by the same. The
+  forest's trees beside the stage wave too, by less (`SIDE_WIND`): they stand nearer.
 - The far pass's quad is drawn first (`renderOrder` -1000): three.js sorts solid things before it by distance
   otherwise, and the quad, which covers every pixel without depth, would wipe them.
 - The floor (KLANG-00517): a land never lights the theatre. The scene's distance fog stays the theatre's dark

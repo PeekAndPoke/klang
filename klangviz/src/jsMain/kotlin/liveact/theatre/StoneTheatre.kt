@@ -541,6 +541,12 @@ class StoneTheatre(scene: Scene, time: Uniform<Double>, level: Uniform<Double>, 
         /** How much of the stone's shine shows below the crowd, between their feet: darker than on the ways. */
         const val UNDER_CROWD = 0.35
 
+        /** The cold lights' light on the heads of the shadow theatre's crowd, before the theatre's cold grade. */
+        private val TWIN_HEADS = listOf(0.020, 0.034, 0.060)
+
+        /** How much of the cold flames' light shows where the shadow theatre's crowd stands (the theatre's own: 0.5). */
+        private const val TWIN_MASS = 0.2
+
         /** How much it mirrors seen straight on, as a share of that: between polished stone (0.04) and the stage's mirror. */
         const val METAL = 0.35
 
@@ -729,19 +735,27 @@ $NUMBERS
     // the candle light reaches a little way onto the stairs from either side
     float spill = stair * (1.0 - smoothstep(0.0, 0.7, HALF_STAIR - across));
 #ifdef TWIN
-    // (the shadow theatre's crowd is only its cold lights, Crowd's TWIN: no heads, no warm candle light on the stone)
-    crowd = vec3(0.0);
+    // (the shadow theatre's crowd: a dark mass under its cold lights (Crowd's TWIN), their light faint and cold on
+    // heads and shoulders, head by head; no warm candle light on the stone. The maintainer, 2026-12-20)
+    crowd = vec3(${TWIN_HEADS.joinToString { it.toFixed(3) }}) * (0.35 + 0.65 * grain) * clump + vec3(0.022, 0.026, 0.036) * edge;
 #else
     stone += vec3(0.040, 0.022, 0.008) * max(spill, walk * 0.5);
 #endif
+#ifdef TWIN
+    // (a dark mass: they hide the lit stone they stand on, more than the theatre's own crowd does)
+    vec3 fire = firelight(off, angle, 0.0) * mix(${TWIN_MASS.toFixed(2)}, 1.0, way);
+#else
     vec3 fire = firelight(off, angle, 0.0) * mix(0.5, 1.0, way);
+#endif
     // the stone of the ways shines like metal, worn smooth (its own colour darker, as metal's is); where the crowd
     // stands, they hide it
     vec3 shine = sheen(vec3(0.0, 1.0, 0.0), angle, vec2(floor(off / deep), floor(across * 3.0 + nearest * 40.0))) * worn;
     stone = stone * 0.6 + shine;
     // below the crowd the same stone shines too, darker, between their feet (the maintainer, 2026-12-14: "paint
     // something similar but darker below the crowds")
+#ifndef TWIN
     crowd += shine * ${UNDER_CROWD.toFixed(2)};
+#endif
     // and the stone they stand on is paved: slabs a row deep and three places wide, each a little lighter or darker
     // than the next, dark joints between them, every second row set off by half a slab; barely seen (the maintainer,
     // 2026-12-18: "Barely perceptible but something that gives the floor under the viewers a hint of some
@@ -752,7 +766,9 @@ $NUMBERS
     vec2 inSlab = fract(slabAt);
     float joint = smoothstep(0.0, 0.07, inSlab.x) * smoothstep(0.0, 0.04, inSlab.y);
     float paved = mix((0.6 + 0.8 * hash(floor(slabAt) + 31.0)) * joint, 0.9, clamp(fwidth(off) / ROWS * 1.5, 0.0, 1.0));
+#ifndef TWIN
     crowd += vec3(0.016, 0.018, 0.025) * paved;
+#endif
     gl_FragColor = vec4(drawn(DARK + (mix(crowd, stone, way) + fire) * uLevel), 1.0);
   }"""
 

@@ -57,3 +57,6 @@ complete the circle; if the middle feels too empty, think further.
   drum hit runs outward through the lights, at a third of the speed of sound so the eye can follow). Review: round 1
   (opus high) found two MAJORs (the shapes' card could be drawn over the lights; it overlapped the real horizon at
   the sides), both fixed with the smaller points; round 2 (opus xhigh): see the commit.
+- 2026-12-20: a dark mass of people under the cold lights (the maintainer chose it from the offered extras): where
+  the crowd stands the stone's paving, shine and most of the cold flames' light are hidden, a faint cold grain head
+  by head instead. Light lane (look tuning at the maintainer's word; stills at 1x and 2x).

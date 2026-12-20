@@ -232,6 +232,7 @@ class Around(private val scene: Scene) {
             "uGain" to uniform(SIDE_GAIN),
             "uHides" to uniform(SIDE_HIDES),
             "uSink" to uniform(SIDE_SINK),
+            "uTime" to time,
         )
         val mesh = Three.addon.createMesh(
             Three.addon.createPlaneGeometry(wide, SIDE_HIGH),
@@ -497,6 +498,12 @@ class Around(private val scene: Scene) {
         /** How far a tree's top leans in the wind at most, in metres ([WIND_GLSL]). */
         const val WIND = 0.45
 
+        /**
+         * What the trees beside the stage have of that wind (the maintainer, 2026-12-20, chose "the trees beside the
+         * stage wave too"): they stand much nearer than those round the audience, so the same lean would look larger.
+         */
+        private const val SIDE_WIND = 0.6
+
         private val VERTEX = """
   varying vec2 vUv;
   varying vec3 vWorld;
@@ -523,8 +530,9 @@ class Around(private val scene: Scene) {
   // how far the forest's trees lose their relief and their lit edges, 0 (as the stones have them) to 1 (flat)
   const float FOREST_FLAT = 0.9;
   uniform vec2 uReach;
-  uniform float uWay, uHigh, uEdge, uShow, uFall, uGain, uHides, uSink;
+  uniform float uWay, uHigh, uEdge, uShow, uFall, uGain, uHides, uSink, uTime;
   varying vec3 vWorld;
+  $WIND_GLSL
   float shapeAt(sampler2D map, float along, float up) {
     // turned over and over outward: 0 to 1, back to 0, ...
     float u = clamp(abs(mod(along + 1.0, 2.0) - 1.0), 0.002, 0.998);
@@ -537,6 +545,10 @@ class Around(private val scene: Scene) {
     float up = at.y / uHigh;
     if (out_ < uReach.x || up <= 0.0 || up >= 1.0) return vec4(0.0);
     float along = (out_ - uReach.x) / uReach.y + slide;
+    // (the forest's trees wave in the wind as those round the audience do, each row in its own time: SIDE_WIND)
+    if (uPick.r > 0.0) {
+      along += uPick.r * ${SIDE_WIND.toFixed(2)} * windSway(along * uReach.y, up, uTime, back) / uReach.y;
+    }
     float v = shapeAt(map, along, up);
     float below = shapeAt(map, along, up - uEdge / uHigh);
     float inward = shapeAt(map, along - uEdge / uReach.y, up);

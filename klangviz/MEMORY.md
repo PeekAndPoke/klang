@@ -179,6 +179,7 @@ gates the band's shadows).
 
 ## History
 
+- 2026-12-20: the shadow theatre's crowd is a dark mass under its cold lights (`StoneTheatre` with `TWIN`: `TWIN_HEADS`, `TWIN_MASS`; no paving or shine where they stand), and the forest's trees beside the stage wave too (`Around`'s `SIDE_WIND`); the maintainer chose both.
 - 2026-12-20: Sirene scans the audience (KLANG-00566): the timed skill `CrowdScan`, one slow even pass from one side of the crowd to the other, the way by the roll; on her sheet above the wandering gaze.
 - 2026-12-20: the shadow theatre has surroundings and a mist (the maintainer: "Can we combine 1. and 3."): the horizon round the audience once more behind its rim as dark shapes (`Twin`'s card, `Around.shadow`), a cold mist (`TWIN_MIST_GLSL`); its crowd is an oscilloscope: a ring of brightness from each bass drum hit (`Crowd.KICK_AGES`).
 - 2026-12-20: the forest's trees round the audience wave in the wind (`Around.WIND_GLSL`, `Around.light(t)`); the spaceship windows' running light is dimmer and thinner (`PANE_LIGHT`, `PANE_LIGHT_WIDE`); the strumming hand goes less far on the guitars (swing 0.080) and further on the bass (0.050).
