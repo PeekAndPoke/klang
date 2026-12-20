@@ -9,6 +9,9 @@ import io.peekandpoke.klang.viz.liveact.band.Player
 import io.peekandpoke.klang.viz.liveact.theatre.CrowdLight
 import io.peekandpoke.klang.viz.liveact.vec
 import io.peekandpoke.kraft.addons.threejs.js.Vector3
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
 
 /**
  * Where a member's head is asked to look at one moment, and how much: [share] from 0 (not at all) to 1 (all the
@@ -64,6 +67,28 @@ fun lookAt(who: Player, skills: List<Skill>, t: Double, roll: (Double) -> Double
             is InwardStare -> Look(share = used.share, at = places.nowhere(who), still = true)
 
             is BandGlance -> Look(share = used.share, at = places.eyes(skill.whom(t = t, roll = roll, who = who)), behind = true)
+
+            is CrowdScan -> when {
+                places.crowd.isEmpty() -> null
+                else -> {
+                    // as high as the crowd's spots lie on average: over the heads of the middle rows
+                    val high = places.crowd.sumOf { it.y } / places.crowd.size
+
+                    // the use this moment lies in: a head that asks where the look lay a moment ago (`atWhen`) asks
+                    // before the use began too, and is told where the pass begins
+                    val span = skill.timing.spanAt(t = t, roll = skill.own(roll))
+
+                    // where the scan lies at a moment: within its use; before it where it begins, after it where it ends
+                    fun scanAt(at: Double): Vector3 {
+                        val within = if (span == null) at else at.coerceIn(span.start, span.endInclusive)
+                        val angle = (skill.angleAt(t = within, roll = roll) ?: 0.0) * PI / 180
+
+                        return vec(x = skill.off * sin(angle), y = high, z = skill.off * cos(angle))
+                    }
+
+                    Look(share = used.share, at = scanAt(t), atWhen = ::scanAt)
+                }
+            }
 
             is CrowdGaze -> when {
                 places.crowd.isEmpty() -> null

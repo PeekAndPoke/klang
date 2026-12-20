@@ -181,7 +181,8 @@ class IdleSkillSpec : StringSpec({
         }
 
         val timed = listOf(CameraGlance(every), CameraStare(every), BandGlance(every), InwardStare(every)).map { it.rolls } +
-            CrowdGaze(timing = every, spotLeast = 1.5, spotMost = 2.5, move = 0.8).rolls
+            CrowdGaze(timing = every, spotLeast = 1.5, spotMost = 2.5, move = 0.8).rolls +
+            CrowdScan(timing = every, wide = 60.0, off = 30.0).rolls
         val all = timed + kinds.map { it.rolls }
 
         all.toSet().size shouldBe all.size

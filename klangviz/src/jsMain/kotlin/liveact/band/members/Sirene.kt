@@ -12,6 +12,7 @@ import io.peekandpoke.klang.viz.liveact.band.figure.Traits
 import io.peekandpoke.klang.viz.liveact.band.skills.BandGlance
 import io.peekandpoke.klang.viz.liveact.band.skills.CameraStare
 import io.peekandpoke.klang.viz.liveact.band.skills.CrowdGaze
+import io.peekandpoke.klang.viz.liveact.band.skills.CrowdScan
 import io.peekandpoke.klang.viz.liveact.band.skills.EyeContact
 import io.peekandpoke.klang.viz.liveact.band.skills.GhostEyes
 import io.peekandpoke.klang.viz.liveact.band.skills.GuitarStroll
@@ -98,6 +99,23 @@ val SIRENE: Member = Member(
                 rise = 1.0,
                 fall = 1.8,
             ),
+        ),
+        // now and then she scans the audience once, slowly, from one side to the other (the maintainer, 2026-12-20;
+        // KLANG-00566): a chance every 31 s, half of them taken, seven to nine seconds a pass
+        CrowdScan(
+            timing = ChanceInSlots(
+                every = 31.0,
+                chance = 0.5,
+                cooldown = 0.0,
+                least = 7.0,
+                most = 9.0,
+                earliest = 0.5,
+                reserve = 11.0,
+                rise = 1.2,
+                fall = 1.8,
+            ),
+            wide = 60.0,
+            off = 30.0,
         ),
         CrowdGaze(
             timing = ChanceInSlots(

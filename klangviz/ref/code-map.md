@@ -127,7 +127,7 @@ audio as a Transport).
   `MarimbaLayout` where a marimba's bars lie, `FretWiggle` the fretting hand's vibrato, `StringSwing` how a played string swings and is lit along its sounding part.
   `Equipment.kt` says what a player holds.
 - `skills/`: `Skill.kt` (sealed: `ChanceSkill`, `TimedSkill`, `CameraGlance`, `CameraStare`, `BandGlance`, `usesAt`), `IdleSkill.kt`,
-  `CrowdGaze.kt`,
+  `CrowdGaze.kt`, `CrowdScan.kt` (one slow pass over the audience),
   `CountIn.kt`, `GuitarStroll.kt`, `_eye_contact.kt`.
 
 `jsMain/.../band/`:
