@@ -42,6 +42,14 @@ var dressLevel: Double
 private const val BRAID_LIFT = 0.0375
 
 /**
+ * Where the braid is drawn (GLSL, 0 to 1): not on the inside of the legs. The braid winds round the body's middle
+ * axis, and close to that axis, between the legs, its lines run together into loops (the maintainer, 2026-12-21:
+ * "these two 'circles' painted on the legs of Sirenes suite. Can we remove them?"). Below the hip it fades out
+ * within 8 cm of the axis; from the hip up it is whole.
+ */
+private const val BRAID_OUTSIDE = "max(smoothstep(0.86, 0.92, p.y), smoothstep(0.05, 0.08, length(p.xz)))"
+
+/**
  * `klStripes` for the lines at every whole number of [x] (GLSL), each [w] to either side ([INLAY_GLSL]). It is handed
  * [x] twice: as it is, and with the angle round the body starting again on the other side (`atan` jumps where it
  * starts again), so the pixel's width can be read where neither jumps. This holds for an [x] that takes the angle as
@@ -123,10 +131,10 @@ enum class ClothPattern(val key: String, val glsl: String, val inlay: String, va
     Braid(
         key = "braid",
         before = "p.y -= $BRAID_LIFT;",
-        glsl = "1.0 - smoothstep(0.10, 0.24, min(min(abs(sin(atan(p.z, p.x) * 5.0 + 1.6 * sin(p.y * 14.0))), " +
-            "abs(sin(atan(p.z, p.x) * 5.0 - 1.6 * sin(p.y * 14.0)))), 1.6 * abs(sin(p.y * 7.0))))",
+        glsl = "(1.0 - smoothstep(0.10, 0.24, min(min(abs(sin(atan(p.z, p.x) * 5.0 + 1.6 * sin(p.y * 14.0))), " +
+            "abs(sin(atan(p.z, p.x) * 5.0 - 1.6 * sin(p.y * 14.0)))), 1.6 * abs(sin(p.y * 7.0))))) * $BRAID_OUTSIDE",
         inlay = "klLine(min(min(abs(sin(atan(p.z, p.x) * 5.0 + 1.6 * sin(p.y * 14.0))), " +
-            "abs(sin(atan(p.z, p.x) * 5.0 - 1.6 * sin(p.y * 14.0)))), 1.6 * abs(sin(p.y * 7.0))), 0.08)",
+            "abs(sin(atan(p.z, p.x) * 5.0 - 1.6 * sin(p.y * 14.0)))), 1.6 * abs(sin(p.y * 7.0))), 0.08) * $BRAID_OUTSIDE",
     ),
 
     /** Long hair hanging: fine strands down its length, a little wavy; inlaid, every strand a hairline. */

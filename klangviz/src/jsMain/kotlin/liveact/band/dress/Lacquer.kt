@@ -56,7 +56,7 @@ class DressedBody(val mesh: SkinnedMesh, val material: MeshStandardMaterial, val
  *   highlights along the limbs, and the room (below) what it shows.
  * - **The gold:** each member's pattern as thin lines ([ClothPattern.inlay]), the same lines in the same places,
  *   polished gold metal, brighter than the bronze they lie in and with a faint light of their own on a lit stage
- *   (`LINES`, `LINES_LIGHT`; the maintainer, 2026-12-21). Where the stage has gone dark for the glow
+ *   (`LINES_GOLD`, `LINES_LIGHT`; the maintainer, 2026-12-21). Where the stage has gone dark for the glow
  *   (`WorldLook.Glow`) the markings glow (the maintainer, 2026-11-29).
  * - **The room:** what the lacquer and the gold mirror where no lamp is, made once in code: a dark room, a warm low
  *   strip behind the band (where the sun stands behind the drummer), two cool soft strips high up, and two faint tall
@@ -65,7 +65,8 @@ class DressedBody(val mesh: SkinnedMesh, val material: MeshStandardMaterial, val
  *   it: the rest of the stage looks as it did. It dims with the house ([light]), so the band is dark where the
  *   stage is.
  * - **The two worlds** (`?world=night`, [WorldLight]): the time of day makes the clear coat duller by night, the gold
- *   pale and cold by night and red at ember, and the room's warm strip follows the sun (by night a faint cold moon).
+ *   a little paler by night and redder at ember (it keeps most of the gold as made, `LINES_GOLD`), and the room's
+ *   warm strip follows the sun (by night a faint cold moon).
  *   In the ghosts the room is mirrored dimly and its strip is the ghosts' glow, so the band stays dark with a
  *   rim of the colour ([WorldLight.roomLight]).
  *   Where the strip changes, the room is drawn and filtered anew, at most some eight times a second and only while
@@ -132,14 +133,19 @@ class Lacquer private constructor(
     fun light(house: Double, world: WorldTime = WorldTime.OFF) {
         val level = ROOM * house.coerceIn(0.0, 1.0) * WorldLight.roomLight(world)
         val coat = WorldLight.coatRoughness(world)
-        val (r, g, b) = WorldLight.gold(world)
+        val hour = WorldLight.gold(world)
 
-        gold.value.set(r * LINES, g * LINES, b * LINES)
+        // (the lines mostly in the gold as made, whatever the hour: the night's pale gold read as grey lines)
+        val r = hour.first + (GOLD.first - hour.first) * LINES_GOLD
+        val g = hour.second + (GOLD.second - hour.second) * LINES_GOLD
+        val b = hour.third + (GOLD.third - hour.third) * LINES_GOLD
+
+        gold.value.set(r, g, b)
 
         // (in the gold's colour as made, not the night's pale one: it is the markings' own light)
         val lit = GOLD_GLOW * WorldLight.glowShare(world)
 
-        // (and the lines' own light on a lit stage, in the gold's colour of the hour: brighter than the bronze)
+        // (and the lines' own light on a lit stage, in the lines' gold: brighter than the bronze)
         val own = LINES_LIGHT * house.coerceIn(0.0, 1.0) * WorldLight.roomLight(world)
 
         glow.value.set(GOLD.first * lit + r * own, GOLD.second * lit + g * own, GOLD.third * lit + b * own)
@@ -327,18 +333,24 @@ class Lacquer private constructor(
          * to see under many lighting conditions" in the black suits, then, of four colours tried: "let us try
          * bronze"). Until then nearly black paint (0.0045, 0.0045, 0.006), no metal. A trial, to be judged in the show.
          */
-        private val LACQUER = Triple(0.30, 0.17, 0.07)
+        private val LACQUER = Triple(0.23, 0.13, 0.054)
 
         /** The roughness under the coat: a broad sheen beneath the coat's sharp one (0.38 while the suit was black). */
         private const val UNDER = 0.34
 
         /**
          * The lines against the bronze, brighter than the suit they lie in (the maintainer, 2026-12-21: "only make the
-         * lines/patterns brighter than the rest of the suites"): the gold's colour this many times over, and this much
-         * of it as a light of the lines' own, which goes down with the house as the mirrored room does ([light]).
+         * lines/patterns brighter than the rest of the suites"): the gold's colour, and this much of it as a light of
+         * the lines' own, which goes down with the house as the mirrored room does ([light]).
          */
-        private const val LINES = 1.3
         private const val LINES_LIGHT = 0.3
+
+        /**
+         * How far the lines keep the gold as made against the hour's gold (pale and cold by night), 0 to 1 (the
+         * maintainer, 2026-12-21: the lines "appear as 'grey' under certain lighting conditions ... They need to
+         * appear more golden").
+         */
+        private const val LINES_GOLD = 0.75
 
         /** How much the paint under the coat reflects, of what a plain dielectric would: black paint shows little. */
         private const val UNDER_SPECULAR = 0.5
@@ -348,7 +360,7 @@ class Lacquer private constructor(
 
         /**
          * The gold's colour, linear, as made: a little below what polished gold reflects, so it stays gold under a
-         * strong lamp. A uniform of the shader (`uKlGold`): the time of day changes it ([WorldLight.gold]).
+         * strong lamp. A uniform of the shader (`uKlGold`): the time of day changes it a little ([WorldLight.gold], `LINES_GOLD`).
          */
         private val GOLD = WorldLight.gold(WorldTime.OFF)
 

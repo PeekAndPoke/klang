@@ -16,6 +16,7 @@
 import bpy, bmesh, heapq, math
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
+from mathutils.geometry import delaunay_2d_cdt
 
 # An eye and its socket, as a character gives them for the left eye (its own values replace these). Lengths lie in
 # the eye's own plane: it faces [turn] degrees outward from straight ahead; across it, toward the temple; up it.
@@ -343,6 +344,42 @@ def _zip(a, b, round_of, face):
             j += 1
 
 
+def _inside(q, outline):
+    """Whether the point [q] lies inside the closed [outline] (both in the eye's plane)."""
+    inside = False
+    for a, b in zip(outline, outline[1:] + outline[:1]):
+        if (a[1] > q[1]) != (b[1] > q[1]) and q[0] < a[0] + (q[1] - a[1]) / (b[1] - a[1]) * (b[0] - a[0]):
+            inside = not inside
+    return inside
+
+
+def _fill(hole, ring, flat, round_of, face):
+    """
+    Triangles between the hole's edge and the socket's outermost ring: the two are laid flat in the eye's plane
+    ([flat]: a point's place there) and the band between them is filled there, with both rings' edges kept
+    (a constrained Delaunay filling). Flat, no triangle can lie over another, so none is folded on the head either,
+    and of all fillings this one has the least thin triangles. (Zipped by angle, as before 2026-12-21, a few faces
+    lay folded over their neighbours where the hole's edge steps back: creases and sparks in the lacquer from close,
+    the maintainer: "missing triangles, not so nice like edges that become obvious when the camera gets close".)
+    Where the two rings cannot be laid flat without crossing, they are zipped as before (_zip).
+    """
+    verts = hole + ring
+    flats = [Vector(flat(v)) for v in verts]
+    n, m = len(hole), len(ring)
+    edges = [(i, (i + 1) % n) for i in range(n)] + [(n + i, n + (i + 1) % m) for i in range(m)]
+    made, _, faces, came_from, _, _ = delaunay_2d_cdt(flats, edges, [], 0, 1e-7)
+    if len(made) != len(verts) or any(len(c) != 1 for c in came_from):
+        print("An eye's socket could not be laid flat and is zipped: its join may fold")
+        _zip(hole, ring, round_of, face)
+        return
+    back = [c[0] for c in came_from]
+    outer, inner = [tuple(q) for q in flats[:n]], [tuple(q) for q in flats[n:]]
+    for f in sorted(tuple(back[i] for i in f) for f in faces):
+        q = sum((flats[i] for i in f), Vector((0.0, 0.0))) / 3.0
+        if _inside(q, outer) and not _inside(q, inner):
+            face(tuple(verts[i] for i in f))
+
+
 def set_eyes(w, p, character):
     """
     Sets the two eyes of [character] (see SOCKET) into the head of the figure in work ([w]; [p]: the figure's
@@ -448,11 +485,11 @@ def set_eyes(w, p, character):
             u, v, _ = eye.plane(vert.co)
             return sign * math.atan2(v, u)
 
-        _zip(hole, (beyond + rings)[0], round_of, lambda verts: face(verts, joins=True))
+        _fill(hole, (beyond + rings)[0], lambda vert: eye.plane(vert.co)[:2], round_of,
+              lambda verts: face(verts, joins=True))
         # the join's faces lie in the head's surface and face out of it: away from the head's middle (the eye's own
-        # direction does not say it on the side of the head, where it runs along the skin). Where the hole's edge
-        # steps back, a face of the join is folded over its neighbour; turned outward it does not show as a dark
-        # line, but it lies folded still (some small ones a hole: KLANG-00514, open points)
+        # direction does not say it on the side of the head, where it runs along the skin). The filling folds none;
+        # only where it had to be zipped (see _fill) may a face lie folded over its neighbour still
         for f in join:
             f.normal_update()
             if f.normal.dot(f.calc_center_median() - w.head.pos) < 0.0:

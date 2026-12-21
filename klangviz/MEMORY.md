@@ -179,6 +179,16 @@ gates the band's shadows).
 
 ## History
 
+- 2026-12-21: Rune's head follows Sirene's (the maintainer: "The shape of the face should be more like the one Sirene
+  has", "take the 'egg' as the starting point"): the whole skull is Sirene's egg, no nose, no mouth, the chin forward,
+  the neck upright behind the jaw, the head slimmer from the cheekbones up, the plait leaner and growing out of the
+  egg's back; her shoulders slope less, her hips are narrower and her thighs stronger (`figures/rune.py`).
+- 2026-12-21: the eye sockets' join cannot fold any more (`sockets._fill`, a flat constrained Delaunay filling; the
+  dark tears behind the eyes from close are gone), all five sockets heads exported anew. Open: Beben's lines step at
+  his sockets' walls (his head is coarse). The suits: bronze darker (`LACQUER`), the lines keep most of the gold as
+  made whatever the hour (`LINES_GOLD`; they read grey by night), Sirene's braid fades out on the inside of the legs
+  (`BRAID_OUTSIDE`). Behind the ruins: ridges with an outline, cypresses and pines on the nearer crest and a broken
+  aqueduct on the hills' ring (`Abbey.HILLS_FRAGMENT`), none of it before the moon.
 - 2026-12-21: the sea, the peaks and the desert have a sky of their own (the maintainer: "the landscapes need to step
   up a bit in color. At least the ones that now appear 'black and white'"): `LandGrade` turns the hour's mist and sky
   toward a land's colour at the same brightness (`Fence.vista`); the sea's water has a blue green body (`SEA_BODY`).
