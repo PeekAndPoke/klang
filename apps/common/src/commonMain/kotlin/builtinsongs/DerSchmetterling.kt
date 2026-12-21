@@ -20,7 +20,7 @@ import * from "sprudel"
 
 // Song Status: Upcoming Garage Band ...
 
-let feel          =   15    // 0.0 .. guitar | 100.0 .. rave | 200.0 .. hyper
+let feel          =   13    // 0.0 .. guitar | 100.0 .. rave | 200.0 .. hyper
 let transposition =   -4    // -1 .. D# | 0 .. E | 1 .. F
 let drunk         =  0.8    // How many liters of beers did each band member have?
 let snareHz       =  200    // Where does the snare cut through?
@@ -34,12 +34,12 @@ let pickupStock = Ign.fn(x => x)
 
 // Single coil at the bridge: a high, sharp resonance, thin and bright, low output.
 let pickupSingle = Ign.fn(x => x
-  .lowpass(4700, 1.60)                              // the peak, up high and narrow
+  .lowpass(4700, 1.65)                              // the peak, up high and narrow
   .mul(1.0))                                       // low output, the amp stays cleaner
 
 // Humbucker at the bridge: a lower, broader resonance, fat and dark, hot output that pushes the amp harder.
 let pickupHumbucker = Ign.fn(x => x
-  .lowpass(3000, 1.50)                              // the peak, low and wide
+  .lowpass(3000, 1.55)                              // the peak, low and wide
   .mul(1.3))                                       // hot output
 
 // Humbucker at the neck: darker still, and the neck position cancels the 4th harmonic (the hollow, woody tell).
@@ -130,14 +130,14 @@ let cabStock = Kat.fn(x => x.lowpass(5000).lowpass(5000))
 // 4x12 closed back: the air in the sealed box thumps, the speaker barks in the upper mids, and above 5 kHz there is a wall.
 let cab4x12 = Kat.fn(x => x
   .eq(e => e
-    .band(freq =  120, q = 0.7, db =   3.75)        // thump: closed-back box resonance
+    .band(freq =  120, q = 0.7, db =   3.50)        // thump: closed-back box resonance
     .band(freq =  320, q = 0.7, db =   3.40)        // roar:  low mids
-    .band(freq =  800, q = 0.7, db =   2.70)        // roar:  low mids
-    .band(freq = 1000, q = 0.7, db =  -1.50)        // roar:  low mids
-    .band(freq = 2700, q = 1.0, db =   3.40)        // bark:  the upper-mid speaker peak
+    .band(freq =  800, q = 0.7, db =   2.50)        // roar:  low mids
+    .band(freq = 1000, q = 0.7, db =  -2.50)        // roar:  low mids
+    .band(freq = 2700, q = 1.0, db =   3.50)        // bark:  the upper-mid speaker peak
   )
   .lowpass(5000, 0.707, x => x.passes(2))          // the wall: 36 dB/oct, the fizz is gone
-  .highpass(95, 0.707, x => x.passes(1))
+  .highpass(105, 0.707, x => x.passes(1))
 )
 
 // 1x12 open back: the open back cancels the bass, the top chimes and rolls off late and soft.
@@ -189,7 +189,7 @@ let makeGuitar = (pickup) => {
     // Simulate plucked string
     .pitchEnvelope(0.25, x => x.adsr(0.001, 0.100, 0, 0))
     // noise burst
-    .plus(Ign.crackle(1.3).highpass(3500).adsr(pAttack, 0.015, 0.0, 0.05).mul(0.85))
+    .plus(Ign.crackle(1.3).highpass(3500).adsr(pAttack, 0.015, 0.0, 0.05).mul(1.15))
     // the string - lowpass adsr for the string sound and adsr for the string
     .adsr(pAttack, pDecay, pSustain, pRelease, e => e.curves("exp", "exp", "exp"))
     // Pre-distortion: sweeping lowpass adds dynamic character
@@ -546,7 +546,7 @@ export bass_pat =
     [0 0  2 4  0 0 -2 -1] [0 0 2 4       0 0 -2 -1]
     [0 0 -1 3  7 0 -2 -1] [0 0 3 [0 -2]  0 0  0 -1]>/8`
 
-export bass_shape = x => x.velocity("0.98 0.96 0.97 0.96".fast(2)).sound(bassCrack).gain(0.29) // . mute()
+export bass_shape = x => x.velocity("0.98 0.96 0.97 0.96".fast(2)).sound(bassCrack).gain(0.30) // . mute()
     .ignp("sub", 0.93).ignp("harmonics", 1.00).clip("0.85".sub(perlin(0.0, 0.05).slow(8)))  //  . solo()
     .adsr(0.003, 7.00, 0.00, 0.015).hpf(35)
 
@@ -586,14 +586,14 @@ export trumpet = n(trumpet_pat).apply(trumpet2_shape).tag("trommel") // trumpet_
 // Drums  -----------------------------------------------------------------------------------------------------------------------------------------------------
 
 export kick_pat = `<[bd!2]!2 [bd!4]!2 [bd!8]!2 [bd!16] [bd!24] [bd  ~ bd  ~]!32 [bd!4]!16 [bd ~ bd [~ bd]]!15 [bd!16]!1>`
-export kick_shape = x => x.sound(metalKickDeep).adsrOff().note("e1").transpose(transposition).gain(0.44).velocity("0.98 0.94 0.96 0.94").pan(0.5)
+export kick_shape = x => x.sound(metalKickDeep).adsrOff().note("e1").transpose(transposition).gain(0.40).velocity("0.98 0.94 0.96 0.94").pan(0.5)
 export kick_arrange = x => x.cylinder(6).mute("<0!160 1!32>").late(berlin(0.0000, 0.0005).mul(drunk).seg(4)) // .mute()
 export kick = sound(kick_pat).apply(kick_shape).tag("kick")  // . solo()
 
 export snare_pat =
   `<[~!2]!2  [~!4]!2  [~!8]!2  [~!16]  [~!24]  [~  sd  ~ sd]!15 [[~ sd] sd  [[sd? sd?] sd] [sd!4]] [~  sd  ~ sd]!16 [~ sd ~ sd]!32>`
 export snare_shape = x => x.sound(metalSnare).adsrOff().freq(pure(snareHz).add(perlin(-3, 3)))
-  .gain(0.20).pan(0.575).hpf(125).lpf(13500)
+  .gain(perlin(0.20, 0.21)).pan(0.575).hpf(125).lpf(13500)
 export snare_arrange = x => x.cylinder(7).mute("<0!160 1!32>").late(berlin(0.005, 0.0015).mul(drunk).seg(4))
 export snare = sound(snare_pat).apply(snare_shape).tag("snare") // .solo()
 
@@ -605,7 +605,7 @@ export hats_pat =
 export hats_shape = x => x.gain(0.17).pan(0.425)
   .hpf(300).adsr(perlin(0.001, 0.003), 0.1, 0.90, 3.0)
 
-export hats_arrange = x => x.cylinder(8).katalyst(hatsDesk)
+export hats_arrange = x => x.cylinder(8).katalyst(hatsDesk)    
   .mute("<0!160 1!32>").late(berlin(0.0015, 0.0030).mul(drunk).seg(4))
 export hats = sound(hats_pat).fast(2).apply(hats_shape).velocity("<1.0 0.90 0.95 0.88>*8".sub(berlin(0.0, 0.05).slow(4))).tag("hats")
 
@@ -668,7 +668,7 @@ export song = stack(
         .band(low => low.mul(1.20).reverb(wet = 0.25, size = 8))
       ) // the glue on the mids only: the kick and the hats stay clean
     )
-    .mul(4.50)
+    .mul(4.30)
     .limiter(threshold = -3.0, ratio = 20.0, knee = 2.0, attack = 0.005 , release = 0.10, lookahead = 0.005)
   ))
 )
