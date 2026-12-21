@@ -179,6 +179,9 @@ gates the band's shadows).
 
 ## History
 
+- 2026-12-21: the sea, the peaks and the desert have a sky of their own (the maintainer: "the landscapes need to step
+  up a bit in color. At least the ones that now appear 'black and white'"): `LandGrade` turns the hour's mist and sky
+  toward a land's colour at the same brightness (`Fence.vista`); the sea's water has a blue green body (`SEA_BODY`).
 - 2026-12-21: the suits are a dark bronze metal, not black, their lines brighter than the suit (the maintainer: "the
   band is hard to see under many lighting conditions", of four colours tried: "let us try bronze"; `Lacquer.LACQUER`,
   `UNDER`, `LINES`, `LINES_LIGHT`). A trial, to be judged in the show.

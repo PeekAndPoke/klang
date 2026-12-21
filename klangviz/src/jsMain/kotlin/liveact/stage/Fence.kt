@@ -656,7 +656,7 @@ class Fence internal constructor(scene: Scene, toolbox: Toolbox) {
      */
     fun vista(look: VistaLook, open: Double, shade: Double, t: Double, sky: SkyColors?, veil: Double, level: Double = 1.0) {
         val made = sky ?: AS_MADE
-        val (mr, mg, mb) = Vista.mist(made)
+        val mist = Vista.mist(made)
 
         vistaShade.value = shade
         vistaVeil.value = veil
@@ -670,10 +670,15 @@ class Fence internal constructor(scene: Scene, toolbox: Toolbox) {
         programFor(look.kind.coerceAtLeast(0))
         vistaOpen.value = open
         vistaTime.value = t
-        vistaMist.set(mr, mg, mb)
-        skyLow.set(made.horizon.first, made.horizon.second, made.horizon.third)
+        // (each in the land's own colour, [LandGrade]: the hour's sky is one for all lands)
+        val grade = LandGrade.of(look)
+        val (gr, gg, gb) = grade.mist.of(mist)
+        val (lr, lg, lb) = grade.low.of(made.horizon)
+        val (hr, hg, hb) = grade.high.of(made.zenith)
 
-        skyHigh.set(made.zenith.first, made.zenith.second, made.zenith.third)
+        vistaMist.set(gr, gg, gb)
+        skyLow.set(lr, lg, lb)
+        skyHigh.set(hr, hg, hb)
 
         // the eyes in the dead wood, where each pair is now and how open
         for (pair in 0 until WoodEyes.PAIRS) {

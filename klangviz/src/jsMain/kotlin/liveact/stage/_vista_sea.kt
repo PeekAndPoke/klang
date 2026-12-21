@@ -143,6 +143,13 @@ const float SEA = ${Sea.LEVEL.toFixed(1)};
 
 $SURF_GLSL
 
+// the sea's colour (the maintainer, 2026-12-21: "The ocean scenes needs more color... it is too monochrome"): the
+// water's own body, a deep blue green seen where the eye looks down into it (near, and on a wave's face turned to
+// the eye), as bright as the hour's light; and what the mirrored sky keeps on the water, a little colder than the sky
+// above. The sun's path stays the sun's colour. Cost: two products and a dot for a pixel of water
+const vec3 SEA_BODY = vec3(0.025, 0.125, 0.150);
+const vec3 SEA_MIRROR = vec3(0.86, 0.99, 1.08);
+
 vec3 vWater(vec3 eye, vec3 dir, vec3 sun, out float t) {
   t = (SEA - eye.y) / dir.y;
   vec2 at = eye.xz + dir.xz * t;
@@ -168,7 +175,7 @@ vec3 vWater(vec3 eye, vec3 dir, vec3 sun, out float t) {
   vec3 r = reflect(dir, n);
   r.y = abs(r.y);
   float fresnel = 0.04 + 0.96 * pow(1.0 - max(-dot(dir, n), 0.0), 5.0);
-  vec3 water = uVistaMist * 0.05 + vSky(r, sun) * fresnel;
+  vec3 water = SEA_BODY * dot(uVistaMist, vec3(0.3, 0.55, 0.15)) * (1.0 - fresnel) + vSky(r, sun) * SEA_MIRROR * fresnel;
   // the troughs darker than the crests, so a wave shows its height
   water *= 1.0 - ${SWELL_SHADE.toFixed(2)} * calm * (0.5 - 0.5 * sin(wave));
   water *= 1.0 - ${BIG_SHADE.toFixed(2)} * calm * (1.0 - high * high);

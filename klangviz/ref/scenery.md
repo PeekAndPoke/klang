@@ -66,6 +66,11 @@ Everything the band casts on the back: the lit windows, the ghosts, the band's s
   low along the stage's line to the statue), dunes of a fixed size (`DUNE_SPACING`) from two winds, fading far off,
   level near the fence and round the ruins; coloured in sediment bands by height. The statue, its ruins and the
   pyramids are two `farMerged` meshes; the cape blows in a wind of its own.
+- A land's own colour (`stage/LandGrade.kt`, 2026-12-21): the hour's sky is one warm grey for all lands, so a land
+  that takes it as it is looks black and white. `LandGrade.of(look)` turns the mist, the low sky and the high sky
+  toward a colour of the land's own, as bright as the hour made them, where `Fence.vista` hands them to the shared
+  uniforms (`uVistaMist`, `uSkyLow`, `uSkyHigh`): the sea (blue green haze, blue sky), the peaks (blue haze and sky),
+  the desert (blue sky, its dust as it is). The other lands take the hour's sky. The sun keeps its own colour.
 - The shadow theatre (`stage/Twin.kt`, KLANG-00565): the theatre's other half behind the fence, the same half ring
   mirrored along the line through the stage's middle (`scale.z = -1`), so the two close the circle. It is the
   theatre's own stone (`StoneTheatre.stones`, `flamePoints`), its shaders made with the define `TWIN`: no crowd, the
