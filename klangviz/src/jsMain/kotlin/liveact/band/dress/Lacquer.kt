@@ -44,19 +44,20 @@ import kotlin.math.abs
 class DressedBody(val mesh: SkinnedMesh, val material: MeshStandardMaterial, val cloth: ClothPattern, val hair: HairPart?)
 
 /**
- * The band in black lacquer with gold inlay (`?skin=lacquer`, KLANG-00478, to be judged by eye): while it is made,
+ * The band in bronze lacquer with gold inlay (black until 2026-12-21; `?skin=lacquer`, KLANG-00478, to be judged by
+ * eye): while it is made,
  * every [DressedBody] wears a material of its own in place of its suit, and the instruments are polished. Made the
  * first time the look is chosen (its materials are built then, a short hitch); turned off and on again with [wear]
  * (the suits and the instruments as they were, the lacquer's materials and its room kept, so it comes back at once);
  * [dispose] gives back what they wore and frees what it made.
  *
- * - **The lacquer:** three.js's physical material, near black, under a clear coat that is almost a mirror; no
- *   glitter. The lamps leave long, clean highlights along the limbs, and the room (below) what it shows.
+ * - **The lacquer:** three.js's physical material, a dark bronze metal (near black until 2026-12-21, when the band
+ *   was too hard to see), under a clear coat that is almost a mirror; no glitter. The lamps leave long, clean
+ *   highlights along the limbs, and the room (below) what it shows.
  * - **The gold:** each member's pattern as thin lines ([ClothPattern.inlay]), the same lines in the same places,
- *   polished gold metal. Metal has no colour of its own to show: the gold is seen only where it mirrors a lamp or a
- *   bright part of the room, and is nearly black elsewhere. Not emissive (the glowing suits were turned down,
- *   the maintainer, 2026-11-19), but where the stage has gone dark for the glow (`WorldLook.Glow`): there the
- *   markings glow (the maintainer, 2026-11-29).
+ *   polished gold metal, brighter than the bronze they lie in and with a faint light of their own on a lit stage
+ *   (`LINES`, `LINES_LIGHT`; the maintainer, 2026-12-21). Where the stage has gone dark for the glow
+ *   (`WorldLook.Glow`) the markings glow (the maintainer, 2026-11-29).
  * - **The room:** what the lacquer and the gold mirror where no lamp is, made once in code: a dark room, a warm low
  *   strip behind the band (where the sun stands behind the drummer), two cool soft strips high up, and two faint tall
  *   ones at the front sides, which draw the long lines down the bodies seen from the hall. three.js filters it for
@@ -133,12 +134,15 @@ class Lacquer private constructor(
         val coat = WorldLight.coatRoughness(world)
         val (r, g, b) = WorldLight.gold(world)
 
-        gold.value.set(r, g, b)
+        gold.value.set(r * LINES, g * LINES, b * LINES)
 
         // (in the gold's colour as made, not the night's pale one: it is the markings' own light)
         val lit = GOLD_GLOW * WorldLight.glowShare(world)
 
-        glow.value.set(GOLD.first * lit, GOLD.second * lit, GOLD.third * lit)
+        // (and the lines' own light on a lit stage, in the gold's colour of the hour: brighter than the bronze)
+        val own = LINES_LIGHT * house.coerceIn(0.0, 1.0) * WorldLight.roomLight(world)
+
+        glow.value.set(GOLD.first * lit + r * own, GOLD.second * lit + g * own, GOLD.third * lit + b * own)
 
         if (room.sun(WorldLight.roomSun(world))) {
             lacquered.forEach { it.asDynamic().envMap = room.texture }
@@ -318,11 +322,23 @@ class Lacquer private constructor(
         /** How bright the room is mirrored with the house fully up. */
         private const val ROOM = 1.0
 
-        /** The lacquer's colour under its coat, linear: nearly black, a breath of blue. */
-        private val LACQUER = Triple(0.0045, 0.0045, 0.006)
+        /**
+         * The suit's colour under its coat, linear: a dark bronze, metal (the maintainer, 2026-12-21: "the band is hard
+         * to see under many lighting conditions" in the black suits, then, of four colours tried: "let us try
+         * bronze"). Until then nearly black paint (0.0045, 0.0045, 0.006), no metal. A trial, to be judged in the show.
+         */
+        private val LACQUER = Triple(0.30, 0.17, 0.07)
 
-        /** The roughness under the coat: a broad, faint sheen beneath the coat's sharp one. */
-        private const val UNDER = 0.38
+        /** The roughness under the coat: a broad sheen beneath the coat's sharp one (0.38 while the suit was black). */
+        private const val UNDER = 0.34
+
+        /**
+         * The lines against the bronze, brighter than the suit they lie in (the maintainer, 2026-12-21: "only make the
+         * lines/patterns brighter than the rest of the suites"): the gold's colour this many times over, and this much
+         * of it as a light of the lines' own, which goes down with the house as the mirrored room does ([light]).
+         */
+        private const val LINES = 1.3
+        private const val LINES_LIGHT = 0.3
 
         /** How much the paint under the coat reflects, of what a plain dielectric would: black paint shows little. */
         private const val UNDER_SPECULAR = 0.5
@@ -429,7 +445,7 @@ class Lacquer private constructor(
                 "MeshPhysicalMaterial",
                 jsObject<MaterialParameters> {
                     roughness = UNDER
-                    metalness = 0.0
+                    metalness = 1.0
                 },
             )
             val m = material.asDynamic()

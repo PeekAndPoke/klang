@@ -179,6 +179,9 @@ gates the band's shadows).
 
 ## History
 
+- 2026-12-21: the suits are a dark bronze metal, not black, their lines brighter than the suit (the maintainer: "the
+  band is hard to see under many lighting conditions", of four colours tried: "let us try bronze"; `Lacquer.LACQUER`,
+  `UNDER`, `LINES`, `LINES_LIGHT`). A trial, to be judged in the show.
 - 2026-12-21: Sirene keeps her real eyes always (the maintainer: "Even when the shadows / ghosts show 'additional'
   eyes"): the eyes in her shadow or ghost are added, her face's no longer go out (`EyesInShadow.face`,
   `ShadowEyes.inMirror` and `Stage.mirrorDrawing` are gone).
