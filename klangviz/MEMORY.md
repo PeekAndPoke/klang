@@ -179,6 +179,9 @@ gates the band's shadows).
 
 ## History
 
+- 2026-12-21: Sirene keeps her real eyes always (the maintainer: "Even when the shadows / ghosts show 'additional'
+  eyes"): the eyes in her shadow or ghost are added, her face's no longer go out (`EyesInShadow.face`,
+  `ShadowEyes.inMirror` and `Stage.mirrorDrawing` are gone).
 - 2026-12-20: the shadow theatre's crowd is no oscilloscope any more (the maintainer: "it is not good. just make the
   audience move slightly, less than on the 'real' side"): `WaveTrail`, `Music.wave`, `Stage.hearWave` and the wave's
   uniforms are gone; the lights sway slowly and rise a little of their own (`Crowd.TWIN_SWAY`, `TWIN_RISE`, `TWIN_PACE`).

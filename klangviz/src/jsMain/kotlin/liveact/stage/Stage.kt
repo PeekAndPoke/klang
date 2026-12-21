@@ -93,8 +93,8 @@ import kotlin.math.pow
  * band: [look]; the floor: [floor];
  * the haze: [haze]; the time of day: [world]; the underworld: [underworld]; the surroundings: [around]; all of them at
  * once: [turn]. What
- * the band needs of the front lamp's shadows ([front], [frontLamp], [shadowsAt]): after [light]. Who has to know when
- * the mirror draws ([mirrorDrawing]). When the stage goes: [dispose].
+ * the band needs of the front lamp's shadows ([front], [frontLamp], [shadowsAt]): after [light]. When the stage goes:
+ * [dispose].
  *
  * What a turn of the look makes is kept while the stage stands, hidden where it is not chosen (the wall and the fence,
  * the fog on the floor and the haze behind the fence, the mirror's material), so turning back costs nothing new: the
@@ -159,18 +159,12 @@ class Stage(
      */
     private var mirror: MirrorFloor? = null
 
-    /**
-     * Told when the mirror starts drawing the stage (true) and when it is done (false), each frame it draws: for what
-     * looks other in the mirror than on the stage (Sirene's eyes in her reflection, in the underworld). None: nobody.
-     */
-    var mirrorDrawing: ((Boolean) -> Unit)? = null
-
-    /** How far the mirror shows the underworld: it comes in over 2 s, goes over 3 s ([UnderworldLook]). */
-    private val underworldFade = FrontFade(rise = UnderworldLook.FADE_IN, fall = UnderworldLook.FADE_OUT)
-
     /** How far the mirror showed the underworld at the last [light], 0 to 1 (0 where no mirror is drawn). */
     val underworld: Double
         get() = underworldFade.share
+
+    /** How far the mirror shows the underworld: it comes in over 2 s, goes over 3 s ([UnderworldLook]). */
+    private val underworldFade = FrontFade(rise = UnderworldLook.FADE_IN, fall = UnderworldLook.FADE_OUT)
 
     /** The sun's colour behind the fence, set each frame. */
     private val sunColor = Three.addon.createColor(0xffffff)
@@ -584,8 +578,6 @@ class Stage(
                     if (variants.stage == StageLook.Wall) {
                         groundFog?.hide(hidden)
                     }
-
-                    mirrorDrawing?.invoke(hidden)
                 },
                 quality = reflectionQuality,
             )

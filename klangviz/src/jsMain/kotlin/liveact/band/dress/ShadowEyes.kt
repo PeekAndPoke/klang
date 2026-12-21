@@ -45,10 +45,11 @@ import kotlin.math.min
 /**
  * Sirene's eyes in her shadow (`?eyes=shadow`, KLANG-00478; the maintainer, 2026-11-19: "when the front light is on
  * Sirene eyes move to the shadow"): while the low front lamp is on and she looks away from the surface behind her
- * ([EyesInShadow.facing]; wherever the camera is), the eyes of [rig] fade out of her face and two glowing eyes fade in
- * on the surface that
- * takes the band's shadows, in the head of her shadow; when the lamp goes off or she turns away they cross back
- * ([EyesInShadow], about a second either way).
+ * ([EyesInShadow.facing]; wherever the camera is), two glowing eyes fade in on the surface that takes the band's
+ * shadows, in the head of her shadow; when the lamp goes off or she turns away they go again ([EyesInShadow], about a
+ * second either way). Her face keeps its own eyes all the while (the maintainer, 2026-12-21: "Sirene must always keep
+ * her real eyes. Even when the shadows / ghosts show 'additional' eyes"; until then they went out as the shadow's
+ * came, and shone on only in her reflection in the underworld).
  *
  * The eyes on the surface are where the lamp throws her eyes: from the lamp through each eye as it is now onto the
  * surface, so they move with her as her shadow does, at its scale; as she turns her head they come closer together
@@ -57,16 +58,12 @@ import kotlin.math.min
  * sticker on it. They are drawn first of all that is see-through, so the haze behind the fence veils them as it veils
  * her shadow, and the mirror floor mirrors them as it mirrors the rest.
  *
- * In the underworld (`?underworld=on`) her eyes, while they are in her shadow, also shine in her reflection in the
- * mirror floor: while the mirror draws ([inMirror]) her face's eyes have back as much of their light as the
- * underworld shows.
+ * One plane of a few pixels in [scene], hidden while there are none in her shadow. Each frame, after the eyes' glow is
+ * set and the lamps are: [update]. Not chosen any more: [rest] (the plane hidden, kept for the next time). [dispose]
+ * takes the plane out of the scene and frees its shape and material.
  *
- * One plane of a few pixels in [scene], hidden while the eyes are in her face. Each frame, after the eyes' glow is
- * set and the lamps are: [update]. Not chosen any more: [rest] (the plane hidden, kept for the next time, her face's
- * eyes hers again from the next frame on, as their glow is set anew every frame). [dispose] takes the plane out of the
- * scene and frees its shape and material.
- *
- * A [Follower]: how far the eyes have crossed steps by the show's time, and a settling frame puts it at rest at once.
+ * A [Follower]: how far the shadow's eyes have come steps by the show's time, and a settling frame puts it at rest at
+ * once.
  */
 class ShadowEyes private constructor(
     private val scene: Scene,
@@ -99,16 +96,9 @@ class ShadowEyes private constructor(
     private val halfHigh: Double
     private val apart: Double
 
-    /** How far the eyes have crossed into her shadow, 0 (in her face) to 1; anew after each [rest]. */
+    /** How far the eyes have come in her shadow, 0 (none) to 1; anew after each [rest]. */
     private var crossing = FrontFade(rise = CROSSING, fall = CROSSING)
 
-    /**
-     * Her face's eyes' brightness as the last [update] found it ([faceFull]) and as it left it ([faceShown]): what
-     * [inMirror] gives the reflection and takes back. Not while resting ([resting]).
-     */
-    private var faceFull = 0.0
-    private var faceShown = 0.0
-    private var resting = true
 
     // the eyes now, and where the lamp throws them (made once, set every frame)
     private val eyeL = vec()
@@ -219,14 +209,13 @@ class ShadowEyes private constructor(
      * ghosts whatever the lamp does
      * (0 to 1, `WorldLight.ghostShare`): the eyes are in her ghost as they are in her shadow (the maintainer,
      * 2026-11-21: "the eyes appear in the shadows / ghosts"). [dark]: how far the stage has gone dark for the glow (0
-     * to 1, `WorldLight.glowShare`): there the front lamp gives no light and throws no shadow that is seen, so the
-     * eyes stay in her face, or come back to it (the maintainer, 2026-11-29: "Sirene must keep her 'real' eyes in
-     * glow mode"). [screen]: how far the scenery behind lets the band's shadows show (0 to 1, the stage's
-     * `screen`): the eyes cross onto the surface only that far, never onto a land still seen or into space.
+     * to 1, `WorldLight.glowShare`): there the front lamp gives no light and throws no shadow that is seen, so there
+     * are none in her shadow (the maintainer, 2026-11-29: "Sirene must keep her 'real' eyes in glow mode"). [screen]: how far the scenery behind lets the band's shadows show (0 to 1, the stage's
+     * `screen`): the eyes come on the surface only that far, never onto a land still seen or into space.
      * [step]: the frame's step on the show's clock: the crossing goes by the show's time, and a settling frame (the
      * first, a jump in time) puts it where it rests at once, as a page opened at that moment shows it (KLANG-00542).
-     * Call it after her eyes' glow is set for the frame: it takes their light from her face as far as they have
-     * crossed.
+     * Call it after her eyes' glow is set for the frame: the shadow's eyes take their colour and light from it; her
+     * face's eyes are left as they are.
      */
     fun update(
         front: FrontLight,
@@ -264,7 +253,7 @@ class ShadowEyes private constructor(
         // (NaN-guard: a screen of no number lets them nowhere)
         val onWall = EyesInShadow.wall(share) * (if (screen > 0.0) minOf(screen, 1.0) else 0.0)
 
-        // her eyes' light as it is set this frame, before it leaves her face
+        // her eyes' light as it is set this frame
         val ghostly = ghosts.coerceIn(0.0, 1.0)
 
         // (on a ghost they give no light at all, from the first moment: there they are dark, see FRAGMENT)
@@ -283,10 +272,6 @@ class ShadowEyes private constructor(
         cover.value = ghostly * onWall
         // in a ghost the eyes are drawn after the haze behind the fence, whose glowing veil would wash them out
         mesh.renderOrder = if (cover.value > 0.0) ORDER_IN_GHOST else ORDER
-        faceFull = eyes.emissiveIntensity
-        eyes.emissiveIntensity *= EyesInShadow.face(share)
-        faceShown = eyes.emissiveIntensity
-        resting = false
 
         if (onWall <= 0.0) {
             mesh.visible = false
@@ -348,31 +333,12 @@ class ShadowEyes private constructor(
     }
 
     /**
-     * The mirror floor starts drawing ([drawing]) or is done: while it draws, her face's eyes shine with [share] (0 to
-     * 1, how far the underworld shows) of the light they gave up to her shadow, so her reflection has them; done, they
-     * are as [update] left them. Nothing while resting.
-     */
-    fun inMirror(drawing: Boolean, share: Double) {
-        val eyes = rig.eyes ?: return
-
-        if (resting) {
-            return
-        }
-
-        val back = share.coerceIn(0.0, 1.0)
-
-        eyes.emissiveIntensity = if (drawing) faceShown + (faceFull - faceShown) * back else faceShown
-    }
-
-    /**
-     * The eyes are not chosen any more: the plane hidden and kept, the crossing begun anew the next time; her face's
-     * eyes are hers again from the next frame on.
+     * The eyes are not chosen any more: the plane hidden and kept, the coming begun anew the next time.
      */
     fun rest() {
         mesh.visible = false
         crossing = FrontFade(rise = CROSSING, fall = CROSSING)
         facing = false
-        resting = true
     }
 
     /** Takes the plane out of the scene and frees its shape and its material. Call it once. */

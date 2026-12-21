@@ -172,7 +172,7 @@ val KOKON: Score = Score(
     eyeContact = DER_SCHMETTERLING.eyeContact,
     // a quiet song: hardly anyone shakes out a hand or scratches their head
     idles = 0.08,
-    // and nobody's eyes leave their face for their shadow; Sirene sits with her guitar, and does not walk with it
+    // and no eyes glow in anybody's shadow; Sirene sits with her guitar, and does not walk with it
     resting = setOf(GhostEyes, GuitarStroll),
     camera = CameraSheet(film = KOKON_FILM),
     // the ghosts visit, as they did before the songs had scenery; the glow does not (KLANG-00502)

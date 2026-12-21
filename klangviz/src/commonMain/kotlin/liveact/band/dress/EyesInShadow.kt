@@ -12,24 +12,25 @@ import kotlin.math.hypot
 
 /**
  * Sirene's eyes in her shadow (`?eyes=shadow`, KLANG-00478): where the front lamp would throw her eyes onto the
- * surface that takes the band's shadows, and how they cross from her face to it and back.
+ * surface that takes the band's shadows, and how they come up there and go.
  *
  * The lamp throws a point onto an upright surface (the wall, or the surface behind the fence: both stand across the
  * stage, at one place along z) where the line from the lamp through the point meets it: the lamp's place plus the way
  * from the lamp to the point, [scale] times over. So her shadow and the eyes in it are [scale] times her size, and
  * move with her as her shadow does.
  *
- * The crossing goes by a share from 0 (her eyes in her face) to 1 (in her shadow): her face's eyes fade out over the
- * first [CROSS] of it ([face]), the shadow's fade in over the last [CROSS] ([wall]), each eased. The two overlap only
- * in the middle, both faint there: they never both shine at full (the maintainer's wish, 2026-11-20).
+ * They come by a share from 0 (none in her shadow) to 1 (there in full): the shadow's eyes fade in over the last
+ * [CROSS] of it ([wall]), eased. Her face keeps its eyes all the while: the shadow's are more eyes, not hers gone over
+ * (the maintainer, 2026-12-21: "Sirene must always keep her real eyes. Even when the shadows / ghosts show
+ * 'additional' eyes"; until then her face's eyes went out as the shadow's came, the wish of 2026-11-20).
  *
- * They cross only while she looks away from the surface that takes her shadow ([facing]; the maintainer,
+ * They come only while she looks away from the surface that takes her shadow ([facing]; the maintainer,
  * 2026-11-21: "the eyes should only appear in the shadows when Sirene looks away from the fence / backdrop ... no
- * matter where the camera is"; before that it went by the camera). Turned toward it, her eyes are in her face, also
+ * matter where the camera is"; before that it went by the camera). Turned toward it, there are none in her shadow, also
  * while the lamp is on.
  */
 object EyesInShadow {
-    /** The share of the crossing each side's fade takes: more than a half, so the two overlap a little. */
+    /** The share of the way the shadow's eyes take to fade in, at its end. */
     const val CROSS = 0.6
 
     /**
@@ -82,9 +83,6 @@ object EyesInShadow {
 
         return k
     }
-
-    /** How brightly her eyes shine in her face at [share] of the crossing: fully at 0, not at all from [CROSS] on. */
-    fun face(share: Double): Double = 1.0 - smooth(share / CROSS)
 
     /**
      * Whether her eyes want to be in her shadow (1) or in her face (0): with the front lamp on ([on], 0 or 1), or in a

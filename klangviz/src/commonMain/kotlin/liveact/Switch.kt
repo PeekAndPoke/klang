@@ -165,8 +165,8 @@ enum class Switch(val key: String) {
     Straight("straight"),
 
     /**
-     * `?eyes=shadow`: where Sirene's eyes glow while the front lamp is on (`EyesLook`): shadow, in the head of her
-     * shadow on the wall or behind the fence; any other value, or none, in her face as she was made. The key i turns
+     * `?eyes=shadow`: where Sirene's eyes glow while the front lamp is on (`EyesLook`): shadow, also in the head of
+     * her shadow on the wall or behind the fence; any other value, or none, in her face only, as she was made. The key i turns
      * it over while the show plays (`LookVariants`).
      */
     Eyes("eyes"),
@@ -261,8 +261,7 @@ enum class Switch(val key: String) {
 
     /**
      * `?underworld=on`: the mirror floor shows the other world (`UnderworldLook`): its reflection turns cold, darker
-     * and stiller, the sun in it a cold white moon, and Sirene's eyes, while they are in her shadow, shine in her
-     * reflection too. Only where the mirror floor is drawn ([Floor]); any other value, or none, off. The key v turns it
+     * and stiller, the sun in it a cold white moon. Only where the mirror floor is drawn ([Floor]); any other value, or none, off. The key v turns it
      * over while the show plays, fading in over 2 s and out over 3 s (`LookVariants`).
      */
     Underworld("underworld"),

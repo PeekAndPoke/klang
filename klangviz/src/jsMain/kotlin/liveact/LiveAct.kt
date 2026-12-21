@@ -617,8 +617,6 @@ class LiveAct(ctx: Ctx<Props>) : Component<LiveAct.Props>(ctx) {
 
         stage.handScenery(next = score.scenery, from = Double.NEGATIVE_INFINITY)
         this.stage = stage
-        // while the mirror draws, Sirene's eyes in her shadow also shine in her reflection, as far as the underworld shows
-        stage.mirrorDrawing = { drawing -> shadowEyes.forEach { it.inMirror(drawing = drawing, share = stage.underworld) } }
         scene = ctx.scene
         // Nothing is shown until the band stands: Kraft draws every frame from now on, and the stage alone, fully
         // lit, seen from where the camera happens to be, is no picture of the show

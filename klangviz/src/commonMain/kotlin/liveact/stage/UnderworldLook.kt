@@ -14,7 +14,7 @@ import io.peekandpoke.klang.viz.liveact.Switches
  * and in the line at the top. Only the mirror floor shows it ([FloorLook.Mirror]).
  * - [Off]: the mirror shows the stage as it is.
  * - [On]: the mirror shows the other world: its reflection cold (blue silver moonlight), darker and stiller, the sun
- *   in it a cold white moon, and Sirene's eyes, while they are in her shadow, shining in her reflection too. It comes
+ *   in it a cold white moon. It comes
  *   over about 2 s and goes over about 3 s ([FADE_IN], [FADE_OUT]). No alter egos in the reflection yet: there are no
  *   figures of them to mirror.
  */
