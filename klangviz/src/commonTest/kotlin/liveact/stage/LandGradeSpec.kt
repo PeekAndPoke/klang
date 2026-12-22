@@ -57,10 +57,10 @@ class LandGradeSpec : StringSpec({
         Tone(red = 1.0, green = 2.0, blue = 4.0, share = 1.0).of(Triple(0.0, 0.0, 0.0)) shouldBe Triple(0.0, 0.0, 0.0)
     }
 
-    "the sea, the peaks and the desert have a sky of their own, bluer the higher; the other lands the hour's" {
+    "the sea, the peaks, the desert and the shadow theatre have a sky of their own, bluer the higher; the others the hour's" {
         val warm = Triple(0.8, 0.6, 0.4)
 
-        for (look in listOf(VistaLook.Sea, VistaLook.Peaks, VistaLook.Desert)) {
+        for (look in listOf(VistaLook.Sea, VistaLook.Peaks, VistaLook.Desert, VistaLook.Twin)) {
             val grade = LandGrade.of(look)
             val low = grade.low.of(warm)
             val high = grade.high.of(warm)
@@ -71,11 +71,13 @@ class LandGradeSpec : StringSpec({
             low.third shouldBeGreaterThan low.first
         }
 
-        // the desert's dust stays the hour's own warm colour; the sea's haze is turned cold
+        // the desert's dust stays the hour's own warm colour; the sea's haze is turned cold, and the
+        // shadow theatre's so far that no warm hour is left in it: blue leads there too
         LandGrade.of(VistaLook.Desert).mist.of(warm) shouldBe warm
         LandGrade.of(VistaLook.Sea).mist.of(warm).first shouldBeLessThan warm.first
+        LandGrade.of(VistaLook.Twin).mist.of(warm).let { it.third shouldBeGreaterThan it.first }
 
-        for (look in VistaLook.entries - setOf(VistaLook.Sea, VistaLook.Peaks, VistaLook.Desert)) {
+        for (look in VistaLook.entries - setOf(VistaLook.Sea, VistaLook.Peaks, VistaLook.Desert, VistaLook.Twin)) {
             LandGrade.of(look) shouldBe LandGrade.none
         }
     }

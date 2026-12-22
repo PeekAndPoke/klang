@@ -150,6 +150,8 @@ gates the band's shadows).
   A spec that needs three.js uses the one `withThree` (jsTest `_three_test_helpers.kt`).
 - **Plain data in jsMain**: `Score.kt`, `band/Cast.kt`, `band/StagePlot.kt`, `band/members/` hold no three.js but
   sit in `jsMain`, so their specs run only in the browser.
+- **A head is judged turned, not at rest**: what the bones do to the skin shows only then (`figures.py close=<name>`
+  makes a turned picture). The torn faces of 2026-12-18 to 12-21 were looked for in the mesh, and it was whole.
 - A figure is looked at in the show before it is called done: Blender shows it standing still. A boolean union brings no bones for the second shape's points (the skulls stood still while the heads moved, KLANG-00514).
 
 ## Open threads
@@ -179,6 +181,13 @@ gates the band's shadows).
 
 ## History
 
+- 2026-12-22: the heads turn as one piece (`sockets.hold_head`): up to half of a cheek belonged to the neck's bone and
+  the eyes' sockets wholly to the head's, so every turned head sheared round the eyes (folds, sparks, suit lines that
+  jump); the shares now change evenly down the throat and the collar. Beben's, Wucht's and Klaue's heads are cut once
+  finer (`figure.fine_head`: round outlines, the same shape but
+  for up to 7 mm between Wucht's eyes), Skalpell's mane falls in locks and lies on his back, the
+  feet are dark as shoes (`Lacquer.SHOE`), the fence's mesh thins out toward its top (`Fence.WIRE_SOFT_FROM`: no line
+  across the sky from the stadium), the shadow theatre has a cold sky at every hour (`LandGrade.twin`).
 - 2026-12-21: Rune's head follows Sirene's (the maintainer: "The shape of the face should be more like the one Sirene
   has", "take the 'egg' as the starting point"): the whole skull is Sirene's egg, no nose, no mouth, the chin forward,
   the neck upright behind the jaw, the head slimmer from the cheekbones up, the plait leaner and growing out of the

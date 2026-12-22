@@ -78,12 +78,23 @@ data class LandGrade(val mist: Tone = Tone.none, val low: Tone = Tone.none, val 
             high = Tone(red = 0.12, green = 0.60, blue = 2.40, share = 1.0),
         )
 
-        /** The grade of the land [look]: the sea's, the peaks' and the desert's their own, every other land none. */
+        /**
+         * The shadow theatre: cold at every hour ("Basically a mirror of the theater behind the fence, but with cold
+         * colors"). Its mist and its sky took the day's warm beige, and the cold was gone.
+         */
+        private val twin = LandGrade(
+            mist = Tone(red = 0.50, green = 0.90, blue = 1.70, share = 0.85),
+            low = Tone(red = 0.42, green = 0.88, blue = 1.90, share = 0.9),
+            high = Tone(red = 0.20, green = 0.65, blue = 2.40, share = 1.0),
+        )
+
+        /** The grade of the land [look]: the sea's, the peaks', the desert's and the shadow theatre's, else none. */
         fun of(look: VistaLook): LandGrade = when (look) {
             VistaLook.Sea -> sea
             VistaLook.Peaks -> peaks
             VistaLook.Desert -> desert
-            VistaLook.Wall, VistaLook.Forest, VistaLook.Abbey, VistaLook.Space, VistaLook.Twin, VistaLook.Tour -> none
+            VistaLook.Twin -> twin
+            VistaLook.Wall, VistaLook.Forest, VistaLook.Abbey, VistaLook.Space, VistaLook.Tour -> none
         }
     }
 }

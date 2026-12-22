@@ -352,6 +352,13 @@ class Lacquer private constructor(
          */
         private const val LINES_GOLD = 0.75
 
+        /**
+         * How much of the suit's colour and coat the feet keep, from the ankle down, as dark shoes: a foot is flat and
+         * looks up, so the lamps over the front stood in it whole and it flared almost white (2026-12-22). Cost: one
+         * `smoothstep` for a pixel of a body.
+         */
+        private const val SHOE = 0.25
+
         /** How much the paint under the coat reflects, of what a plain dielectric would: black paint shows little. */
         private const val UNDER_SPECULAR = 0.5
 
@@ -491,7 +498,9 @@ class Lacquer private constructor(
                     .replaceFirst(
                         "#include <color_fragment>",
                         "#include <color_fragment>\nfloat klGold = klInlay();\n" +
-                            "diffuseColor.rgb = mix(diffuseColor.rgb, uKlGold, klGold);",
+                            "diffuseColor.rgb = mix(diffuseColor.rgb, uKlGold, klGold);\n" +
+                            // the feet darker ([SHOE])
+                            "float klShoe = mix(${SHOE.toFixed(2)}, 1.0, smoothstep(0.08, 0.13, vRest.y));\ndiffuseColor.rgb *= klShoe;",
                     )
                     .replaceFirst(
                         "#include <roughnessmap_fragment>",
@@ -510,7 +519,8 @@ class Lacquer private constructor(
                     )
                     .replaceFirst(
                         "#include <lights_physical_fragment>",
-                        "#include <lights_physical_fragment>\nmaterial.clearcoat *= mix(1.0, ${GOLD_COAT.toFixed(3)}, klGold);",
+                        "#include <lights_physical_fragment>\nmaterial.clearcoat *= mix(1.0, ${GOLD_COAT.toFixed(3)}, klGold);\n" +
+                            "material.clearcoat *= klShoe;",
                     )
             }
 

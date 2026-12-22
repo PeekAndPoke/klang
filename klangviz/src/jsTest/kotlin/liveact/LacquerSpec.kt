@@ -75,6 +75,10 @@ class LacquerSpec : StringSpec({
                 fragment shouldContain "roughnessFactor = mix(roughnessFactor, klRough, klGold);"
                 fragment shouldContain "metalnessFactor = mix(metalnessFactor, 1.0, klGold);"
                 fragment shouldContain "material.clearcoat *= mix(1.0, 0.250, klGold);"
+                // the feet as dark shoes: the colour and the coat, the lines on them too
+                fragment shouldContain "klGold);\nfloat klShoe = mix(0.25, 1.0, smoothstep(0.08, 0.13, vRest.y));\n" +
+                    "diffuseColor.rgb *= klShoe;"
+                fragment shouldContain "material.clearcoat *= klShoe;"
                 // no glitter in the lacquer
                 fragment shouldNotContain "spangle"
             }

@@ -212,7 +212,10 @@ class Fence internal constructor(scene: Scene, toolbox: Toolbox) {
                         "float wTurn = -vSurf.x / ${CURVE.toFixed(1)};\n" +
                         "wNormal = vec3(wNormal.x * cos(wTurn) + wNormal.z * sin(wTurn), wNormal.y, " +
                         "-wNormal.x * sin(wTurn) + wNormal.z * cos(wTurn));\n" +
-                        "diffuseColor.rgb *= wShade;\ndiffuseColor.a *= wCover;\nif (diffuseColor.a < 0.004) discard;",
+                        "diffuseColor.rgb *= wShade;\ndiffuseColor.a *= wCover;\n" +
+                        // thinner toward its top ([WIRE_SOFT_FROM])
+                        "diffuseColor.a *= 1.0 - smoothstep(${WIRE_SOFT_FROM.toFixed(1)}, ${HIGH.toFixed(1)}, vSurf.y);\n" +
+                        "if (diffuseColor.a < 0.004) discard;",
                 )
                 .replaceFirst(
                     "#include <normal_fragment_maps>",
@@ -763,6 +766,13 @@ class Fence internal constructor(scene: Scene, toolbox: Toolbox) {
         /** The mesh and the surface: how wide along the curve, from end to end ([END_X]), in metres. */
         private val WIDE = 2 * CURVE * asin(END_X / CURVE)
         private const val HIGH = 16.0
+
+        /**
+         * From here up to its top ([HIGH]) the mesh thins out to nothing, in metres. From the stadium the wires melt
+         * into an even grey, and where they ended at once, a straight line ran across the land's sky, the land greyer
+         * under it (2026-12-22). Cost: one `smoothstep` for a pixel of the mesh.
+         */
+        private const val WIRE_SOFT_FROM = 6.0
 
         /** The posts: how many, how far apart, how thick, and how far out to either side the nearest two stand. */
         // (6.4 m apart until 2026-12-11, the two nearest the middle at 3.2 m to either side, after Sirene's eyes in her

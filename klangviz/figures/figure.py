@@ -9,7 +9,7 @@
 import bmesh, bpy, heapq, math
 from mathutils import Vector
 
-from sockets import one_skin, set_eyes
+from sockets import hold_head, one_skin, set_eyes
 
 # The base figure, a man of 1.78 m looking along -Y, Z up; the left side (x > 0), the right is mirrored.
 # name: (parent, (x, y, z), radius, depth (front to back, as a share of the radius), is a joint, group)
@@ -144,8 +144,11 @@ def merge_group(body, src, dst):
 def mane(head, size, mat, length=0.46):
     """
     Long hair worn open, as one smooth mane: from the back of the skull down over the shoulders and the back to
-    between the shoulder blades, widening as it falls and wrapping round the head and the neck. Its top moves with the head, its end lies on the back (the chest),
-    and it stretches between the two, so it does not swing like a board when the head nods.
+    between the shoulder blades, widening as it falls and wrapping round the head and the neck. Its top moves with the
+    head, its end lies on the back (the chest), and it stretches between the two, so it does not swing like a board
+    when the head nods. It falls in broad locks: soft ridges down its length that grow toward the ends, each lock
+    ending at its own height. (As one flat sheet it read as a cape. 2026-12-22.) Cost: 7500 triangles (900 as a
+    sheet), drawn once more for each lamp that casts.
     """
     root = head + Vector((0, 0.055, 0.085)) * size
     end = head + Vector((0, 0.150, 0.075 - length)) * size
@@ -155,22 +158,30 @@ def mane(head, size, mat, length=0.46):
     if out.y < 0: out = -out
     half = (end - root).length / 2
     middle = (root + end) / 2
-    bpy.ops.mesh.primitive_uv_sphere_add(radius=1.0, segments=24, ring_count=20, location=(0, 0, 0))
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=1.0, segments=96, ring_count=40, location=(0, 0, 0))
     obj = bpy.context.object
     head_w, chest_w = [], []
     for v in obj.data.vertices:
         t = (1 - v.co.z) / 2                                # 0 at the root, 1 at the end
-        # open hair: it widens as it falls, over the shoulders, and wraps round the head and the neck: its edges
-        # come forward past the ears, less so further down where it lies on the back
-        wide = (0.105 + 0.105 * min(1.0, t / 0.55) - 0.030 * max(0.0, t - 0.7) / 0.3) * size
-        thick = (0.030 + 0.012 * math.sin(math.pi * t)) * size
+        # open hair: it widens as it falls, to the shoulders and not beyond (the arms hang free of it), and wraps
+        # round the head and the neck: its edges come forward past the ears, less so further down on the back
+        wide = (0.105 + 0.075 * smooth(t / 0.55) - 0.030 * smooth((t - 0.6) / 0.4)) * size
+        thick = (0.032 + 0.012 * math.sin(math.pi * t)) * size
         bow = out * (0.022 * size * math.sin(math.pi * t))
         x, y = v.co.x, v.co.y
+        # where across the mane, 0 in its middle and 1 at its edge, whatever the height
+        full = math.sqrt(max(0.0, 1.0 - v.co.z ** 2))
+        u = x / max(1e-6, full)
         wrap = out * (-(0.085 - 0.045 * t) * size * x * x)
-        # the ends hang uneven, strand by strand
-        ragged = axis * (0.030 * size * math.sin(x * 9.0) * max(0.0, t - 0.6) / 0.4)
-        v.co = middle - axis * (v.co.z * half) + across * (x * wide) + out * (y * thick) + bow + wrap + ragged
-        on_back = min(1.0, max(0.0, (t - 0.25) / 0.6))
+        # the locks: seven across, bending a little; a ridge stands out of the outer side and hangs lower
+        lock = 0.5 + 0.5 * math.cos(2.0 * math.pi * (3.0 * u + 0.35 * math.sin(3.0 * t + 0.6) + 0.10 * math.sin(7.0 * u)))
+        grown = smooth((t - 0.10) / 0.55)
+        ridge = out * ((lock - 0.5) * 0.016 * size * grown * full * max(0.0, y))
+        # (less toward the mane's tip, where all the locks run together: they folded over each other there)
+        ends = axis * ((lock - 0.5) * 0.050 * size * smooth((t - 0.5) / 0.35) * full)
+        v.co = middle - axis * (v.co.z * half) + across * (x * wide) + out * (y * thick) + bow + wrap + ridge + ends
+        # (the back's soon under the neck: hair that went with the head there let the shoulder through on a turn)
+        on_back = smooth((t - 0.12) / 0.40)
         head_w.append((v.index, 1 - on_back)); chest_w.append((v.index, on_back))
     bpy.ops.object.shade_smooth()
     obj.data.materials.append(mat)
@@ -780,6 +791,55 @@ def flatten_face(body, head, hs):
         v.co.y += (front - v.co.y) * high * low * side
 
 
+# The longest edge a head's skin keeps, in metres of a plain head: see fine_head().
+FINE_HEAD = 0.014
+
+
+def fine_head(w):
+    """
+    A finer skin on the head, for one that wears no skull of its own; before the eyes are set. The skin is a smooth
+    surface cut into faces twice (subdivide()); here the head is cut once more by the same rule (Catmull and Clark's),
+    from the chin up and wherever a face has an edge longer than [FINE_HEAD] metres (of a plain head): each face in
+    four, then each point drawn to the mean of its faces' middles. So the head keeps its shape (but for the
+    drums' face between the eyes, which the evening of the seam flattens by up to 7 mm) and its outline is round: its
+    faces were some 3 cm across, a polygon seen from close. (Cutting only the long edges, their new points set on the
+    round, folded a few thin faces and left the skin uneven. 2026-12-22.)
+    """
+    mesh = w.body.data
+    foot = w.head.pos.z - 0.075 * w.hs
+    bm = bmesh.new()
+    bm.from_mesh(mesh)
+    coarse = [f for f in bm.faces if len(f.verts) == 4 and all(v.co.z > foot for v in f.verts)
+              and any(e.calc_length() > FINE_HEAD * w.hs for e in f.edges)]
+    edges = sorted({e for f in coarse for e in f.edges}, key=lambda e: e.index)
+    bmesh.ops.subdivide_edges(bm, edges=edges, cuts=1, use_grid_fill=True, smooth=0.0)
+    made = {v for e in edges if e.is_valid for v in e.verts}
+    # only inside the cut skin: where it meets the coarser one the points stay
+    bm.verts.index_update()
+    inner = [v for v in made | {e.other_vert(v) for v in made for e in v.link_edges}
+             if v.link_faces and not v.is_boundary and all(len(f.verts) == 4 for f in v.link_faces)
+             and all(v.co.z > foot for f in v.link_faces for v in f.verts)]
+    moved = {v: sum((f.calc_center_median() for f in v.link_faces), Vector()) / len(v.link_faces) for v in inner}
+    for v, co in moved.items():
+        v.co = co
+    # and the seam itself is evened out, with the points beside it: the finer skin lies a little further in. Not near
+    # the chin, whose edge it would take away
+    seam = made - set(inner)
+    seam |= {e.other_vert(v) for v in seam for e in v.link_edges}
+    seam = sorted((v for v in seam if v.co.z > foot + 0.045 * w.hs and not v.is_boundary), key=lambda v: v.index)
+    for _ in range(6):
+        moved = {v: v.co.lerp(sum((e.other_vert(v).co for e in v.link_edges), Vector()) / len(v.link_edges), 0.5)
+                 for v in seam}
+        for v, co in moved.items():
+            v.co = co
+    # (a face at that seam has more than four corners and would be drawn flat)
+    many = [f for f in bm.faces if len(f.verts) > 4]
+    bmesh.ops.triangulate(bm, faces=many, quad_method='BEAUTY', ngon_method='BEAUTY')
+    bm.to_mesh(mesh)
+    bm.free()
+    mesh.update()
+
+
 # The muscles that show under the skin, each a soft rise drawn out of it: at which point of the figure, where
 # from that point and how far out, and how wide, all in that point's own radius, so a thin figure gets thin muscles
 # and a heavy one heavy ones. x is toward the figure's own side (outward), y back (negative: forward), z up.
@@ -941,11 +1001,16 @@ class Figure:
         self.sculpt(w)
         # a skull of its own, where one is worn, before the eyes: they have to find the forehead it makes
         back = self.back_of_head(w)
+        if back is None and self.sockets is not None:
+            fine_head(w)
         if back and self.sockets is not None:
             # a socket is cut out of one skin: the skull becomes a part of it first (see sockets.one_skin)
             one_skin(body, back)
             back = None
         self.eyes(w, p, back)
+        if self.sockets is not None:
+            # the head one stiff piece, sockets and cheeks (a head of head.py's is one already)
+            hold_head(w)
         if back:
             join_into(body, back)
         self.hair(w)

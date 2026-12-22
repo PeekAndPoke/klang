@@ -380,6 +380,78 @@ def _fill(hole, ring, flat, round_of, face):
             face(tuple(verts[i] for i in f))
 
 
+# Where a head ends and its neck begins to turn, in metres of a plain head: the head is one stiff piece from the chin
+# up ([HEAD_FOOT] under the head's point); at the nape it ends higher ([NAPE]: by how much for each metre behind the
+# head's point); below that its hold runs out over [THROAT], so the turn is in the throat. And below the eyes it runs
+# out to the sides, between [HEAD_WIDE] (from, to) times the head's radius from its middle: the shoulders of a man
+# without a neck (the drums) would go round with his head.
+HEAD_FOOT = 0.085
+NAPE = 0.5
+THROAT = 0.050
+HEAD_WIDE = (0.95, 1.35)
+# The collar, where the bones' shares are evened out: how far under the head's point it reaches (metres of a plain
+# head) and how far to the sides (times the head's radius), and how often each point is drawn to its neighbours.
+COLLAR = (0.26, 2.6)
+EVENED = 30
+
+
+def hold_head(w):
+    """
+    Makes the head of the figure in work ([w]) one stiff piece: from the chin up its skin is the head's bone's alone,
+    and under it the bone's share runs out down the throat into what it was. (The skin is made with soft joints, see
+    figure.soften_weights(): the neck held up to half of a cheek. The eyes' sockets are the head's bone's alone, so on
+    a turned head the sockets went ahead of the cheeks and the face sheared along their edge: folds, sparks and
+    suit lines that jump, all of it unseen on a head at rest. 2026-12-22.)
+    """
+    body, head, hs = w.body, w.head, w.hs
+    mesh = body.data
+    bone = body.vertex_groups["head"].index
+    near, far = (k * head.radius for k in HEAD_WIDE)
+    shares, collar = {}, []
+    for v in mesh.vertices:
+        d = v.co - head.pos
+        beside = math.hypot(d.x, d.y)
+        if d.z < -COLLAR[0] * hs or d.z < 0.0 and beside > COLLAR[1] * head.radius:
+            continue
+        above = d.z + HEAD_FOOT * hs - NAPE * max(0.0, d.y)
+        below_eyes = _smooth(-d.z / (HEAD_FOOT * hs))
+        hold = _smooth(1.0 + above / (THROAT * hs)) * (1.0 - below_eyes * _smooth((beside - near) / (far - near)))
+        # the others give up [hold] of what they have, and the head takes it
+        total = sum(g.weight for g in v.groups) or 1.0
+        own = {g.group: g.weight / total * (1.0 - hold) for g in v.groups}
+        own[bone] = own.get(bone, 0.0) + 1.0 - sum(own.values())
+        shares[v.index] = own
+        if hold < 1.0:
+            collar.append(v.index)
+    # the throat and the collar: each point's shares drawn to its neighbours', again and again, so they change evenly
+    # over the skin (they jumped from point to point where the skin's mesh is knotted, and a turned head tore folds
+    # into the drums' collar). What the head holds whole, and the skin beyond, stays
+    around = {i: [] for i in collar}
+    for e in mesh.edges:
+        for i, j in (e.vertices, tuple(e.vertices)[::-1]):
+            if i in around:
+                around[i].append(j)
+    collar = [i for i in collar if around[i] and all(j in shares for j in around[i])]
+    for _ in range(EVENED):
+        mixed = {}
+        for i in collar:
+            part = 0.5 / len(around[i])
+            own = {g: 0.5 * x for g, x in shares[i].items()}
+            for j in around[i]:
+                for g, x in shares[j].items():
+                    own[g] = own.get(g, 0.0) + part * x
+            mixed[i] = own
+        shares.update(mixed)
+    for i, own in shares.items():
+        # (a point is moved by four bones at most)
+        best = [(g, x) for g, x in sorted(own.items(), key=lambda s: (-s[1], s[0]))[:4] if x > 0.002]
+        total = sum(x for _, x in best)
+        for g in [g.group for g in mesh.vertices[i].groups]:
+            body.vertex_groups[g].remove([i])
+        for g, x in best:
+            body.vertex_groups[g].add([i], x / total, 'REPLACE')
+
+
 def set_eyes(w, p, character):
     """
     Sets the two eyes of [character] (see SOCKET) into the head of the figure in work ([w]; [p]: the figure's

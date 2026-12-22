@@ -77,3 +77,6 @@ What went wrong on the way, to know next time:
 - 2026-12-12: created, with the maintainer's word on the brothers.
 - 2026-12-18: done; eyes in sockets for the five, Beben's head a tenth bigger.
 - 2026-12-18: DONE.
+- 2026-12-22: the faults still seen round the eyes in the show were the bones, not the mesh: the cheeks were partly
+  the neck's and lagged behind the sockets on a turned head. `sockets.hold_head` makes the head one piece; the folded
+  join faces are solved by `sockets._fill` (2026-12-21).

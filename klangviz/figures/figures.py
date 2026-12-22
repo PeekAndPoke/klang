@@ -8,10 +8,11 @@
 #
 # export: writes <name>.glb for each, into the show's resources unless another folder is named.
 # preview: two pictures of the line-up, as on a stage, into the pictures dir.
-# close=<name>: six pictures of that character alone in plain light (the head and the body: front, three quarters,
-#   side), into the pictures dir: for shaping a figure, where the stage's light hides too much.
-import bpy, os, sys
-from mathutils import Vector
+# close=<name>: seven pictures of that character alone in plain light (the head and the body: front, three quarters,
+#   side; and the head turned and lowered as in the show), into the pictures dir: for shaping a figure, where the
+#   stage's light hides too much. The turned one shows what a head at rest does not: skin that does not go with it.
+import bpy, math, os, sys
+from mathutils import Matrix, Vector
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
@@ -122,4 +123,13 @@ if CLOSE:
             camera(loc, (x, y, z), lens)
             s.render.filepath = os.path.join(OUT, CLOSE + "-" + part + "-" + view + ".png")
             bpy.ops.render.render(write_still=True)
+    for name, yaw, nod in (("neck", 10, 6), ("head", 30, 10)):
+        bone = rig.pose.bones[name]
+        rest = bone.bone.matrix_local.to_3x3()
+        turn = Matrix.Rotation(math.radians(yaw), 3, 'Z') @ Matrix.Rotation(math.radians(nod), 3, 'X')
+        bone.rotation_mode = 'QUATERNION'
+        bone.rotation_quaternion = (rest.inverted() @ turn @ rest).to_quaternion()
+    camera((x + 1.5, top.y - 1.7, top.z + 0.06), (x, top.y, top.z), 130)
+    s.render.filepath = os.path.join(OUT, CLOSE + "-head-turned.png")
+    bpy.ops.render.render(write_still=True)
 print("DONE")

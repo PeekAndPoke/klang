@@ -108,6 +108,9 @@ LIMBS = [
 # He stands upright: of the stoop he had (0.07) only a trace is left.
 STOOP = 0.02
 
+# How far his hair stands before the skin of his back, at the least (metres): see hair().
+ON_BACK = 0.010
+
 
 def lift(z):
     """How much of the stoop a point at the shared skeleton's height [z] takes (as figure.points() has it)."""
@@ -164,8 +167,8 @@ class Skalpell(Figure):
 
     def hair(self, w):
         # long hair: combed straight back over the skull as a pattern in the light (the show's Pattern.kt), and from
-        # there one smooth mane down his back, see mane(). (Hanging locks were tried and not wanted: hair() in the
-        # history, see 0eb7378ad^.)
+        # there one mane down his back, in broad locks, see mane(). (Single hanging locks were tried and not wanted:
+        # hair() in the history, see 0eb7378ad^.)
         hair = material(self.key + "_hair", DARK)
         w.body.data.materials.append(hair)
         locks = mane(w.head.pos, w.hs, hair, length=0.46)
@@ -175,6 +178,31 @@ class Skalpell(Figure):
         for v in locks.data.vertices:
             if v.co.z < neck:
                 v.co.y -= (WAS - STOOP) * (lift(NECK) - lift(v.co.z / w.height)) * w.height
+        # and it lies on his back: seen from behind, its outer side stands at least [ON_BACK] before the skin, and
+        # its inner side in the skin, where nobody sees it (its hem was cut off by the back, jagged)
+        skin = BVHTree.FromPolygons([v.co for v in w.body.data.vertices], [f.vertices for f in w.body.data.polygons])
+        faces = [v.normal.y for v in locks.data.vertices]
+        for v, outward in zip(locks.data.vertices, faces):
+            hit = skin.ray_cast(Vector((v.co.x, 1.0, v.co.z)), Vector((0.0, -1.0, 0.0)))[0] if v.co.z < neck else None
+            if hit is None:
+                continue
+            if outward > 0.0:
+                # (the further out of the two, gone over from the one to the other without an edge)
+                own, least = v.co.y, hit.y + ON_BACK * min(1.0, 4.0 * outward)
+                v.co.y = 0.5 * (own + least + math.hypot(own - least, 0.018 * min(1.0, 4.0 * outward)))
+            else:
+                v.co.y = min(v.co.y, hit.y - 0.004)
+        # (the back ends at the shoulders and the arms begin: the step between them is evened out in the hair)
+        near = {v.index: [] for v in locks.data.vertices}
+        for e in locks.data.edges:
+            a, b = e.vertices
+            near[a].append(b)
+            near[b].append(a)
+        for _ in range(4):
+            depth = [v.co.y for v in locks.data.vertices]
+            for v in locks.data.vertices:
+                if v.co.z < neck and faces[v.index] > 0.1:
+                    v.co.y = 0.5 * depth[v.index] + 0.5 * sum(depth[i] for i in near[v.index]) / len(near[v.index])
         join_into(w.body, locks)
 
 
