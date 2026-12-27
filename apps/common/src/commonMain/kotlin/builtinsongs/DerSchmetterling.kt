@@ -130,14 +130,14 @@ let cabStock = Kat.fn(x => x.lowpass(5000).lowpass(5000))
 // 4x12 closed back: the air in the sealed box thumps, the speaker barks in the upper mids, and above 5 kHz there is a wall.
 let cab4x12 = Kat.fn(x => x
   .eq(e => e
-    .band(freq =  120, q = 0.7, db =   3.50)        // thump: closed-back box resonance
+    .band(freq =  120, q = 0.7, db =   3.70)        // thump: closed-back box resonance
     .band(freq =  320, q = 0.7, db =   3.40)        // roar:  low mids
     .band(freq =  800, q = 0.7, db =   2.50)        // roar:  low mids
-    .band(freq = 1000, q = 0.7, db =  -2.50)        // roar:  low mids
-    .band(freq = 2700, q = 1.0, db =   3.50)        // bark:  the upper-mid speaker peak
+    .band(freq = 1000, q = 0.7, db =  -2.00)        // roar:  low mids
+    .band(freq = 2700, q = 1.0, db =   3.70)        // bark:  the upper-mid speaker peak
   )
   .lowpass(5000, 0.707, x => x.passes(2))          // the wall: 36 dB/oct, the fizz is gone
-  .highpass(105, 0.707, x => x.passes(1))
+  .highpass(90, 0.707, x => x.passes(1))
 )
 
 // 1x12 open back: the open back cancels the bass, the top chimes and rolls off late and soft.
@@ -228,7 +228,7 @@ let bassCrack = (() => {
 
   // Harmonics: sine partials at 2f .. 6f, gain 1/n, the fundamental left to the sub above. On the
   // low E that is 82 to 328 Hz, the band a small speaker can play and the ear folds back into 41 Hz.
-  let harmonics = Ign.sine(x => x.harmonics(7, 1.00).fundamental(0).analog(pAnalog).analogSpread(0.2)).mul(pHarm)
+  let harmonics = Ign.sine(x => x.harmonics(7, 1.10).fundamental(0).analog(pAnalog).analogSpread(0.2)).mul(pHarm)
 
   // the pluck: the string's upper partials, bright at the hit and gone in 60 ms (a saw, its low end left to the above)
   let pluck = Ign.saw(x => x.analog(pAnalog)).highpass(400).lowpass(5000, 0.7).adsr(0.001, 0.150, 0.0, 0.02).mul(0.5)
@@ -313,7 +313,7 @@ let trumpet2 = (() => {
 let metalKickDeep = (() => {
   // the whoom: the body glides down a fourth over a third of a second; a slow drop is what the ear hears as the boom
   let glide = x => x.adsr(0.0001, 0.10, 0, 0)
-  let whoom = Ign.sine().pitchEnvelope(5, glide).adsr(0.001, 0.35, 0.0, 0.08)
+  let whoom = Ign.sine().pitchEnvelope(7, glide).adsr(0.001, 0.40, 0.0, 0.08)
   // its octave, quieter and shorter: the pitch on small speakers, still under the mud band (74 to 100 Hz on d1)
   let octave = Ign.sine(Ign.freq().mul(2)).pitchEnvelope(5, glide).adsr(0.001, 0.22, 0.0, 0.05).mul(0.35)
   // the punch: a short, fast drop of an octave, from under the mud band (74 Hz on d1); clean, a drive here is mud
@@ -447,7 +447,7 @@ let rhythmBus = x => x.cylinder(2)
   // One amp, one wood: the maintainer's by ear. Maple was guitar 2's, mahogany guitar 3's.
   .body(material = "maple", wet = 0.15)
   .compressor(threshold = -14.9, ratio = 4, knee = 6, attack = 0.001, release = beats(0.1))
-  .katp("gain.gain", 0.53)
+  .katp("gain.gain", 0.52)
 
 // THE SONG: the parts, then the arrangement  -----------------------------------------------------------------------------------------------------------------
 
