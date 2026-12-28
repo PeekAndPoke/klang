@@ -375,7 +375,7 @@ export arp = n(arp_pat)
 export morse = n("0").morse("Schön ist es auf der Welt zu sein!")
   .scale("C5:major").scaleTranspose("0 -2 2 2".slow(32))
   .sound(morseKey).adsrOff().analog(2)
-  .gain(0.37).clip(0.35).pan(berlin.slow(2))
+  .gain(0.39).clip(0.35).pan(berlin.slow(2))
   .cylinder(1).body(material = "membrane").tag("morse")
 
 // Bass line  -------------------------------------------------------------------------------------------------------------
