@@ -1,19 +1,17 @@
 #!/usr/bin/env python3
-"""Tests for docs_lint_local.py's personal-profile rule. Run: python3 test_docs_lint_local.py"""
+"""Tests for docs_lint.py's --forbid-profiles rule (from klang's tests, 2026-12-11). Run: python3 test_docs_lint.py"""
 import os
 import sys
 import tempfile
 import unittest
-from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import docs_lint_local  # noqa: E402
+import docs_lint  # noqa: E402
 
 
 def findings(text):
-    lines = text.splitlines()
-    return [msg for _, _, msg in docs_lint_local.personal_profiles("x.md", lines)]
+    return [msg for _, _, msg in docs_lint.personal_profiles("x.md", text)]
 
 
 class PersonalProfile(unittest.TestCase):
@@ -62,15 +60,13 @@ class PersonalProfile(unittest.TestCase):
     def test_profile_ok_lets_a_line_pass(self):
         self.assertEqual(findings("Our own: https://mastodon.social/@klang <!-- profile-ok -->"), [])
 
-    def test_the_rule_runs_on_dated_history_too(self):
+    def test_cli_flag_finds_it_in_fenced_code_and_is_off_by_default(self):
         with tempfile.TemporaryDirectory() as root:
-            path = os.path.join(root, "docs", "tasks-archive", "2026-12", "old.md")
-            os.makedirs(os.path.dirname(path))
+            path = os.path.join(root, "old.md")
             with open(path, "w", encoding="utf-8") as f:
-                f.write("- Source: https://www.linkedin.com/in/someone\n")
-            with mock.patch.object(sys, "argv", ["docs_lint.py", path]):
-                found = list(docs_lint_local.checks(root, [path]))
-            self.assertEqual([msg.split(":")[0] for _, _, msg in found], ["personal-profile"])
+                f.write("```\n- Source: https://www.linkedin.com/in/someone\n```\n")
+            self.assertEqual(docs_lint.main([path, "--root", root]), 0)
+            self.assertEqual(docs_lint.main([path, "--root", root, "--forbid-profiles"]), 1)
 
 
 if __name__ == "__main__":

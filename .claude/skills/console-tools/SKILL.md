@@ -179,9 +179,9 @@ only the right failure matches.
 ## docs-lint
 
 ```bash
-python3 console/tools/docs-lint/docs_lint.py                     # whole repo: docs, and task paths in code KDoc
-python3 console/tools/docs-lint/docs_lint.py docs .claude [--check-anchors]
-python3 console/tools/docs-lint/docs_lint.py --forbid-dashes <new or rewritten .md files>
+python3 console/tools/docs-lint/docs_lint.py --forbid-profiles   # whole repo: docs, and task paths in code KDoc
+python3 console/tools/docs-lint/docs_lint.py --forbid-profiles docs .claude [--check-anchors]
+python3 console/tools/docs-lint/docs_lint.py --forbid-profiles --forbid-dashes <new or rewritten .md files>
 ```
 
 - It checks that relative links resolve, outside code, in every file git does not ignore (`tmp/` and
@@ -195,12 +195,11 @@ python3 console/tools/docs-lint/docs_lint.py --forbid-dashes <new or rewritten .
   `DEV-DIARY.MD`, the ledgers, `docs/benchmarks/`, `docs/blog/`, `docs/funding/evidence/`,
   `apps/studio/src/jsMain/resources/`) keep their words and are skipped by stale-path; the generic link check still
   reads them. Whether a task file sits in the right folder is `ticket check`'s job.
-- klang's second rule: **personal-profile**, a link to a person's profile on a social network (LinkedIn,
-  Xing, Facebook, Instagram, TikTok, X or Twitter, Threads, Bluesky, hosts named `mastodon.*`) in any linted
-  `.md` file, dated history included: the repo is public, cite the work and not the person's page
-  (2026-12-11); a link to a post of the account passes. A line naming an account of the project's own, or of
-  a person who asked to be credited by it, carries the word `profile-ok`. Tests:
-  `python3 console/tools/docs-lint/test_docs_lint_local.py`.
+- **`--forbid-profiles`, on every run here** (the repo is public; off by default in the shared tool): no link to a
+  person's profile on a social network (LinkedIn, Xing, Facebook, Instagram, TikTok, X or Twitter, Threads,
+  Bluesky, hosts named `mastodon.*`), code blocks and dated history included. Cite the work, not the person's page;
+  a link to a post of the account passes. A line naming an account of the project's own, or of a person who asked
+  to be credited by it, carries the word `profile-ok`. Tests: `python3 console/tools/docs-lint/test_docs_lint.py`.
 - **Dashes** (`/code-style` §22): `--forbid-dashes` reports every line with an em or en dash in the
   files given, old lines included. Use it on files you create or rewrite; for edits use
   `review-pack --dash-scan` (added lines only, every file type, KDoc included). A whole-tree dash run
@@ -361,6 +360,8 @@ The recipe in full:
    priority to not stall the rest of the system", "do NOT use all cores, max 50% of them if possible"): app-shot and
    `console/dev-status/previews.sh` start every Chrome as `taskset -c 0-<nproc/2 - 1> nice -n 19 ionice -c3 ...`;
    the children inherit all three. A hand-started browser for a render does the same. One browser at a time.
+   The plan's `profile` is an absolute path in a scratch folder; app-shot refuses a relative one, which once landed
+   in the repo's root (2026-12-11).
 5. Stop the server and Chrome by their own PIDs; remove the worktree when the shots are in.
 
 ## ui-wiring
@@ -507,14 +508,11 @@ dash scan, stack-merge's exit code by exception type, test-digest's foreign-suit
 - 2026-11-01: mutate reads a JS mutant as NOT-RUN when `test_command` runs `:jsTest -q`: the quiet log names only
   the failed aggregate `:jsTest`, so test-digest drops the `jsBrowserTest` results. Until the port (missioncontrol
   74dba44), drop `-q` or run `:jsBrowserTest` (KLANG-00406 step 1)
-- 2026-12-11: docs-lint, a personal-profile rule (links to a person's social profile in a public repo's docs),
-  in klang's `docs_lint_local.py` with tests, f1434c13a; a research brief had cited a private LinkedIn profile
-- 2026-12-11: app-shot takes a relative `profile` from the repo's root, and three Chrome profiles landed there
-  untracked; refuse a relative path or resolve it against the plan's folder (`docs/tasks/_incidents.md`, 32a36fbe2)
 
 ## Changes
 
 <!-- Kept by the nexus, newest first. Tells a repo what an update brought. -->
+- 2026-12-11, taken over 2026-12-29 (Mission Control `2f48b3f`; the maintainer's OK): docs-lint `--forbid-profiles`, klang's personal-profile rule in the shared tool, off by default there; the copy in `docs_lint_local.py` is gone.
 - 2026-12-10, taken over 2026-12-10 (Mission Control `54b43d8`; the maintainer's OK): mutate keeps its backup in `~/.cache/mutate/` (`$MUTATE_BACKUP_DIR`), not `/tmp`, so a crash and reboot mid-campaign can still be restored; `run` refuses while a backup of the repo is left over; `restore` with no argument lists them; untracked files are NOT-APPLIED unless `--allow-untracked` (Spross-Main-Dev's incident of 2026-12-10).
 - 2026-11-13: new tool `webq` (MC-00032): the only way to ask the web; one question about one page, a search, or a research brief that comes back as finding cards. What comes back is data, never followed. Taken over 2026-11-13 (missioncontrol 4f4936e), the maintainer's word in klang's session.
 - 2026-11-15, taken over 2026-11-30 (Mission Control `88cc805`; the maintainer's OK): `webq research --url <page>`

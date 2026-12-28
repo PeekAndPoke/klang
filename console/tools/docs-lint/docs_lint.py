@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Docs linter core: relative Markdown links resolve, and (optionally) no em or en dashes.
+"""Docs linter core: relative Markdown links resolve, and (optionally) no em or en dashes, no personal profiles.
 
-  docs_lint.py [PATH ...] [--forbid-dashes] [--check-anchors] [--root DIR]
+  docs_lint.py [PATH ...] [--forbid-dashes] [--check-anchors] [--forbid-profiles] [--root DIR]
 
 PATH defaults to the repo root; directories are searched for *.md. Prints "file:line: problem"
 and exits 1 when anything is found, so it can run as a pre-commit hook.
@@ -14,6 +14,13 @@ a file named docs_lint_local.py next to this one. It defines
 
 and is picked up automatically. Keep the generic part here unchanged so it can be compared with
 the other repos' copies.
+
+--forbid-profiles reports a link to a person's profile on a social network (LinkedIn, Xing, Facebook,
+Instagram, TikTok, X or Twitter, Threads, Bluesky, hosts named mastodon.*) on any line, code included:
+the repos are public, and a private person's profile does not belong in them (klang, 2026-12-11, after a
+research brief cited one as a source). Cite the work: a link into a post of the account (a status, a post,
+a video, a toot) passes. A line naming the project's own account, or a person who asked to be credited by
+one, carries the word `profile-ok`.
 
 What it does not do: a link that resolves says nothing about whether the text around it is right.
 Standard library only. A first draft to copy and adapt.
@@ -30,6 +37,16 @@ INLINE_LINK = re.compile(r"!?\[(?:[^\]\\]|\\.)*\]\(\s*<?([^)\s>]+)>?(?:\s+\"[^\"
 REF_LINK = re.compile(r"^\s{0,3}\[[^\]]+\]:\s*<?(\S+?)>?\s*(?:[\"'(].*)?$")  # a title must be quoted
 FENCE = re.compile(r"^\s{0,3}(```|~~~)")
 INLINE_CODE = re.compile(r"`+[^`]*`+")
+PROFILE = re.compile(
+    # the site's name after the host's subdomains ("www.", a country's "lk.", "mobile."), never inside another name
+    r"(?<![\w.-])(?:https?://)?(?:[a-z0-9-]+\.)*?(?:"
+    r"linkedin\.com/(?:in|pub)/|xing\.com/profile/|facebook\.com/(?!sharer|groups/|events/|watch[/?]|photo\.php|photos/|story\.php)[\w.]+"
+    r"|instagram\.com/(?!p/|reel/)[\w.]+|tiktok\.com/@|(?:twitter|x)\.com/(?!intent/|search|hashtag/|i/)\w+"
+    r"|threads\.net/@|bsky\.app/profile/|mastodon\.[a-z.]+/@)",
+    re.I)
+PROFILE_OK = "profile-ok"
+POST = re.compile(r"^[\w.@-]*/(?:status|statuses|post|posts|video|videos|reel|p)/|^[\w.@-]*/\d+", re.I)  # a post, not the profile
+URL_REST = re.compile(r"[^\s)\]>\"']*")
 DASHES = {"\u2014": "em dash", "\u2013": "en dash"}  # escaped, so a dash scan of this file finds nothing
 
 
@@ -83,9 +100,21 @@ def anchors(path, cache={}):
     return cache[path]
 
 
-def check_file(path, forbid_dashes, check_anchors):
+def personal_profiles(path, text):
+    """Every line, fenced code and history included: a profile in an old record is just as public."""
+    for n, line in enumerate(text.splitlines(), 1):
+        if PROFILE_OK in line:
+            continue
+        for m in PROFILE.finditer(line):
+            if not POST.match(URL_REST.match(line, m.end()).group(0)):
+                yield path, n, f"personal profile: {m.group(0)}; cite their work instead"
+
+
+def check_file(path, forbid_dashes, check_anchors, forbid_profiles=False):
     with open(path, encoding="utf-8", errors="replace") as f:
         text = f.read()
+    if forbid_profiles:
+        yield from personal_profiles(path, text)
     for n, line in prose_lines(text):
         targets = [m.group(1) for m in INLINE_LINK.finditer(line)]
         if (m := REF_LINK.match(line)):
@@ -121,6 +150,7 @@ def main(argv=None):
     p.add_argument("--root", default=None, help="repo root (default: git top level)")
     p.add_argument("--forbid-dashes", action="store_true", help="report em and en dashes in prose")
     p.add_argument("--check-anchors", action="store_true", help="also check #anchors in links to .md files")
+    p.add_argument("--forbid-profiles", action="store_true", help="report links to a person's social-network profile")
     a = p.parse_args(argv)
     try:
         root = a.root or subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True,
@@ -128,7 +158,7 @@ def main(argv=None):
     except (subprocess.CalledProcessError, FileNotFoundError):
         root = os.getcwd()
     files = sorted(set(md_files(a.paths or [root])))
-    findings = [f for path in files for f in check_file(path, a.forbid_dashes, a.check_anchors)]
+    findings = [f for path in files for f in check_file(path, a.forbid_dashes, a.check_anchors, a.forbid_profiles)]
     findings += local_checks(root, files)
     for path, n, msg in findings:
         print(f"{os.path.relpath(path, root)}:{n}: {msg}")

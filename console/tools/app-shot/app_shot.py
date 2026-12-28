@@ -8,7 +8,7 @@ plan:
                                     a file gets index.html (path-routed single page apps)
    "serve_port": 18731,
    "port": 9333,                    Chrome's DevTools port
-   "profile": "<scratch dir>",      Chrome's profile folder, a fresh one per plan
+   "profile": "/<scratch dir>",     Chrome's profile folder, an absolute path, a fresh one per plan
    "width": 1600, "height": 1000,
    "scale": 1,                      deviceScaleFactor; 2 shows what a fine display shows
    "webgl": false,                  true: a software WebGL context (swiftshader) under xvfb-run;
@@ -157,6 +157,10 @@ def check_local(url):
 
 def main():
     plan = json.load(open(sys.argv[1]))
+    if not os.path.isabs(plan["profile"]):
+        # a bare name lands in the folder the tool runs from, the repo's root (2026-12-11)
+        sys.exit(f"app-shot: refusing profile {plan['profile']!r}: give an absolute path in a scratch folder")
+
     if plan.get("webgl") == "gpu" and os.environ.get("APP_SHOT_GPU_LOCKED") != "1":
         if not os.access(GPU_LOCK, os.X_OK):
             sys.exit(f"app-shot: refusing \"webgl\": \"gpu\": the GPU lock {GPU_LOCK} is missing")
