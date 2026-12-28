@@ -20,7 +20,7 @@ import * from "sprudel"
 
 // Song Status: Upcoming Garage Band ...
 
-let feel          =   15    // 0.0 .. guitar | 100.0 .. rave | 200.0 .. hyper
+let feel          =   18    // 0.0 .. guitar | 100.0 .. rave | 200.0 .. hyper
 let transposition =   -3    // -1 .. D# | 0 .. E | 1 .. F
 let drunk         =  0.8    // How many liters of beers did each band member have?
 let snareHz       =  210    // Where does the snare cut through?
@@ -130,10 +130,9 @@ let cabStock = Kat.fn(x => x.lowpass(5000).lowpass(5000))
 // 4x12 closed back: the air in the sealed box thumps, the speaker barks in the upper mids, and above 5 kHz there is a wall.
 let cab4x12 = Kat.fn(x => x
   .eq(e => e
-    .band(freq =  120, q = 0.7, db =   3.50)        // thump: closed-back box resonance
-    
+    .band(freq =  120, q = 0.7, db =   3.80)        // thump: closed-back box resonance
     .band(freq =  320, q = 0.7, db =   3.00)        // roar:  low mids
-    .band(freq =  700, q = 0.7, db =   3.00)        // roar:  low mids
+    .band(freq =  700, q = 0.7, db =   3.20)        // roar:  low mids
     .band(freq = 1000, q = 0.7, db =  -2.00)        // roar:  low mids
     .band(freq = 2700, q = 1.0, db =   3.50)        // bark:  the upper-mid speaker peak
   )
@@ -229,15 +228,15 @@ let bassCrack = (() => {
 
   // Harmonics: sine partials at 2f .. 6f, gain 1/n, the fundamental left to the sub above. On the
   // low E that is 82 to 328 Hz, the band a small speaker can play and the ear folds back into 41 Hz.
-  let harmonics = Ign.sine(x => x.harmonics(7, 1.10).fundamental(0).analog(pAnalog).analogSpread(0.2)).mul(pHarm)
+  let harmonics = Ign.sine(x => x.harmonics(7, 1.00).fundamental(0).analog(pAnalog).analogSpread(0.2)).mul(pHarm)
 
   // the pluck: the string's upper partials, bright at the hit and gone in 60 ms (a saw, its low end left to the above)
   let pluck = Ign.saw(x => x.analog(pAnalog)).highpass(400).lowpass(5000, 0.7).adsr(0.001, 0.150, 0.0, 0.02).mul(0.5)
 
   // the clank: the string slapping the frets, a 10 ms click around 2.4 kHz
-  let clank = Ign.whitenoise().bandpass(Ign.freq(), 1.0).adsr(0.0005, 0.500, 0.0, 0.005).mul(1.5)
+  let clank = Ign.pinknoise().bandpass(Ign.freq(), 0.7).adsr(0.0005, 0.500, 0.0, 0.005).mul(2.2).mul(pCrack)
 
-  return sub.plus(harmonics).plus(pluck.plus(clank).mul(pCrack))
+  return sub.plus(harmonics).plus(pluck).plus(clank)
     .mul(0.35)
     .classic()
 })()
@@ -677,7 +676,6 @@ export song = stack(
     .limiter(threshold = -3.0, ratio = 20.0, knee = 2.0, attack = 0.005 , release = 0.10, lookahead = 0.005)
   ))
 )
-
 
 
     """,
