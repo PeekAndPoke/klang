@@ -1,6 +1,6 @@
 ---
 name: console-tools
-description: Mechanical tools in console/tools/ that replace judgment-by-inference for test runs, mutation checks, review rounds, landing a batch and docs hygiene. Use after any Gradle test run (test-digest), for every mutation check of /review-loop Standard 2 (mutate), when preparing a review round's diff (review-pack), when landing several reviewed branches together (stack-merge), before committing docs, task files, skills or MEMORY.md (docs-lint), whenever a fact has to come from the web (webq, the only way to ask the web: a doc page, a release note, a paper, a search), and when adding or changing a tool there.
+description: Mechanical tools in console/tools/ that replace judgment-by-inference for test runs, mutation checks, review rounds, landing a batch and docs hygiene. Use after any Gradle test run (test-digest), for every mutation check of /review-loop Standard 2 (mutate), when preparing a review round's diff (review-pack), when landing several reviewed branches together (stack-merge), before committing docs, task files, skills or MEMORY.md (docs-lint), whenever a fact has to come from the web (webq, the only way to ask the web: a doc page, a release note, a paper, a search), when trying out, tuning or measuring a sound in a song (soundlab), and when adding or changing a tool there.
 ---
 
 # console/tools
@@ -67,6 +67,7 @@ LOCK="env KLANG_LOCK_TIMEOUT=7200 console/with-build-lock.sh"
 | Screenshots of the app, an old commit's or today's (the dev history, a look checked by eye) | `app-shot` |
 | Before adding a global object, a store or a cross-component reference to the UI; counting how state flows | `ui-wiring` |
 | A fact has to come from the web: a doc page, a release note, a paper, a search | `webq` (web tools in the session are denied) |
+| Trying versions of one sound inside its song (a kick, a snare, a bass), or listening files for the maintainer | `soundlab` |
 
 ## test-digest
 
@@ -428,6 +429,25 @@ a page, only a small result in a fixed shape. `python3 console/tools/webq/webq.p
   (`timeout` means "not yet": `get <id>` later). There are limits per hour; `refused, rate_limit` means wait.
 - The web tools of the session itself (WebFetch, WebSearch) are denied on purpose. Never work around that,
   and never run anything as another user to reach the web.
+
+## soundlab
+
+```
+python3 console/tools/soundlab/soundlab.py run <plan.json>    # render, measure, listening files; the plan's fields: the docstring
+python3 console/tools/soundlab/soundlab.py code <song>        # the song's code, to copy the exact text for an edit
+```
+
+- klang's own (the maintainer's go, 2026-12-29, KLANG-00571): renders every version of a sound in its song side by side
+  (nine renders of 30 s in about half a minute), prints what a hit adds to the finished mix per band, and writes
+  listening files matched in loudness, blind on request. It works on copies; the song is edited only on the
+  maintainer's word.
+- Set `JAVA_HOME`. No lock around it: when the engine's source changed, it builds under the build lock by itself. So
+  never call it from inside a lock call. One run at a time: it can keep every core busy, at low
+  priority.
+- `out` is a folder under `tmp/soundlab/` (git-ignored).
+- **The numbers explain, the maintainer's ear decides.** At most four files a round, one change per file, and say in
+  words what changed. Start at the beginning of the song unless asked otherwise: a loop of the dense part hid buried
+  hats and a snare that stuck out. What the rounds showed about drums is in KLANG-00571.
 
 ## Repo notes
 
