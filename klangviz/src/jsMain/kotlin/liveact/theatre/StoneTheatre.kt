@@ -962,6 +962,10 @@ $NUMBERS
   uniform vec3 uVistaMist, uSkyLow;
   $TWIN_MIST_GLSL
   varying float vClear;
+  // (how tall a flame is, in metres: the fires in the bowls name their own)
+  #ifndef TALL
+  #define TALL ${(FLAME * 0.7).toFixed(2)}
+  #endif
 #endif
   varying float vSeed;
   varying float vUpsideDown;
@@ -976,7 +980,7 @@ $NUMBERS
     // (the shadow theatre's cold flames, in the far picture: as tall there, from the picture's own height; fainter
     // the deeper in the mist)
     vClear = 1.0 - twinMisty(length(position.xz));
-    gl_PointSize = max(2.0, projectionMatrix[1][1] * uLandSize.y * 0.5 * ${(FLAME * 0.7).toFixed(2)} / -mv.z);
+    gl_PointSize = max(2.0, projectionMatrix[1][1] * uLandSize.y * 0.5 * TALL / -mv.z);
 #else
     // the crowd's hand is about a tenth of a metre at uSize: a flame ${FLAME.toFixed(1)} m tall
     gl_PointSize = max(2.0, uSize * ${(FLAME * 9.0).toFixed(2)} / -mv.z);
@@ -1008,6 +1012,24 @@ $NUMBERS
     // (the shadow theatre's flame burns cold: the same fire, blue to pale; its cover in the far picture is its light)
     colour = mix(vec3(0.10, 0.32, 1.0), vec3(0.55, 0.85, 1.0), core) * body * 1.7;
     colour += vec3(0.12, 0.38, 1.0) * exp(-length(q - vec2(0.0, 0.18)) * 7.0) * 0.30;
+#ifdef TALL
+    // (a fire in a bowl, near enough to be seen as one: tongues from one bed, each with its own time, deep blue at
+    // their edges and tips, pale only low at the heart)
+    float lit = 0.0;
+    float heart = 0.0;
+    for (int i = 0; i < 5; i++) {
+      float k = float(i) - 2.0;
+      float reach_ = (0.80 - 0.15 * abs(k) + 0.05 * sin(k * 4.0)) * (0.82 + 0.18 * sin(t * (3.1 + 0.7 * k) + k * 2.4));
+      float h = clamp(q.y / reach_, 0.0, 1.0);
+      float bend = k * 0.085 * (1.0 - 0.45 * h) + 0.045 * h * sin(t * 2.7 + k * 1.7 - h * 4.5);
+      float wide_ = 0.085 * pow(1.0 - h, 0.8) * (0.7 + 0.9 * smoothstep(0.0, 0.22, h));
+      float in_ = 1.0 - smoothstep(0.35, 1.0, abs(q.x - bend) / max(wide_, 0.001));
+      lit = max(lit, in_ * step(q.y, reach_));
+      heart = max(heart, (1.0 - smoothstep(0.0, 0.75, abs(q.x - bend) / max(wide_, 0.001))) * (1.0 - smoothstep(0.05, 0.6, h)));
+    }
+    colour = mix(vec3(0.03, 0.17, 0.85), vec3(0.42, 0.78, 1.0), heart) * lit * (1.25 - 0.55 * q.y);
+    colour += vec3(0.06, 0.24, 0.80) * max(exp(-length(q - vec2(0.0, 0.24)) * 6.5) - 0.06, 0.0) * 0.42;
+#endif
     colour *= vClear;
     gl_FragColor = vec4(colour * uLevel, min(max(colour.r, max(colour.g, colour.b)) * uLevel, 1.0));
 #else

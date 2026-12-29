@@ -291,13 +291,17 @@ object SeaRocks {
     /** Whether the waves have cut a notch at [rock]'s foot: it stands in the water and is tall enough for one. */
     fun notches(rock: SeaRock): Boolean = rock.foot == 0.0 && rock.high > NOTCH_HIGH * 2
 
-    /** How far out a rock's layer [i] (of [count]) reaches, a share of its outline at the foot: its taper and hardness. */
-    fun reach(rock: SeaRock, i: Int, count: Int, notched: Boolean): Double {
+    /**
+     * How far out a rock's layer [i] (of [count]) reaches, a share of its outline at the foot: its taper and hardness;
+     * [within] how far up the layer, 0 to 1, so the rock narrows evenly and not in a step from layer to layer (the steps
+     * showed as a column of dark boxes down the crag).
+     */
+    fun reach(rock: SeaRock, i: Int, count: Int, notched: Boolean, within: Double = 0.0): Double {
         if (notched) {
             return NOTCH
         }
 
-        val up = if (count > 1) i.toDouble() / (count - 1) else 0.0
+        val up = if (count > 1) min((i + within) / (count - 1), 1.0) else 0.0
         val hard = chance(seed = rock.seed, a = i, b = 2)
         val kind = if (hard < 0.18) SOFT else if (hard > 0.86) HARD else 1.0
 
@@ -307,7 +311,8 @@ object SeaRocks {
     /**
      * A rock as triangles: one skin drawn through its layers from its foot to its top (a ring of [SeaRock.sides] points
      * at each height, two for a layer, [SEAM_HIGH] and [BODY_HIGH] up it, as far out as the layer reaches: [reach], a
-     * block broken out now and then), so the layers run into each other and do not show as steps; the top closed, slanted; the foot closed (an arch's bridge is seen from below).
+     * block broken out now and then), so the layers run into each other and do not show as steps; the top closed,
+     * slanted; the foot closed (an arch's bridge is seen from below).
      */
     fun mesh(rock: SeaRock): SeaRockMesh {
         val tops = tops(rock)
@@ -346,7 +351,8 @@ object SeaRocks {
         for ((i, top) in tops.withIndex()) {
             val bottom = if (i == 0) rock.foot else tops[i - 1]
             val notched = i == 0 && notches(rock)
-            val share = reach(rock = rock, i = i, count = tops.size, notched = notched)
+            val foot = reach(rock = rock, i = i, count = tops.size, notched = notched, within = SEAM_HIGH)
+            val share = reach(rock = rock, i = i, count = tops.size, notched = notched, within = BODY_HIGH)
             val shade = chance(seed = rock.seed, a = i, b = 3)
             val high = top - bottom
 
@@ -354,9 +360,9 @@ object SeaRocks {
             val body = bottom + BODY_HIGH * high
 
             if (i == 0) {
-                rings.add(Ring(y = bottom, corners = outline(i = i, y = bottom, share = share), shade = shade))
+                rings.add(Ring(y = bottom, corners = outline(i = i, y = bottom, share = foot), shade = shade))
             } else {
-                rings.add(Ring(y = seam, corners = outline(i = i, y = seam, share = share), shade = shade))
+                rings.add(Ring(y = seam, corners = outline(i = i, y = seam, share = foot), shade = shade))
             }
 
             rings.add(Ring(y = body, corners = outline(i = i, y = body, share = share), shade = shade))

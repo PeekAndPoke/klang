@@ -21,7 +21,7 @@ import kotlin.math.floor
  */
 internal const val DOME = 150.0
 internal const val RIBS = 16.0
-internal const val RIB = 1.4
+internal const val RIB = 2.1
 internal const val CROWN = 1.05
 
 /** How round the corners of the dome's windows are, where a rib meets the sill at the foot or the ring: metres. */
@@ -30,7 +30,7 @@ internal const val WINDOW_ROUND = 4.0
 /** How high the sill at the dome's foot stands under the windows, in metres: room for the running light on it. */
 internal const val SILL = 0.44
 
-internal const val SPACE_DECK = 0.012
+internal const val SPACE_DECK = 0.016
 
 /**
  * What makes the dome's windows read as windows of a vessel and not as screens (the maintainer, 2026-12-19: "less
@@ -48,8 +48,8 @@ internal const val SPACE_DECK = 0.012
 internal const val FRAME_DEEP = 4.0
 
 /** The running light round each window: half its width, in metres, and how strong it is (it was 0.12 and 2.0). */
-internal const val PANE_LIGHT_WIDE = 0.08
-internal const val PANE_LIGHT = 0.7
+internal const val PANE_LIGHT_WIDE = 0.07
+internal const val PANE_LIGHT = 0.30
 internal const val GLASS_MIRROR = 0.3
 internal const val RING_HIGH = 260.0
 internal const val RING_WIDE = 560.0
@@ -78,10 +78,10 @@ internal const val DOME_HIGH = 0.5
  * how bright it is, in the crowd's warm light.
  */
 internal const val SUN_RAY = 0.35
-internal const val SUN_LIGHT = 0.9
+internal const val SUN_LIGHT = 0.42
 
 /** The planet in space ([VistaLook.Space]): how large it looks, its radius as an angle (radians). */
-internal const val PLANET = 0.10
+internal const val PLANET = 0.25
 
 /** How often a shooting star may cross space ([VistaLook.Space]): one span in two of so many seconds has one. */
 internal const val METEOR = 9.0
@@ -89,11 +89,15 @@ internal const val METEOR = 9.0
 /**
  * Space's piece of [VISTA_GLSL] (KLANG-00550): the stars, the planet, the shooting stars and the dome with its deck
  * (`vSpaceLand`). Space has no [FarLand]: its pass draws it whole.
+ *
+ * Cost: before the planet's noises were kept to its disc, some 1 ms a frame more than the red planet and the plain
+ * frames before it (2026-12-29, the development machine, 1600 by 900, from the front by day).
  */
 internal val VISTA_SPACE_GLSL = """
-// 5: space all round, seen through the glass of a dome: a nebula of magenta and deep blue, stars, a white dwarf beside
-// where the moon would be, a red planet low on the left, now and then a shooting star; the dome's dark ribs with cool
-// running lights rise from its rim and end in a ring of light short of the top, the crown open (the sky always seen, no
+// 5: space all round, seen through the glass of a dome: indigo gas with gold dust in it, stars, a white dwarf
+// beside where the moon would be, a planet of pale gold cloud low on the left with another ship before it, a small moon,
+// now and then a shooting star; the dome's ribs, worn metal with thin warm running lights, rise from its rim
+// and end in a ring of light short of the top, the crown open (the sky always seen, no
 // roof), a lit bar at the foot from rib to rib; inside it a dark deck (VistaLook.Space)
 // the gas, made once into the toolbox's picture (NEBULA_GLSL); the noise for the stars' random numbers
 $NOISE3_GLSL
@@ -119,14 +123,13 @@ vec3 vStarLayer(vec3 dir, float k, float share) {
   return tint * b * exp(-d * d / wide) * (0.85 + 0.15 * sin(uVistaTime * (1.0 + 3.0 * h) + h * 60.0));
 }
 
-// a planet, large and low behind the stage on the left, lit by the white dwarf (DWARF) (the
+// the land's motif, a planet, large and low behind the stage on the left, lit by the white dwarf (DWARF) (the
 // maintainer, 2026-12-15: "the lighting of the planet has to match the position where the 'sun' ... stands"; the
-// dwarf so far off that its light comes along one direction), its night side turned away from it: a red desert
-// world, no ring (the maintainer, 2026-12-15: "I also would somehow prefer Mars of Saturn (which is too clichee i
-// find)"): rust and ochre plains with darker lands, a white cap at its pole, a thin dusty rim of air on its day side;
-// its light and how much of the pixel it covers
+// dwarf so far off that its light comes along one direction): a world of pale gold cloud in bands, drawn out and
+// curled where two bands pass each other, its shaded side indigo as the sky, no ring ("too clichee"). A red desert
+// world a third as large until 2026-12-29. Its light and how much of the pixel it covers
 vec4 vPlanet(vec3 dir) {
-  vec3 at = normalize(vec3(-0.42, 0.14, -0.9));
+  vec3 at = normalize(vec3(-0.30, 0.085, -0.95));
   vec3 light = normalize(vec3(${DWARF.x.toFixed(4)}, ${DWARF.y.toFixed(4)}, ${DWARF.z.toFixed(4)}));
   float sinR = sin(${PLANET.toFixed(3)});
   float cosA = dot(dir, at);
@@ -136,19 +139,109 @@ vec4 vPlanet(vec3 dir) {
   float q = length(o);
   float aa = fwidth(q) + 1e-4;
   float inside = (1.0 - smoothstep(1.0 - aa, 1.0, q)) * step(0.0, cosA);
+  // (its noises only on its disc; nothing below asks the pixels beside it)
+  if (inside <= 0.0) {
+    return vec4(0.0);
+  }
   vec3 nrm = normalize(o - at * sqrt(max(1.0 - q * q, 0.0)));
-  // its lands, worked out on the sphere (no seam): broad plains, darker uplands, finer marks the farther in
-  float land = vNoise3(nrm * 2.3 + 1.7) * 0.65 + vNoise3(nrm * 6.1 + 4.2) * 0.35;
-  vec3 ground = mix(vec3(0.20, 0.075, 0.035), vec3(0.30, 0.14, 0.065), smoothstep(0.30, 0.62, land));
-  ground = mix(ground, vec3(0.10, 0.05, 0.035), smoothstep(0.62, 0.80, land) * 0.7);
-  // the cap at its pole, its edge ragged
-  float lat = dot(nrm, normalize(vec3(0.2, 1.0, 0.15)));
-  float cap = smoothstep(0.84, 0.88, lat + 0.05 * (vNoise3(nrm * 9.0) - 0.5));
-  ground = mix(ground, vec3(0.42, 0.40, 0.39), cap);
-  float sun = smoothstep(-0.1, 0.45, dot(nrm, light));
-  vec3 planet = ground * (0.04 + 0.9 * sun);
-  planet += vec3(1.0, 0.60, 0.40) * pow(1.0 - max(dot(nrm, -at), 0.0), 3.0) * 0.22 * sun;
+  // its bands across a tilted axis, worked out on the sphere (no seam)
+  vec3 axis = normalize(vec3(0.42, 1.0, 0.18));
+  float lat = dot(nrm, axis);
+  float curl = vNoise3(nrm * vec3(2.2, 7.0, 2.2)) - 0.5;
+  float wisp = vNoise3(nrm * vec3(4.0, 34.0, 4.0) + vec3(0.0, curl * 5.0, 2.0)) - 0.5;
+  float along = lat * 15.0 + 0.9 * curl + 0.45 * wisp;
+  // (cut rather than blended, a far thing drawn in few strokes: a broad band, a narrow dark one now and then)
+  float bands = smoothstep(-0.35, 0.35, sin(along)) * 0.6 + smoothstep(-0.2, 0.2, sin(along * 2.3 + 1.0)) * 0.4;
+  float dark = smoothstep(0.82, 0.95, sin(along * 0.61 + 0.6));
+  vec3 ground = mix(vec3(0.150, 0.094, 0.056), vec3(0.340, 0.232, 0.112), bands);
+  ground = mix(ground, vec3(0.085, 0.048, 0.034), 0.75 * dark) * (0.92 + 0.4 * wisp);
+  float sun = smoothstep(-0.05, 0.85, dot(nrm, light));
+  vec3 planet = mix(vec3(0.012, 0.014, 0.038), ground, sun);
+  // (its air, lit where it is day, and the edge falling back into the dark)
+  float edge = 1.0 - max(dot(nrm, -at), 0.0);
+  planet *= 1.0 - 0.55 * edge * edge;
+  planet += vec3(0.85, 0.62, 0.34) * pow(edge, 4.0) * 0.16 * sun;
+  // (a thin line of air round its night side, so the whole round is read)
+  planet += vec3(0.10, 0.13, 0.30) * pow(edge, 6.0) * 0.5 * (1.0 - sun);
   return vec4(planet * inside, inside);
+}
+
+// a small moon of it, off to the right, grey, lit from the same side
+vec4 vSmallMoon(vec3 dir) {
+  vec3 at = normalize(vec3(0.135, 0.120, -0.95));
+  vec3 light = normalize(vec3(${DWARF.x.toFixed(4)}, ${DWARF.y.toFixed(4)}, ${DWARF.z.toFixed(4)}));
+  float cosA = dot(dir, at);
+  vec3 o = (dir - at * cosA) / 0.021;
+  float q = length(o);
+  float aa = fwidth(q) + 1e-4;
+  float inside = (1.0 - smoothstep(1.0 - aa, 1.0, q)) * step(0.0, cosA);
+  // (its noises only on its disc; nothing below asks the pixels beside it)
+  if (inside <= 0.0) {
+    return vec4(0.0);
+  }
+  vec3 nrm = normalize(o - at * sqrt(max(1.0 - q * q, 0.0)));
+  float sun = smoothstep(0.25, 0.95, dot(nrm, light));
+  vec3 grey = vec3(0.24, 0.22, 0.20) * (0.65 + 0.6 * vNoise3(nrm * 5.6 + 11.0));
+  return vec4(mix(vec3(0.010, 0.012, 0.030), grey, sun) * inside, inside);
+}
+
+// how far [p] lies outside the edge from [a] to [b], whose inside is on the right of the way
+float vEdge(vec2 p, vec2 a, vec2 b) {
+  vec2 way = normalize(b - a);
+  return dot(p - a, vec2(-way.y, way.x));
+}
+
+// another ship, drifting low before the planet: a long hull drawn out to its bow, cut in a few dark planes, its upper
+// ones in the dwarf's light, a few lit windows. In angles round (x, from straight behind the stage) and up (y),
+// hundredths of a radian; its light and how much of the pixel it covers
+vec4 vOtherShip(vec3 dir) {
+  vec2 p = vec2(atan(dir.x, -dir.z), asin(clamp(dir.y, -1.0, 1.0))) * 100.0;
+  p -= vec2(-37.0 + 1.5 * sin(uVistaTime * 0.011), 3.4 + 0.3 * sin(uVistaTime * 0.07));
+  p = vec2(0.995 * p.x - 0.0998 * p.y, 0.0998 * p.x + 0.995 * p.y);
+  // (the hull from its stern, cut aslant, to the bow; the bridge far back on it; a fin under the stern)
+  float hull = max(max(vEdge(p, vec2(-17.0, 1.5), vec2(-3.0, 1.9)), vEdge(p, vec2(-3.0, 1.9), vec2(21.0, -0.5))),
+    max(vEdge(p, vec2(21.0, -0.5), vec2(5.0, -1.5)), max(vEdge(p, vec2(5.0, -1.5), vec2(-15.5, -1.0)),
+      vEdge(p, vec2(-15.5, -1.0), vec2(-17.0, 1.5)))));
+  float bridge = max(max(vEdge(p, vec2(-13.5, 1.4), vec2(-12.2, 3.6)), vEdge(p, vec2(-12.2, 3.6), vec2(-8.6, 3.3))),
+    max(vEdge(p, vec2(-8.6, 3.3), vec2(-3.2, 1.7)), 1.4 - p.y));
+  float fin = max(max(vEdge(p, vec2(-7.0, -1.0), vec2(-12.5, -3.0)), vEdge(p, vec2(-12.5, -3.0), vec2(-14.6, -2.8))),
+    max(vEdge(p, vec2(-14.6, -2.8), vec2(-14.0, -1.0)), p.y + 0.9));
+  float d = min(hull, min(bridge, fin));
+  float px = fwidth(p.y) + 1e-4;
+  float k = clamp(0.5 - d / px, 0.0, 1.0);
+  // its planes: over the long edge that runs from stern to bow it lies in the light, under it in shade; the bridge's
+  // sloping front is its lightest
+  float ridge = p.y - (0.55 - 0.045 * p.x);
+  float upper = clamp(0.5 + ridge / px, 0.0, 1.0);
+  float slope = clamp(0.5 - (bridge) / px, 0.0, 1.0);
+  float front = clamp(0.5 + (p.x + 9.4 + 0.5 * (p.y - 1.4)) / px, 0.0, 1.0);
+  vec3 c = mix(vec3(0.011, 0.012, 0.022), vec3(0.046, 0.040, 0.042), upper);
+  c = mix(c, mix(vec3(0.030, 0.028, 0.034), vec3(0.074, 0.060, 0.050), front), slope * (1.0 - clamp(0.5 - hull / px, 0.0, 1.0)));
+  // (the hull's long sides in three lengths, each a tone of its own)
+  c *= 1.0 - 0.22 * clamp(0.5 + (p.x - 7.0 - p.y) / px, 0.0, 1.0) + 0.16 * clamp(0.5 - (p.x + 6.5 + p.y) / px, 0.0, 1.0);
+  // the edge toward the light, drawn thin
+  c += vec3(0.30, 0.22, 0.13) * smoothstep(-0.16 - px, -0.02, d) * upper * 0.8;
+  // a few windows, in two short groups, not a row from end to end
+  float cell = floor(p.x * 1.9);
+  vec2 pane = vec2((fract(p.x * 1.9) - 0.5) / 1.9, p.y - 0.02 + 0.045 * p.x);
+  float group = step(-10.5, p.x) * step(p.x, -5.0) + step(2.5, p.x) * step(p.x, 5.6);
+  float window = exp(-dot(pane, pane) * 170.0) * step(0.35, vHash(vec2(cell, 6.0))) * group;
+  c += vec3(1.0, 0.72, 0.38) * 0.6 * window;
+  return vec4(c * k, k);
+}
+
+// the worn metal of the frames: [round_] m across from the rib's middle, [high] m along it; plates
+// with seams, scratches that show the bright metal; [seed] the frame's own
+vec3 vMetal(float round_, float high, float seed) {
+  float part = floor(high / 9.0);
+  float seam = abs(fract(high / 9.0) - 0.5) * 9.0;
+  float cut = vCover(4.44 - seam);
+  float rubbed = vNoise(vec2(round_ * 1.7 + seed * 7.0, high * 0.23)) * vNoise(vec2(round_ * 5.3 + 9.0, high * 0.9) + seed);
+  vec3 c = vec3(0.036, 0.031, 0.027) * (0.75 + 0.5 * vHash(vec2(part, seed)));
+  // (the raised middle of the frame, a step lighter)
+  c *= 1.0 + 0.5 * vCover(abs(round_) - ${(RIB * 0.55).toFixed(2)});
+  c += vec3(0.060, 0.041, 0.023) * smoothstep(0.30, 0.66, rubbed);
+  return c * (1.0 - 0.7 * cut);
 }
 
 // now and then a shooting star: in one span of [METEOR] seconds in two, high in the sky, a short streak that fades
@@ -222,6 +315,10 @@ vec3 vSpaceLand(vec3 eye, vec3 dir, out float cover) {
   // the planet before all of it
   vec4 planet = vPlanet(dir);
   c = c * (1.0 - planet.a) + planet.rgb;
+  vec4 little = vSmallMoon(dir);
+  c = c * (1.0 - little.a) + little.rgb;
+  vec4 ship = vOtherShip(dir);
+  c = c * (1.0 - ship.a) + ship.rgb;
   // and the vessel's own outer ring before the planet and the stars
   vec4 outer = vOuterRing(eye, dir, toDwarf);
   c = c * (1.0 - outer.a) + outer.rgb;
@@ -308,7 +405,14 @@ vec3 vSpaceLand(vec3 eye, vec3 dir, out float cover) {
   mirrored *= step(back.y, 0.0);
   vec3 dome = c * (1.0 - 0.1 * glass) + mirrored * glass * (${GLASS_MIRROR.toFixed(3)} + 0.5 * flat_);
   dome = mix(dome, side, reveal);
-  dome = mix(dome, vec3(0.008, 0.009, 0.013), frame) + lit * ${PANE_LIGHT.toFixed(2)} * paneLight;
+  // the frames: worn metal, warm from the stage's light below, and a bright worn edge all round each window
+  float rib_ = floor(atan(on.x, -on.z) / step_ + 0.5);
+  float beside_ = mod(atan(on.x, -on.z) + step_ * 0.5, step_) - step_ * 0.5;
+  vec3 metal = vMetal(mix(on.y * 0.8 + 3.0, beside_ * length(on.xz), rib), mix(atan(on.x, -on.z) * ${DOME.toFixed(1)}, on.y, rib), rib_);
+  metal *= 0.55 + 0.9 * exp(-max(on.y, 0.0) / 26.0);
+  float lip = smoothstep(-1.1, -0.2, deep) * step(up, ${CROWN.toFixed(3)});
+  metal += vec3(0.10, 0.070, 0.036) * lip * (0.5 + 0.9 * vNoise(vec2(on.y * 0.8 + off, atan(on.x, -on.z) * 60.0)));
+  dome = mix(dome, metal, frame) + vec3(1.0, 0.74, 0.42) * ${PANE_LIGHT.toFixed(2)} * paneLight;
   // the deck, dark, where the ray meets it before the dome (its ring of lights where the plateau ends crossed the sun's
   // rays: the maintainer, 2026-12-15, "can the light ring connect with the vertical bars instead of crossing the sun
   // rays?"; now the bars from rib to rib above)
@@ -318,7 +422,12 @@ vec3 vSpaceLand(vec3 eye, vec3 dir, out float cover) {
   // (the deck on the plateau is the theatre's floor, beyond it the deck's own dark: vFloorBeyond)
   vec3 dark = vec3(${SPACE_DECK.toFixed(3)}, ${SPACE_DECK.toFixed(3)}, ${(SPACE_DECK * 1.6).toFixed(4)});
   vec3 deckFloor = vFloorBeyond(down, hit.xz, dark, 20.0, 2.0);
-  vec3 deck = deckFloor;
+  // (its plates: rings and spokes of seams, each plate a tone of its own)
+  float ringAt = r / 9.0;
+  float spoke = atan(hit.x, hit.z) * ${(TheatreTiers.LOWER * 4 / PI).toFixed(4)};
+  float seams = max(vCover(4.40 - abs(fract(ringAt) - 0.5) * 9.0), vCover((0.49 - abs(fract(spoke) - 0.5)) * r * 0.1));
+  float plate = 0.7 + 0.6 * vHash(vec2(floor(ringAt), floor(spoke)));
+  vec3 deck = deckFloor * mix(1.0, plate * (1.0 - 0.6 * seams), smoothstep(16.0, 30.0, r));
   // the sun's rays behind the stage: lit lines out from the stage's middle along the deck, one at each of the
   // audience's aisles' angles all the way round, so the crowd's half of the sun is made whole behind the band (the
   // maintainer, 2026-12-14: "the lit lines that complete the sun together with the audience"); a pulse of light

@@ -148,25 +148,10 @@ internal class Sea(uniforms: Uniforms) : FarLand {
             return farMerged(listOf(cone, back))
         }
 
-        /**
-         * `vSeaLit`: the light on what stands in the sea, a stone of colour [albedo] at [world], its face looking along
-         * [n]. As on the peaks (`Peaks`' `vPeakSun`): the land's light over the horizon behind the stage, as a place
-         * before the farthest rocks, so each rock is lit on its side toward the middle and lies in the sky's cold shade
-         * on the other. Its far side goes into the haze, which takes the horizon's colour.
-         */
-        private const val SEA_LIT_GLSL = """
-vec3 vSeaLit(vec3 world, vec3 n, vec3 albedo) {
-  float dist = length(world.xz);
-  vec3 to = normalize(vec3(-world.x, 0.3 * dist, -0.75 * dist - world.z));
-  float sun = smoothstep(0.15, 0.5, dot(n, to));
-  vec3 shade = mix(uSkyLow, uSkyHigh, 0.5 + 0.5 * n.y) * 1.1 + uVistaMist * 0.35;
-  // (the light stands behind the stage: what lies behind the audience gets little of it, as its sky does)
-  float turned = mix(0.22, 1.0, smoothstep(-0.6, 0.7, -world.z / max(dist, 1.0)));
-  vec3 light = albedo * mix(shade, (uLandGlow * 1.2 + uSunGlow * 0.3) * turned, sun);
-  vec3 way = world - cameraPosition;
-  float t = length(way);
-  return mix(light, vHaze(way, vSun(), t, 1100.0), vMisty(t, 1500.0));
-}"""
+        /** `vSeaLit`: the land's light ([LAND_LIT_GLSL]) on what stands in the sea, in the sea's haze. */
+        private val SEA_LIT_GLSL = """
+$LAND_LIT_GLSL
+vec3 vSeaLit(vec3 world, vec3 n, vec3 albedo) { return vLandLit(world, n, albedo, 0.75, 1100.0, 1500.0); }"""
 
         /** The rocks' vertex: their place in the world and their layer's tone. */
         private val ROCK_VERTEX = """
@@ -198,10 +183,13 @@ void main() {
   float up = vWorld.y - SEA;
   // the bed's own tone, and the stone broken into planes too small for the mesh
   vec2 face = vec2(atan(vWorld.x, -vWorld.z) * length(vWorld.xz), up);
-  vec2 cut_ = vHewn(face * vec2(0.16, 0.20)) + 0.6 * vHewn(face * vec2(0.5, 0.55) + 9.0);
+  // (the net turned, or the cleft down the crag showed it as a column of upright boxes)
+  vec2 slant = vec2(face.x + 0.8 * face.y, face.y - 0.8 * face.x);
+  vec2 cut_ = vHewn(slant * vec2(0.07, 0.10)) + 0.5 * vHewn(slant * vec2(0.28, 0.36) + 9.0);
   vec3 round_ = normalize(vec3(-vWorld.z, 0.0, vWorld.x));
-  n = normalize(n + 0.38 * cut_.x * round_ + vec3(0.0, 0.30 * cut_.y, 0.0));
-  vec3 stone = mix(vec3(0.19, 0.18, 0.17), vec3(0.27, 0.25, 0.22), vTone) * (1.0 + 0.2 * cut_.y);
+  // (they tint the stone more than they turn it: a face that lies near the light's edge flickered over it in a zigzag)
+  n = normalize(n + 0.12 * cut_.x * round_ + vec3(0.0, 0.16 * cut_.y, 0.0));
+  vec3 stone = mix(vec3(0.19, 0.18, 0.17), vec3(0.27, 0.25, 0.22), vTone) * (1.0 + 0.24 * cut_.y + 0.16 * cut_.x);
   // a little rust and lichen in the stone, by patches
   stone *= mix(vec3(1.0), vec3(1.12, 1.0, 0.86), vNoise(vWorld.xz * 0.05 + up * 0.08));
   // wet and dark where the waves reach, a green of weed just above the water

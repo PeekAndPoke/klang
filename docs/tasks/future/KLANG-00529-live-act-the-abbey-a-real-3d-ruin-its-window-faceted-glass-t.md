@@ -35,3 +35,5 @@ Today the abbey's ruin is a card (`stage/Abbey.kt`, `FarDraw.OVER`) on its hills
 ## History
 
 - 2026-12-16: created from the maintainer's wish and photos.
+- 2026-12-29: overtaken in part by KLANG-00572: the land is now a solid Roman theatre ruin, and the pointed window with its
+  card is gone (it lives in git). Whether the faceted window comes back somewhere waits for the maintainer's word.

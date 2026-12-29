@@ -134,11 +134,11 @@ data class LandGrade(
 
         /** The forest: blue green and rust; its glow low and weak, a fire behind the mist more than a sky. */
         private val forest = LandGrade(
-            mist = Tone(red = 0.62, green = 1.00, blue = 1.00, share = 0.7),
-            low = Tone(red = 0.50, green = 0.98, blue = 1.05, share = 0.85),
-            high = Tone(red = 0.20, green = 0.80, blue = 1.20, share = 1.0),
-            glow = Tone(red = 1.90, green = 0.95, blue = 0.50, share = 0.6),
-            glowBright = 1.15,
+            mist = Tone(red = 0.44, green = 1.02, blue = 1.10, share = 0.9),
+            low = Tone(red = 0.38, green = 1.00, blue = 1.10, share = 0.95),
+            high = Tone(red = 0.15, green = 0.80, blue = 1.15, share = 1.0),
+            glow = Tone(red = 1.75, green = 1.00, blue = 0.55, share = 0.75),
+            glowBright = 0.95,
             dusk = 0.6,
             calm = 2.6,
         )
@@ -171,7 +171,9 @@ data class LandGrade(
         private val twin = LandGrade(
             mist = Tone(red = 0.50, green = 0.90, blue = 1.70, share = 0.85),
             low = Tone(red = 0.42, green = 0.88, blue = 1.90, share = 0.9),
-            high = Tone(red = 0.20, green = 0.65, blue = 2.40, share = 1.0),
+            high = Tone(red = 0.62, green = 0.60, blue = 2.10, share = 1.0),
+            glow = Tone(red = 0.52, green = 1.00, blue = 1.45, share = 1.0),
+            glowBright = 1.5,
         )
 
         /** The grade of the land [look]; the closed wall, the tour and space (no air, no haze) have none. */

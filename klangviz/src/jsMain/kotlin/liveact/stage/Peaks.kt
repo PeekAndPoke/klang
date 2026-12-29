@@ -182,10 +182,10 @@ internal class Peaks(uniforms: Uniforms) : FarLand {
 
         /**
          * How fast the valley's opening closes with distance: its angle as (150 m / distance) to this power. In metres
-         * the valley widens a little into the distance (0.75 till 2026-12-17, the maintainer: "the valley should
-         * slightly widen in the distance").
+         * the valley widens into the distance (0.75 till 2026-12-17, the maintainer: "the valley should
+         * slightly widen in the distance"; 0.62 till 2026-12-29: "the valley should be wider in the far distance").
          */
-        const val NARROWING = 0.62
+        const val NARROWING = 0.42
 
         /**
          * The valleys (`vPeaksGround`): how far past the surface behind the fence the land stays level with the theatre,
@@ -450,7 +450,9 @@ float vRingHigh(float angle, float i, float dist, float slope, float outline, fl
   high *= vLowered(angle, i);
   float side = angle - vValleyBend(dist);
   float spur = mod(i, 2.0) < 0.5 ? 1.0 : -1.0;
-  float reach = side * spur > 0.0 ? 0.05 : 0.5;
+  // (the far spurs reach in less: one of them stood as a peak of its own beside the river; the maintainer, 2026-12-29:
+  // "that one peak left of the river is too much")
+  float reach = side * spur > 0.0 ? mix(0.05, 0.6, smoothstep(700.0, 2600.0, dist)) : 0.6;
   float wall = base + max(abs(side) - vValley(dist) * reach, 0.0) * dist * 1.1;
   return min(max(high, base), wall);
 }"""
@@ -517,6 +519,11 @@ void main() {
   plain = mix(plain, vHaze(vWorld - cameraPosition, sun, d, ${HAZE_GLOW.toFixed(1)}), misty);
   plain = mix(plain, gravel, bank * 0.7 * (1.0 - 0.7 * misty));
   plain = mix(plain, water, river * (1.0 - 0.45 * misty));
+  // (and the farthest of it goes into the sky over it, or the valley ended in a ruled line)
+  if (d > 5000.0) {
+    vec3 way = vWorld - cameraPosition;
+    plain = mix(plain, vSky(normalize(vec3(way.x, 0.0, way.z)), sun), smoothstep(5000.0, 22000.0, d));
+  }
   gl_FragColor = vec4(vFloorBeyond(t, vWorld.xz, plain, 18.0, 2.0), 1.0);
 }"""
 
@@ -653,6 +660,8 @@ vec3 vPeakFace(vec3 at, float angle, float dist, float slope, float i, vec4 peak
 
   // (a face runs out into half light where its peak ends, so two peaks never meet in a cut)
   sun = mix(0.4, sun, 1.0 - smoothstep(0.7, 1.15, abs(q.x)));
+  // (and what is kept low before the giant steps back in its light as well: pressed flat, its peaks met in a cut)
+  sun = mix(0.45, sun, 0.25 + 0.75 * vLowered(angle, i));
 
   // the snow above its line, lying lower on the ledges and in the shade's gullies, blown off the steep planes
   float line = (giant ? ${GIANT_SNOW.toFixed(1)} : ${SNOW_LINE.toFixed(1)})

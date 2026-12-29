@@ -75,11 +75,11 @@ class LandGradeSpec : StringSpec({
             sky.glow.first shouldBeGreaterThan sky.mist.first
         }
 
-        // the shadow theatre: blue leads in its mist too, and no light stands along its horizon
+        // the shadow theatre: blue leads in its mist too, and in the light along its horizon, a moon's
         val twin = LandGrade.of(VistaLook.Twin).of(day)
 
         twin.mist.third shouldBeGreaterThan twin.mist.first
-        twin.glow shouldBe Triple(0.0, 0.0, 0.0)
+        twin.glow.third shouldBeGreaterThan 2 * twin.glow.first
 
         for (look in listOf(VistaLook.Wall, VistaLook.Space, VistaLook.Tour)) {
             LandGrade.of(look) shouldBe LandGrade.none

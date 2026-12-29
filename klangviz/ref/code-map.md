@@ -162,11 +162,12 @@ Pure: `LightPlan.kt` (back rigs, `Strobe`), `WorldLook.kt` (the worlds, `?world=
 `EyesLook`,
 `SkinLook`, `AroundLook`, `UnderworldLook`, `LookVariants.kt` incl. `NEW`, `LookFlip.kt`, `FogQuality`, `ReflectionQuality`),
 `AroundCourse.kt`, `Scenery.kt` (`SceneryManager`), `SceneryQueue.kt` (a song's scenery taken once no visit is seen),
-`VistaLook.kt`, `WoodEyes.kt`, `VistaNoise.kt`.
+`VistaLook.kt`, `LandGrade.kt` (a land's palette), `GroundLight.kt`, `DeadTree.kt` (grows the wood's old trees), `WoodEyes.kt`,
+`VistaNoise.kt`.
 Drawing: `Stage.kt` (`Stage`: builds and runs it all), `Wall.kt`, `Fence.kt`, `Riser.kt`, `GroundFog.kt`,
 `MirrorFloor.kt`, `Around.kt`, `PlaceBand.kt`, `PlaceShapes.kt`, `Toolbox.kt`, `FarScene.kt` (the land drawn once a
 picture), `FarLand.kt` (the lands' shared shape: `FarLand`, `farMaterial`, `FarRing`), one file per land (`Sea.kt`,
-`Peaks.kt`, `Wood.kt`, `Abbey.kt`, `Desert.kt`), `ShadowSilhouette.kt`, `_around_painting.kt`, `_vista_painting.kt` (the
+`Peaks.kt`, `Wood.kt`, `Abbey.kt`, `Desert.kt`, `Twin.kt` with its wall and fires in `Balustrade.kt`), `ShadowSilhouette.kt`, `_around_painting.kt`, `_vista_painting.kt` (the
 vista's shared shader head, the switch `vLand` and `VISTA_GLSL` put together), and each land's piece of it beside
 (`_vista_sea.kt`, `_vista_peaks.kt`, `_vista_forest.kt`, `_vista_space.kt` with space's measures, `_vista_abbey.kt`,
 `_vista_desert.kt`; the sea's with its water's, its surf's and its shore's measures).

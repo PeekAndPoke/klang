@@ -35,7 +35,7 @@ import kotlin.math.PI
  * back surface they stand behind it as the rest does (cut off there, the stands were a hollow shell).
  *
  * Cost: five draws of the theatre's stone shaders on the pixels of the far picture the stands cover, one of a few
- * points (the flames) and one of the crowd's points (as many as the theatre's own); no picture, no light. Left out
+ * points (the flames) and one of the crowd's points (about as many as the theatre's own); no picture, no light. Left out
  * for now: the column stumps on the rim, the baskets' iron.
  *
  * Round it (the maintainer, 2026-12-20, of dark shapes round it and a mist that swallows the rim: "Can we combine 1.
@@ -43,6 +43,9 @@ import kotlin.math.PI
  * ([Around.shadow] hands its pictures over; nothing is painted twice), and a cold mist that thickens with the distance
  * from the stage (`TWIN_MIST_GLSL`): the upper rows, the rim, the lights and those shapes go into it, the ground and
  * the low air too (`vTwinLand`). Cost: one more card, two picture reads a pixel.
+ *
+ * Near by, between the fence and its first row, a low wall of old blocks with two bowls of cold fire ([Balustrade]), and
+ * behind the horizon's shapes two hills and a cold moon (`vTwinHill` and `vSky`; 2026-12-29, `ref/style.md`).
  *
  * Tried and taken out again (2026-12-20): the crowd as an oscilloscope, first a ring of brightness with each hit of
  * the bass drum, then each light moved by the sound's own wave; the maintainer: "it is not good. just make the
@@ -85,9 +88,38 @@ internal class Twin(uniforms: Uniforms) : FarLand {
 
         flames.frustumCulled = false
 
+        // the low wall right behind the fence, its two bowls and their fires
+        val wall = Three.addon.createMesh(
+            Balustrade.stones(),
+            twin(
+                farMaterial(
+                    uniforms = uniforms,
+                    look = look,
+                    vertex = Balustrade.VERTEX,
+                    fragment = Balustrade.FRAGMENT,
+                    draw = FarDraw.SOLID,
+                ),
+            ),
+        )
+        val bowls = Three.addon.createPoints(
+            Balustrade.fires(),
+            twin(
+                farMaterial(
+                    uniforms = uniforms,
+                    look = look,
+                    vertex = StoneTheatre.FLAME_VERTEX,
+                    fragment = StoneTheatre.FLAME_FRAGMENT,
+                    draw = FarDraw.ADD,
+                ),
+            ).also { it.asDynamic().defines.TALL = Balustrade.FIRE_HIGH.toFixed(2) },
+        )
+
+        wall.frustumCulled = false
+        bowls.frustumCulled = false
+
         // its crowd: the theatre's people in their mirrored places, their lights cold and moving slightly
         val crowd = Three.addon.createPoints(
-            Crowd.lightPoints(CrowdPlaces.seated),
+            Crowd.lightPoints(CrowdPlaces.seated.filter { Balustrade.free(x = it.x, z = it.z) }),
             twin(farMaterial(uniforms = uniforms, look = look, vertex = Crowd.VERTEX, fragment = Crowd.FRAGMENT, draw = FarDraw.ADD)),
         )
 
@@ -121,7 +153,8 @@ internal class Twin(uniforms: Uniforms) : FarLand {
         horizon.renderOrder = HORIZON_ORDER
         flames.renderOrder = LIGHTS_ORDER
         crowd.renderOrder = LIGHTS_ORDER
-        things = stones + horizon + flames.unsafeCast<Mesh>() + crowd.unsafeCast<Mesh>()
+        bowls.renderOrder = LIGHTS_ORDER
+        things = stones + wall + horizon + flames.unsafeCast<Mesh>() + bowls.unsafeCast<Mesh>() + crowd.unsafeCast<Mesh>()
         // mirrored along the line through the stage's middle, across the band's view
         things.forEach { it.scale.z = -1.0 }
     }
@@ -193,9 +226,9 @@ void main() {
     discard;
   }
   float misty = twinMisty(length(vWorld.xz));
-  // (the higher, the deeper in the mist's light: a shape's top goes into the sky)
+  // (its foot in the mist, its top dark before the sky: the nearest of what stands out there is the darkest)
   float up = smoothstep(${Around.FAR_BASE.toFixed(1)}, ${(Around.FAR_BASE + Around.FAR_HIGH).toFixed(1)}, vWorld.y);
-  float pale = mix(0.72, 0.9, deep / max(near_ + deep, 1e-4)) + 0.08 * up;
+  float pale = mix(0.26, 0.55, deep / max(near_ + deep, 1e-4)) + 0.45 * (1.0 - up) * (1.0 - up);
   vec3 c = mix(twinMist() * 0.06, twinMist(), min(pale * misty / ${StoneTheatre.TWIN_MISTY.toFixed(2)}, 1.0));
   gl_FragColor = vec4(c * k, k);
 }"""

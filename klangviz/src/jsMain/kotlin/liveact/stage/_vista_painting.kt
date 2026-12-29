@@ -5,6 +5,7 @@
 
 package io.peekandpoke.klang.viz.liveact.stage
 
+import io.peekandpoke.klang.viz.liveact.measures.STAGE_EDGE_GLSL
 import io.peekandpoke.klang.viz.liveact.toFixed
 
 // What lies behind the fence where the wall has opened ([VistaLook], KLANG-00509), as the surface behind draws it
@@ -86,6 +87,38 @@ vec3 vNoiseSlope(vec2 p) {
   return vec3(a + (b - a) * u.x + (c - a) * u.y + k * u.x * u.y, du.x * (b - a + k * u.y), du.y * (c - a + k * u.x));
 }"""
 
+/**
+ * The land's light on the ground at the fence ([GroundLight]), for the theatre's own floor (Stage, [MirrorFloor]) and the
+ * painted ground beyond it alike, so the two meet without a step: `vGroundLit(at, edge)`, the light at x, z. All of it
+ * from the floor's [edge] outward, gone toward the stage before its rim; brightest under the light behind the stage;
+ * uneven, as trodden earth is. After [FLOOR_EDGE_GLSL], [NOISE_GLSL] and [STAGE_EDGE_GLSL].
+ *
+ * Cost: two noises and two exponentials for a pixel of the floor behind the stage and of the land's ground.
+ */
+internal val GROUND_LIGHT_GLSL = """
+uniform vec3 uGroundLight;
+vec3 vGroundLit(vec2 at, float edge) {
+  // (the sea's floor runs on behind the fence to its shore, so its light reaches farther in)
+  // (where the floor runs on level behind the fence, on the plateau, the light starts at the fence all the same)
+  float from = edge < 0.5 ? 2.0 : edge;
+  float near = exp(min(vPastFloor(at, from), 0.0) / (from > 1.5 ? 3.0 : 7.0));
+  near *= smoothstep(0.0, 1.6, -stageEdge(at)) * (1.0 - smoothstep(-5.0, 2.0, at.y));
+  float under = 0.45 + 0.55 * exp(-at.x * at.x / 500.0);
+  float worn = 0.55 + 0.6 * vNoise(at * vec2(0.45, 1.1)) + 0.3 * vNoise(at * vec2(2.3, 5.0));
+  return uGroundLight * near * under * worn;
+}"""
+
+/**
+ * [GROUND_LIGHT_GLSL]'s light put on a floor of three.js's own material, at [at] (a vec2, x and z): after the distance's
+ * fog, which would lay it dark, so it goes through the screen's tone mapping and colour here.
+ */
+internal fun groundLit(at: String): String = """
+vec4 groundShine = vec4(vGroundLit($at, uFloorEdge), 1.0);
+#if defined(TONE_MAPPING)
+  groundShine.rgb = toneMapping(groundShine.rgb);
+#endif
+gl_FragColor.rgb += linearToOutputTexel(groundShine).rgb;"""
+
 /** `LAND_GLOW`, defined for the lands whose palette has a light along the horizon ([LandGrade.glow]). */
 private val LANDS_WITH_GLOW: String = VistaLook.LANDS.filter { LandGrade.of(it).glowBright > 0.0 }
     .joinToString(separator = " || ", prefix = "#if ", postfix = "\n#define LAND_GLOW\n#endif") { "VISTA == ${it.kind}" }
@@ -123,6 +156,8 @@ float vCover(float d) { return clamp(0.5 - d / (fwidth(d) + 1e-4), 0.0, 1.0); }
 float vMisty(float dist, float thick) { return 1.0 - exp(-dist / thick); }
 ${FLOOR_EDGE_GLSL}
 $SHORE_GLSL
+$STAGE_EDGE_GLSL
+$GROUND_LIGHT_GLSL
 
 // the theatre's own dark ([Stage.DARK] in linear light): what the scene's distance fog lays over everything from 9 to
 // 22 m off the eye, whatever land is open (KLANG-00517)
@@ -139,9 +174,9 @@ vec3 vTheatreFloor(float t) {
 // without a step, and the band round the eye meets the floor's edge without one; past that edge it comes up out of the
 // dark into the land's own [ground] over some [thick] m, a gradient with no edge. The land never lights the theatre's
 // floor (the maintainer, KLANG-00517: the forest's bright ground lay as a band all round the stage and behind the
-// fence)
+// fence); but for a little of its light on the ground at the fence, on both sides of the edge (vGroundLit)
 vec3 vFloorBeyond(float t, vec2 at, vec3 ground, float thick, float edge) {
-  return mix(vTheatreFloor(t), ground, vMisty(max(vPastFloor(at, edge), 0.0), thick));
+  return mix(vTheatreFloor(t) + vGroundLit(at, edge), ground, vMisty(max(vPastFloor(at, edge), 0.0), thick));
 }
 
 // a rock face hewn into flat planes: the slope (along the two of [p]) of a height that runs straight from corner to
@@ -188,7 +223,13 @@ vec3 vSky(vec3 dir, vec3 sun) {
   c = mix(c, uLandGlow, vGlowAt(dir, sun));
 #endif
   float s = max(dot(dir, sun), 0.0);
+#if VISTA == 7
+  // (over the shadow theatre a cold moon behind thin cloud, whatever the hour's light is)
+  vec3 moon = (dot(uSunGlow, vec3(0.45)) + dot(uSkyLow, vec3(0.6))) * vec3(0.55, 0.92, 1.12);
+  c += moon * (0.9 * smoothstep(0.99945, 0.99965, s) + 0.55 * pow(s, 160.0) + 0.30 * pow(s, 22.0));
+#else
   c += uSunGlow * (2.5 * pow(s, 1800.0) + 0.5 * pow(s, 120.0) + 0.1 * pow(s, 18.0));
+#endif
 #if VISTA == 1
   // over the sea the sun (or the moon) is a disc with an edge, about three degrees across, in a halo; it stands
   // in the sky's own pale light too, so it is there while the show's lights have its glow turned down
@@ -212,6 +253,27 @@ vec3 vShape(vec3 dir, float dist, float thick) {
 vec2 vRound(vec3 at, float r) {
   float ang = atan(at.x, -at.z);
   return vec2(ang * r, ang);
+}"""
+
+/**
+ * `vLandLit`: the land's light on a solid thing, a stone of colour [albedo] at [world], its face looking along [n]. As on
+ * the peaks (`Peaks`' `vPeakSun`): the light over the horizon behind the stage, as a place before the farthest things, so
+ * each is lit on its side toward the middle and lies in the sky's cold shade on the other; [behind] how far behind the
+ * stage that place lies, in shares of the thing's own distance. It goes into the haze, which
+ * takes the horizon's colour from about [far] m on and hides all at some [thick] m. After [VISTA_GLSL].
+ */
+internal const val LAND_LIT_GLSL = """
+vec3 vLandLit(vec3 world, vec3 n, vec3 albedo, float behind, float far, float thick) {
+  float dist = length(world.xz);
+  vec3 to = normalize(vec3(-world.x, 0.3 * dist, -behind * dist - world.z));
+  float sun = smoothstep(0.15, 0.5, dot(n, to));
+  vec3 shade = mix(uSkyLow, uSkyHigh, 0.5 + 0.5 * n.y) * 1.1 + uVistaMist * 0.35;
+  // (the light stands behind the stage: what lies behind the audience gets little of it, as its sky does)
+  float turned = mix(0.22, 1.0, smoothstep(-0.6, 0.7, -world.z / max(dist, 1.0)));
+  vec3 light = albedo * mix(shade, (uLandGlow * 1.2 + uSunGlow * 0.3) * turned, sun);
+  vec3 way = world - cameraPosition;
+  float t = length(way);
+  return mix(light, vHaze(way, vSun(), t, far), vMisty(t, thick));
 }"""
 
 /** The end of [VISTA_GLSL] (KLANG-00550): `vLand`, the switch to the land a program is made for (`VISTA`). */

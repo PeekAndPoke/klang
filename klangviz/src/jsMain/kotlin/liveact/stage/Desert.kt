@@ -10,7 +10,6 @@ import io.peekandpoke.klang.viz.liveact.toFixed
 import io.peekandpoke.klang.workshop.threejs.Uniforms
 import io.peekandpoke.klang.workshop.threejs.createBufferGeometry
 import io.peekandpoke.klang.workshop.threejs.createConeGeometry
-import io.peekandpoke.klang.workshop.threejs.createCylinderGeometry
 import io.peekandpoke.klang.workshop.threejs.createFloat32Attribute
 import io.peekandpoke.klang.workshop.threejs.frustumCulled
 import io.peekandpoke.klang.workshop.threejs.setAttribute
@@ -35,7 +34,8 @@ import kotlin.math.sqrt
  * maintainer, 2026-12-15); a
  * cape from its shoulders blows in the wind ([cloth]), slowly, the one thing that moves at that distance (the
  * maintainer, 2026-12-13). Lit live by the land's light, the sun behind it as it is behind the drummer, so it stands
- * mostly as a dark shape in the haze.
+ * mostly as a dark shape in the haze. Near by, one great dune comes in from the side with a long curved crest
+ * (`vNearDune`), and right outside the fence lie carved blocks and pieces of a column, half sunk ([carved]; 2026-12-29).
  *
  * **Cost** (the ways are numbered in KLANG-00551; this land's ticket is KLANG-00552):
  * - 2026-12-17, in: the sand's slope for every pixel in closed form, worked out with the height in one go (way 3,
@@ -49,6 +49,8 @@ import kotlin.math.sqrt
  *   lies below the floor, which is how the program knows).
  * - Tried and dropped, 2026-12-17: the slope by the mesh's corners alone (way 11), even with 380 rings of 768
  *   steps: a crest that runs askew to the mesh is lit in steps.
+ * - 2026-12-29: the great dune and the carved blocks: up to 0.8 ms a frame more than without them (the development
+ *   machine, 1600 by 900, from the front by day).
  * - Not tried: the dunes baked into nested textures (way 1), the next step if the sand is still too dear.
  */
 internal class Desert(uniforms: Uniforms) : FarLand {
@@ -115,7 +117,25 @@ internal class Desert(uniforms: Uniforms) : FarLand {
         place(cloth)
     }
 
-    override val things = listOf(sand) + stone + listOf(figure, cloth)
+    /** Half sunk in the sand right outside the fence: carved blocks and a piece of a column, older than the ruins. */
+    val carved: List<Mesh>
+
+    init {
+        val carvedLook = farMaterial(
+            uniforms = uniforms,
+            look = look,
+            vertex = FAR_OWN_VERTEX,
+            fragment = CARVED_FRAGMENT,
+            draw = FarDraw.SOLID,
+        )
+
+        carved = CARVED.map {
+            it.lay(Three.addon.createMesh(farBox(wide = BLOCK_WIDE, high = BLOCK_HIGH, deep = BLOCK_HIGH), carvedLook))
+        } +
+            FALLEN.map { it.lay(Three.addon.createMesh(farCylinder(top = 0.85, bottom = 0.95, high = 6.0, sides = 14), carvedLook)) }
+    }
+
+    override val things = listOf(sand) + stone + listOf(figure, cloth) + carved
 
     /** Whether the figure's shape has arrived ([stand]) and whether the desert is the land drawn ([show]). */
     private var standing = false
@@ -144,6 +164,21 @@ internal class Desert(uniforms: Uniforms) : FarLand {
     }
 
     companion object {
+        /** How the carved blocks and the pieces of columns lie before the fence's back, their sizes in metres. */
+        private val CARVED = listOf(
+            Lies(x = -24.0, y = 0.45, z = -20.5, turn = 0.35, roll = -0.14),
+            Lies(x = -15.0, y = 0.05, z = -25.0, turn = -0.25, tip = 0.12, roll = 0.10),
+            Lies(x = 15.5, y = -0.10, z = -22.5, turn = 0.30, tip = -0.25, roll = 0.06),
+            Lies(x = 24.5, y = 0.50, z = -21.0, turn = -0.40, roll = 0.16),
+            Lies(x = 35.0, y = 0.20, z = -26.0, turn = 0.20, roll = -0.10),
+        )
+        private val FALLEN = listOf(
+            Lies(x = -34.0, y = 0.35, z = -27.0, turn = 0.40, roll = 1.66),
+            Lies(x = 7.5, y = 0.05, z = -33.0, turn = -0.55, roll = 1.50),
+        )
+        private const val BLOCK_WIDE = 4.2
+        private const val BLOCK_HIGH = 2.4
+
         /** How far off the statue stands, in metres, and how far round to the left of straight behind the stage (radians). */
         const val STATUE_R = 1000.0
         const val STATUE_ROUND = -0.28
@@ -168,12 +203,16 @@ internal class Desert(uniforms: Uniforms) : FarLand {
          * ones behind the fence, the dunes, and the great dunes they ride on; and the ranges at the skyline.
          */
         const val DUNE_SMALL = 150.0
-        const val DUNE_SMALL_HIGH = 14.0
+        const val DUNE_SMALL_HIGH = 9.0
         const val DUNE_SPACING = 520.0
         const val DUNE_HIGH = 62.0
         const val DUNE_GREAT = 1500.0
         const val DUNE_GREAT_HIGH = 210.0
         const val DUNE_RANGE_HIGH = 850.0
+
+        /** The one great dune before the ruins: how far behind the stage its peak stands and how high it is, in metres. */
+        const val NEAR_DUNE_Z = 172.0
+        const val NEAR_DUNE_HIGH = 17.0
 
         /**
          * A crest's arcs: how wide one crescent is, in the dunes' spacings, and how far its middle lies upwind of
@@ -213,22 +252,13 @@ internal class Desert(uniforms: Uniforms) : FarLand {
             Pyramid(r = 1550.0, round = 0.5, high = 52.0, half = 46.0),
         )
 
-        private fun cylinder(top: Double, bottom: Double, high: Double, sides: Int, turned: Double = 0.0): BufferGeometry =
-            Three.addon.createCylinderGeometry(
-                radiusTop = top, radiusBottom = bottom, height = high, radialSegments = sides, heightSegments = 1,
-                openEnded = false, thetaStart = turned, thetaLength = 2 * PI,
-            )
-
-        private fun box(wide: Double, high: Double, deep: Double): BufferGeometry =
-            Three.addon.createBoxGeometry(width = wide, height = high, depth = deep)
-
         /**
          * The statue's plinth, square, standing on the sand (nothing solid lies below the ground: it would show
          * through); four corners turned off the axes, so its sides stand 30 and 33 m from the middle, under the feet
          * and the staff.
          */
         private fun plinth(): BufferGeometry =
-            cylinder(top = 30.0 * sqrt(2.0), bottom = 33.0 * sqrt(2.0), high = PLINTH_HIGH, sides = 4, turned = PI / 4)
+            farCylinder(top = 30.0 * sqrt(2.0), bottom = 33.0 * sqrt(2.0), high = PLINTH_HIGH, sides = 4, turned = PI / 4)
                 .also { it.translate(x = 0.0, y = PLINTH_HIGH / 2, z = 0.0) }
 
         /**
@@ -248,7 +278,7 @@ internal class Desert(uniforms: Uniforms) : FarLand {
 
         /** The avenue: obelisks in two rows from the plinth toward the stage, two of them broken. */
         private fun avenue(): List<BufferGeometry> = AVENUE.map { (x, z, high) ->
-            cylinder(top = 0.8, bottom = 2.0, high = high, sides = 4, turned = PI / 4).also { it.translate(x = x, y = high / 2, z = z) }
+            farCylinder(top = 0.8, bottom = 2.0, high = high, sides = 4, turned = PI / 4).also { it.translate(x = x, y = high / 2, z = z) }
         }
 
         /** The temple's columns: two rows (z) of seven (x from its first), how high each still stands (the full 38 m). */
@@ -278,20 +308,20 @@ internal class Desert(uniforms: Uniforms) : FarLand {
             val parts = mutableListOf<BufferGeometry>()
             val middle = COLUMN_FIRST + COLUMN_STEP * 3
 
-            parts.add(box(wide = TEMPLE_WIDE, high = 3.0, deep = TEMPLE_DEEP).also { it.translate(x = middle, y = 1.5, z = TEMPLE_Z) })
+            parts.add(farBox(wide = TEMPLE_WIDE, high = 3.0, deep = TEMPLE_DEEP).also { it.translate(x = middle, y = 1.5, z = TEMPLE_Z) })
 
             for ((z, highs) in COLUMNS) {
                 highs.forEachIndexed { i, high ->
                     val x = COLUMN_FIRST + COLUMN_STEP * i
 
-                    val column = cylinder(top = 2.0, bottom = 2.4, high = high, sides = 10)
+                    val column = farCylinder(top = 2.0, bottom = 2.4, high = high, sides = 10)
 
                     column.translate(x = x, y = 3.0 + high / 2, z = z)
                     parts.add(column)
 
                     // (a beam on two whole columns side by side)
                     if (i > 0 && high >= 38.0 && highs[i - 1] >= 38.0) {
-                        val beam = box(wide = COLUMN_STEP + 4.0, high = 4.0, deep = 5.0)
+                        val beam = farBox(wide = COLUMN_STEP + 4.0, high = 4.0, deep = 5.0)
 
                         beam.translate(x = x - COLUMN_STEP / 2, y = TEMPLE_TOP - 2.0, z = z)
                         parts.add(beam)
@@ -372,9 +402,9 @@ internal class Desert(uniforms: Uniforms) : FarLand {
          * the haze's own brightness, a little darker (the maintainer, 2026-12-19: "The desert scene is too bright. It
          * needs less saturation without losing the contrast ... maybe even a little more contrast").
          */
-        private const val GRADE_COLOUR = 0.58
+        private const val GRADE_COLOUR = 0.80
         private const val GRADE_CONTRAST = 1.3
-        private const val GRADE_LEVEL = 0.86
+        private const val GRADE_LEVEL = 0.74
 
         private val GRADE_GLSL = """
 vec3 vDesertGrade(vec3 c) {
@@ -476,6 +506,26 @@ float vSight(vec2 xz, vec2 at, float near, float far) {
   return max(line, smoothstep(length(at) + 400.0, length(at) + 1400.0, length(xz)));
 }
 
+// (the one great dune before the ruins, the land's first thing behind the fence: its crest runs in an S from its peak,
+// ${NEAR_DUNE_Z.toFixed(0)} m behind the stage, toward the stage and to the right, sinking as it comes; long to the left, where the light
+// stands, steep to the right. Its height and how that changes along x and z)
+vec3 vNearDune(vec2 xz) {
+  float back = -xz.y - ${NEAR_DUNE_Z.toFixed(1)};
+  float w = back < 0.0 ? 105.0 : 80.0;
+  float e = clamp(1.0 - back * back / (w * w), 0.0, 1.0);
+  float high = ${NEAR_DUNE_HIGH.toFixed(1)} * e * e;
+  float dHigh = ${NEAR_DUNE_HIGH.toFixed(1)} * 2.0 * e * (-2.0 * back / (w * w));
+  float crest = 2.0 - 0.16 * back + 11.0 * sin(back * 0.036);
+  float dCrest = -0.16 + 11.0 * 0.036 * cos(back * 0.036);
+  float d = xz.x - crest;
+  float wide = d < 0.0 ? 78.0 : 44.0;
+  float a = clamp(1.0 - abs(d) / wide, 0.0, 1.0);
+  float f = a * a * (1.6 - 0.6 * a);
+  float df = (3.2 * a - 1.8 * a * a) * (d < 0.0 ? 1.0 : -1.0) / wide;
+  // (`back` grows toward -z)
+  return vec3(high * f, high * df, -(dHigh * f - high * df * dCrest));
+}
+
 float vDune(vec2 xz) {
   float r = length(xz);
   float past = length(xz - vec2(0.0, ${Fence.CURVE_MIDDLE_Z.toFixed(1)})) - ${BACK_R.toFixed(1)};
@@ -526,7 +576,7 @@ $PYRAMID_SIGHTS
   }
 
   float low = mix(0.05, 1.0, sightNear);
-  return ((great + dunes) * low + small * mix(0.2, 1.0, sightNear) + range) * keep;
+  return max((great + dunes) * low + small * mix(0.2, 1.0, sightNear) + range, vNearDune(xz).x) * keep;
 }
 
 // (`vCrests` with its slope, in closed form: the height 0 to 1, and how it changes along x and z, a metre. At the
@@ -596,7 +646,10 @@ $PYRAMID_SIGHTS
   }
 
   float low = mix(0.05, 1.0, sightNear);
-  return ((great + dunes) * low + small * mix(0.2, 1.0, sightNear)) * keep;
+  vec2 slope = (great + dunes) * low + small * mix(0.2, 1.0, sightNear);
+  // (on the great dune before the ruins its own slope counts, the others' small shapes faint on it)
+  vec3 near = vNearDune(xz);
+  return mix(slope, near.yz + 0.25 * slope, smoothstep(0.5, 3.0, near.x)) * keep;
 }"""
 
         /** The sand's vertex: lifted into the dunes ([DUNE_GLSL]), its slope's direction from its neighbours'. */
@@ -664,6 +717,9 @@ void main() {
   vec3 shade = (sky * 0.6 + uVistaMist * 0.26) * vec3(1.0, 0.8, 0.8);
   vec3 sunLight = (uSunGlow * 1.3 + uSkyLow * 1.0) * vec3(1.0, 0.9, 0.68);
   vec3 lit = albedo * (shade + sunLight * direct);
+  // (near the fence the sand lies in the shade of the evening, so the stage stays the brightest thing; the light
+  // reaches the crests first)
+  lit *= mix(0.62 + 0.18 * direct, 1.0, smoothstep(60.0, 700.0, t));
   // (sand in the air: streaks low over the ground, drifting along the wind, and a veil off the slip faces)
   float across = dot(xz, vec2(-DUNE_WIND.y, DUNE_WIND.x));
   float streak = vNoise(vec2(across * 0.05, along * 0.004 - uVistaTime * 0.25) + 2.0 * vNoise(xz * 0.002));
@@ -695,6 +751,51 @@ varying vec3 vWorld;
 varying vec3 vFace;
 void main() {
   gl_FragColor = vec4(vDesertGrade(vSolidLitN(vWorld, normalize(vFace), vec3(0.55, 0.47, 0.38))), 1.0);
+}"""
+
+        /**
+         * The blocks' stone: worn in planes, a frame and a band of chevrons on the long sides, a trace of gold in the
+         * grooves as on the standing stones; blown sand on what looks up and at the foot.
+         */
+        private val CARVED_FRAGMENT = """
+${Fence.SUN_GLOW}
+$VISTA_GLSL
+$LAND_LIT_GLSL
+$GRADE_GLSL
+varying vec3 vWorld;
+varying vec3 vOwn;
+void main() {
+  vec3 n = normalize(cross(dFdx(vWorld), dFdy(vWorld)));
+  if (dot(n, cameraPosition - vWorld) < 0.0) {
+    n = -n;
+  }
+  vec2 face = abs(n.y) > 0.7 ? vWorld.xz : vec2(vWorld.x - vWorld.z, vWorld.y);
+  vec2 hewn = vHewn(face * vec2(0.8, 0.6)) + 0.5 * vHewn(face * 2.3 + 5.0);
+  vec3 stone = vec3(0.52, 0.40, 0.29) * (1.0 + 0.22 * hewn.y) * (0.72 + 0.5 * vNoise(face * 0.5));
+  float sandy = smoothstep(0.55, 0.95, n.y) * 0.8 + exp(-max(vWorld.y, 0.0) * 3.0);
+  stone = mix(stone, vec3(0.62, 0.42, 0.27), clamp(sandy, 0.0, 1.0));
+  vec3 c = vLandLit(vWorld, n, stone, 1.1, 400.0, 900.0);
+  vec2 half_ = vec2(${(BLOCK_WIDE / 2).toFixed(2)}, ${(BLOCK_HIGH / 2).toFixed(2)});
+  float frame = abs(max(abs(vOwn.x) - half_.x, abs(vOwn.y) - half_.y) + 0.26);
+  float zig = abs(fract(vOwn.x / 1.05) - 0.5) * 1.05;
+  float up = vOwn.y + 0.26 - zig;
+  float chevron = min(abs(up - 0.34), min(abs(up), abs(up + 0.34)));
+  float inside = max(abs(vOwn.x) - half_.x + 0.42, abs(vOwn.y) - half_.y + 0.42);
+  float line = min(frame, max(chevron, inside)) - 0.03;
+  float groove = vCover(line - 0.03);
+  float gold = vCover(line);
+  float worn = smoothstep(0.25, 0.55, vNoise(vOwn.xy * 1.9 + vWorld.x)) * step(${(BLOCK_HIGH / 2 - 0.02).toFixed(3)}, abs(vOwn.z));
+  c = mix(c, c * 0.35, groove * worn);
+  c += vec3(0.85, 0.50, 0.17) * 0.22 * gold * worn;
+  // the corners broken off
+  vec2 out_ = abs(vOwn.xy) / half_;
+  float broken = out_.x + out_.y - 1.72 - 0.34 * vNoise(vOwn.xy * 2.6 + vec2(vWorld.z * 0.7, 3.0));
+  if (broken > 0.0 && abs(vOwn.x) > 1.0) {
+    discard;
+  }
+  // (through a broken corner the block's inside is seen: the break's own shade, not a lit wall)
+  c *= gl_FrontFacing ? 1.0 : 0.30;
+  gl_FragColor = vec4(vDesertGrade(c), 1.0);
 }"""
 
         val STONE_FRAGMENT = """

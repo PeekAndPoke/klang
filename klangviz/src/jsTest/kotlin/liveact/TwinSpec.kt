@@ -41,13 +41,13 @@ class TwinSpec : StringSpec({
             }
 
             // every thing mirrored along z and drawn with the theatre's shaders in their shadow form
-            twin.things.size shouldBe 8
+            twin.things.size shouldBe 10
 
             // the lights are drawn over the horizon's shapes, whatever the camera's place: the one card of the far
             // picture's see-through things comes first
             val orders = twin.things.map { it.renderOrder.toInt() }.filter { it != 0 }
 
-            orders shouldBe listOf(Twin.HORIZON_ORDER, Twin.LIGHTS_ORDER, Twin.LIGHTS_ORDER)
+            orders shouldBe listOf(Twin.HORIZON_ORDER, Twin.LIGHTS_ORDER, Twin.LIGHTS_ORDER, Twin.LIGHTS_ORDER)
             (Twin.HORIZON_ORDER < Twin.LIGHTS_ORDER) shouldBe true
 
             // the horizon's shadow shows nothing until the surroundings hand their pictures over

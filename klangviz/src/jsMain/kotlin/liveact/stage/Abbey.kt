@@ -9,18 +9,34 @@ import io.peekandpoke.klang.viz.liveact.Three
 import io.peekandpoke.klang.viz.liveact.theatre.Sky
 import io.peekandpoke.klang.viz.liveact.toFixed
 import io.peekandpoke.klang.workshop.threejs.Uniforms
+import io.peekandpoke.klang.workshop.threejs.createBufferGeometry
+import io.peekandpoke.klang.workshop.threejs.createFloat32Attribute
 import io.peekandpoke.klang.workshop.threejs.frustumCulled
+import io.peekandpoke.klang.workshop.threejs.setAttribute
+import io.peekandpoke.klang.workshop.threejs.translate
+import io.peekandpoke.kraft.addons.threejs.js.BufferGeometry
 import io.peekandpoke.kraft.addons.threejs.js.Mesh
 import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
 import kotlin.math.sqrt
 
 /**
- * The abbey (`?vista=abbey`) in the far scene, a [FarLand] (KLANG-00516, step 4d), no longer worked out on the wall
- * alone: the theatre's plateau running out into a misty meadow is the pass's, and low wooded hills stand all round on
- * a ring ([hills]); the ruin itself stands behind the stage, a card upright across the view ([ruin]) whose shader
- * draws the west front with its gable, the great window lit from behind, the side walls with their arches and the
- * broken tower, the mist low among the stones (the mist over the meadow is the pass's). Seen all round now, as every
- * land is.
+ * The ruins (`?vista=abbey`) in the far scene, a [FarLand] (KLANG-00516, step 4d): what is left of a very old Roman
+ * theatre, claimed back by the meadow. Built after the style guide's levels (`klangviz/ref/style.md`; 2026-12-29, till
+ * then an abbey's west front with a pointed window, a flat card, hence the land's name):
+ * 1. right outside: fallen drums, blocks and two carved stones in the grass ([stones], [carved], [grass]);
+ * 2. the motif, left of the middle: the columns of the old stage front, a beam still on three of them ([stones]), and
+ *    the tree that grew up between them ([tree]); opposite, low, a curve of the old seats;
+ * 3. and 4. on a ring all round ([hills]): a dark slope with cypresses and pines in groups, a low aqueduct, two ranges
+ *    of hills, each paler, the last one in the horizon's light.
+ *
+ * The meadow itself is the pass's (`_vista_abbey.kt`). No arch hangs in the air (the maintainer: "I really do not like
+ * the overhanging arches").
+ *
+ * Cost: six meshes, some 3000 triangles; the hills' ring some 26 noises for a pixel, a pixel of the grass a dozen
+ * hashes on each of four strips over each other, a pixel of the tree's card some dozen ellipses. Nothing by the
+ * frame.
  */
 internal class Abbey(uniforms: Uniforms) : FarLand {
 
@@ -29,16 +45,21 @@ internal class Abbey(uniforms: Uniforms) : FarLand {
     /** The hills all round, [HILLS_R] m out. */
     val hills: Mesh
 
-    /** The ruin's card, [RUIN_Z] along z, across the view. */
-    val ruin: Mesh
+    /** The old theatre's stones: the columns, the steps under them, the seats, what has fallen. */
+    val stones: Mesh
+
+    /** The carved stones among them, lines of gold in the grooves as on the standing stones round the audience. */
+    val carved: List<Mesh>
+
+    /** The tree between the columns. */
+    val tree: Mesh
+
+    /** The grass, strips across the view, far to near. */
+    val grass: Mesh
 
     init {
         val hillLook = farMaterial(
-            uniforms = uniforms,
-            look = look,
-            vertex = FAR_RING_VERTEX,
-            fragment = HILLS_FRAGMENT,
-            draw = FarDraw.OVER,
+            uniforms = uniforms, look = look, vertex = FAR_RING_VERTEX, fragment = HILLS_FRAGMENT, draw = FarDraw.OVER,
         )
 
         val hillRing = FarRing(id = 0, r = HILLS_R, foot = -1.0, top = HILLS_TOP)
@@ -47,63 +68,404 @@ internal class Abbey(uniforms: Uniforms) : FarLand {
         hills.frustumCulled = false
         hills.renderOrder = 1
 
-        val ruinLook = farMaterial(uniforms = uniforms, look = look, vertex = FAR_VERTEX, fragment = RUIN_FRAGMENT, draw = FarDraw.OVER)
+        val stoneLook = farMaterial(
+            uniforms = uniforms, look = look, vertex = FAR_OWN_VERTEX, fragment = STONE_FRAGMENT, draw = FarDraw.SOLID,
+        )
 
-        ruin = Three.addon.createMesh(Three.addon.createPlaneGeometry(width = RUIN_WIDE, height = RUIN_HIGH), ruinLook)
-        ruin.position.set(0.0, RUIN_HIGH / 2, RUIN_Z)
-        ruin.frustumCulled = false
-        ruin.renderOrder = 2
+        stones = Three.addon.createMesh(farMerged(front() + listOf(seats()) + fallen()), stoneLook)
+        stones.frustumCulled = false
+
+        val carvedLook = farMaterial(
+            uniforms = uniforms, look = look, vertex = FAR_OWN_VERTEX, fragment = CARVED_FRAGMENT, draw = FarDraw.SOLID,
+        )
+
+        carved = CARVED.map { lies ->
+            lies.lay(Three.addon.createMesh(farBox(wide = CARVED_WIDE, high = CARVED_HIGH, deep = CARVED_HIGH), carvedLook))
+        }
+
+        val treeLook = farMaterial(uniforms = uniforms, look = look, vertex = FAR_OWN_VERTEX, fragment = TREE_FRAGMENT, draw = FarDraw.OVER)
+
+        tree = Three.addon.createMesh(Three.addon.createPlaneGeometry(width = TREE_WIDE, height = TREE_HIGH), treeLook)
+        tree.position.set(TREE_X, TREE_HIGH / 2, TREE_Z)
+        tree.renderOrder = 2
+
+        val grassLook = farMaterial(uniforms = uniforms, look = look, vertex = FAR_VERTEX, fragment = GRASS_FRAGMENT, draw = FarDraw.OVER)
+        val strips = GRASS_Z.map { z ->
+            Three.addon.createPlaneGeometry(width = GRASS_WIDE, height = GRASS_HIGH)
+                .also { it.translate(x = 0.0, y = GRASS_HIGH / 2, z = z) }
+        }
+
+        grass = Three.addon.createMesh(farMerged(strips), grassLook)
+        grass.frustumCulled = false
+        grass.renderOrder = 3
     }
 
-    override val things = listOf(hills, ruin)
+    override val things = listOf(hills, stones, tree, grass) + carved
 
     companion object {
-        /** How far out the hills stand, in metres, all round the stage's middle. */
+        /** How far out the hills stand, in metres, all round the stage's middle, and how high their card is. */
         const val HILLS_R = 150.0
+        private const val HILLS_TOP = 34.0
 
-        /**
-         * The ridges behind the hills, drawn on the hills' ring: how high the ring's card is for them, how far off
-         * each lies for the mist, in metres, and where the moon stands over the ring (the valley between them).
-         */
-        private const val HILLS_TOP = 58.0
-        private const val RIDGE_NEAR = 120.0
-        private const val RIDGE_FAR = 240.0
+        /** Where the night's moon stands over the ring: no tree before its disc. */
         private val MOON_ROUND = sqrt(Sky.MOON.x * Sky.MOON.x + Sky.MOON.z * Sky.MOON.z)
         private val MOON_X = Sky.MOON.x / MOON_ROUND
         private val MOON_Z = Sky.MOON.z / MOON_ROUND
 
         /**
-         * Where the ruin's front stands along z (38 m behind the surface behind the fence), how wide and high its card is
-         * (its stones end 27 m to either side; the card no wider, so its shader runs on few pixels).
+         * The old stage front: how high its steps lift it, how far behind the stage it stands, and its columns, each its
+         * place across (x) and how high it still stands, in metres. The middle, where the light stands behind the
+         * drummer, stays free; the row turned a little ([FRONT_TURN]), so it has depth.
          */
-        const val RUIN_Z = Fence.BACK_Z - 38.0
-        const val RUIN_WIDE = 64.0
-        const val RUIN_HIGH = 32.0
+        const val STEPS_HIGH = 1.2
+        const val FRONT_X = -16.5
+        const val FRONT_Z = -46.0
+        private const val FRONT_TURN = 0.22
+        const val COLUMN_HIGH = 12.5
+        val COLUMNS = listOf(-11.0 to 13.6, -3.0 to COLUMN_HIGH, 1.6 to COLUMN_HIGH, 6.2 to COLUMN_HIGH, 10.4 to 5.6)
+
+        /** The columns the beam still lies on: the first and the last of them. */
+        const val BEAM_FROM = 1
+        const val BEAM_TO = 3
+
+        /** The tree: where it stands and how large its card is, in metres. */
+        private const val TREE_X = -24.0
+        private const val TREE_Z = -48.5
+        private const val TREE_WIDE = 22.0
+        private const val TREE_HIGH = 19.0
+
+        /** The grass' strips: how far behind the stage each stands (far to near), how wide and how high, in metres. */
+        private val GRASS_Z = listOf(-43.0, -31.0, -22.0, -16.0)
+        private const val GRASS_WIDE = 150.0
+        private const val GRASS_HIGH = 1.7
+
+        /** The two carved blocks, and how long and high they are, in metres. */
+        private val CARVED = listOf(
+            Lies(x = 12.5, y = 0.85, z = -19.5, turn = -0.35, roll = 0.10),
+            Lies(x = -17.0, y = 0.75, z = -21.0, turn = 0.50, roll = -0.16),
+        )
+        private const val CARVED_WIDE = 3.6
+        private const val CARVED_HIGH = 2.1
+
+        /** The front's stones, round its own middle: the steps, the columns with foot and head, the beam. */
+        private fun front(): List<BufferGeometry> {
+            val parts = mutableListOf<BufferGeometry>()
+
+            fun put(part: BufferGeometry, x: Double, y: Double, z: Double = 0.0) {
+                part.translate(x = x, y = y, z = z)
+                parts.add(part)
+            }
+
+            for (step in 0 until 3) {
+                val high = STEPS_HIGH / 3
+
+                put(farBox(wide = 29.0 - 1.6 * step, high = high, deep = 9.0 - 1.6 * step), x = 0.0, y = high * (step + 0.5))
+            }
+
+            for ((x, high) in COLUMNS) {
+                val whole = high >= COLUMN_HIGH
+                val shaft = if (whole) high - 1.3 else high
+
+                put(farBox(wide = 2.7, high = 0.4, deep = 2.7), x = x, y = STEPS_HIGH + 0.2)
+                put(farCylinder(top = 1.05, bottom = 1.25, high = 0.5, sides = 12), x = x, y = STEPS_HIGH + 0.65)
+                put(farCylinder(top = 0.80, bottom = 0.98, high = shaft - 0.9, sides = 12), x = x, y = STEPS_HIGH + 0.9 + (shaft - 0.9) / 2)
+
+                if (whole) {
+                    put(farCylinder(top = 1.30, bottom = 0.84, high = 0.9, sides = 12), x = x, y = STEPS_HIGH + high - 0.85)
+                    put(farBox(wide = 2.7, high = 0.4, deep = 2.7), x = x, y = STEPS_HIGH + high - 0.2)
+                }
+            }
+
+            // the beam in two blocks, their joint over the middle column, and a shorter course left on the first
+            val from = COLUMNS[BEAM_FROM].first
+            val middle = COLUMNS[BEAM_FROM + 1].first
+            val to = COLUMNS[BEAM_TO].first
+            val top = STEPS_HIGH + COLUMN_HIGH
+
+            put(farBox(wide = middle - from + 1.2, high = 1.3, deep = 2.2), x = (from + middle) / 2 - 0.6, y = top + 0.65)
+            put(farBox(wide = to - middle + 1.1, high = 1.2, deep = 2.1), x = (middle + to) / 2 + 0.6, y = top + 0.6, z = 0.05)
+            put(farBox(wide = 4.4, high = 0.8, deep = 2.6), x = from + 0.6, y = top + 1.7)
+
+            parts.forEach {
+                it.asDynamic().rotateY(FRONT_TURN)
+                it.translate(x = FRONT_X, y = 0.0, z = FRONT_Z)
+            }
+
+            return parts
+        }
+
+        /** What has fallen: drums and blocks in the grass, bigger ones near the front. */
+        private fun fallen(): List<BufferGeometry> {
+            val drums = listOf(
+                Lies(x = -27.0, y = 0.70, z = -19.0, turn = 0.5) to 3.6, Lies(x = -9.0, y = 0.65, z = -24.0, turn = -0.9) to 2.6,
+                Lies(x = 6.0, y = 0.60, z = -30.0, turn = 0.25) to 4.2, Lies(x = 22.0, y = 0.70, z = -22.0, turn = 1.05) to 3.0,
+                Lies(x = -36.0, y = 0.60, z = -30.0, turn = -0.3) to 4.6, Lies(x = 31.0, y = 0.55, z = -33.0, turn = 0.1) to 3.8,
+            ).map { (lies, long) ->
+                farCylinder(top = 0.92, bottom = 0.98, high = long, sides = 14).also {
+                    it.asDynamic().rotateZ(PI / 2 + 0.04)
+                    it.asDynamic().rotateY(lies.turn)
+                    it.translate(x = lies.x, y = lies.y, z = lies.z)
+                }
+            }
+            val blocks = listOf(
+                Lies(x = -22.5, y = 0.40, z = -25.0, turn = 0.9, roll = 0.2) to 1.7,
+                Lies(x = 17.0, y = 0.45, z = -25.0, turn = 0.3, roll = -0.3) to 1.9,
+                Lies(x = -4.5, y = 0.35, z = -38.0, turn = 1.2, roll = 0.15) to 2.2,
+                Lies(x = 27.0, y = 0.50, z = -18.5, turn = -0.5, roll = 0.25) to 2.0,
+                Lies(x = -31.5, y = 0.45, z = -23.5, turn = 0.2, roll = -0.2) to 2.1,
+                Lies(x = 37.0, y = 0.60, z = -24.0, turn = 0.7, roll = 0.12) to 2.6,
+            ).map { (lies, long) ->
+                farBox(wide = long, high = long * 0.6, deep = long * 0.75).also {
+                    it.asDynamic().rotateZ(lies.roll)
+                    it.asDynamic().rotateY(lies.turn)
+                    it.translate(x = lies.x, y = lies.y, z = lies.z)
+                }
+            }
+
+            return drums + blocks
+        }
+
+        /** The curve of old seats: its middle, how many rows, each how high and deep, and how far round they still go. */
+        private const val SEATS_X = 36.0
+        private const val SEATS_Z = -52.0
+        private const val SEATS_ROWS = 9
+        private const val SEATS_FROM = 11.0
+        private const val SEATS_DEEP = 2.1
+        private const val SEATS_HIGH = 0.62
+
+        /** The seats: a row's front and its top, step by step round, each row broken off where time took it. */
+        private fun seats(): BufferGeometry {
+            val position = ArrayList<Double>()
+
+            fun corner(r: Double, a: Double, y: Double) {
+                position.add(SEATS_X + r * sin(a))
+                position.add(y)
+                position.add(SEATS_Z - r * cos(a))
+            }
+
+            fun face(r0: Double, y0: Double, r1: Double, y1: Double, a0: Double, a1: Double) {
+                corner(r0, a0, y0)
+                corner(r0, a1, y0)
+                corner(r1, a1, y1)
+                corner(r0, a0, y0)
+                corner(r1, a1, y1)
+                corner(r1, a0, y1)
+            }
+
+            for (row in 0 until SEATS_ROWS) {
+                val r = SEATS_FROM + SEATS_DEEP * row
+                val y = SEATS_HIGH * row
+                // (their own ends, uneven, the upper rows the most broken)
+                val left = -1.25 + 0.07 * sin(row * 1.7) + 0.05 * row
+                val right = 1.15 + 0.08 * sin(row * 1.3 + 1.0) - 0.09 * row
+                val steps = 26
+
+                for (k in 0 until steps) {
+                    val a0 = left + (right - left) * k / steps
+                    val a1 = left + (right - left) * (k + 1) / steps
+
+                    face(r0 = r, y0 = y - 0.4, r1 = r, y1 = y + SEATS_HIGH, a0 = a0, a1 = a1)
+                    face(r0 = r, y0 = y + SEATS_HIGH, r1 = r + SEATS_DEEP + 0.05, y1 = y + SEATS_HIGH, a0 = a0, a1 = a1)
+
+                    if (row == SEATS_ROWS - 1) {
+                        // the back of the last row, down to the ground
+                        face(r0 = r + SEATS_DEEP, y0 = 0.0, r1 = r + SEATS_DEEP, y1 = y + SEATS_HIGH, a0 = a0, a1 = a1)
+                    }
+                }
+
+                // the row's two ends, closed down to the ground: what the seats lie on
+                for (a in listOf(left, right)) {
+                    corner(r, a, 0.0)
+                    corner(r + SEATS_DEEP, a, 0.0)
+                    corner(r + SEATS_DEEP, a, y + SEATS_HIGH)
+                    corner(r, a, 0.0)
+                    corner(r + SEATS_DEEP, a, y + SEATS_HIGH)
+                    corner(r, a, y + SEATS_HIGH)
+                }
+            }
+
+            return Three.addon.createBufferGeometry().also {
+                it.setAttribute("position", Three.addon.createFloat32Attribute(position.toTypedArray(), 3))
+            }
+        }
+
+        /** `rStone`: old pale stone, worn in planes, its courses a dark line, moss where it looks up and at its foot. */
+        private val STONE_GLSL = """
+${Fence.SUN_GLOW}
+$VISTA_GLSL
+$LAND_LIT_GLSL
+varying vec3 vWorld;
+varying vec3 vOwn;
+vec3 rFace() {
+  vec3 n = normalize(cross(dFdx(vWorld), dFdy(vWorld)));
+  return dot(n, cameraPosition - vWorld) < 0.0 ? -n : n;
+}
+vec3 rStone(vec3 n) {
+  vec2 face = abs(n.y) > 0.7 ? vWorld.xz : vec2(vWorld.x - vWorld.z, vWorld.y);
+  vec2 worn = vHewn(face * vec2(0.9, 0.55)) + 0.5 * vHewn(face * vec2(2.4, 1.9) + 5.0);
+  vec3 stone = vec3(0.50, 0.45, 0.38) * (1.0 + 0.22 * worn.y) * (0.72 + 0.5 * vNoise(face * 0.35 + 3.0));
+  // rain has drawn dark streaks down the upright faces
+  stone *= mix(1.0, 0.72 + 0.4 * vNoise(vec2(face.x * 2.2, face.y * 0.16)), step(abs(n.y), 0.7));
+  float moss = smoothstep(0.5, 0.9, n.y) * 0.75 + 0.7 * exp(-max(vWorld.y, 0.0) * 1.3);
+  moss *= smoothstep(0.25, 0.6, vNoise(vWorld.xz * 0.7 + vWorld.y));
+  return mix(stone, vec3(0.15, 0.19, 0.08), clamp(moss, 0.0, 1.0));
+}"""
+
+        private val STONE_FRAGMENT = """
+$STONE_GLSL
+void main() {
+  vec3 n = rFace();
+  vec3 stone = rStone(n);
+  // the joints between a column's drums and the courses of a wall
+  float joint = vCover(1.27 - abs(fract((vWorld.y - 2.0) / 2.6) - 0.5) * 2.6);
+  stone *= 1.0 - 0.55 * joint * step(${(STEPS_HIGH + 1.0).toFixed(1)}, vWorld.y) * step(abs(n.y), 0.5);
+  vec3 c = vLandLit(vWorld, n, stone, 1.1, 400.0, 420.0);
+  // (what is sunk in the meadow: the ground has no depth and would not hide it)
+  if (vWorld.y < 0.0) {
+    discard;
+  }
+  gl_FragColor = vec4(c, 1.0);
+}"""
+
+        /** A carved block: a frame and a row of lozenges in each other on its long sides, gold in the grooves. */
+        private val CARVED_FRAGMENT = """
+$STONE_GLSL
+void main() {
+  vec3 n = rFace();
+  vec3 c = vLandLit(vWorld, n, rStone(n), 1.1, 400.0, 420.0);
+  vec2 p = vOwn.xy;
+  vec2 half_ = vec2(${(CARVED_WIDE / 2).toFixed(2)}, ${(CARVED_HIGH / 2).toFixed(2)});
+  float frame = abs(max(abs(p.x) - half_.x, abs(p.y) - half_.y) + 0.24);
+  float x = mod(p.x + 0.5, 1.0) - 0.5;
+  float d = abs(x) + abs(p.y) * 0.72;
+  float lozenge = min(abs(d - 0.44), abs(d - 0.20));
+  float line = min(frame, max(lozenge, abs(p.x) - 1.5)) - 0.028;
+  float groove = vCover(line - 0.03);
+  float gold = vCover(line);
+  // (worn away in places, as the standing stones' carvings are; the long sides only)
+  float worn = smoothstep(0.22, 0.5, vNoise(p * 2.1 + vWorld.x)) * step(${(CARVED_HIGH / 2 - 0.02).toFixed(3)}, abs(vOwn.z));
+  c = mix(c, c * 0.35, groove * worn);
+  c += vec3(0.85, 0.50, 0.17) * 0.34 * gold * worn;
+  if (vWorld.y < 0.0) {
+    discard;
+  }
+  gl_FragColor = vec4(c, 1.0);
+}"""
+
+        /** The tree's crown: masses of leaves, each its middle (x across from the trunk, y up) and its half width and height. */
+        private val CROWN = listOf(
+            listOf(-5.6, 9.4, 3.3, 2.0), listOf(5.4, 10.2, 3.6, 2.1), listOf(-0.6, 11.0, 4.6, 2.6), listOf(-4.0, 12.6, 3.7, 2.2),
+            listOf(3.6, 13.4, 3.9, 2.3), listOf(-7.6, 11.4, 2.3, 1.5), listOf(7.8, 12.0, 2.2, 1.4), listOf(-0.8, 15.2, 3.8, 2.1),
+            listOf(2.4, 9.0, 2.2, 1.2), listOf(-2.8, 8.6, 1.9, 1.0),
+        )
+
+        private val CROWN_GLSL = CROWN
+            .mapIndexed { i, mass -> "  crown[$i] = vec4(${mass.joinToString { it.toFixed(2) }});" }
+            .joinToString("\n")
 
         /**
-         * The aqueduct in the haze before the band, on the hills' ring (the maintainer, 2026-12-21, of the plain
-         * ridges behind the theatre's ruins: they "need to go away or need to be replaced by something that has more
-         * shape", then: "Try 2. and 3. together", a ruined aqueduct and hills with an outline): how high its deck
-         * runs, how wide a bay of its great arches is (three small arches of the upper tier over each), and how far
-         * off it lies for the mist, all in metres on the ring.
+         * The tree on its card: a trunk that forks low, and a crown of masses laid over each other, each with one light
+         * side toward the middle and one in shade, in three tones (the style's level 2: a large thing in few planes).
          */
-        private const val AQUEDUCT_DECK = 34.0
-        private const val AQUEDUCT_BAY = 14.0
-        private const val AQUEDUCT_FAR = 55.0
+        private val TREE_FRAGMENT = """
+${Fence.SUN_GLOW}
+$VISTA_GLSL
+varying vec3 vWorld;
+varying vec3 vOwn;
+// how far [p] lies from a limb from [a] to [b], [ra] thick at its foot and [rb] at its end
+float tLimb(vec2 p, vec2 a, vec2 b, float ra, float rb) {
+  vec2 ab = b - a;
+  float h = clamp(dot(p - a, ab) / dot(ab, ab), 0.0, 1.0);
+  return length(p - a - ab * h) - mix(ra, rb, h);
+}
+void main() {
+  vec2 p = vec2(vOwn.x, vOwn.y + ${(TREE_HIGH / 2).toFixed(2)});
+  float bend = 0.35 * (vNoise(p * 0.5) - 0.5);
+  vec2 q = p + vec2(bend, 0.0);
+  float limb = tLimb(q, vec2(0.0, -0.5), vec2(-0.5, 4.2), 1.15, 0.72);
+  limb = min(limb, tLimb(q, vec2(-0.5, 4.0), vec2(-4.6, 9.6), 0.58, 0.22));
+  limb = min(limb, tLimb(q, vec2(-0.5, 4.0), vec2(0.4, 11.0), 0.52, 0.2));
+  limb = min(limb, tLimb(q, vec2(-0.3, 4.4), vec2(4.6, 10.4), 0.5, 0.2));
+  // the roots, spread on the ground
+  limb = min(limb, tLimb(q, vec2(0.0, 0.7), vec2(2.4, -0.2), 0.5, 0.15));
+  limb = min(limb, tLimb(q, vec2(0.0, 0.8), vec2(-2.6, -0.2), 0.5, 0.15));
+  vec3 cool = uSkyLow * 0.8 + uSkyHigh * 0.7 + uVistaMist * 0.25;
+  float k = vCover(limb);
+  float bark = smoothstep(0.1, 0.7, vNoise(q * vec2(2.4, 0.4)) + 0.25 * q.x);
+  vec3 c = mix(vec3(0.20, 0.18, 0.16) * cool, vec3(0.34, 0.25, 0.18) * uLandGlow, bark);
+  // (the leaves' ragged edge, the same for all masses)
+  float leaf = 1.1 * vNoise(p * 1.7) + 0.75 * vNoise(p * 4.6 + 3.0) - 0.85;
+  vec4 crown[${CROWN.size}];
+$CROWN_GLSL
+  for (int i = 0; i < ${CROWN.size}; i++) {
+    vec2 o = (p - crown[i].xy) / crown[i].zw;
+    float cover = vCover((length(o) - 1.0) * crown[i].w + leaf * 0.7);
+    float lit = dot(o, vec2(0.72, 0.62)) + 0.55 * leaf;
+    vec3 leaves = vec3(0.13, 0.17, 0.12) * cool * (0.8 + 0.5 * step(-0.35, lit));
+    leaves = mix(leaves, vec3(0.30, 0.25, 0.10) * uLandGlow, 0.9 * smoothstep(0.42, 0.56, lit));
+    c = mix(c, leaves, cover);
+    k = max(k, cover);
+  }
+  if (k <= 0.0) {
+    discard;
+  }
+  vec3 way = vWorld - cameraPosition;
+  float t = length(way);
+  c = mix(c, vHaze(way, vSun(), t, 400.0), vMisty(t, 420.0));
+  gl_FragColor = vec4(c * k, k);
+}"""
+
+        /** The grass where the eye meets a strip: tufts of blades, dark, their tips in the light; swaying slowly. */
+        private val GRASS_FRAGMENT = """
+${Fence.SUN_GLOW}
+$VISTA_GLSL
+varying vec3 vWorld;
+// blades standing [wide] m apart at [x], [y] m up, [seed] their row's: how high they reach there over [y]
+float gBlades(float x, float y, float wide, float seed, float tall) {
+  float cell = floor(x / wide);
+  float h = vHash(vec2(cell, seed));
+  float high = tall * (0.45 + 0.55 * h);
+  float lean = (vHash(vec2(cell, seed + 4.0)) - 0.5) * 0.6 + 0.12 * sin(uVistaTime * 0.7 + x * 0.35 + seed);
+  // (its tip within its own place, or it is cut off there)
+  float mid = (cell + 0.5) * wide + lean * wide * 1.2 * (y / high) * (y / high);
+  return vCover(max(abs(x - mid) - 0.42 * wide * (1.0 - y / high), y - high));
+}
+void main() {
+  float y = vWorld.y;
+  float clump = smoothstep(0.30, 0.75, vNoise(vec2(vWorld.x * 0.22, vWorld.z)));
+  float tall = 0.35 + 1.2 * clump * (0.6 + 0.4 * vNoise(vec2(vWorld.x * 1.1, vWorld.z + 2.0)));
+  // (a strip's own number, whole: a hash of the place itself would differ from pixel to pixel by its last bit)
+  float strip = floor(vWorld.z + 0.5);
+  float k = max(gBlades(vWorld.x, y, 0.22, strip, tall), gBlades(vWorld.x + 0.09, y, 0.15, strip + 1.0, tall * 0.75));
+  if (k <= 0.0) {
+    discard;
+  }
+  vec3 way = vWorld - cameraPosition;
+  float up = clamp(y / tall, 0.0, 1.0);
+  vec3 cool = uSkyLow * 0.7 + uSkyHigh * 0.5 + uVistaMist * 0.2;
+  float under = 0.4 + 0.6 * exp(-vWorld.x * vWorld.x / 700.0);
+  vec3 c = vec3(0.13, 0.16, 0.10) * cool * (0.5 + 0.8 * up) + vec3(0.30, 0.24, 0.10) * uLandGlow * 0.55 * up * up * under;
+  float t = length(way);
+  c = mix(c, vHaze(way, vSun(), t, 400.0), vMisty(t, 420.0));
+  gl_FragColor = vec4(c * k, k);
+}"""
+
+        /** The aqueduct on the hills' ring: how high its deck runs, how wide a bay is, from where to where along the ring; metres. */
+        private const val AQUEDUCT_DECK = 9.5
+        private const val AQUEDUCT_BAY = 5.6
+
+        /** Half a pier's width, in metres: the aqueduct begins and ends with a whole pier, never with half an arch. */
+        private const val AQUEDUCT_PIER = 0.85
+
+        private const val AQUEDUCT_FROM = 2 * AQUEDUCT_BAY - AQUEDUCT_PIER
+        private const val AQUEDUCT_TO = 16 * AQUEDUCT_BAY + AQUEDUCT_PIER
+
+        /** How wide a tree's place on the slope is, in metres along the ring: a whole number of places in the ring's round. */
+        private const val SLOPE_TREE = 2.0 * PI * HILLS_R / 172.0
 
         /**
-         * How wide a tree's place on the near ridge's crest is, in metres along the ring: the ring's round in 134
-         * places, a whole even number, so no tree is cut where the count along the ring starts again.
-         */
-        private const val CREST_TREE = 2.0 * PI * HILLS_R / 134.0
-
-        /**
-         * The hills where the eye meets their ring: low and wooded, standing on the meadow's level; behind them two
-         * ridges with an outline, cypresses and umbrella pines along the nearer one's crest, and before the band a
-         * ruined aqueduct between the hills and the ridges.
-         *
-         * Cost: for a pixel of the ring (a card 59 m high all round, mostly hidden by the theatre) five noises more
-         * than the plain ridges took, and a few hashes; nothing by the frame. The abbey only.
+         * Levels 3 and 4 where the eye meets their ring: flat shapes, each level paler than the one before, their feet in
+         * mist; the tone in each laid unevenly as a wash is, darker along its upper edge.
          */
         val HILLS_FRAGMENT = """
 ${Fence.SUN_GLOW}
@@ -112,128 +474,81 @@ varying vec3 vWorld;
 varying vec3 vRing;
 const float RING = ${HILLS_R.toFixed(1)};
 const vec2 MOONWARD = vec2(${MOON_X.toFixed(4)}, ${MOON_Z.toFixed(4)});
-// a valley between the ridges where the moon stands, so they never cover it
-float aValley(vec2 xz) {
-  return mix(0.5, 1.0, 1.0 - smoothstep(0.955, 0.992, dot(normalize(xz), MOONWARD)));
-}
-// the nearer ridge's crest over [xz]: rounded heights with shoulders
-float aNear(vec2 xz) {
-  return (17.0 + 20.0 * vFbm(xz * 0.021 + vec2(3.0, 9.0)) + 4.0 * vNoise(xz * 0.09 + 5.0)) * aValley(xz);
-}
-// the farther ridge's: peaks with saddles between them (a noise folded over, so its crests are edges)
-float aFar(vec2 xz) {
-  float fold = 1.0 - abs(2.0 * vFbm(xz * 0.013 + vec2(7.0, 1.0)) - 1.0);
-  float high = 20.0 + 30.0 * fold * fold + 5.0 * vFbm(xz * 0.05 + 2.0);
-  // (toward the moon never higher than the plain ridges stood there, 24.5 m: the moon's disc begins at 24.6)
-  return min(high * aValley(xz), mix(24.0, 60.0, aValley(xz) * 2.0 - 1.0));
-}
-// where on the ring [s] m along it lies (s counted from straight before the band)
+// where on the ring [s] m along it lies (s counted from straight behind the stage, to the right)
 vec2 aAt(float s) {
   float a = s / RING;
-  return RING * vec2(sin(a), cos(a));
+  return RING * vec2(sin(a), -cos(a));
 }
-// the trees along the nearer ridge's crest at [s] along the ring, [y] high: in most places one, a cypress (a slim
-// flame) or an umbrella pine (a flat crown on a bare trunk), each standing on the crest where its place's middle is
+// how far round from straight behind the stage: 0 there, 1 behind the audience
+float aAside(vec2 xz) { return 0.5 + 0.5 * normalize(xz).y; }
+// the slope right behind the ruins: low where the light stands, rising to either side
+float aSlope(vec2 xz) {
+  float side = smoothstep(0.004, 0.10, aAside(xz));
+  return 0.5 + 8.0 * side + (1.5 + 6.0 * side) * vFbm(xz * 0.030 + vec2(3.0, 9.0));
+}
+// two ranges of hills, long and soft, falling toward the light
+float aNear(vec2 xz) { return 2.0 + (6.0 + 13.0 * smoothstep(0.0, 0.14, aAside(xz))) * vFbm(xz * 0.021 + vec2(1.0, 4.0)); }
+float aFar(vec2 xz) { return 3.0 + (9.0 + 15.0 * smoothstep(0.0, 0.16, aAside(xz))) * vFbm(xz * 0.015 + vec2(7.0, 1.0)); }
+// the trees on the slope at [s] along the ring, [y] high: in groups with gaps between them, a cypress (a slim flame) or
+// an umbrella pine (a flat crown on a bare trunk), each on the slope where its place's middle is
 float aTrees(float s, float y) {
-  float cell = floor(s / ${CREST_TREE.toFixed(4)});
+  float cell = floor(s / ${SLOPE_TREE.toFixed(4)});
   float h = vHash(vec2(cell, 3.0));
-  vec2 at = aAt((cell + 0.5) * ${CREST_TREE.toFixed(4)});
-  // (none toward the moon: a tree would stand before its disc)
-  if (h < 0.3 || dot(at, MOONWARD) > 0.94 * RING) {
-    return 0.0;
-  }
-  float x = s - (cell + 0.5) * ${CREST_TREE.toFixed(4)};
-  float tall = 6.0 + 7.0 * vHash(vec2(cell, 7.0));
-  float up = y - aNear(at) + 1.0;
-  if (h < 0.68) {
-    float t = clamp(up / (tall + 2.0), 0.0, 1.0);
-    return vCover(max(abs(x) - 4.2 * sqrt(t) * (1.0 - t), up - tall - 2.0)) * step(0.0, up);
-  }
-  float trunk = vCover(max(abs(x) - 0.35, up - tall));
-  float crown = vCover((length(vec2(x / 3.3, (up - tall) / 1.5)) - 1.0) * 1.5);
-  return max(trunk, crown) * step(0.0, up);
+  // (a pine's crown is nearly as wide as its place, so it stands in the middle of it)
+  float aside = vHash(vec2(cell, 11.0)) - 0.5;
+  float mid = (cell + 0.5 + (h < 0.62 ? 0.6 : 0.03) * aside) * ${SLOPE_TREE.toFixed(4)};
+  vec2 at = aAt(mid);
+  // (none toward the moon: a tree would stand before its disc; a mask, not a way out: vCover asks the pixels beside it)
+  bool none = vNoise(vec2(cell * 0.31, 8.0)) < 0.36 || h < 0.12 || aAside(at) < 0.012 || dot(at, MOONWARD) > 0.94 * RING;
+  float x = s - mid;
+  float tall = 4.5 + 6.5 * vHash(vec2(cell, 7.0));
+  float up = y - aSlope(at) + 1.0;
+  float ragged = 0.22 * (vNoise(vec2(x, up) * 3.0) - 0.5);
+  float t = clamp(up / (tall + 2.0), 0.0, 1.0);
+  float cypress = vCover(max(abs(x) - 2.6 * sqrt(t) * (1.0 - t) + ragged, up - tall - 2.0));
+  tall *= 0.85;
+  float lean = 0.10 * (h - 0.8) * up;
+  float trunk = vCover(max(abs(x - lean) - 0.16, up - tall));
+  float crown = vCover(length(vec2((x - lean) / 2.3, (up - tall) / (up > tall ? 1.25 : 0.55))) - 1.0 + ragged);
+  return none ? 0.0 : (h < 0.62 ? cypress : max(trunk, crown)) * step(0.0, up);
 }
-// the aqueduct at [s] along the ring, [y] high: great arches bay by bay, a tier of small arches over them and the
-// deck on top; only before the band, never before the moon, and broken: a bay stands whole, or has lost its upper
-// tier, or is gone, each bay as a whole (so no arch is left hanging over nothing)
+// the aqueduct: low, one row of arches, from pier to pier
 float aAqueduct(float s, float y) {
-  float bay = floor(s / ${AQUEDUCT_BAY.toFixed(1)});
-  vec2 at = aAt((bay + 0.5) * ${AQUEDUCT_BAY.toFixed(1)}) / RING;
-  float left = vNoise(vec2(bay * 0.21, 5.0)) * smoothstep(0.1, 0.35, at.y) * (1.0 - smoothstep(0.94, 0.97, dot(at, MOONWARD)));
-  if (left < 0.3) {
-    return 0.0;
-  }
-  float top = left < 0.38 ? ${(AQUEDUCT_DECK - 5.5).toFixed(1)} : ${AQUEDUCT_DECK.toFixed(1)};
-  float x = s - (bay + 0.5) * ${AQUEDUCT_BAY.toFixed(1)};
-  float spring = ${(AQUEDUCT_DECK - 12.0).toFixed(1)};
-  float great = max(vCover(max(abs(x) - 5.4, y - spring)), vCover(length(vec2(x, y - spring)) - 5.4));
-  float x2 = mod(x + ${(AQUEDUCT_BAY / 2).toFixed(2)}, ${(AQUEDUCT_BAY / 3).toFixed(4)}) - ${(AQUEDUCT_BAY / 6).toFixed(4)};
-  float low = ${(AQUEDUCT_DECK - 5.5).toFixed(1)};
-  float small = max(
-    vCover(max(max(abs(x2) - 1.45, y - low - 1.6), low - y)),
-    vCover(max(length(vec2(x2, y - low - 1.6)) - 1.45, low + 1.6 - y)));
-  return vCover(y - top) * (1.0 - great) * (1.0 - small);
+  float x = mod(s, ${AQUEDUCT_BAY.toFixed(1)}) - ${(AQUEDUCT_BAY / 2).toFixed(2)};
+  float spring = ${(AQUEDUCT_DECK - 3.6).toFixed(1)};
+  float arch = (y < spring ? abs(x) : length(vec2(x, y - spring))) - ${(AQUEDUCT_BAY / 2 - AQUEDUCT_PIER).toFixed(2)};
+  float there = step(${AQUEDUCT_FROM.toFixed(2)}, s) * step(s, ${AQUEDUCT_TO.toFixed(2)});
+  return vCover(y - ${AQUEDUCT_DECK.toFixed(1)}) * (1.0 - vCover(arch)) * there;
+}
+// one level's tone: [k] how far it has gone into the haze, [under] metres below its edge
+vec3 aTone(vec3 haze, float k, float y, float under, float seed) {
+  float wash = 0.86 + 0.28 * vFbm(vWorld.xz * 0.035 + vec2(seed, y * 0.12));
+  float edge = 1.0 - 0.18 * exp(-max(under, 0.0) * 0.5);
+  float foot = exp(-max(y, 0.0) / 4.0);
+  vec3 dark = uSkyHigh * 0.75 + uSkyLow * 0.10 + uVistaMist * 0.03;
+  return mix(dark, haze, clamp(k + 0.35 * (1.0 - k) * foot, 0.0, 1.0)) * wash * edge;
 }
 void main() {
-  // along the ring in metres from straight before the band (where the count starts again lies behind the abbey)
-  float s = atan(vWorld.x, vWorld.z) * RING;
-  // (the noise taken along the ring itself, so it closes round without a seam)
-  float hill = -3.0 + 7.0 * vFbm(vWorld.xz * 0.04 + vec2(0.0, 2.0)) + 3.0 * pow(vNoise(vWorld.xz * 0.6 + 3.0), 6.0);
-  // two ridges behind them, what gives the land its depth over the theatre's rim; their mist is set for their
-  // outline against each other and the sky, not by how far off they lie (the nearer one darker than the hills)
-  float kHill = vCover(vWorld.y - hill);
-  float kNear = max(vCover(vWorld.y - aNear(vWorld.xz)), aTrees(s, vWorld.y));
-  float kFar = vCover(vWorld.y - aFar(vWorld.xz));
-  float kWater = aAqueduct(s, vWorld.y);
-  float k = max(max(kHill, kWater), max(kNear, kFar)) * step(0.0, vWorld.y);
+  // along the ring in metres from straight behind the stage (where the count starts again lies behind the audience)
+  float s = atan(vWorld.x, -vWorld.z) * RING;
+  float y = vWorld.y;
+  float slope = aSlope(vWorld.xz);
+  float near = aNear(vWorld.xz);
+  float far_ = aFar(vWorld.xz);
+  float kSlope = max(vCover(y - slope), aTrees(s, y));
+  float kWater = aAqueduct(s, y);
+  float kNear = vCover(y - near);
+  float kFar = vCover(y - far_);
+  float k = max(max(kSlope, kWater), max(kNear, kFar)) * step(0.0, y);
   if (k <= 0.0) {
     discard;
   }
-  vec3 c = vShape(vWorld - cameraPosition, ${RIDGE_FAR.toFixed(1)}, 120.0);
-  c = mix(c, vShape(vWorld - cameraPosition, ${RIDGE_NEAR.toFixed(1)}, 120.0), kNear);
-  c = mix(c, vShape(vWorld - cameraPosition, ${AQUEDUCT_FAR.toFixed(1)}, 120.0), kWater);
-  c = mix(c, vShape(vWorld - cameraPosition, vRing.y, 120.0), kHill);
+  vec3 haze = vHaze(vWorld - cameraPosition, vSun(), 900.0, 260.0);
+  vec3 c = aTone(haze, 0.74, y, far_ - y, 1.0);
+  c = mix(c, aTone(haze, 0.46, y, near - y, 5.0), kNear);
+  c = mix(c, aTone(haze, 0.27, y, ${AQUEDUCT_DECK.toFixed(1)} - y, 9.0), kWater);
+  c = mix(c, aTone(haze, 0.10, y, slope - y, 13.0), kSlope);
   gl_FragColor = vec4(c * k, k);
-}"""
-
-        /**
-         * The ruin where the eye meets its card ([p] its place across and up): the west front, a gable, its top broken;
-         * the side walls, lower and more broken, an arcade of round arches through them; a broken tower to the left;
-         * the great window, a pointed arch, two lights and a rose in its head, lit from behind; the mist low among
-         * its stones.
-         */
-        val RUIN_FRAGMENT = """
-${Fence.SUN_GLOW}
-$VISTA_GLSL
-varying vec3 vWorld;
-void main() {
-  vec2 p = vWorld.xy;
-  float x = abs(p.x);
-  float ground = 0.0;
-  float broken = 1.6 * vFbm(vec2(p.x * 0.7, 1.0));
-  float gable = min(24.0 - x * 0.9, 21.0) - broken;
-  float front = max(x - 7.5, p.y - gable);
-  front = max(front, ground - p.y);
-  float walls = max(x - 27.0, p.y - (10.0 - 3.0 * vFbm(vec2(p.x * 0.35, 2.0)) - 2.5 * step(0.7, vNoise(vec2(p.x * 0.4, 6.0)))));
-  float bay = mod(x - 7.5, 4.5) - 2.25;
-  float arch = p.y < 4.0 ? abs(bay) - 1.35 : length(vec2(bay, p.y - 4.0)) - 1.35;
-  arch = max(arch, ground + 0.2 - p.y);
-  walls = max(walls, -arch);
-  float tower = max(abs(p.x + 20.0) - 2.4, p.y - (27.0 - 3.0 * vNoise(vec2(p.x * 2.0, 1.0))));
-  float stone = min(min(front, walls), tower);
-  stone = max(stone, ground - p.y);
-  vec2 w = vec2(x, p.y - 12.0);
-  float pointed = max(length(vec2(w.x + 1.9, w.y)) - 4.6, length(vec2(w.x - 1.9, w.y)) - 4.6);
-  float window = w.y < 0.0 ? max(x - 2.7, 3.5 - p.y) : pointed;
-  float tracery = min(abs(p.x) - 0.12, abs(length(vec2(p.x, p.y - 13.6)) - 1.0) - 0.1);
-  tracery = min(tracery, abs(p.y - 12.0) - 0.1);
-  float glass = max(window, -tracery);
-  vec3 lit = (uSunGlow * 1.6 + vec3(0.30, 0.13, 0.05)) * (0.7 + 0.3 * vNoise(p * 1.3));
-  vec3 ruin = mix(vShape(vWorld - cameraPosition, 38.0, 85.0), lit, vCover(glass) * step(x, 7.5));
-  float k = vCover(stone);
-  // the mist low among the stones, on the stones only (over the meadow it is the pass's, vAbbeyMist)
-  vec3 mist = uVistaMist * 0.45 * exp(-max(p.y - ground, 0.0) * 0.35);
-  gl_FragColor = vec4((ruin + mist) * k, k);
 }"""
     }
 }

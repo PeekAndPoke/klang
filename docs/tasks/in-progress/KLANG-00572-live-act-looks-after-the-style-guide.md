@@ -1,6 +1,6 @@
 # KLANG-00572: Live act: looks after the style guide
 
-> **Status (2026-12-29): IN PROGRESS.** peaks, sea, stage light and theatre built, to be judged in the show
+> **Status (2026-12-29): IN PROGRESS.** every land, the stage light and the theatre built, to be judged in the show
 >
 > **Part of:** KLANG-00447 (Live act: a band on a stage, played by the song)
 
@@ -19,8 +19,14 @@ to preserve anything of the current looks. These were all prototypes. Now we hav
 - [x] The theatre: torch pools, golden tier edges that fade outward, the crowd's lights in bunches.
 - [x] A trial: pairs of eyes in the nearest rows (`?crowd=eyes`, off without it).
 - [ ] The maintainer's word on all of it, in the show, and the frame rate on the Mac mini.
-- [ ] The forest, the ruins and the desert have their colours only; their shapes still wait for the guide's levels.
-- [ ] The stage up close (rim, scratches, contact shadows), the black gap behind the fence.
+- [x] The ruins: the columns of an old Roman stage front, seats, an aqueduct, pines, fallen carved blocks near the fence.
+- [x] The forest: three old dead trees and a fallen trunk before the ranks, the great one in a clearing.
+- [x] The desert: one great dune near by, carved blocks half sunk outside the fence, the sand less bright.
+- [x] The spaceship: frames of worn metal, a planet of pale gold cloud, another ship, a small moon, indigo and gold gas.
+- [x] The shadow theatre: a low wall with two bowls of cold fire, hills in the mist, a cold moon.
+- [x] The black gap behind the fence: the land's light on the ground (`GroundLight`), gone as the wall or the fog closes.
+- [x] A trial: the fence thinner before the land's bright middle (`Fence.THIN`; 0.0 turns it off).
+- [ ] The stage up close (rim, scratches, contact shadows).
 - [ ] The relations "against" and "broken" between the stage's light and the land.
 
 ## Acceptance
@@ -33,3 +39,7 @@ to preserve anything of the current looks. These were all prototypes. Now we hav
 - 2026-12-29: created; the first five points built in one night. One review round, clean (8 minors fixed; its reviewer
   read the code, the fixes after it were checked by the tests and stills). Cost on the development machine, 1600 by 900,
   front view, by day: peaks and sea within 0.4 ms a frame of before; the stadium view is not measured.
+- 2026-12-29: the ruins, the forest, the desert, the spaceship and the shadow theatre, the ground's light and the fence
+  trial. Two review rounds, the first with three majors (fixed), the second clean; its five minors fixed. Cost, measured
+  the same way with the quality steps of the bench: at most 0.8 ms a frame more, the spaceship 1.3 ms, before its planet
+  was kept to its disc.

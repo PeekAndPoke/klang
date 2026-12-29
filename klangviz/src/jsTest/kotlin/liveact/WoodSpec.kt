@@ -121,6 +121,19 @@ class WoodSpec : StringSpec({
         }
     }
 
+    "no stem stands before the great dead tree or close beside it" {
+        val great = Wood.OLD.first()
+        val far = hypot(great.x, great.z)
+        val at = atan2(great.x, -great.z)
+
+        // (its branches reach some 11 m to either side of it)
+        stems.filter { it.r < far + 15.0 }.forEach { stem ->
+            withClue("stem ${stem.rank}/${stem.id} at ${stem.x}, ${stem.z}") {
+                (abs(round(stem) - at) * far > 9.0) shouldBe true
+            }
+        }
+    }
+
     "the stems give way to conifers at the sides: both stand there, mixed" {
         val sides = { a: Double -> abs(a) in 1.3..1.7 }
 

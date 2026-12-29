@@ -25,6 +25,7 @@ import io.peekandpoke.klang.viz.liveact.lights.WorldLight
 import io.peekandpoke.klang.viz.liveact.lights.WorldLook
 import io.peekandpoke.klang.viz.liveact.lights.WorldTime
 import io.peekandpoke.klang.viz.liveact.lights.WorldVisits
+import io.peekandpoke.klang.viz.liveact.measures.STAGE_EDGE_GLSL
 import io.peekandpoke.klang.viz.liveact.measures.STAGE_FAR
 import io.peekandpoke.klang.viz.liveact.measures.TOTAL_FROM
 import io.peekandpoke.klang.viz.liveact.theatre.Crowd
@@ -124,6 +125,9 @@ class Stage(
 
     /** Where the floor ends: the open land's edge ([VistaLook.floorEdge]), the plateau's (0) while none is open. */
     private val edge = uniform(0.0)
+
+    /** The land's light on the floor behind the stage, as far as it comes through the fence ([GroundLight]). */
+    private val groundLight = uniform(vec())
 
     /**
      * Whether the show opens (`?opening=ember`, [WorldLook.opens]): its light comes up from pitch black, and what gives
@@ -348,6 +352,7 @@ class Stage(
         // from there
         floor.material.onBeforeCompile("floor-edge") { shader: CompiledShader ->
             shader.uniforms["uFloorEdge"] = edge
+            shader.uniforms["uGroundLight"] = groundLight
             shader.vertexShader = shader.vertexShader
                 .replaceFirst("#include <common>", "#include <common>\nvarying vec2 vFloorAt;")
                 .replaceFirst(
@@ -355,11 +360,13 @@ class Stage(
                     "#include <project_vertex>\nvFloorAt = (modelMatrix * vec4(transformed, 1.0)).xz;",
                 )
             shader.fragmentShader = shader.fragmentShader
-                .replaceFirst("#include <common>", "#include <common>\nvarying vec2 vFloorAt;\nuniform float uFloorEdge;\n$FLOOR_EDGE_GLSL")
+                .replaceFirst("#include <common>", "#include <common>\nvarying vec2 vFloorAt;\nuniform float uFloorEdge;\n" +
+                    "$FLOOR_EDGE_GLSL\n$NOISE_GLSL\n$STAGE_EDGE_GLSL\n$GROUND_LIGHT_GLSL")
                 .replaceFirst(
                     "#include <clipping_planes_fragment>",
                     "#include <clipping_planes_fragment>\nif (vPastFloor(vFloorAt, uFloorEdge) > 0.0) discard;",
                 )
+                .replaceFirst("#include <fog_fragment>", "#include <fog_fragment>\n${groundLit("vFloorAt")}")
         }
         scene.add(floor)
 
@@ -581,6 +588,7 @@ class Stage(
                     }
                 },
                 quality = reflectionQuality,
+                groundLight = groundLight,
             )
         }
 
@@ -769,6 +777,15 @@ class Stage(
             distance.color.setHex(DARK).scale(glow)
             groundFog?.sun(color = sunColor, level = sun, size = size, height = height)
             groundFog?.world(world)
+        }
+
+        // the land's light on the floor behind the stage, as far as the fence lets it through; none without a fence
+        val shine = fence?.groundLight
+
+        if (shine != null) {
+            groundLight.value.copy(shine)
+        } else {
+            groundLight.value.set(0.0, 0.0, 0.0)
         }
 
         // the haze and its maps

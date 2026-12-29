@@ -43,6 +43,7 @@ import io.peekandpoke.kraft.addons.threejs.js.MeshStandardMaterial
 import io.peekandpoke.kraft.addons.threejs.js.Object3D
 import io.peekandpoke.kraft.addons.threejs.js.PerspectiveCamera
 import io.peekandpoke.kraft.addons.threejs.js.Scene
+import io.peekandpoke.kraft.addons.threejs.js.Vector3
 import io.peekandpoke.kraft.addons.threejs.js.WebGLRenderer
 import io.peekandpoke.kraft.utils.jsObject
 import org.khronos.webgl.Float32Array
@@ -160,6 +161,15 @@ class Fence internal constructor(scene: Scene, toolbox: Toolbox) {
     private val skyLow = vec()
     private val skyHigh = vec()
     private val landGlow = vec()
+
+    /** The land's light on the ground at the fence, whole ([GroundLight]), as the land's own ground takes it. */
+    private val landGround = vec()
+
+    /** That light as far as it comes through the fence now ([GroundLight.through]), for the theatre's floor. */
+    val groundLight: Vector3 = vec()
+
+    /** How thin the wires are drawn before the light behind them, 0 (as made) to 1 ([THIN]). */
+    private val wireThin = uniform(0.0)
     private val shadowReady = uniform(0.0)
     private val vistaShade = uniform(0.0)
 
@@ -201,10 +211,14 @@ class Fence internal constructor(scene: Scene, toolbox: Toolbox) {
             shader.uniforms["uSunGlow"] = glowUniform
             shader.uniforms["uSunAt"] = sunAtUniform
             shader.uniforms["uSunSize"] = sunSize
+            shader.uniforms["uWireThin"] = wireThin
             shader.vertexShader = shader.vertexShader.withWorld()
             wireLean.into(shader)
             shader.fragmentShader = shader.fragmentShader
-                .replaceFirst("#include <common>", "#include <common>\nvarying vec3 vWorld;\nvarying vec2 vSurf;\n$SUN_GLOW\n$CHAIN_LINK")
+                .replaceFirst(
+                    "#include <common>",
+                    "#include <common>\nvarying vec3 vWorld;\nvarying vec2 vSurf;\nuniform float uWireThin;\n$SUN_GLOW\n$CHAIN_LINK",
+                )
                 .replaceFirst(
                     "#include <color_fragment>",
                     "#include <color_fragment>\nfloat wCover, wRim, wShade; vec3 wNormal;\n" +
@@ -216,6 +230,11 @@ class Fence internal constructor(scene: Scene, toolbox: Toolbox) {
                         "diffuseColor.rgb *= wShade;\ndiffuseColor.a *= wCover;\n" +
                         // thinner toward its top ([WIRE_SOFT_FROM])
                         "diffuseColor.a *= 1.0 - smoothstep(${WIRE_SOFT_FROM.toFixed(1)}, ${HIGH.toFixed(1)}, vSurf.y);\n" +
+                        // and before the light behind the stage ([THIN]), seen from wherever the eye stands
+                        "vec3 wTo = normalize(vWorld - cameraPosition);\n" +
+                        "vec3 wSun = normalize(vec3(0.0, (uSunAt.y - 1.0) / 20.0 + 0.03, -1.0));\n" +
+                        "diffuseColor.a *= 1.0 - ${THIN.toFixed(2)} * uWireThin * " +
+                        "exp(-${THIN_ROUND.toFixed(1)} * (1.0 - dot(wTo, wSun)));\n" +
                         "if (diffuseColor.a < 0.004) discard;",
                 )
                 .replaceFirst(
@@ -302,6 +321,7 @@ class Fence internal constructor(scene: Scene, toolbox: Toolbox) {
             shader.uniforms["uSkyLow"] = uniform(skyLow)
             shader.uniforms["uSkyHigh"] = uniform(skyHigh)
             shader.uniforms["uLandGlow"] = uniform(landGlow)
+            shader.uniforms["uGroundLight"] = uniform(landGround)
             shader.uniforms["uShadowReady"] = shadowReady
             shader.uniforms["uVistaShade"] = vistaShade
             shader.uniforms["uVeil"] = vistaVeil
@@ -398,6 +418,7 @@ class Fence internal constructor(scene: Scene, toolbox: Toolbox) {
             "uSkyLow" to uniform(skyLow),
             "uSkyHigh" to uniform(skyHigh),
             "uLandGlow" to uniform(landGlow),
+            "uGroundLight" to uniform(landGround),
             "uVistaLevel" to vistaLevel,
             CLOUDS_UNIFORM to uniform(cloudsPicture),
             *toolbox.uniforms().toTypedArray(),
@@ -684,6 +705,19 @@ class Fence internal constructor(scene: Scene, toolbox: Toolbox) {
         skyHigh.set(own.high.first, own.high.second, own.high.third)
         landGlow.set(own.glow.first, own.glow.second, own.glow.third)
 
+        val through = GroundLight.through(open = open, veil = veil)
+        // (the spaceship's deck has its own lights, and no horizon to be lit by)
+        val lit = look in VistaLook.LANDS && look != VistaLook.Space
+        val (gr, gg, gb) = if (lit) GroundLight.of(own) else Triple(0.0, 0.0, 0.0)
+        // (in thick fog the floor before the fence is dark, so the ground seen past the fog's ends is too)
+        val clear = 1.0 - veil.coerceIn(0.0, 1.0)
+
+        landGround.set(gr * clear, gg * clear, gb * clear)
+        groundLight.set(gr * through * level, gg * through * level, gb * through * level)
+        val bright = LandGrade.Tone.brightness(own.glow.first, own.glow.second, own.glow.third)
+
+        wireThin.value = through * (bright / THIN_FULL).coerceIn(0.0, 1.0)
+
         // the eyes in the dead wood, where each pair is now and how open
         for (pair in 0 until WoodEyes.PAIRS) {
             val glance = WoodEyes.at(pair = pair, t = t)
@@ -776,6 +810,17 @@ class Fence internal constructor(scene: Scene, toolbox: Toolbox) {
          * under it (2026-12-22). Cost: one `smoothstep` for a pixel of the mesh.
          */
         private const val WIRE_SOFT_FROM = 6.0
+
+        /**
+         * How much of the wires the land's light takes where the eye looks straight into it, how narrow that is (the
+         * larger the narrower: half of it is gone some 20 degrees aside), and how bright the light along the horizon is
+         * where it takes that much. A thin thing before a bright light looks thinner than it is, and the middle of a land,
+         * the brightest and farthest of it, lay under the densest pattern in the picture (asked for as a try by the
+         * maintainer, 2026-12-29). None where the wall is closed or the fog stands thick: there the fence is as made.
+         */
+        private const val THIN = 0.65
+        private const val THIN_ROUND = 11.0
+        private const val THIN_FULL = 0.2
 
         /** The posts: how many, how far apart, how thick, and how far out to either side the nearest two stand. */
         // (6.4 m apart until 2026-12-11, the two nearest the middle at 3.2 m to either side, after Sirene's eyes in her

@@ -267,7 +267,7 @@ internal const val NEBULA_DRIFT = 0.0008
 
 /**
  * The gas of space for a direction ([Toolbox.nebula] draws it once into its picture): a broad band of it across the
- * sky, tilted, its edges frayed, blue where thin and magenta where thick, a few bright knots where it is thickest,
+ * sky, tilted, its edges frayed, indigo where thin and gold where thick, a few bright knots where it is thickest,
  * dark lanes of dust through it.
  */
 private val NEBULA_GLSL = """
@@ -281,12 +281,13 @@ vec3 vNebula(vec3 dir) {
   float across = (dot(dir, $NEBULA_AXIS) + (n - 0.5) * 0.35) * 2.2;
   float band = exp(-across * across);
   float gas = smoothstep(0.4, 0.8, n) * (0.08 + 0.92 * band);
-  vec3 c = vec3(0.002, 0.003, 0.012);
-  c += vec3(0.03, 0.05, 0.18) * gas;
-  c += vec3(0.30, 0.03, 0.20) * pow(gas, 1.8) * smoothstep(0.35, 0.7, m);
+  // indigo, and a band of gold dust in it, as the theatre's own two colours (magenta and blue until 2026-12-29)
+  vec3 c = vec3(0.007, 0.009, 0.026);
+  c += vec3(0.030, 0.038, 0.115) * gas;
+  c += vec3(0.30, 0.19, 0.075) * pow(gas, 1.6) * smoothstep(0.32, 0.68, m);
   float knot = smoothstep(0.7, 0.85, vNoise3(p * 7.0 + 9.3)) * gas * band;
-  c += vec3(0.6, 0.18, 0.5) * knot * knot * 0.8;
-  return c * (1.0 - 0.75 * smoothstep(0.5, 0.75, m) * band);
+  c += vec3(0.55, 0.40, 0.22) * knot * knot * 0.8;
+  return c * (1.0 - 0.6 * smoothstep(0.55, 0.8, m) * band);
 }
 """
 

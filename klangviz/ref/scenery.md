@@ -41,9 +41,9 @@ Everything the band casts on the back: the lit windows, the ghosts, the band's s
   (`vistaSeen`) and the band round the eye read it at their pixel. Not drawn where no land shows (the wall closed).
 - **Every land in one shape** (`stage/FarLand.kt`, KLANG-00516 step 4): the far scene's pass draws what has no
   outline of its own (`vLand`: the sky, the ground, the water, the deck; one program per land), and each land's
-  `FarLand` (one file each: `Sea.kt`, `Peaks.kt`, `Wood.kt`, `Abbey.kt`, `Desert.kt`) adds its things, drawn after the
+  `FarLand` (one file each: `Sea.kt`, `Peaks.kt`, `Wood.kt`, `Abbey.kt`, `Desert.kt`, `Twin.kt`) adds its things, drawn after the
   pass: cards whose shader draws one outline, laid over each other far to near (`FarDraw.OVER`; most on rings round
-  the stage, `FarRing`: the peaks' ridges and hills, the abbey's hills; the wood's trees and the abbey's ruin on cards
+  the stage, `FarRing`: the peaks' ridges and hills, the abbey's hills; the wood's trees and the ruins' great tree on cards
   of their own), and solid meshes with depth and live light (`FarDraw.SOLID`: the peaks' ground, the desert's sand and
   the sea's shore, all `farGround`, a `farDisc` lifted in their vertex shader; the sea's rocks, built as crags in
   `SeaRocks` (KLANG-00528), and its lighthouse, whose beam is light in the air (`FarDraw.ADD`); the desert's stone,
@@ -67,9 +67,18 @@ Everything the band casts on the back: the lit windows, the ghosts, the band's s
   an arch before a long headland in the haze; boulders near the beach. The rocks are crags of a few great beds with flat
   faces (thin worn layers till 2026-12-29), lit as the peaks are (`vSeaLit`). Breakers run up to the beach in white
   lines (`BREAKERS`), far enough out that the stadium sees them over the beach.
+- The ruins (`stage/Abbey.kt`, `_vista_abbey.kt`; called abbey in the code and the address): what is left of a very old
+  Roman theatre in a meadow, solid stone lit by the land (`vLandLit`): the columns of the old stage front with a beam
+  on three of them (the motif), an aqueduct far off, fallen carved blocks near the fence, pines and one great tree on cards, the hills. The pointed window of the abbey
+  that stood here before is gone (2026-12-29; it lives in git, KLANG-00529).
+- The forest (`stage/Wood.kt`): before the ranks of cards three old dead trees and a fallen trunk, solid meshes grown by
+  `DeadTree` (commonMain, its spec beside it); the great one stands in a clearing no stem of the ranks enters.
+- The spaceship (`_vista_space.kt`): the frames are worn metal and belong to the stage; outside a planet of pale gold
+  cloud with an indigo night side, lit by the white dwarf, another ship cut in a few dark planes, a small moon.
 - The desert (`stage/Desert.kt`, KLANG-00519): the sand a `farGround` lifted by `vDune`: great dunes (`DUNE_GREAT`,
   low along the stage's line to the statue), dunes of a fixed size (`DUNE_SPACING`) from two winds, fading far off,
-  level near the fence and round the ruins; coloured in sediment bands by height. The statue, its ruins and the
+  level near the fence and round the ruins; coloured in sediment bands by height; one great dune near by with a long
+  curved crest (`vNearDune`), and carved blocks half sunk right outside the fence (`carved`). The statue, its ruins and the
   pyramids are two `farMerged` meshes; the cape blows in a wind of its own.
 - A land's palette (`stage/LandGrade.kt`, 2026-12-29; the rules in `ref/style.md`): the hour's sky is one warm grey for
   all lands. `LandGrade.of(look).of(sky)` makes the land's own of it (`LandSky`): the mist, the low and the high sky on
@@ -77,18 +86,20 @@ Everything the band casts on the back: the lit windows, the ghosts, the band's s
   bright hour is held back (`calm`), and where the stage as made has no sky, the land has a dusk of its own (`dusk`).
   `Fence.vista` hands them to the shared uniforms. In the shaders `LAND_GLOW` is defined for the lands with a glow:
   `vSky` lays it low over the horizon (`vGlowAt`: all of it toward the sun, a fifth behind the audience), and `vHaze`
-  gives far things its colour. The sea, the peaks, the forest, the ruins and the desert have one; the shadow theatre is
-  cold only; space and the closed wall take the hour as it is.
+  gives far things its colour. The sea, the peaks, the forest, the ruins and the desert have one; the shadow theatre's
+  is cold, a moon's (`vSky`); space and the closed wall take the hour as it is.
 - The shadow theatre (`stage/Twin.kt`, KLANG-00565): the theatre's other half behind the fence, the same half ring
   mirrored along the line through the stage's middle (`scale.z = -1`), so the two close the circle. It is the
   theatre's own stone (`StoneTheatre.stones`, `flamePoints`), its shaders made with the define `TWIN`: no crowd, the
   colour graded cold (`drawn`), directions and the fires' places mirrored (`own`), cold flames whose size comes from
-  the far picture's height. Its pass (`_vista_twin.kt`) draws only the theatre's dark floor. The theatre's shader
+  the far picture's height. Its pass (`_vista_twin.kt`) draws the theatre's dark floor and the two far hills. The theatre's shader
   uniforms are the land's, under the theatre's names (set in `Twin`). Left out so far: the stumps on the rim, the
   baskets. Its crowd is the theatre's own in mirrored places (`Crowd.lightPoints`, `Crowd`'s shaders with `TWIN`):
   cold lights that move slightly, less than the theatre's own: a slow sway and a small rise, whatever the music does
   (`Crowd.TWIN_SWAY`, `TWIN_RISE`, `TWIN_PACE`). The crowd as an oscilloscope was tried twice and taken out
   (2026-12-20).
+  Before its first row stands a low wall of old blocks with two bowls of cold fire (`Balustrade`), behind its rim two
+  hills (`vTwinHill`).
   Round it: the horizon that
   stands round the audience once more, as dark flat shapes behind the rim (a card over the part of the circle
   `Around`'s horizon leaves open, reading `Around`'s pictures, handed over by `Around.shadow`), and a cold mist that
@@ -104,7 +115,11 @@ Everything the band casts on the back: the lit windows, the ghosts, the band's s
   forest's trees beside the stage wave too, by less (`SIDE_WIND`): they stand nearer.
 - The far pass's quad is drawn first (`renderOrder` -1000): three.js sorts solid things before it by distance
   otherwise, and the quad, which covers every pixel without depth, would wipe them.
-- The floor (KLANG-00517): a land never lights the theatre. The scene's distance fog stays the theatre's dark
+- The light on the ground at the fence (`GroundLight`, `vGroundLit`, 2026-12-29): the one exception to the next point. A
+  little of the land's light lies on the ground just before and behind the fence, so there is no black gap; it comes
+  with the wall's opening and goes as the wall or the fog closes. The sea reaches farther in; space has none.
+- The fence's wires are thinner before the land's bright middle (`Fence.THIN`, a trial of 2026-12-29; 0.0 turns it off).
+- The floor (KLANG-00517): a land never lights the theatre, but for that. The scene's distance fog stays the theatre's dark
   whatever land is open, and the painted floor beyond the fence is the theatre's own (`vTheatreFloor`) as far as the
   theatre's floor reaches; only past that edge does it fade into the land's ground
   (`vFloorBeyond`). Where that floor ends goes with the land (`FLOOR_EDGE_GLSL`, the same law for the floor disc

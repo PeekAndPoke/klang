@@ -185,7 +185,9 @@ gates the band's shadows), `ref/style.md` (how it is meant to look: the rings, t
 - 2026-12-29: the first looks built after the style guide (`ref/style.md`, KLANG-00572): each land a palette of a cool
   and a warm side with the light along the horizon (`LandGrade`, `uLandGlow`); the peaks and the sea reshaped round one
   motif each, in flat planes (`vHewn`); the lamps' moods are pigments, not neon (`LightPlan.MOODS`); the theatre dark
-  with torch pools, golden tier edges and the crowd's lights in bunches; `?crowd=eyes` a trial. To be judged in the show.
+  with torch pools, golden tier edges and the crowd's lights in bunches; `?crowd=eyes` a trial. The same day the other
+  lands got their shapes (the ruins a Roman stage front, old dead trees, a great dune, a gold planet, cold fires), and the
+  land's light lies on the ground at the fence (`GroundLight`). To be judged in the show.
 - 2026-12-22: the heads turn as one piece (`sockets.hold_head`): up to half of a cheek belonged to the neck's bone and
   the eyes' sockets wholly to the head's, so every turned head sheared round the eyes (folds, sparks, suit lines that
   jump); the shares now change evenly down the throat and the collar. Beben's, Wucht's and Klaue's heads are cut once

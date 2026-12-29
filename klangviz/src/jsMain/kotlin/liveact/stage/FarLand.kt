@@ -12,12 +12,14 @@ import io.peekandpoke.klang.workshop.threejs.ShaderMaterial
 import io.peekandpoke.klang.workshop.threejs.ShaderMaterialParameters
 import io.peekandpoke.klang.workshop.threejs.Uniforms
 import io.peekandpoke.klang.workshop.threejs.createBufferGeometry
+import io.peekandpoke.klang.workshop.threejs.createCylinderGeometry
 import io.peekandpoke.klang.workshop.threejs.createFloat32Attribute
 import io.peekandpoke.klang.workshop.threejs.createShaderMaterial
 import io.peekandpoke.klang.workshop.threejs.forceSinglePass
 import io.peekandpoke.klang.workshop.threejs.frustumCulled
 import io.peekandpoke.klang.workshop.threejs.setAttribute
 import io.peekandpoke.klang.workshop.threejs.toneMapped
+import io.peekandpoke.kraft.addons.threejs.js.BufferGeometry
 import io.peekandpoke.kraft.addons.threejs.js.Material
 import io.peekandpoke.kraft.addons.threejs.js.MaterialSide
 import io.peekandpoke.kraft.addons.threejs.js.Mesh
@@ -256,6 +258,17 @@ internal fun farDisc(rings: Int, round: Int, reach: Double): dynamic {
     }
 }
 
+/** A stone of a far land: a column's drum, a pillar, a plinth ([sides] 4), standing round its own middle. */
+internal fun farCylinder(top: Double, bottom: Double, high: Double, sides: Int, turned: Double = 0.0): BufferGeometry =
+    Three.addon.createCylinderGeometry(
+        radiusTop = top, radiusBottom = bottom, height = high, radialSegments = sides, heightSegments = 1,
+        openEnded = false, thetaStart = turned, thetaLength = 2 * PI,
+    )
+
+/** A block of a far land round its own middle. */
+internal fun farBox(wide: Double, high: Double, deep: Double): BufferGeometry =
+    Three.addon.createBoxGeometry(width = wide, height = high, depth = deep)
+
 /**
  * One geometry of [parts] (each already where it stands), so a land's many stones are one draw; the parts are freed.
  * Positions only: a far thing's light takes its faces from the picture's own steps (`vSolidLit`). Takes indexed parts
@@ -284,3 +297,23 @@ internal fun farMerged(parts: List<dynamic>): dynamic {
         it.setAttribute("position", Three.addon.createFloat32Attribute(position.toTypedArray(), 3))
     }
 }
+
+/** How a fallen stone lies: its middle, and how it is turned, tipped and rolled, in radians. */
+internal class Lies(val x: Double, val y: Double, val z: Double, val turn: Double, val tip: Double = 0.0, val roll: Double = 0.0) {
+
+    /** Lays [stone] down so. */
+    fun lay(stone: Mesh): Mesh = stone.also {
+        it.position.set(x, y, z)
+        it.rotation.set(tip, turn, roll)
+    }
+}
+
+/** A thing's vertex with its place in the world (`vWorld`) and in its own frame (`vOwn`: what is drawn on it, carvings). */
+internal const val FAR_OWN_VERTEX = """
+varying vec3 vWorld;
+varying vec3 vOwn;
+void main() {
+  vOwn = position;
+  vWorld = (modelMatrix * vec4(position, 1.0)).xyz;
+  gl_Position = projectionMatrix * viewMatrix * vec4(vWorld, 1.0);
+}"""

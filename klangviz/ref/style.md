@@ -85,6 +85,20 @@ far ridges `#aea397`, near rock `#24211e`.
    to lead, bunch or break.
 9. **A detail counts from the seat it is seen from.** Eyes of a true size are a dot from the stage. Either make it
    larger than life or leave it out.
+10. **Something old lies right outside the fence**, half sunk or fallen, worked by hand: the stage front in the meadow, the
+    dead tree, the carved blocks in the sand, the low wall with the cold fires. It is the step between our stone and the
+    painted land, and without it the land starts too far away.
+11. **Nothing repeated crosses the motif.** A stem, a ridge or a rib of the ranks before it makes it one of many. Clear
+    room round it does more than detail on it.
+12. **Of two things the nearer is the darker**, all the way out: wall, trees, hills, sky. One pale tree before a dark hill
+    and the depth is gone.
+13. **A thin line before a bright light needs help or has to give way.** The fence thins before the horizon's light; what
+    must stay, like a post, stays whole.
+14. **The ground carries the land's light to us.** A little of it at the fence joins the land to the stage, and it goes
+    when the wall closes.
+15. **Gold marks what hands have made**: carvings, the edges of old blocks, frames. Never a rock, a dune or a tree.
+16. **A light must have its place.** A fire in a bowl lights the lip and the stone's upper faces, not the bowl's outside.
+    Where the light cannot reach it stays dark, however little is seen then.
 
 ## The stage's light
 

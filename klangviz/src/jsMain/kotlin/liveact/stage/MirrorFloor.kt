@@ -11,6 +11,7 @@ import io.peekandpoke.klang.viz.liveact.glsl
 import io.peekandpoke.klang.viz.liveact.mat4
 import io.peekandpoke.klang.viz.liveact.measures.STAGE_EDGE_GLSL
 import io.peekandpoke.klang.viz.liveact.measures.StageEdge
+import io.peekandpoke.klang.viz.liveact.vec
 import io.peekandpoke.klang.workshop.threejs.CompiledShader
 import io.peekandpoke.klang.workshop.threejs.Matrix4
 import io.peekandpoke.klang.workshop.threejs.RenderTargetOptions
@@ -37,6 +38,7 @@ import io.peekandpoke.kraft.addons.threejs.js.Scene
 import io.peekandpoke.kraft.addons.threejs.js.Texture
 import io.peekandpoke.kraft.addons.threejs.js.TextureFilter
 import io.peekandpoke.kraft.addons.threejs.js.Vector2
+import io.peekandpoke.kraft.addons.threejs.js.Vector3
 import io.peekandpoke.kraft.addons.threejs.js.WebGLRenderer
 import io.peekandpoke.kraft.utils.jsObject
 import kotlinx.browser.window
@@ -104,6 +106,8 @@ class MirrorFloor(
     private val renderer: WebGLRenderer,
     private val hide: (Boolean) -> Unit,
     quality: ReflectionQuality,
+    /** The land's light on the floor behind the stage ([GROUND_LIGHT_GLSL]); black: none. */
+    private val groundLight: Uniform<Vector3> = uniform(vec()),
 ) {
     /** How finely the picture is drawn ([ReflectionQuality]: its size, its budget, its most pixels); see [quality]. */
     private var quality: ReflectionQuality = quality
@@ -211,6 +215,7 @@ class MirrorFloor(
             shader.uniforms["uMirrorScale"] = drawnShare
             shader.uniforms["uMirrorUnder"] = under
             shader.uniforms["uFloorEdge"] = floorEdge
+            shader.uniforms["uGroundLight"] = groundLight
             shader.vertexShader = shader.vertexShader
                 .replaceFirst("#include <common>", "#include <common>\nvarying vec3 vFloorWorld;")
                 .replaceFirst(
@@ -221,7 +226,8 @@ class MirrorFloor(
                 // the stage's edge (the mirror's reach), then the mirror image
                 .replaceFirst(
                     "#include <common>",
-                    "#include <common>\n$STAGE_EDGE_GLSL\nuniform float uFloorEdge;\n$FLOOR_EDGE_GLSL\n$MIRRORED",
+                    "#include <common>\n$STAGE_EDGE_GLSL\nuniform float uFloorEdge;\n$FLOOR_EDGE_GLSL\n$NOISE_GLSL\n" +
+                        "$GROUND_LIGHT_GLSL\n$MIRRORED",
                 )
                 // the floor ends where the open land has its edge, as the floor's own material does
                 .replaceFirst(
@@ -244,6 +250,7 @@ class MirrorFloor(
                     // the lamps' pools softer and kept to the stage, the mirror image over them
                     "outgoingLight = underFloor(outgoingLight * 0.3 * stageLit(vFloorWorld)) + mirrored(vFloorWorld);\n#include <opaque_fragment>",
                 )
+                .replaceFirst("#include <fog_fragment>", "#include <fog_fragment>\n${groundLit("vFloorWorld.xz")}")
         }
 
         use(true)

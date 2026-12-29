@@ -37,6 +37,10 @@ import kotlin.math.sin
  * Until step 2 the painting worked all 22 rings out at every pixel, its program some 1,900 hashes long: on the Mac mini
  * 9 frames a second facing the fence. A card's program holds one tree.
  *
+ * Before the ranks, right outside the fence, stand three old dead trees and a fallen trunk, solid and lit by the land
+ * ([old], grown by [DeadTree]; 2026-12-29, `ref/style.md`: a land's near level is worked by hand). The great one, right of
+ * the drummer, is the land's motif: no stem of the ranks stands in the clearing round it ([clearing]).
+ *
  * The wood is a [FarLand] (step 4), the first in the lands' shared shape. Its cards write no depth: the order far to
  * near is the buffer's; they are tested against the depth of what is solid, as every card is ([FarDraw.OVER]).
  *
@@ -47,6 +51,8 @@ import kotlin.math.sin
  *   (CARD_VERTEX), and beside a conifer's crown nothing is worked out (`vFir`). The far ranks as one band: not tried.
  * - 2026-12-17, in: a stem's own numbers (its width, its lean, its three branches: 20 random numbers) are worked
  *   out at its card's corners, not at every pixel (way 4; CARD_VERTEX). The picture is the same to the pixel.
+ * - 2026-12-29: the old trees, one draw, made up for by the stems the clearing leaves out: no dearer than before (the
+ *   development machine, 1600 by 900, from the front by day).
  * - 2026-12-17, in: the same for a conifer's own numbers (8 of its 26; the rest change from tier to tier).
  */
 internal class Wood(uniforms: Uniforms) : FarLand {
@@ -120,7 +126,21 @@ internal class Wood(uniforms: Uniforms) : FarLand {
         shafts.renderOrder = 2
     }
 
-    override val things = listOf(cards, shafts)
+    /** The old trees, solid: the great one in the clearing behind the stage, the giants at its sides, a fallen trunk. */
+    val old: Mesh
+
+    init {
+        val geometry = Three.addon.createBufferGeometry()
+
+        geometry.setAttribute("position", Three.addon.createFloat32Attribute(oldTrees().toTypedArray(), 3))
+        old = Three.addon.createMesh(
+            geometry,
+            farMaterial(uniforms = uniforms, look = look, vertex = FAR_VERTEX, fragment = OLD_FRAGMENT, draw = FarDraw.SOLID),
+        )
+        old.frustumCulled = false
+    }
+
+    override val things = listOf(old, cards, shafts)
 
     /**
      * One card: a tree of [kind] ([STEM], [FIR], or a pair of [EYES]), the [id]th of its [rank], whose ring lies [r]
@@ -167,6 +187,66 @@ internal class Wood(uniforms: Uniforms) : FarLand {
         private const val STEM_LEAN = 0.03
         private const val STEM_TOP = 25.0
         private const val STEM_TOP_FAR = 0.04
+
+        /**
+         * The clearing behind the stage, where the great tree stands: no stem within this many radians either way of
+         * its middle ([CLEARING_AT]) near the fence, fewer and fewer kept away from [CLEARING_FROM] m out to
+         * [CLEARING_TO], where the wood closes behind it.
+         */
+        const val CLEARING = 0.50
+
+        /** Where the clearing's middle lies, in radians to the right of straight behind the stage: toward the great tree. */
+        const val CLEARING_AT = 0.10
+        const val CLEARING_FROM = 60.0
+        const val CLEARING_TO = 200.0
+
+        /** How far round either way the clearing reaches [r] m out, in radians. */
+        fun clearing(r: Double): Double = CLEARING * (1.0 - smoothstep(edge0 = CLEARING_FROM, edge1 = CLEARING_TO, x = r))
+
+        /** An old tree and where it stands (x, z): the great one to the right of the light, a giant at either side. */
+        class Stands(val tree: DeadTree.Tree, val x: Double, val z: Double)
+
+        val OLD = listOf(
+            Stands(
+                tree = DeadTree.Tree(seed = 11, trunk = 6.4, thick = 2.5, boughs = 5, reach = 11.5, forks = 2, roots = 10, spread = 8.5),
+                x = 9.0, z = -38.0,
+            ),
+            Stands(
+                tree = DeadTree.Tree(seed = 4, trunk = 19.0, thick = 2.7, boughs = 3, reach = 7.0, forks = 1, roots = 9, spread = 8.0),
+                x = -25.5, z = -23.0,
+            ),
+            Stands(
+                tree = DeadTree.Tree(seed = 9, trunk = 21.0, thick = 2.4, boughs = 3, reach = 7.0, forks = 1, roots = 8, spread = 7.5),
+                x = 27.5, z = -25.0,
+            ),
+        )
+
+        /** All old trees' corners where they stand, and the trunk that fell before them, broken in two. */
+        private fun oldTrees(): List<Double> {
+            val corners = ArrayList<Double>()
+
+            for (stands in OLD) {
+                DeadTree.mesh(DeadTree.grow(stands.tree)).forEachIndexed { i, v ->
+                    corners.add(v + (if (i % 3 == 0) stands.x else if (i % 3 == 2) stands.z else 0.0))
+                }
+            }
+
+            fun lies(x0: Double, z0: Double, x1: Double, z1: Double, thick: Double, thin: Double, high: Double) = DeadTree.Limb(
+                from = DeadTree.At(x = x0, y = thick * 0.7 + high, z = z0), to = DeadTree.At(x = x1, y = thin * 0.7, z = z1),
+                thick = thick, thin = thin,
+            )
+
+            corners += DeadTree.mesh(
+                listOf(
+                    lies(x0 = -19.0, z0 = -20.0, x1 = -12.6, z1 = -18.6, thick = 1.05, thin = 0.9, high = 0.5),
+                    lies(x0 = -12.2, z0 = -18.9, x1 = -5.5, z1 = -20.6, thick = 0.85, thin = 0.5, high = 0.1),
+                    lies(x0 = -9.5, z0 = -19.4, x1 = -8.2, z1 = -17.4, thick = 0.24, thin = 0.06, high = 1.0),
+                    lies(x0 = 15.0, z0 = -19.0, x1 = 20.5, z1 = -21.0, thick = 0.34, thin = 0.7, high = 0.0),
+                ),
+            )
+
+            return corners
+        }
 
         /** How far round from straight behind the stage the stems stand, in radians: on the plateau, and beyond it. */
         const val STEMS_INSIDE = 1.1
@@ -227,7 +307,8 @@ internal class Wood(uniforms: Uniforms) : FarLand {
                 val middle = wrapped((id + 0.5) * step)
                 val there = VistaNoise.hash(x = id, y = i) >= 0.2 &&
                     VistaNoise.hash(x = id, y = i + 80.0) >= firShare(middle) &&
-                    !(inside && abs(middle) >= STEMS_INSIDE)
+                    !(inside && abs(middle) >= STEMS_INSIDE) &&
+                    abs(middle - CLEARING_AT) >= clearing(r)
 
                 if (!there) {
                     return@mapNotNull null
@@ -440,6 +521,37 @@ void main() {
     c = vec4(vec3(0.9, 0.5 - 0.05 * fp, 0.1) * shine * 0.55 * glows, 0.0);
   }
   gl_FragColor = c;
+}"""
+
+        /**
+         * The old trees' wood: grey bark in long planes, moss where it looks up and on the roots; lit from behind the
+         * stage as all solid things are, so they stand dark before the light with one bright side toward the middle.
+         */
+        private val OLD_FRAGMENT = """
+${Fence.SUN_GLOW}
+$VISTA_GLSL
+$LAND_LIT_GLSL
+varying vec3 vWorld;
+void main() {
+  vec3 n = normalize(cross(dFdx(vWorld), dFdy(vWorld)));
+  if (dot(n, cameraPosition - vWorld) < 0.0) {
+    n = -n;
+  }
+  vec2 face = vec2(vWorld.x + 0.6 * vWorld.z, vWorld.y);
+  vec2 bark = vHewn(face * vec2(2.6, 0.32)) + 0.6 * vHewn(face * vec2(6.5, 0.9) + 7.0);
+  n = normalize(n + vec3(0.30 * bark.x, 0.12 * bark.y, 0.0));
+  vec3 wood = vec3(0.27, 0.19, 0.145) * (1.0 + 0.30 * bark.x) * (0.75 + 0.5 * vNoise(face * vec2(0.9, 0.25)));
+  float moss = smoothstep(0.25, 0.8, n.y) + 0.9 * exp(-max(vWorld.y, 0.0) * 0.55);
+  moss *= smoothstep(0.35, 0.65, vNoise(vWorld.xz * 0.8 + vWorld.y * 0.35));
+  wood = mix(wood, vec3(0.16, 0.16, 0.055), clamp(moss, 0.0, 1.0) * 0.8);
+  vec3 c = vLandLit(vWorld, n, wood, 0.95, 300.0, 520.0);
+  // the feet into the mist on the ground
+  c = mix(c, vHaze(vWorld - cameraPosition, vSun(), 60.0, 260.0), 0.18 * exp(-max(vWorld.y, 0.0) * 0.8));
+  // (what is sunk in the ground: the ground has no depth and would not hide it)
+  if (vWorld.y < 0.0) {
+    discard;
+  }
+  gl_FragColor = vec4(c, 1.0);
 }"""
 
         val SHAFT_VERTEX = """
