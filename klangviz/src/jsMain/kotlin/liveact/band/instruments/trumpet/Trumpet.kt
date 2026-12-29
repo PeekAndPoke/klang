@@ -5,6 +5,9 @@
 
 package io.peekandpoke.klang.viz.liveact.band.instruments.trumpet
 
+import io.peekandpoke.klang.viz.liveact.toFixed
+import io.peekandpoke.klang.viz.liveact.band.instruments.worked
+import io.peekandpoke.klang.viz.liveact.band.dress.INLAY_GLSL
 import io.peekandpoke.klang.viz.liveact.Three
 import io.peekandpoke.klang.viz.liveact.band.figure.Rig
 import io.peekandpoke.klang.viz.liveact.band.instruments.mergedByLook
@@ -50,7 +53,23 @@ class Trumpet(private val rig: Rig) {
             metalness = 0.95
             side = MaterialSide.DoubleSide
         }
-    )
+    ).also {
+        // two lines cut round the bell with a zigzag between them, and the brass gone dark in patches, rubbed bright
+        // where her hands hold the valves (`p`: along the trumpet, in metres)
+        it.worked(
+            key = "trumpet-${s.toFixed(4)}",
+            functions = INLAY_GLSL,
+            work = """
+  vec3 q = p / ${s.toFixed(5)};
+  float dark = smoothstep(0.35, 0.75, klWear(p, 0.045) * 0.7 + klWear(p + 0.9, 0.016) * 0.3);
+  dark *= smoothstep(0.03, 0.09, abs(q.x - 0.195));
+  float zig = 0.462 + 0.012 * (abs(fract(atan(q.z, q.y) * 1.2732395) - 0.5) * 4.0 - 1.0);
+  float cut = max(klLine(min(abs(q.x - 0.440), abs(q.x - 0.484)), 0.0011), klLine(abs(q.x - zig) * 0.6, 0.0011));
+  klColor *= (1.0 - 0.5 * dark) * (1.0 - 0.8 * cut);
+  klRough += 0.25 * dark + 0.3 * cut;
+""",
+        )
+    }
 
     private val valves = mutableListOf<Mesh>()
 
@@ -86,6 +105,17 @@ class Trumpet(private val rig: Rig) {
 
         still.add(tube(from = 0.0, to = 0.05, r = 0.010))
         still.add(tube(from = 0.03, to = 0.38, r = 0.0065))
+
+        // the mouthpiece's cup, and the rings where the tubes are joined
+        val cup = Three.addon.createMesh(Three.addon.createCylinderGeometry(0.008 * s, 0.013 * s, 0.022 * s, 12), brass)
+
+        cup.rotation.z = -PI / 2
+        cup.position.x = 0.004 * s
+        still.add(cup)
+
+        for (at in listOf(0.052, 0.125, 0.262, 0.355)) {
+            still.add(tube(from = at - 0.006, to = at + 0.006, r = 0.0095))
+        }
 
         val profile = mutableListOf<Vector2>()
 

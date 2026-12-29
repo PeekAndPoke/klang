@@ -50,12 +50,12 @@ gates the band's shadows), `ref/style.md` (how it is meant to look: the rings, t
   the band casts on the back wall (the ghosts, the band's shade, Sirene's eyes, the lamps' real shadows):
   they show only where the fog or the closing wall hides the land. The fog is `VistaVeil` (`stage/VistaLook.kt`). A
   land changes only while the wall is closed (KLANG-00537). `ref/scenery.md`.
-- **The lands** (vistas: sea, peaks, forest, abbey, desert, twin, space, tour) are drawn once for each picture the stage is
-  drawn into, by the far scene (`stage/FarScene.kt`, KLANG-00516), with a depth of its own (2 m to 50 km); the opened
+- **The lands** (the vistas: the Ocean, the Peaks, the Dead Woods, the Ruins, the Desert, the Shadow Theatre, the
+  Spaceship; names in `ref/scenery.md`) are drawn once for each picture the stage is drawn into, by the far scene (`stage/FarScene.kt`, KLANG-00516), with a depth of its own (2 m to 50 km); the opened
   back wall (`stage/Fence.kt`) and the band round the audience (`stage/PlaceBand.kt`) read it. Every land in one shape
   (step 4, `stage/FarLand.kt`): the pass draws what has no outline (sky, ground, water, deck: `vLand` in `VISTA_GLSL`,
   put together in `stage/_vista_painting.kt` from the shared head, one piece per land beside it in
-  `_vista_<land>.kt`, and the switch; KLANG-00550), each land's `FarLand` (one file each: `Sea`, `Peaks`, `Wood`, `Abbey`, `Desert`, `Twin`; space
+  `_vista_<land>.kt`, and the switch; KLANG-00550), each land's `FarLand` (one file each: `Ocean`, `Peaks`, `Woods`, `Ruins`, `Desert`, `ShadowTheatre`; space
   has none) adds its things: outline cards laid far to near (`FarDraw.OVER`, mostly on `FarRing`s round the stage) and
   solid meshes with depth and live light (`FarDraw.SOLID`: the peaks' ground, the desert's sand and statue, the sea's
   shore and its crags, `SeaRocks`, KLANG-00528). The peaks
@@ -182,6 +182,14 @@ gates the band's shadows), `ref/style.md` (how it is meant to look: the rings, t
 
 ## History
 
+- 2026-12-29: engravings and signs of use on the instruments and the riser (KLANG-00572; the maintainer: "I think we do
+  not need much"; pictures by Gemini as the guide, `tmp/style-2026-12-29/instruments/`): all drawn by the shader
+  (`band/instruments/_signs_of_use.kt`), but for the drums' lugs and hoops, the stands' joints and the trumpet's rings.
+- 2026-12-29: the seven lands have one name each (table in `ref/scenery.md`); older notes say `Sea`, `Forest`/`Wood`,
+  `Abbey`, `Twin`, `Space`. "Every land behind the fence should have a few elements that 'move'" (the maintainer): the
+  Ruins got fireflies and wind in the great tree, the Peaks blown snow and a far fire with smoke. The lighthouse's beam takes
+  the sky's hue. No eyes in Sirene's ghost while her body's back is to the audience (`EyesInShadow.turnedAway`). The
+  shadow is tested a level way before the surface (`ShadowSilhouette`): the posts' tops had shown as pale slivers.
 - 2026-12-29: a stroboscope calls up no shadows, fog or ghosts any more, and leaves a stretch of shadows that is on
   (`FrontLight.shadows`; on a closed wall its flashes still throw them; the maintainer: "Only the strobo, but not the opaque background and shadows / ghosts"). The
   moonlit land seen through the band's shadows by night and at ember is gone: they are dark shadows. Rune sways with the

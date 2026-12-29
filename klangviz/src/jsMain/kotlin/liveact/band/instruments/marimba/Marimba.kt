@@ -5,6 +5,8 @@
 
 package io.peekandpoke.klang.viz.liveact.band.instruments.marimba
 
+import io.peekandpoke.klang.viz.liveact.band.instruments.worked
+import io.peekandpoke.klang.viz.liveact.band.dress.INLAY_GLSL
 import io.peekandpoke.klang.viz.liveact.Three
 import io.peekandpoke.klang.viz.liveact.band.Place
 import io.peekandpoke.klang.viz.liveact.band.figure.Rig
@@ -72,7 +74,24 @@ internal object MarimbaMaterials {
         color = 0x4a3418
         roughness = 0.3
         metalness = 0.9
-    })
+    }).also {
+        // each tube with a gold band and a line below it near its top, the brass dark in patches (`p.y`: metres below
+        // the tube's top; the tubes are one long and stretched)
+        it.worked(
+            key = "marimba-tubes",
+            functions = INLAY_GLSL,
+            place = "vec3(position.x + instanceMatrix[3].x, (0.5 - position.y) * length(instanceMatrix[1].xyz), position.z)",
+            work = """
+  float dark = smoothstep(0.3, 0.7, klWear(p, 0.05));
+  klColor *= 0.75 - 0.4 * dark;
+  klRough += 0.25 * dark;
+  float gold = max(klLine(abs(p.y - 0.060), 0.011), klLine(abs(p.y - 0.083), 0.0025));
+  klColor = mix(klColor, vec3(0.50, 0.35, 0.12), gold);
+  klRough = mix(klRough, 0.45, gold);
+  klMetal = mix(klMetal, 0.45, gold);
+""",
+        )
+    }
 
     val felt: MeshStandardMaterial = Three.addon.createMeshStandardMaterial(jsObject<MaterialParameters> {
         color = 0x30262a
@@ -88,7 +107,8 @@ private const val INLAY_GOLD = "#bba062"
 
 /**
  * A bar's picture: rosewood, its grain running along the bar, and a fine line of gold let into its middle with a
- * small diamond at either end. The bar is its upright; the grain is the same on every bar (drawn from fixed numbers).
+ * small diamond at either end, worn paler where the mallets land. The bar is its upright; the grain is
+ * the same on every bar (drawn from fixed numbers).
  */
 private fun rosewood(): Texture {
     val wide = 64
@@ -100,7 +120,7 @@ private fun rosewood(): Texture {
 
     val g = canvas.getContext("2d") as CanvasRenderingContext2D
 
-    g.fillStyle = "#3a1e12"
+    g.fillStyle = "#43230f"
     g.fillRect(0.0, 0.0, wide.toDouble(), long.toDouble())
 
     // the grain: streaks along the bar, darker and lighter, from a fixed row of numbers
@@ -123,6 +143,16 @@ private fun rosewood(): Texture {
         g.moveTo(x, from)
         g.lineTo(x + (next() - 0.5) * 3.0, from + length)
         g.stroke()
+    }
+
+    // paler where the mallets land, on the player's half (the picture's upper one): dabs one over the other
+    repeat(26) {
+        val y = long * (0.27 + 0.16 * (next() + next() - 1.0))
+
+        g.fillStyle = "rgba(176,120,78,0.075)"
+        g.beginPath()
+        g.asDynamic().ellipse(wide * (0.5 + 0.3 * (next() - 0.5)), y, wide * 0.34, long * 0.055, 0.0, 0.0, 2 * PI)
+        g.fill()
     }
 
     // the gold: a line down the middle, a diamond at either end

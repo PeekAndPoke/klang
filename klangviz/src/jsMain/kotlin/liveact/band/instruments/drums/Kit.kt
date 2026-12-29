@@ -10,6 +10,7 @@ import io.peekandpoke.klang.viz.liveact.band.figure.Rig
 import io.peekandpoke.klang.viz.liveact.band.figure.Side
 import io.peekandpoke.klang.viz.liveact.band.instruments.GlowFlash
 import io.peekandpoke.klang.viz.liveact.band.instruments.mergedByLook
+import io.peekandpoke.klang.viz.liveact.band.instruments.worked
 import io.peekandpoke.klang.viz.liveact.lastIndexAt
 import io.peekandpoke.klang.viz.liveact.song.Drum
 import io.peekandpoke.klang.viz.liveact.song.DrumHit
@@ -48,6 +49,7 @@ import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.exp
 import kotlin.math.max
+import kotlin.math.min
 import kotlin.math.pow
 import kotlin.math.sign
 import kotlin.math.sin
@@ -64,19 +66,49 @@ internal object KitMaterials {
         color = 0x08080b
         roughness = 0.3
         metalness = 0.4
-    })
+    }).also {
+        // the lacquer, dulled in patches and here and there worn through to the wood
+        it.worked(
+            key = "kit-shell",
+            work = """
+  float worn = klWear(p, 0.10) * 0.6 + klWear(p + 2.3, 0.035) * 0.4;
+  klRough += 0.10 + 0.10 * smoothstep(0.25, 0.75, worn);
+  float bare = smoothstep(0.72, 0.78, worn);
+  klColor = mix(klColor, vec3(0.045, 0.024, 0.012), bare);
+  klMetal *= 1.0 - bare;
+""",
+        )
+    }
 
     val skin: MeshStandardMaterial = Three.addon.createMeshStandardMaterial(jsObject<MaterialParameters> {
         color = 0x1a1a20
         roughness = 0.6
-    })
+    }).also {
+        // the heads: greyed by the sticks, unevenly
+        it.worked(key = "kit-skin", work = "klColor *= 0.55 + 1.3 * smoothstep(0.3, 0.75, klWear(p, 0.075));")
+    }
 
     val brass: MeshStandardMaterial = Three.addon.createMeshStandardMaterial(jsObject<MaterialParameters> {
         color = 0x4a3a18
         roughness = 0.25
         metalness = 0.95
         side = MaterialSide.DoubleSide
-    })
+    }).also {
+        // the cymbals: the lathe's rings, and the bronze gone dark in patches (`p`: from the cymbal's middle)
+        it.worked(
+            key = "kit-brass",
+            work = """
+  float r = length(p.xz);
+  float ring = r / 0.021;
+  float fine = clamp(1.5 - 3.0 * fwidth(ring), 0.0, 1.0);
+  // (toward their mean where they get too fine to draw)
+  float groove = 0.5 + 0.5 * fine * cos(6.2831853 * ring + 1.7 * sin(ring * 1.9));
+  float dark = smoothstep(0.40, 0.75, klWear(p, 0.07) * 0.7 + klWear(p + 1.7, 0.025) * 0.3);
+  klColor *= vec3(0.62, 0.52, 0.42) * (1.0 - 0.40 * groove) * (1.0 - 0.55 * dark);
+  klRough += 0.10 + 0.14 * groove + 0.22 * dark;
+""",
+        )
+    }
 
     val wood: MeshStandardMaterial = Three.addon.createMeshStandardMaterial(jsObject<MaterialParameters> {
         color = 0x2a2018
@@ -87,6 +119,16 @@ internal object KitMaterials {
         color = 0x15151a
         roughness = 0.3
         metalness = 0.9
+    })
+
+    /**
+     * The hoops and the lugs that hold the heads: old bronze, so that a black drum shows how it is made. Cost: two draws
+     * more, one on the kit and one on the kick; they throw no shadow of their own.
+     */
+    val fitting: MeshStandardMaterial = Three.addon.createMeshStandardMaterial(jsObject<MaterialParameters> {
+        color = 0x54432a
+        roughness = 0.45
+        metalness = 0.8
     })
 }
 
@@ -117,6 +159,10 @@ private val FLOOR_GLOW = DrumGlow(color = DRUM_GLOW_COLOR, peak = DRUM_GLOW_PEAK
 /** A snare hoop's height, as a share of the figure's scale; and how far it stands out from the shell. */
 private const val HOOP_HEIGHT = 0.014
 private const val HOOP_OUT = 1.035
+
+/** How many lugs hold a drum's heads; the kick's. */
+private const val LUGS = 6
+private const val KICK_LUGS = 8
 
 /** A copy of [material] that can glow as [glow] says, dark for now. */
 private fun lit(material: MeshStandardMaterial, glow: DrumGlow): MeshStandardMaterial {
@@ -326,10 +372,31 @@ class Kit(rig: Rig, name: String) {
         cymbal(Drum.Ride, at = KitSpot(-0.80, 0.86, 0.82), radius = 0.25, tilt = 0.30)
 
         // the kick: lying, its head toward the audience
-        val kick = Three.addon.createMesh(
-            cylinder(radiusTop = 0.29 * s, radiusBottom = 0.29 * s, height = 0.40 * s, segments = 32),
-            KitMaterials.shell,
+        val kick = Three.addon.createGroup()
+        val kickParts = Three.addon.createGroup()
+
+        kickParts.add(
+            Three.addon.createMesh(
+                cylinder(radiusTop = 0.29 * s, radiusBottom = 0.29 * s, height = 0.40 * s, segments = 32),
+                KitMaterials.shell,
+            )
         )
+
+        // its two hoops, rings about the heads, and its lugs
+        for (y in listOf(-0.19 * s, 0.19 * s)) {
+            val hoop = Three.addon.createMesh(Three.addon.createTorusGeometry(0.291 * s, 0.011 * s, 6, 40), KitMaterials.fitting)
+
+            hoop.rotation.x = PI / 2
+            hoop.position.y = y
+            kickParts.add(hoop)
+        }
+
+        lugs(count = KICK_LUGS, radius = 0.29 * s, height = 0.36 * s).forEach { kickParts.add(it) }
+
+        for (mesh in mergedByLook(kickParts)) {
+            kick.add(mesh)
+        }
+
         kick.rotation.x = PI / 2
         kick.position.set(-0.06 * s, 0.29 * s, 1.00 * s)
 
@@ -382,7 +449,8 @@ class Kit(rig: Rig, name: String) {
 
         group.traverse { o ->
             if (o.isMesh) {
-                o.castShadow = true
+                // (not the hoops, the lugs and the joints: their shadows fall inside the shells' and the stands')
+                o.castShadow = o.unsafeCast<Mesh>().material !== KitMaterials.fitting
             }
         }
     }
@@ -423,7 +491,7 @@ class Kit(rig: Rig, name: String) {
         piece.add(head)
 
         // a drum's two hoops, at the head's rim and at the shell's foot: they are what lights up when it is hit
-        val hoopMaterial = glow?.let { lit(KitMaterials.steel, it).also { made -> made.side = MaterialSide.DoubleSide } }
+        val hoopMaterial = glow?.let { lit(KitMaterials.fitting, it).also { made -> made.side = MaterialSide.DoubleSide } }
 
         if (hoopMaterial != null) {
             for (y in listOf(-HOOP_HEIGHT * s / 2, -height * s + HOOP_HEIGHT * s / 2)) {
@@ -438,6 +506,11 @@ class Kit(rig: Rig, name: String) {
                 hoop.position.y = y
                 piece.add(hoop)
             }
+        }
+
+        lugs(count = LUGS, radius = radius * s, height = height * s).forEach { lug ->
+            lug.position.y -= height * s / 2
+            piece.add(lug)
         }
 
         if (name != Drum.Floor) {
@@ -457,6 +530,24 @@ class Kit(rig: Rig, name: String) {
             answer = KitAnswer.Still,
             lights = if (hoopMaterial != null && glow != null) DrumLights(materials = listOf(hoopMaterial), glow = glow) else null,
         )
+    }
+
+    /**
+     * What holds a drum's heads, round its upright shell of [radius] and [height] about its middle: [count] lugs, each a
+     * rod from hoop to hoop with a thicker piece on the shell.
+     */
+    private fun lugs(count: Int, radius: Double, height: Double): List<Mesh> = (0 until count).flatMap { i ->
+        val turn = 2 * PI * (i + 0.5) / count
+
+        listOf(
+            cylinder(radiusTop = 0.0035 * s, radiusBottom = 0.0035 * s, height = height, segments = 5),
+            Three.addon.createBoxGeometry(width = 0.020 * s, height = min(0.05 * s, height * 0.36), depth = 0.016 * s),
+        ).map { shape ->
+            Three.addon.createMesh(shape, KitMaterials.fitting).also { lug ->
+                lug.position.set(radius * 1.025 * sin(turn), 0.0, radius * 1.025 * cos(turn))
+                lug.rotation.y = turn
+            }
+        }
     }
 
     /**
@@ -531,6 +622,17 @@ class Kit(rig: Rig, name: String) {
         group.add(piece)
         still.add(stand)
 
+        // the joints it is set by: at the feet's hub, and where its upper rod slides in the lower
+        for (y in listOf(STAND_HUB, at.y * 0.62)) {
+            val joint = Three.addon.createMesh(
+                cylinder(radiusTop = 0.018 * s, radiusBottom = 0.018 * s, height = 0.04 * s, segments = 8),
+                KitMaterials.fitting,
+            )
+
+            joint.position.set(at.x * s, y * s, at.z * s)
+            still.add(joint)
+        }
+
         // its three feet, from a hub some way up the stand out to the floor
         val hub = vec(at.x * s, STAND_HUB * s, at.z * s)
 
@@ -543,6 +645,13 @@ class Kit(rig: Rig, name: String) {
                 KitMaterials.steel,
             )
 
+            val rubber = Three.addon.createMesh(
+                cylinder(radiusTop = 0.010 * s, radiusBottom = 0.013 * s, height = 0.022 * s, segments = 8),
+                KitMaterials.steel,
+            )
+
+            rubber.position.set(foot.x, 0.011 * s, foot.z)
+            still.add(rubber)
             leg.position.copy(hub).addScaledVector(along, 0.5)
             leg.quaternion.setFromUnitVectors(vec(0.0, 1.0, 0.0), along.normalize())
             still.add(leg)

@@ -79,7 +79,7 @@ class StringDesignSpec : StringSpec({
         names.toSet().size shouldBe names.size
     }
 
-    "every model's pickups, bridge and knobs lie on its body, and its quake's trace and its claw's scratches across it" {
+    "every model's pickups, bridge and knobs lie on its body, and its quake's trace and its claw's scratches and cuts across it" {
         for (design in DESIGNS) {
             val body = design.outline.contour(steps = 3)
             val bridge = StringDesign.BRIDGE
@@ -89,8 +89,9 @@ class StringDesignSpec : StringSpec({
                 listOf(q.from to q.y + q.bow, q.to to q.y + q.bow, q.at to q.y + q.height, q.at to q.y - q.height)
             }.orEmpty()
             val claws = design.ornaments.claws.flatMap { listOf(it.from, it.to) }
+            val cuts = design.ornaments.cuts.flatMap { listOf(it.from, it.to) }
 
-            for (p in onBody + trace + claws) {
+            for (p in onBody + trace + claws + cuts) {
                 withClue("${design.name}: $p") {
                     inside(body, p) shouldBe true
                 }

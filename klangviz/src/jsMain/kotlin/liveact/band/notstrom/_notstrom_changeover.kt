@@ -19,7 +19,7 @@ internal fun Object3D.disposeOwn() {
     val shared: Set<Any> = setOf(
         StringMaterials.lacquer, StringMaterials.metal, StringMaterials.gold,
         MarimbaMaterials.wood, MarimbaMaterials.brass, MarimbaMaterials.felt,
-        KitMaterials.shell, KitMaterials.brass, KitMaterials.steel,
+        KitMaterials.shell, KitMaterials.brass, KitMaterials.steel, KitMaterials.fitting,
     )
 
     traverse { node ->

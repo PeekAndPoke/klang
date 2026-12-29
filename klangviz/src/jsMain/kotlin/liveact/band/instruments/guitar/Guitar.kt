@@ -8,6 +8,7 @@ package io.peekandpoke.klang.viz.liveact.band.instruments.guitar
 import io.peekandpoke.klang.viz.liveact.band.instruments.strings.BoardWood
 import io.peekandpoke.klang.viz.liveact.band.instruments.strings.BodyOutline
 import io.peekandpoke.klang.viz.liveact.band.instruments.strings.ClawMark
+import io.peekandpoke.klang.viz.liveact.band.instruments.strings.Cut
 import io.peekandpoke.klang.viz.liveact.band.instruments.strings.Fretboard
 import io.peekandpoke.klang.viz.liveact.band.instruments.strings.Inlay
 import io.peekandpoke.klang.viz.liveact.band.instruments.strings.Ornaments
@@ -66,14 +67,22 @@ object Guitar {
 
     /**
      * E-Guitar A, Skalpell's (KLANG-00478; the maintainer, 2026-11-21: "I like guitar A for its sharpness, it fits to
-     * Skalpell"): the blade, with a thin gold line along its edge, gold dots on an ebony fretboard and gold hardware.
+     * Skalpell"): the blade, with a thin gold line along its edge, a long straight
+     * cut on either side of the strings, let in with gold (his name means scalpel), gold dots on an ebony fretboard and gold hardware.
      */
     val A: StringDesign = guitar(
         name = "E-Guitar A",
         outline = BLADE,
         head = BLADE_HEAD,
         knobs = listOf(-0.13 to -0.09, -0.18 to -0.07),
-        ornaments = Ornaments(edge = true, goldHardware = true),
+        ornaments = Ornaments(
+            edge = true,
+            goldHardware = true,
+            cuts = listOf(
+                Cut(from = 0.150 to -0.088, to = -0.215 to -0.138),
+                Cut(from = 0.216 to 0.1165, to = -0.145 to 0.088),
+            ),
+        ),
     )
 
     /**

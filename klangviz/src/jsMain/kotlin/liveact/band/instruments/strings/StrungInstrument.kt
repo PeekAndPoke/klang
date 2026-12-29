@@ -37,7 +37,7 @@ import kotlin.math.max
 /**
  * The instruments' surfaces, shared by every string player: made together when the first instrument is built
  * (three.js must be loaded by then). The lacquer polishes [lacquer], [metal] and [gold] while it is worn (see
- * `Lacquer`); a body with gold of its own follows [lacquer] (see [StrungInstrument]). The neck is each instrument's
+ * `Lacquer`); a body follows [lacquer] by a material of its own (see [StrungInstrument]). The neck is each instrument's
  * own, its fretboard drawn on it (see [neck]).
  */
 internal object StringMaterials {
@@ -132,10 +132,10 @@ class StrungInstrument(rig: Rig, design: StringDesign, outline: BodyOutline, han
     private val wireRest: DoubleArray
 
     /**
-     * The body's own material where it wears gold (the gold differs from instrument to instrument): it takes the
+     * The body's own material (its gold and its signs of use differ from instrument to instrument): it takes the
      * shared lacquer's finish each frame ([follow]), so it is polished with the others while the lacquer is worn.
      */
-    private val ownBody: MeshStandardMaterial?
+    private val ownBody: MeshStandardMaterial
 
     init {
         val addon = Three.addon
@@ -145,17 +145,13 @@ class StrungInstrument(rig: Rig, design: StringDesign, outline: BodyOutline, han
 
         // the body: its outline cut from a slab, the edges rounded, in the design's own measure (its gold is drawn
         // in that measure); pickups, a bridge and its knobs on its face
-        ownBody = if (gold.onBody) {
-            StringMaterials.lacquer.clone().also {
-                ornamentBody(material = it, ornaments = gold, top = BODY_DEPTH + BODY_ROUND, key = k.name)
-            }
-        } else {
-            null
+        ownBody = StringMaterials.lacquer.clone().also {
+            ornamentBody(material = it, ornaments = gold, top = BODY_DEPTH + BODY_ROUND, key = k.name)
         }
 
         val body = addon.createMesh(
             roundedSlab(outline = outline, steps = BODY_STEPS, depth = BODY_DEPTH, round = BODY_ROUND, roundSteps = 2),
-            ownBody ?: StringMaterials.lacquer,
+            ownBody,
         )
 
         body.scale.set(s, s, s)
@@ -267,7 +263,7 @@ class StrungInstrument(rig: Rig, design: StringDesign, outline: BodyOutline, han
      * The strings at the show's time [t], the lowest first. Each is lit as [lit] says (0 dark to 1) and swings as far
      * as [ringing] says (0 still to 1), both only along the part that sounds: from the bridge to where it is stopped,
      * [stops] from the nut in the figure's measure (0: open). No string is darker than [least] anywhere (the stage
-     * gone dark for the glow: every string is seen, whole). A body with gold of its own takes the lacquer's finish
+     * gone dark for the glow: every string is seen, whole). The body takes the lacquer's finish
      * ([follow]).
      *
      * Cost: every point of the strings is placed and lit anew in each frame, some 300 points a string; one draw as
@@ -294,7 +290,7 @@ class StrungInstrument(rig: Rig, design: StringDesign, outline: BodyOutline, han
 
         wirePlaces.needsUpdate = true
         strings.changed()
-        ownBody?.let { follow(it) }
+        follow(ownBody)
     }
 
     /**

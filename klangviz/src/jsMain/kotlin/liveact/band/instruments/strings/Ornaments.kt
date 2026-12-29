@@ -6,6 +6,7 @@
 package io.peekandpoke.klang.viz.liveact.band.instruments.strings
 
 import io.peekandpoke.klang.viz.liveact.band.dress.INLAY_GLSL
+import io.peekandpoke.klang.viz.liveact.band.instruments.worked
 import io.peekandpoke.klang.viz.liveact.toFixed
 import io.peekandpoke.klang.workshop.threejs.CompiledShader
 import io.peekandpoke.klang.workshop.threejs.onBeforeCompile
@@ -51,8 +52,14 @@ class QuakeTrace(
 class ClawMark(val from: Pair<Double, Double>, val to: Pair<Double, Double>, val bow: Double)
 
 /**
+ * A cut into an instrument's body (Skalpell's: his name means scalpel), straight and thin, in the body's own measure:
+ * from [from] to [to] (x and y).
+ */
+class Cut(val from: Pair<Double, Double>, val to: Pair<Double, Double>)
+
+/**
  * The gold an instrument wears: a thin line along the body's [edge] (on its rounded edge, just off the face), a
- * [quake]'s trace across the body, the scratches of [claws] across it, and [goldHardware] (the bridge, the knobs, the
+ * [quake]'s trace across the body, the scratches of [claws] or the [cuts] across it, and [goldHardware] (the bridge, the knobs, the
  * tuners and the nut) in place of the dark steel. The fretboard's inlays are gold on every instrument (see
  * [Fretboard]).
  */
@@ -60,11 +67,9 @@ class Ornaments(
     val edge: Boolean = false,
     val quake: QuakeTrace? = null,
     val claws: List<ClawMark> = emptyList(),
+    val cuts: List<Cut> = emptyList(),
     val goldHardware: Boolean = false,
 ) {
-    /** Whether the body is drawn with gold: it then wears a material of its own (see `StrungInstrument`). */
-    val onBody: Boolean get() = edge || quake != null || claws.isNotEmpty()
-
     companion object {
         /** No gold but the fretboard's inlays. */
         val NONE = Ornaments()
@@ -90,8 +95,15 @@ private const val QUAKE_HALF = 0.0016
 /** A claw's scratch: its half width where it is broadest. Bold, as the quake's trace is: a fine line would flicker. */
 private const val CLAW_HALF = 0.0034
 
+/** A cut's half width at its middle; it runs out to a point at both ends. */
+private const val CUT_HALF = 0.0018
+
+/** How metallic the gold in a body's engraving is: less than the hardware, so that it reads in the dark lacquer. */
+private const val ENGRAVED_METAL = 0.3
+
 /**
- * Draws the body's gold ([ornaments]) onto [material], a body's (its outline cut from a slab, in the body's own
+ * Draws the body's gold ([ornaments]) and its signs of use (the lacquer rubbed through along the edges in places, dulled
+ * where the pick and the hand go) onto [material], a body's (its outline cut from a slab, in the body's own
  * measure: the face at [top] along z). [key] names the program (the design's name: its gold lies where its outline
  * does).
  */
@@ -106,6 +118,16 @@ internal fun ornamentBody(material: MeshStandardMaterial, ornaments: Ornaments, 
             add("step(${(top - 0.0005).toFixed(5)}, p.z) * klLine(klQuakeDistance(p.xy), ${QUAKE_HALF.toFixed(5)})")
         }
 
+        for (cut in ornaments.cuts) {
+            val (ax, ay) = cut.from
+            val (bx, by) = cut.to
+
+            add(
+                "step(${(top - 0.0005).toFixed(5)}, p.z) * klCut(p.xy, vec2(${ax.toFixed(5)}, ${ay.toFixed(5)}), " +
+                    "vec2(${bx.toFixed(5)}, ${by.toFixed(5)}))"
+            )
+        }
+
         for (claw in ornaments.claws) {
             val (ax, ay) = claw.from
             val (bx, by) = claw.to
@@ -118,19 +140,39 @@ internal fun ornamentBody(material: MeshStandardMaterial, ornaments: Ornaments, 
     }
     val gold = lines.fold("0.0") { all, line -> "max($all, $line)" }
     val functions = INLAY_GLSL + "\n" + (trace?.let { quakeGlsl(it) } ?: "") + (if (ornaments.claws.isEmpty()) "" else CLAW_GLSL) +
-        "\nfloat klOrnament(vec3 p) { return $gold; }"
+        (if (ornaments.cuts.isEmpty()) "" else CUT_GLSL) + "\nfloat klOrnament(vec3 p) { return $gold; }"
 
-    material.onBeforeCompile("strung-body-$key") { shader: CompiledShader ->
-        shader.vertexShader = shader.vertexShader
-            .replaceFirst("#include <common>", "#include <common>\nvarying vec3 vKlBody;")
-            .replaceFirst("#include <begin_vertex>", "#include <begin_vertex>\nvKlBody = position;")
-        shader.fragmentShader = goldOver(
-            fragment = shader.fragmentShader
-                .replaceFirst("#include <common>", "#include <common>\nvarying vec3 vKlBody;\n$functions"),
-            share = "klOrnament(vKlBody)",
-        )
-    }
+    material.worked(
+        key = "strung-body-$key",
+        functions = functions,
+        work = """
+  float worn = klWear(p, 0.055) * 0.6 + klWear(p + 0.7, 0.017) * 0.4;
+  // the rounded edge, and the upper part of the side below it
+  float edge = smoothstep(0.03, 0.30, 1.0 - abs(n.z)) * smoothstep(${(top * 0.5).toFixed(4)}, ${(top * 0.8).toFixed(4)}, p.z);
+  // most where the arm lies over the body, on its upper edge behind the strings
+  float arm = smoothstep(0.0, 0.08, p.y) * (1.0 - smoothstep(-0.02, 0.12, p.x));
+  float bare = edge * smoothstep(0.46, 0.56, worn + 0.20 * arm);
+  float pick = 1.0 - smoothstep(0.5, 1.0, length((p.xy - vec2(-0.01, -0.035)) / vec2(0.10, 0.045)));
+  klRough += 0.22 * smoothstep(0.3, 0.7, worn) + 0.18 * pick;
+  klColor = mix(klColor, vec3(0.27, 0.135, 0.055), bare);
+  klRough = mix(klRough, 0.6, bare);
+  float gold = klOrnament(p) * (0.7 + 0.3 * smoothstep(0.25, 0.5, worn));
+  klColor = mix(klColor, vec3($ORNAMENT_GOLD), gold);
+  klRough = mix(klRough, ${ORNAMENT_GOLD_ROUGH.toFixed(3)}, gold);
+  klMetal = mix(klMetal, ${ENGRAVED_METAL.toFixed(3)}, gold);
+""",
+    )
 }
+
+/** A cut as GLSL: `klCut(p, a, b)`, how much of the place `p` is the cut from `a` to `b`, broadest at its middle. */
+private val CUT_GLSL = """
+float klCut(vec2 p, vec2 a, vec2 b) {
+  vec2 ab = b - a;
+  float t = clamp(dot(p - a, ab) / dot(ab, ab), 0.0, 1.0);
+  float wide = ${CUT_HALF.toFixed(5)} * sqrt(4.0 * t * (1.0 - t));
+  return wide < 0.0002 ? 0.0 : klLine(length(p - a - ab * t), wide);
+}
+"""
 
 /**
  * A claw's scratch as GLSL: `klClaw(p, a, b, bow)`, how much of the place `p` (the body's x and y) is the scratch from
@@ -252,21 +294,3 @@ float klFrets(vec2 f) {
             .replaceFirst("#include <metalnessmap_fragment>", metalness)
     }
 }
-
-/**
- * [fragment] (a standard material's fragment shader) with the gold laid over its colour, roughness and metalness
- * where [share] (a GLSL expression, 0 to 1) says.
- */
-private fun goldOver(fragment: String, share: String): String = fragment
-    .replaceFirst(
-        "#include <color_fragment>",
-        "#include <color_fragment>\nfloat klGold = $share;\ndiffuseColor.rgb = mix(diffuseColor.rgb, vec3($ORNAMENT_GOLD), klGold);",
-    )
-    .replaceFirst(
-        "#include <roughnessmap_fragment>",
-        "#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, ${ORNAMENT_GOLD_ROUGH.toFixed(3)}, klGold);",
-    )
-    .replaceFirst(
-        "#include <metalnessmap_fragment>",
-        "#include <metalnessmap_fragment>\nmetalnessFactor = mix(metalnessFactor, ${ORNAMENT_GOLD_METAL.toFixed(3)}, klGold);",
-    )

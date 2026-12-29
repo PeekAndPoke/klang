@@ -305,6 +305,34 @@ class InstrumentDrawsSpec : StringSpec({
         }
     }
 
+    "a worked surface knows its place and sets its own colour, roughness and metalness in three.js's own shader" {
+        withThree { three ->
+            Three.addon = three
+
+            val material = three.createMeshStandardMaterial(js("({})").unsafeCast<MaterialParameters>())
+            val lib: dynamic = three.raw.ShaderLib.standard
+            val shader: dynamic = js("({})")
+
+            material.worked(key = "test", work = "klRough = 0.5;", functions = "float klTest;")
+            shader.vertexShader = lib.vertexShader
+            shader.fragmentShader = lib.fragmentShader
+            material.asDynamic().onBeforeCompile(shader)
+
+            val vertex = shader.vertexShader.unsafeCast<String>()
+            val fragment = shader.fragmentShader.unsafeCast<String>()
+
+            // (a marker three.js no longer has would leave its part out without a word)
+            vertex shouldContain "varying vec3 vKlAt;"
+            vertex shouldContain "vKlAt = position;\nvKlLook = normal;"
+            fragment shouldContain "varying vec3 vKlAt;"
+            fragment shouldContain "float klTest;"
+            fragment shouldContain "klRough = 0.5;\n}\ndiffuseColor.rgb = klColor;"
+            fragment shouldContain "float roughnessFactor = klRough;"
+            fragment shouldContain "float metalnessFactor = klMetal;"
+            material.asDynamic().customProgramCacheKey().unsafeCast<String>() shouldBe "worked-test"
+        }
+    }
+
     "a part's light is passed from the vertex to the fragment and added to the material's own at its level, after its picture" {
         withThree { three ->
             Three.addon = three

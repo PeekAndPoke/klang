@@ -26,6 +26,13 @@ to preserve anything of the current looks. These were all prototypes. Now we hav
 - [x] The shadow theatre: a low wall with two bowls of cold fire, hills in the mist, a cold moon.
 - [x] The black gap behind the fence: the land's light on the ground (`GroundLight`), gone as the wall or the fog closes.
 - [x] A trial: the fence thinner before the land's bright middle (`Fence.THIN`; 0.0 turns it off).
+- [x] Engravings and signs of use on the instruments and the riser (the maintainer: "I think we do not need much").
+- [ ] Every land has a few elements that move. Done: the Peaks (snow off the summits, a far fire with smoke), the Ruins
+  (fireflies, the great tree, grass). Next, the maintainer's choices of 2026-12-29: the Ocean's gulls circling and
+  diving for fish (KLANG-00528, step 6); the Dead Woods' trees in the wind, later perhaps a wolf sneaking around (no
+  will-o'-the-wisps); a few very slow vessels at the Spaceship ("slow in the world = big world").
+- [ ] The Desert's statue as a flat silhouette far on the horizon, as in the concept picture, in place of the model; a
+  caravan only once the maintainer is sure.
 - [ ] The stage up close (rim, scratches, contact shadows).
 - [ ] The relations "against" and "broken" between the stage's light and the land.
 
@@ -43,3 +50,8 @@ to preserve anything of the current looks. These were all prototypes. Now we hav
   trial. Two review rounds, the first with three majors (fixed), the second clean; its five minors fixed. Cost, measured
   the same way with the quality steps of the bench: at most 0.8 ms a frame more, the spaceship 1.3 ms, before its planet
   was kept to its disc.
+- 2026-12-29: one name for each land everywhere (`ref/scenery.md`), motion in the Peaks and the Ruins, the lighthouse's
+  beam in the sky's hue, no slivers in the ghosts, no eyes in Sirene's ghost from behind, engravings and signs of use.
+  Reviews: two rounds for the lands (one major, the far smoke shining through the near hills, fixed), one for the
+  instruments, clean. Cost, the peaks with the instruments: some 0.5 ms a frame more on the development machine. To
+  watch on the Mac mini: whether a change of song stutters, as each instrument now has a shader program of its own.

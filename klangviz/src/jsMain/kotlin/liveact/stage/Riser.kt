@@ -6,18 +6,18 @@
 package io.peekandpoke.klang.viz.liveact.stage
 
 import io.peekandpoke.klang.viz.liveact.Three
+import io.peekandpoke.klang.viz.liveact.band.instruments.worked
 import io.peekandpoke.klang.viz.liveact.band.instruments.drums.DRUM_GLOW_COLOR
 import io.peekandpoke.klang.viz.liveact.toFixed
 import io.peekandpoke.klang.workshop.threejs.Blending
-import io.peekandpoke.klang.workshop.threejs.CompiledShader
 import io.peekandpoke.klang.workshop.threejs.createCylinderGeometry
 import io.peekandpoke.klang.workshop.threejs.depthWrite
-import io.peekandpoke.klang.workshop.threejs.onBeforeCompile
 import io.peekandpoke.klang.workshop.threejs.scale
 import io.peekandpoke.klang.workshop.threejs.set
 import io.peekandpoke.klang.workshop.threejs.toneMapped
 import io.peekandpoke.kraft.addons.threejs.js.Group
 import io.peekandpoke.kraft.addons.threejs.js.MeshBasicMaterial
+import io.peekandpoke.kraft.addons.threejs.js.MeshStandardMaterial
 import io.peekandpoke.kraft.addons.threejs.js.Scene
 import io.peekandpoke.kraft.utils.jsObject
 import kotlinx.browser.document
@@ -39,12 +39,18 @@ import kotlin.math.sqrt
  * on its sides in the manner of the lines on the band, and under it, in a narrow gap, a warm glow that also lies on
  * the floor around it and beats with the bass drum ([light]).
  *
+ * It has stood on many stages (the maintainer, 2026-12-29, "engravings or signs of use", after pictures by Gemini):
+ * three slabs with their seams, worn where feet have gone, the edges rubbed bare, and a bronze plate with its screws
+ * on each corner; all drawn by the shader ([TOP_WORK], [SIDE_WORK]).
+ *
  * It mirrors nothing itself: the stone only catches the lamps' highlights. The mirror floor shows it as it shows
  * everything. The gold lines are worked out on the sides and go as they get thinner than a pixel, so from afar the
  * plinth is its shape and its glow, and nothing flickers.
  *
  * Its top is [Stage.RISER] high and holds the kit as the box before it did. Everything it makes is in the scene and is
  * freed with it.
+ *
+ * Cost: the wear is two to three looks at `klWear` a pixel (see `WEAR_GLSL`), on the plinth's pixels only; no draw more.
  */
 class Riser(scene: Scene) {
     /** The plinth and its glow: what stands on the floor (the stage darkens the floor under it). */
@@ -55,38 +61,27 @@ class Riser(scene: Scene) {
     private val pool: MeshBasicMaterial
 
     init {
-        val stone = Three.addon.createMeshStandardMaterial(jsObject {
-            color = 0x08090c
-            roughness = STONE_ROUGH
-            metalness = 0.0
-        })
-        // six flat sides, each shaded as one plane
-        stone.asDynamic().flatShading = true
+        // the stone, its top and its sides: six flat sides, each shaded as one plane
+        fun stone(): MeshStandardMaterial = Three.addon.createMeshStandardMaterial(
+            jsObject {
+                color = 0x08090c
+                roughness = STONE_ROUGH
+                metalness = 0.0
+            },
+        ).also { it.asDynamic().flatShading = true }
 
-        val sides = Three.addon.createMeshStandardMaterial(jsObject {
-            color = 0x08090c
-            roughness = STONE_ROUGH
-            metalness = 0.0
-        })
-        sides.asDynamic().flatShading = true
-        sides.onBeforeCompile("riser-gold-lines") { shader: CompiledShader ->
-            shader.vertexShader = shader.vertexShader
-                .replaceFirst("#include <common>", "#include <common>\nvarying vec2 vRiser;")
-                .replaceFirst("#include <begin_vertex>", "#include <begin_vertex>\nvRiser = uv;")
-            shader.fragmentShader = shader.fragmentShader
-                .replaceFirst("#include <common>", "#include <common>\nvarying vec2 vRiser;\n$GOLD_LINES")
-                .replaceFirst("#include <color_fragment>", "#include <color_fragment>\nfloat riserLine = riserLineAt(vRiser);\n" +
-                    "diffuseColor.rgb = mix(diffuseColor.rgb, vec3($GOLD), riserLine);")
-                .replaceFirst("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.55, riserLine);")
-                .replaceFirst("#include <metalnessmap_fragment>", "#include <metalnessmap_fragment>\nmetalnessFactor = mix(metalnessFactor, 0.6, riserLine);")
-        }
+        val top = stone()
+        val sides = stone()
+
+        top.worked(key = "riser-top", functions = PLATE, work = TOP_WORK)
+        sides.worked(key = "riser-sides", functions = PLATE + GOLD_LINES, work = SIDE_WORK, place = "vec3(uv, 0.0)")
 
         // the sides, from the gap up to where the top edge is cut off
         val wall = Three.addon.createMesh(side(top = RADIUS, bottom = RADIUS, height = SIDE_HIGH, open = true), sides)
         wall.position.y = GAP + SIDE_HIGH / 2
 
         // the cut-off edge and the top
-        val edge = Three.addon.createMesh(side(top = RADIUS - CHAMFER, bottom = RADIUS, height = CHAMFER, open = false), stone)
+        val edge = Three.addon.createMesh(side(top = RADIUS - CHAMFER, bottom = RADIUS, height = CHAMFER, open = false), top)
         edge.position.y = GAP + SIDE_HIGH + CHAMFER / 2
 
         // the foot the plinth stands on, set in: the gap around it glows
@@ -252,6 +247,82 @@ float riserLineAt(vec2 at) {
   float aa = max(fwidth(d), 1e-5);
   return (1.0 - smoothstep(w - aa, w + aa, d)) * clamp(w / aa, 0.0, 1.0);
 }
+"""
+
+        /** The plates on the corners: how far they reach from a corner, along a side and in over the top, in metres. */
+        const val PLATE_SIDE = 0.15
+        const val PLATE_TOP = 0.20
+
+        /** Dark bronze (linear): the plates, and the stone's edge where it is rubbed bare is paler stone. */
+        private const val PLATE_METAL = "0.040, 0.029, 0.017"
+        private const val BARE_STONE = "0.026, 0.024, 0.022"
+
+        /**
+         * A corner's plate, laid over the stone: `klPlate(d, a, b)`: [d] how far inside the plate's edge a place is (below
+         * 0: outside), `a` and `b` its distances from the two screws, in metres. Dark along its edge, where it stands
+         * off the stone, brighter just inside; the screws as dark rings with a bright head.
+         */
+        private val PLATE = """
+void klPlate(float d, float a, float b, float worn, inout vec3 color, inout float rough, inout float metal) {
+  float aa = max(fwidth(d), 1e-5);
+  float on = smoothstep(-aa, aa, d);
+  float s = min(a, b);
+  float sa = max(fwidth(s), 1e-5);
+  float seen = clamp(0.016 / sa - 1.0, 0.0, 1.0);
+  color *= 1.0 - 0.7 * (1.0 - smoothstep(0.0, 0.012 + aa, abs(d))) * (1.0 - on);
+  vec3 plate = vec3($PLATE_METAL) * (0.65 + 0.8 * worn) * (1.0 + 1.2 * (1.0 - smoothstep(0.004, 0.010 + aa, d)));
+  plate *= 1.0 - 0.85 * seen * (1.0 - smoothstep(0.018 - sa, 0.018 + sa, s));
+  plate += seen * vec3($PLATE_METAL) * 1.4 * (1.0 - smoothstep(0.013 - sa, 0.013 + sa, s));
+  color = mix(color, plate, on);
+  rough = mix(rough, 0.62 - 0.2 * worn, on);
+  metal = mix(metal, 0.55, on);
+}
+"""
+
+        /**
+         * The top and its cut-off edge: three slabs with a dark seam between them, worn paler where feet and stands
+         * have gone, the edge rubbed bare in places, a plate on each corner (`p`: metres from the plinth's middle, the
+         * corners [RADIUS] out, before it is pressed to its depth).
+         */
+        private val TOP_WORK = """
+  float worn = klWear(p, 0.42) * 0.65 + klWear(p + 3.1, 0.11) * 0.35;
+  klColor *= 0.66 + 0.36 * smoothstep(0.20, 0.85, worn);
+  klRough = 0.95 - 0.22 * smoothstep(0.35, 0.8, worn);
+  float seam = abs(abs(p.x) - 0.54);
+  float sa = max(fwidth(seam), 1e-5);
+  klColor *= 1.0 - 0.8 * (1.0 - smoothstep(0.007 - sa, 0.007 + sa, seam)) * clamp(0.014 / sa, 0.0, 1.0);
+  // the edge, and a ragged strip of the top beside it
+  float a = atan(p.z, p.x);
+  float k = floor(a / ${(PI / 3).toFixed(6)}) + 0.5;
+  float toSide = ${((RADIUS - CHAMFER) * sqrt(3.0) / 2).toFixed(4)} - length(p.xz) * cos(a - k * ${(PI / 3).toFixed(6)});
+  float chip = klWear(p * vec3(1.0, 0.4, 1.0) + 7.0, 0.075);
+  float bare = smoothstep(0.42, 0.60, chip + 0.10 - 7.0 * max(toSide, 0.0));
+  klColor = mix(klColor, vec3($BARE_STONE) * (0.6 + 0.8 * worn), bare);
+  // the plates
+  float c = floor(a / ${(PI / 3).toFixed(6)} + 0.5) * ${(PI / 3).toFixed(6)};
+  vec2 q = vec2(cos(c) * p.x + sin(c) * p.z, abs(-sin(c) * p.x + cos(c) * p.z));
+  // (along the stone's edge it ends where the plate on the side does)
+  float reach = 0.5 * (${RADIUS.toFixed(3)} - q.x) + 0.8660254 * q.y;
+  float inside = min(q.x - ${(RADIUS - PLATE_TOP).toFixed(3)}, ${PLATE_SIDE.toFixed(3)} - reach);
+  klPlate(inside, length(q - vec2(${(RADIUS - 0.12).toFixed(3)}, 0.045)), 1.0, worn, klColor, klRough, klMetal);
+"""
+
+        /** The sides: the gold lines let into the stone, a little rubbed out where it is worn, and the corners' plates. */
+        private val SIDE_WORK = """
+  float along = p.x * 6.0;
+  float f = fract(along);
+  vec3 at = vec3(along * ${RADIUS.toFixed(3)}, p.y * ${SIDE_HIGH.toFixed(3)}, 0.0);
+  float worn = klWear(at, 0.24);
+  klColor *= 0.7 + 0.7 * worn;
+  float low = smoothstep(0.42, 0.62, klWear(at + 5.0, 0.09) + 0.12 - 5.0 * min(at.y, ${SIDE_HIGH.toFixed(3)} - at.y));
+  klColor = mix(klColor, vec3($BARE_STONE) * 0.8, low);
+  float gold = riserLineAt(p.xy) * (0.55 + 0.45 * smoothstep(0.2, 0.5, worn));
+  klColor = mix(klColor, vec3($GOLD), gold);
+  klRough = mix(klRough, 0.55, gold);
+  klMetal = mix(klMetal, 0.35, gold);
+  vec2 q = vec2(min(f, 1.0 - f) * ${RADIUS.toFixed(3)}, at.y);
+  klPlate(${PLATE_SIDE.toFixed(3)} - q.x, length(q - vec2(0.10, 0.06)), length(q - vec2(0.10, ${(SIDE_HIGH - 0.06).toFixed(3)})), worn,
+    klColor, klRough, klMetal);
 """
 
         /** How many pixels a side the picture of the glow on the floor has. */
