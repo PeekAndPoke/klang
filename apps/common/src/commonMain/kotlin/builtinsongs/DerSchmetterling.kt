@@ -319,10 +319,12 @@ let metalKickDeep = (() => {
   // its octave, quieter and shorter: the pitch on small speakers, still under the mud band (74 to 100 Hz on d1)
   let octave = Ign.sine(Ign.freq().mul(2)).pitchEnvelope(5, glide).adsr(0.001, 0.20, 0.0, 0.05).mul(0.5)
   // the punch: a short, fast drop of an octave, from under the mud band (74 Hz on d1); clean, a drive here is mud
-  let punch = Ign.sine().pitchEnvelope(12, x => x.adsr(0.0001, 0.040, 0, 0)).adsr(0.0005, 0.03, 0.0, 0.01).mul(0.7)
-  let crack = Ign.whitenoise().bandpass(2600, 0.8).adsr(0.0003, 0.045, 0.0, 0.02).mul(2.5)
+  let punch = Ign.sine().pitchEnvelope(12, x => x.adsr(0.0001, 0.040, 0, 0)).adsr(0.0005, 0.03, 0.0, 0.01).mul(1.0)
+  let crack = Ign.whitenoise().bandpass(2600, 0.8).adsr(0.0003, 0.045, 0.0, 0.02).mul(1.5)
   
-  return whoom.plus(octave).plus(punch).plus(crack)
+  return whoom.plus(octave).plus(punch)
+    .distort(0.1, "soft")
+    .plus(crack)
     .mul(0.14)                                     // level: as loud as the kick before it at the same gain
     .classic()
 })()
@@ -593,9 +595,9 @@ export trumpet = n(trumpet_pat).apply(trumpet2_shape).tag("trommel") // trumpet_
 // Drums  -----------------------------------------------------------------------------------------------------------------------------------------------------
 
 export kick_pat = `<[bd!2]!2 [bd!4]!2 [bd!8]!2 [bd!16] [bd!24] [bd  ~ bd  ~]!32 [bd!4]!16 [bd ~ bd [~ bd]]!15 [bd!16]!1>`
-export kick_shape = x => x.sound(metalKickDeep).adsrOff().note("e1").transpose(transposition).gain(0.38).velocity("0.98 0.94 0.96 0.94").pan(0.5)
+export kick_shape = x => x.sound(metalKickDeep).adsrOff().note("e1").transpose(transposition).gain(0.42).velocity("0.98 0.94 0.96 0.94").pan(0.5)
 export kick_arrange = x => x.cylinder(6).mute("<0!160 1!32>").late(berlin(0.0000, 0.0005).mul(drunk).seg(4)) // .mute()
-export kick = sound(kick_pat).apply(kick_shape).tag("kick")  // . solo()
+export kick = sound(kick_pat).apply(kick_shape).tag("kick") //  . solo()
 
 export snare_pat =
   `<[~!2]!2  [~!4]!2  [~!8]!2  [~!16]  [~!24]  [~  sd  ~ sd]!15 [[~ sd] sd  [[sd? sd?] sd] [sd!4]] [~  sd  ~ sd]!16 [~ sd ~ sd]!32>`
