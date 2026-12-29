@@ -27,7 +27,9 @@ import kotlin.math.hypot
  * They come only while she looks away from the surface that takes her shadow ([facing]; the maintainer,
  * 2026-11-21: "the eyes should only appear in the shadows when Sirene looks away from the fence / backdrop ... no
  * matter where the camera is"; before that it went by the camera). Turned toward it, there are none in her shadow, also
- * while the lamp is on.
+ * while the lamp is on. That goes for her head and for her body ([turnedAway]): on her way to the fence she may look
+ * back over her shoulder, and seen from the audience that is still her back (the maintainer, 2026-12-29: "when ... she
+ * moves towards the fence, back to the camera, then there should be no 'eyes' in the ghosts").
  */
 object EyesInShadow {
     /** The share of the way the shadow's eyes take to fade in, at its end. */
@@ -44,13 +46,29 @@ object EyesInShadow {
     const val AWAY = 88 * PI / 180
 
     /**
+     * The same two for her body ([turnedAway]): walking across the stage, her side to the audience, she still counts
+     * as looking away from the fence while her head does; past [BODY_AWAY] her back is to the audience. In radians
+     * (95 and 110 degrees).
+     */
+    const val BODY_TOWARD = 95 * PI / 180
+    const val BODY_AWAY = 110 * PI / 180
+
+    /**
      * Whether she looks a given way (for the eyes: straight away from the surface behind her): her face points along
      * ([faceX], [faceZ]) and the way is ([toX], [toZ]), both across the stage and along it (how long they are does
      * not count). [was]: whether
-     * she did the frame before; it stays where the two are between [TOWARD] and [AWAY] apart, or where a way has no
-     * length or is no number.
+     * she did the frame before; it stays where the two are between [toward] and [away] apart ([TOWARD] and [AWAY]
+     * unless given), or where a way has no length or is no number.
      */
-    fun facing(was: Boolean, faceX: Double, faceZ: Double, toX: Double, toZ: Double): Boolean {
+    fun facing(
+        was: Boolean,
+        faceX: Double,
+        faceZ: Double,
+        toX: Double,
+        toZ: Double,
+        toward: Double = TOWARD,
+        away: Double = AWAY,
+    ): Boolean {
         val lengths = hypot(faceX, faceZ) * hypot(toX, toZ)
 
         // NaN-guard: a way of no number or no length says nothing
@@ -61,11 +79,18 @@ object EyesInShadow {
         val cosine = (faceX * toX + faceZ * toZ) / lengths
 
         return when {
-            cosine >= cos(TOWARD) -> true
-            cosine < cos(AWAY) -> false
+            cosine >= cos(toward) -> true
+            cosine < cos(away) -> false
             else -> was
         }
     }
+
+    /**
+     * Whether her body is turned away from the surface behind her, by the way it points ([bodyX], [bodyZ]) against the
+     * way straight away from the surface ([toX], [toZ]); [was]: whether it was the frame before (see [facing]).
+     */
+    fun turnedAway(was: Boolean, bodyX: Double, bodyZ: Double, toX: Double, toZ: Double): Boolean =
+        facing(was = was, faceX = bodyX, faceZ = bodyZ, toX = toX, toZ = toZ, toward = BODY_TOWARD, away = BODY_AWAY)
 
     /**
      * How many times its way from the lamp a point at [eyeZ] is thrown, by a lamp at [lampZ], onto a surface at

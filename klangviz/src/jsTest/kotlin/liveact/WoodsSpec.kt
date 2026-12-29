@@ -11,7 +11,7 @@ import io.kotest.matchers.doubles.plusOrMinus
 import io.kotest.matchers.shouldBe
 import io.peekandpoke.klang.viz.liveact.stage.FOREST_PATH
 import io.peekandpoke.klang.viz.liveact.stage.PLATEAU
-import io.peekandpoke.klang.viz.liveact.stage.Wood
+import io.peekandpoke.klang.viz.liveact.stage.Woods
 import io.peekandpoke.klang.viz.liveact.stage.WoodEyes
 import io.peekandpoke.klang.viz.liveact.theatre.TheatreTiers
 import kotlin.math.PI
@@ -21,14 +21,14 @@ import kotlin.math.hypot
 import kotlin.math.min
 
 /** The dead wood's cards (KLANG-00516, step 2): where they stand, which way they face, in which order they are drawn. */
-class WoodSpec : StringSpec({
+class WoodsSpec : StringSpec({
 
-    val plan = Wood.plan()
-    val stems = plan.filter { it.kind == Wood.STEM }
-    val firs = plan.filter { it.kind == Wood.FIR }
+    val plan = Woods.plan()
+    val stems = plan.filter { it.kind == Woods.STEM }
+    val firs = plan.filter { it.kind == Woods.FIR }
 
     /** How far round from straight behind the drummer a card's foot stands, to the right above 0 (radians). */
-    fun round(card: Wood.Card): Double = atan2(card.x, -card.z)
+    fun round(card: Woods.Card): Double = atan2(card.x, -card.z)
 
     "the cards are drawn far to near, so a nearer one lies over a farther one" {
         plan.zipWithNext().forEach { (a, b) ->
@@ -39,7 +39,7 @@ class WoodSpec : StringSpec({
     }
 
     "every rank of stems and of conifers has its trees, on its own ring" {
-        (0 until Wood.STEM_RANKS).forEach { i ->
+        (0 until Woods.STEM_RANKS).forEach { i ->
             val rank = stems.filter { it.rank == i.toDouble() }
 
             withClue("stem rank $i") {
@@ -48,7 +48,7 @@ class WoodSpec : StringSpec({
             }
         }
 
-        (0 until Wood.FIR_RANKS).forEach { j ->
+        (0 until Woods.FIR_RANKS).forEach { j ->
             withClue("conifer rank $j") {
                 (firs.count { it.rank == j.toDouble() } > 10) shouldBe true
             }
@@ -56,7 +56,7 @@ class WoodSpec : StringSpec({
     }
 
     "each card stands on its ring and faces the stage's middle" {
-        plan.filter { it.kind != Wood.EYES }.forEach { card ->
+        plan.filter { it.kind != Woods.EYES }.forEach { card ->
             withClue("${card.kind} ${card.rank}/${card.id}") {
                 hypot(card.x, card.z) shouldBe (card.r plusOrMinus 1e-6)
                 // across the ring, the way the angle round it grows (a tree's left and right as its shape has them):
@@ -96,11 +96,11 @@ class WoodSpec : StringSpec({
         stems.forEach { stem ->
             withClue("stem ${stem.rank}/${stem.id} at ${round(stem)}") {
                 // (a cell's width round its ring past the share's edge at most)
-                val cell = Wood.STEM_CELL / stem.r
+                val cell = Woods.STEM_CELL / stem.r
                 (abs(round(stem)) < 1.9 + cell) shouldBe true
 
                 if (stem.r <= PLATEAU) {
-                    (abs(round(stem)) < Wood.STEMS_INSIDE + cell) shouldBe true
+                    (abs(round(stem)) < Woods.STEMS_INSIDE + cell) shouldBe true
                 }
             }
         }
@@ -122,7 +122,7 @@ class WoodSpec : StringSpec({
     }
 
     "no stem stands before the great dead tree or close beside it" {
-        val great = Wood.OLD.first()
+        val great = Woods.OLD.first()
         val far = hypot(great.x, great.z)
         val at = atan2(great.x, -great.z)
 
@@ -143,13 +143,13 @@ class WoodSpec : StringSpec({
 
     "each pair of eyes is drawn after the stems farther off than it, before the nearer ones, so only those hide it" {
         WoodEyes.FAR.forEachIndexed { pair, far ->
-            val at = plan.indexOfFirst { it.kind == Wood.EYES && it.rank == pair.toDouble() }
+            val at = plan.indexOfFirst { it.kind == Woods.EYES && it.rank == pair.toDouble() }
 
             withClue("pair $pair at $far m") {
                 (at >= 0) shouldBe true
                 plan[at].r shouldBe far
-                plan.take(at).filter { it.kind == Wood.STEM }.forEach { (it.r > far) shouldBe true }
-                plan.drop(at + 1).filter { it.kind == Wood.STEM }.forEach { (it.r < far) shouldBe true }
+                plan.take(at).filter { it.kind == Woods.STEM }.forEach { (it.r > far) shouldBe true }
+                plan.drop(at + 1).filter { it.kind == Woods.STEM }.forEach { (it.r < far) shouldBe true }
             }
         }
     }

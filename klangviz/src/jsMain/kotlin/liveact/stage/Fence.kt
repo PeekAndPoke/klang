@@ -696,7 +696,7 @@ class Fence internal constructor(scene: Scene, toolbox: Toolbox) {
 
         val through = GroundLight.through(open = open, veil = veil)
         // (the spaceship's deck has its own lights, and no horizon to be lit by)
-        val lit = look in VistaLook.LANDS && look != VistaLook.Space
+        val lit = look in VistaLook.LANDS && look != VistaLook.Spaceship
         val (gr, gg, gb) = if (lit) GroundLight.of(own) else Triple(0.0, 0.0, 0.0)
         // (in thick fog the floor before the fence is dark, so the ground seen past the fog's ends is too)
         val clear = 1.0 - veil.coerceIn(0.0, 1.0)

@@ -45,7 +45,7 @@ import kotlin.math.min
 /**
  * Sirene's eyes in her shadow (`?eyes=shadow`, KLANG-00478; the maintainer, 2026-11-19: "when the front light is on
  * Sirene eyes move to the shadow"): while the low front lamp is on and she looks away from the surface behind her
- * ([EyesInShadow.facing]; wherever the camera is), two glowing eyes fade in on the surface that takes the band's
+ * ([EyesInShadow.facing], head and body; wherever the camera is), two glowing eyes fade in on the surface that takes the band's
  * shadows, in the head of her shadow; when the lamp goes off or she turns away they go again ([EyesInShadow], about a
  * second either way). Her face keeps its own eyes all the while (the maintainer, 2026-12-21: "Sirene must always keep
  * her real eyes. Even when the shadows / ghosts show 'additional' eyes"; until then they went out as the shadow's
@@ -90,6 +90,9 @@ class ShadowEyes private constructor(
 
     /** Whether she looked away from the surface behind her at the last [update] (see [EyesInShadow.facing]). */
     private var facing = false
+
+    /** Whether her body was turned away from that surface too ([EyesInShadow.turnedAway]). */
+    private var turnedAway = false
 
     /** Half an eye's width and half its height, and how far apart the two eyes are, in the world, in metres. */
     private val halfWide: Double
@@ -233,6 +236,7 @@ class ShadowEyes private constructor(
         if (settle) {
             // which way she faced before is forgotten, as on a page opened now
             facing = false
+            turnedAway = false
         }
 
         // the way her face points and the way straight away from the surface behind her, seen from above
@@ -247,8 +251,18 @@ class ShadowEyes private constructor(
             toZ = axisNow.z - planeZ,
         )
 
+        // her head may look back over her shoulder while she walks toward the surface: then her back is to the audience
+        val body = rig.dir(x = 0.0, y = 0.0, z = 1.0)
+        turnedAway = EyesInShadow.turnedAway(
+            was = turnedAway,
+            bodyX = body.x,
+            bodyZ = body.z,
+            toX = 0.0,
+            toZ = axisNow.z - planeZ,
+        )
+
         val shown = EyesInShadow.shown(on = FrontFade.on(front), ghosts = ghosts, dark = dark, screen = screen)
-        val share = crossing.follow(target = if (facing) shown else 0.0, dt = step.dt, settle = settle)
+        val share = crossing.follow(target = if (facing && turnedAway) shown else 0.0, dt = step.dt, settle = settle)
         // and on the plane only as far as the scenery lets the band's shadows show: they go at once with it
         // (NaN-guard: a screen of no number lets them nowhere)
         val onWall = EyesInShadow.wall(share) * (if (screen > 0.0) minOf(screen, 1.0) else 0.0)
@@ -339,6 +353,7 @@ class ShadowEyes private constructor(
         mesh.visible = false
         crossing = FrontFade(rise = CROSSING, fall = CROSSING)
         facing = false
+        turnedAway = false
     }
 
     /** Takes the plane out of the scene and frees its shape and its material. Call it once. */

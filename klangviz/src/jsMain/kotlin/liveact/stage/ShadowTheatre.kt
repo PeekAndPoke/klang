@@ -21,16 +21,16 @@ import io.peekandpoke.kraft.addons.threejs.js.Mesh
 import kotlin.math.PI
 
 /**
- * The shadow theatre ([VistaLook.Twin], KLANG-00565; the maintainer, 2026-12-19: "a mirror of the theater behind the
+ * The shadow theatre ([VistaLook.ShadowTheatre], KLANG-00565; the maintainer, 2026-12-19: "a mirror of the theater behind the
  * fence, but with cold colors", then: "only the theater to complete the circle"): the theatre's other half. The
  * theatre is half a ring round the stage's middle, on the side the band looks to; this is the same half ring mirrored
  * along the line through the stage's middle, so it stands behind the fence and the two close the circle. Its stone
  * is bare and paved, the ways, the walls with their doorways and tunnels, all in cold colours, a cold flame where each
  * of the theatre's fires has its mirror place; and a crowd of cold lights stands in it, moving slightly, less
  * than the theatre's own (below), the theatre's own crowd in its mirrored places
- * ([Crowd.lightPoints], its shaders with `TWIN`).
+ * ([Crowd.lightPoints], its shaders with `SHADOW_THEATRE`).
  *
- * It is the theatre's own stone ([StoneTheatre.stones], its shaders made with `TWIN`), so a change to the theatre is
+ * It is the theatre's own stone ([StoneTheatre.stones], its shaders made with `SHADOW_THEATRE`), so a change to the theatre is
  * a change to both halves. Its lowest rows beside the stage lie before the fence's line; seen through the fence's
  * back surface they stand behind it as the rest does (cut off there, the stands were a hollow shell).
  *
@@ -41,19 +41,19 @@ import kotlin.math.PI
  * Round it (the maintainer, 2026-12-20, of dark shapes round it and a mist that swallows the rim: "Can we combine 1.
  * and 3."): the horizon that stands round the audience, once more behind the twin's rim, dark and flat
  * ([Around.shadow] hands its pictures over; nothing is painted twice), and a cold mist that thickens with the distance
- * from the stage (`TWIN_MIST_GLSL`): the upper rows, the rim, the lights and those shapes go into it, the ground and
- * the low air too (`vTwinLand`). Cost: one more card, two picture reads a pixel.
+ * from the stage (`SHADOW_THEATRE_MIST_GLSL`): the upper rows, the rim, the lights and those shapes go into it, the ground and
+ * the low air too (`vShadowTheatreLand`). Cost: one more card, two picture reads a pixel.
  *
  * Near by, between the fence and its first row, a low wall of old blocks with two bowls of cold fire ([Balustrade]), and
- * behind the horizon's shapes two hills and a cold moon (`vTwinHill` and `vSky`; 2026-12-29, `ref/style.md`).
+ * behind the horizon's shapes two hills and a cold moon (`vShadowTheatreHill` and `vSky`; 2026-12-29, `ref/style.md`).
  *
  * Tried and taken out again (2026-12-20): the crowd as an oscilloscope, first a ring of brightness with each hit of
  * the bass drum, then each light moved by the sound's own wave; the maintainer: "it is not good. just make the
- * audience move slightly, less than on the 'real' side" ([Crowd.TWIN_SWAY]).
+ * audience move slightly, less than on the 'real' side" ([Crowd.SHADOW_THEATRE_SWAY]).
  */
-internal class Twin(uniforms: Uniforms) : FarLand {
+internal class ShadowTheatre(uniforms: Uniforms) : FarLand {
 
-    override val look = VistaLook.Twin
+    override val look = VistaLook.ShadowTheatre
 
     override val things: List<Mesh>
 
@@ -159,8 +159,8 @@ internal class Twin(uniforms: Uniforms) : FarLand {
         things.forEach { it.scale.z = -1.0 }
     }
 
-    /** [material] with the theatre's shaders in their shadow theatre's form (`TWIN`). */
-    private fun twin(material: ShaderMaterial): ShaderMaterial = material.also { it.asDynamic().defines.TWIN = 1 }
+    /** [material] with the theatre's shaders in their shadow theatre's form (`SHADOW_THEATRE`). */
+    private fun twin(material: ShaderMaterial): ShaderMaterial = material.also { it.asDynamic().defines.SHADOW_THEATRE = 1 }
 
     companion object {
         /** The colour of the shadow theatre's light on its stone: a cold blue. */
@@ -225,11 +225,11 @@ void main() {
   if (k < 0.003) {
     discard;
   }
-  float misty = twinMisty(length(vWorld.xz));
+  float misty = coldMisty(length(vWorld.xz));
   // (its foot in the mist, its top dark before the sky: the nearest of what stands out there is the darkest)
   float up = smoothstep(${Around.FAR_BASE.toFixed(1)}, ${(Around.FAR_BASE + Around.FAR_HIGH).toFixed(1)}, vWorld.y);
   float pale = mix(0.26, 0.55, deep / max(near_ + deep, 1e-4)) + 0.45 * (1.0 - up) * (1.0 - up);
-  vec3 c = mix(twinMist() * 0.06, twinMist(), min(pale * misty / ${StoneTheatre.TWIN_MISTY.toFixed(2)}, 1.0));
+  vec3 c = mix(coldMist() * 0.06, coldMist(), min(pale * misty / ${StoneTheatre.SHADOW_THEATRE_MISTY.toFixed(2)}, 1.0));
   gl_FragColor = vec4(c * k, k);
 }"""
     }

@@ -200,9 +200,9 @@ class Crowd(private val scene: Scene, look: TheatreLook = TheatreLook.Open, priv
          * theatre's pace (the maintainer, 2026-12-20: "just make the audience move slightly, less than on the 'real'
          * side"): about half of what the theatre's own crowd does in middling music, slower, whatever the music does.
          */
-        const val TWIN_SWAY = 0.045
-        const val TWIN_RISE = 0.015
-        const val TWIN_PACE = 0.6
+        const val SHADOW_THEATRE_SWAY = 0.045
+        const val SHADOW_THEATRE_RISE = 0.015
+        const val SHADOW_THEATRE_PACE = 0.6
 
         /** The held-up [lights] as points: each one's place, its own number (`seed`) and its group's (`group`). */
         internal fun lightPoints(lights: List<CrowdLight>): BufferGeometry {
@@ -218,16 +218,16 @@ class Crowd(private val scene: Scene, look: TheatreLook = TheatreLook.Open, priv
             return geometry
         }
 
-        // With TWIN: the shadow theatre's crowd (`stage/Twin.kt`, KLANG-00565; the maintainer, 2026-12-19: "Crowds
+        // With SHADOW_THEATRE: the shadow theatre's crowd (`stage/ShadowTheatre.kt`, KLANG-00565; the maintainer, 2026-12-19: "Crowds
         // of cold light"): the same people in the same places, mirrored, their lights cold and moving slightly, less
         // than the theatre's own: a slow sway and a small rise, no beat, a steadier glow; drawn into the far picture
         val VERTEX = """
   attribute float seed, group;
   uniform float uTime, uSize, uEnergy, uLow, uBeat;
-#ifdef TWIN
+#ifdef SHADOW_THEATRE
   uniform vec2 uLandSize;
   uniform vec3 uVistaMist, uSkyLow;
-  ${StoneTheatre.TWIN_MIST_GLSL}
+  ${StoneTheatre.SHADOW_THEATRE_MIST_GLSL}
 #endif
   varying float vGlow;
   varying vec3 vTint;
@@ -254,11 +254,11 @@ class Crowd(private val scene: Scene, look: TheatreLook = TheatreLook.Open, priv
     float off = 1.5 * (seed - 0.5);
     // (the sway goes along the row, which is a circle round the stage: sideways for whoever looks at the stage)
     vec2 along = normalize(vec2(position.z, -position.x));
-#ifdef TWIN
+#ifdef SHADOW_THEATRE
     // (moving slightly, less than the theatre's own: a slow sway and a small rise, whatever the music does)
-    p.xz += along * lively * ${TWIN_SWAY.toFixed(3)}
-      * sin(uTime * ${TWIN_PACE.toFixed(2)} * (0.7 + 0.5 * g) * (0.94 + 0.12 * own) + g * 40.0 + off);
-    p.y += ${TWIN_RISE.toFixed(3)} * sin(uTime * ${TWIN_PACE.toFixed(2)} * (0.9 + 0.4 * g) + g * 71.0 + off);
+    p.xz += along * lively * ${SHADOW_THEATRE_SWAY.toFixed(3)}
+      * sin(uTime * ${SHADOW_THEATRE_PACE.toFixed(2)} * (0.7 + 0.5 * g) * (0.94 + 0.12 * own) + g * 40.0 + off);
+    p.y += ${SHADOW_THEATRE_RISE.toFixed(3)} * sin(uTime * ${SHADOW_THEATRE_PACE.toFixed(2)} * (0.9 + 0.4 * g) + g * 71.0 + off);
 #else
     p.xz += along * lively * (0.03 + 0.11 * uEnergy) * sin(uTime * (0.7 + 0.5 * g) * (0.94 + 0.12 * own) + g * 40.0 + off);
     p.y += 0.03 * sin(uTime * (0.9 + 0.4 * g) + g * 71.0 + off);
@@ -286,11 +286,11 @@ class Crowd(private val scene: Scene, look: TheatreLook = TheatreLook.Open, priv
       : mix(vec3(1.0, 0.58, 0.22), vec3(1.0, 0.84, 0.58), fract(seed * 71.0));
     vec4 mv = modelViewMatrix * vec4(p, 1.0);
     gl_Position = projectionMatrix * mv;
-#ifdef TWIN
+#ifdef SHADOW_THEATRE
     // (cold: from a deep blue to a pale one, about one in twelve nearly white; steadier, the slow wander only, and
     // dimmer than the theatre's; as large in the far picture as a light is on the screen)
     // (and fainter the deeper they stand in the shadow theatre's mist)
-    vGlow = (0.75 + 0.5 * fract(seed * 29.0)) * (0.62 + 0.30 * wander) * 0.7 * (1.0 - twinMisty(length(position.xz)));
+    vGlow = (0.75 + 0.5 * fract(seed * 29.0)) * (0.62 + 0.30 * wander) * 0.7 * (1.0 - coldMisty(length(position.xz)));
     vTint = fract(seed * 97.0) > 0.92
       ? vec3(0.85, 0.93, 1.0)
       : mix(vec3(0.16, 0.38, 1.0), vec3(0.50, 0.78, 1.0), fract(seed * 71.0));
@@ -338,7 +338,7 @@ class Crowd(private val scene: Scene, look: TheatreLook = TheatreLook.Open, priv
       a = (1.0 - smoothstep(0.55, 1.0, almond)) * vGlow * vEyes.y;
     }
 #endif
-#ifdef TWIN
+#ifdef SHADOW_THEATRE
     // (in the far picture a light's cover is its light)
     gl_FragColor = vec4(vTint * a * 1.6 * uLevel, min(a * 1.6 * uLevel, 1.0));
 #else

@@ -39,7 +39,7 @@ import io.peekandpoke.kraft.utils.jsObject
  * (`uNebulaShare`: 0 until the gas's picture is whole).
  *
  * What it holds:
- * - [nebula]: the gas of space ([VistaLook.Space]) all round, as a picture of the whole sky ([NEBULA_WIDE] by half
+ * - [nebula]: the gas of space ([VistaLook.Spaceship]) all round, as a picture of the whole sky ([NEBULA_WIDE] by half
  *   that, the sky's directions laid out by their angle round and their height). The gas took some 70 steps of noise
  *   for each pixel, twice a frame (round the eye and on the wall); now it is one look into the picture. Drawn on the
  *   graphics card, with half floats where the card can draw them, so the dark gas has no steps of

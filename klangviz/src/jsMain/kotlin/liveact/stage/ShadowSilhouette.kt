@@ -35,7 +35,7 @@ import kotlin.math.tan
  * times for the shade and 32 times for a ghost, blurring the same silhouette anew a million times a frame.
  *
  * - [held]: for each place of the lamp's map, whether the band holds the lamp's light back from the surface there,
- *   read [gap] metres toward the lamp (past the fence's posts, short of the band); one reading of the map each. The
+ *   read [gap] metres toward the lamp, level (past the fence's posts, short of the band); one reading of the map each. The
  *   shade's edge, crisp (read with the card's own blend between pixels).
  * - [body]: that, softened over [BODY] metres: the ghosts' edge.
  * - [aura]: that, softened over [AURA] metres, in a smaller picture: how thick a ghost is there, and its glow.
@@ -71,8 +71,10 @@ void main() {
   float held = 0.0;
   if (dd > 1e-6 && disc > 0.0) {
     float t = (-od + sqrt(disc)) / dd;
-    // tested this far toward the lamp, as the surface's shader read it before
-    vec4 c = uToMap * vec4(from + dir * (t - ${gap.toFixed(3)}), 1.0);
+    // tested this far toward the lamp, measured level, so the fence's posts stay behind the place tested however steeply
+    // the ray rises (measured along the ray until 2026-12-29: high up it fell short of them, and the tops of two posts
+    // stood as pale slivers over the ghosts)
+    vec4 c = uToMap * vec4(from + dir * (t - ${gap.toFixed(3)} / sqrt(dd)), 1.0);
     if (c.w > 0.0 && c.z / c.w <= 1.0) {
       held = 1.0 - texture(uFrontShadow, vec3(vUv, c.z / c.w));
     }

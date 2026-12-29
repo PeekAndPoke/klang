@@ -18,7 +18,7 @@ import kotlin.math.sqrt
 // plain, strong shapes in few large planes, one motif among them): each rock is a crag of a few great beds, every bed a
 // prism with its own ragged outline and few corners, so its faces are flat planes; it narrows as it rises, the waves have
 // cut a notch at the waterline, the tops are slanted and grown over. (Before, from 2026-12-16, thin layers with ledges:
-// at the distance they read as stacked plates.) Built here in plain numbers (the sea's far scene, `stage/Sea.kt`, makes
+// at the distance they read as stacked plates.) Built here in plain numbers (the sea's far scene, `stage/Ocean.kt`, makes
 // a mesh of them), so the specs can hold the shapes.
 
 /**

@@ -12,14 +12,14 @@ import io.peekandpoke.klang.viz.liveact.stage.VistaLook
 
 class BenchSpec : StringSpec({
     "a run goes through every cut of every land, and each step's line is the mean of the frames after it settled" {
-        val bench = Bench(lands = listOf(VistaLook.Sea, VistaLook.Peaks), settle = 100.0, measure = 200.0)
+        val bench = Bench(lands = listOf(VistaLook.Ocean, VistaLook.Peaks), settle = 100.0, measure = 200.0)
 
         bench.steps.size shouldBe 2 * BenchCut.entries.size
         bench.current shouldBe null
 
         // the first frame starts the first step
         bench.frame(1000.0) shouldBe true
-        bench.current shouldBe BenchStep(vista = VistaLook.Sea, cut = BenchCut.None)
+        bench.current shouldBe BenchStep(vista = VistaLook.Ocean, cut = BenchCut.None)
 
         // while it settles, a frame's cost is not counted: this slow one (a program compiled) leaves no trace
         bench.frame(1050.0) shouldBe false
@@ -33,12 +33,12 @@ class BenchSpec : StringSpec({
 
         // after 300 ms the step ends and the next begins, settling again
         bench.frame(1300.0) shouldBe true
-        bench.current shouldBe BenchStep(vista = VistaLook.Sea, cut = BenchCut.HalfPixels)
+        bench.current shouldBe BenchStep(vista = VistaLook.Ocean, cut = BenchCut.HalfPixels)
         bench.took(50.0)
 
-        bench.table(head = "head") shouldContain Regex("""sea +5\.0 +- """)
+        bench.table(head = "head") shouldContain Regex("""ocean +5\.0 +- """)
         // (and below it the processor's share of those frames)
-        bench.table(head = "head") shouldContain Regex("""sea +5\.0[ -]+\n  cpu +1\.5 +- """)
+        bench.table(head = "head") shouldContain Regex("""ocean +5\.0[ -]+\n  cpu +1\.5 +- """)
         bench.done shouldBe false
     }
 
@@ -65,6 +65,8 @@ class BenchSpec : StringSpec({
 
     "the lands asked for: the one named, else the closed wall and every land, never the tour" {
         Bench.lands("peaks") shouldBe listOf(VistaLook.Peaks)
+        // a word of before opens the same land
+        Bench.lands("abbey") shouldBe listOf(VistaLook.Ruins)
         Bench.lands(null) shouldBe VistaLook.entries - VistaLook.Tour
         Bench.lands("nowhere") shouldBe VistaLook.entries - VistaLook.Tour
     }

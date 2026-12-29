@@ -90,7 +90,7 @@ $lines
  * ground runs down, a dry turf falling steadily, then a bank of rock, then a long beach of sand
  * going under the water, the waterline wandering (only outward: the shore never begins inside the floor's edge);
  * `vShore(at)` the ground's height at [at] (x, z), in metres (below the sea's level out at sea).
- * Read by the shore's mesh ([Sea]) and by the water, whose surf breaks where the shore comes up under it. After
+ * Read by the shore's mesh ([Ocean]) and by the water, whose surf breaks where the shore comes up under it. After
  * [NOISE_GLSL] and [FLOOR_EDGE_GLSL].
  */
 internal val SHORE_GLSL = """
@@ -134,19 +134,19 @@ internal const val SHORE_BEACH_FALL = 0.13
 internal const val SHORE_WANDER = 14.0
 
 /** How far out from the plateau's edge the sand goes under the water (before the waterline's wander), in metres. */
-internal const val SHORE_WATERLINE = (-Sea.LEVEL - SHORE_BANK_DROP + SHORE_BEACH_FALL * SHORE_BEACH) / (SHORE_FALL + SHORE_BEACH_FALL)
+internal const val SHORE_WATERLINE = (-Ocean.LEVEL - SHORE_BANK_DROP + SHORE_BEACH_FALL * SHORE_BEACH) / (SHORE_FALL + SHORE_BEACH_FALL)
 
 /** The farthest the shore reaches from the stage's middle, under the water: the plateau, the whole shore, its wander. */
 internal const val SHORE_FARTHEST = PLATEAU + SHORE_WATERLINE + 12.0 + SHORE_WANDER
 
 /**
  * The sea's piece of [VISTA_GLSL] (KLANG-00550): the open water all round the plateau, `vWater`, `vSeaSurf` and
- * `vSeaLand`.
+ * `vOceanLand`.
  */
-internal val VISTA_SEA_GLSL = """
+internal val VISTA_OCEAN_GLSL = """
 // 1: the sea all round the plateau, below its shore: open water to a flat horizon, the moon's path on it behind the
-// drummer (the shore, the rocks and the lighthouse are [Sea]'s things)
-const float SEA = ${Sea.LEVEL.toFixed(1)};
+// drummer (the shore, the rocks and the lighthouse are [Ocean]'s things)
+const float SEA = ${Ocean.LEVEL.toFixed(1)};
 
 $SURF_GLSL
 
@@ -221,7 +221,7 @@ vec3 vWater(vec3 eye, vec3 dir, vec3 sun, out float t) {
   return mix(water, vHaze(dir, sun, t, 1100.0), vMisty(t, 1500.0));
 }
 
-vec3 vSeaLand(vec3 eye, vec3 dir, vec3 sun, out float cover) {
+vec3 vOceanLand(vec3 eye, vec3 dir, vec3 sun, out float cover) {
   vec3 land = vec3(0.0);
   float a = 0.0;
   if (dir.y < -0.0005) {
@@ -229,7 +229,7 @@ vec3 vSeaLand(vec3 eye, vec3 dir, vec3 sun, out float cover) {
     land = vWater(eye, dir, sun, t);
     a = 1.0;
   }
-  // the shore, the rocks and the lighthouse stand in the far scene ([Sea])
+  // the shore, the rocks and the lighthouse stand in the far scene ([Ocean])
   cover = a;
   return land;
 }"""

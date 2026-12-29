@@ -6,10 +6,10 @@
 package io.peekandpoke.klang.viz.liveact.stage
 
 /**
- * The forest's piece of [VISTA_GLSL] (KLANG-00550): its ground (`vForestLand`) and the trees [Wood]'s cards draw
+ * The forest's piece of [VISTA_GLSL] (KLANG-00550): its ground (`vWoodsLand`) and the trees [Woods]'s cards draw
  * (`vStem`, `vFir`, `vFirCard`), with the mist they fade into.
  */
-internal val VISTA_FOREST_GLSL = """
+internal val VISTA_WOODS_GLSL = """
 // 3: the forest all round, a dead wood on flat ground (the maintainer, 2026-12-12: no cliff, "a flat surface where
 // the trees stand on far into the distance ... fainter and fainter ... undurchdringlich"): the plateau runs on level
 // into it, rank behind rank of bare stems from just behind the fence, each paler, until only the fog is left; their
@@ -53,12 +53,12 @@ float vBough(float across, float y, vec4 b, float thick) {
   return max(bough, max(-reach, reach - b.w)) + (1.0 - abs(b.x)) * 1e3;
 }
 
-// one dead stem of the wood ([Wood]'s cards), one of its rank [i] at [r] m round the stage's middle: at [x] m
+// one dead stem of the wood ([Woods]'s cards), one of its rank [i] at [r] m round the stage's middle: at [x] m
 // across from its foot and [y] m up its card, [world] that point; its light times how much of the pixel it covers, and
 // that cover. Tall, their tops out of every camera's sight, so only the stems are seen, as standing before a forest
 // (the maintainer, 2026-12-12: "much taller ... and a bit denser ... you only see the stems not the crowns ... some
 // more branches, not a lot, some")
-// Its own numbers come from its card's corners ([Wood]'s CARD_VERTEX): [size] how wide it is and how it leans, [b0] to
+// Its own numbers come from its card's corners ([Woods]'s CARD_VERTEX): [size] how wide it is and how it leans, [b0] to
 // [b2] and [thick] its branches (vBough)
 vec4 vStem(vec3 world, float x, float y, float px, float i, float r, vec2 size, vec4 b0, vec4 b1, vec4 b2, vec3 thick) {
   float flare = 1.0 + 0.6 * exp(-max(y, 0.0) * 0.8);
@@ -103,7 +103,7 @@ vec4 vStem(vec3 world, float x, float y, float px, float i, float r, vec2 size, 
 // drooping tiers, a broader fir with level ones, or an old one, sparse, a tier gone here and there, its top often
 // broken off; its tiers, their reach to either side, its lean and its bare foot its own
 // ([crown]: how wide, how many tiers, how they droop, its lean; [trunk]: from where to where the crown reaches,
-// whether it is old, its tone: worked out at its card's corners, [Wood]'s CARD_VERTEX); [px] a pixel's size there
+// whether it is old, its tone: worked out at its card's corners, [Woods]'s CARD_VERTEX); [px] a pixel's size there
 float vFir(float x, float y, float h, vec2 id, float cell, float px, vec4 crown, vec4 trunk) {
   float wide = crown.x;
   float tiers = crown.y;
@@ -157,7 +157,7 @@ float vFir(float x, float y, float h, vec2 id, float cell, float px, vec4 crown,
   return d;
 }
 
-// one conifer of the wood ([Wood]'s cards), the [id]th of its rank [i] at [r] m, [h] m tall, in a cell [cell] m wide:
+// one conifer of the wood ([Woods]'s cards), the [id]th of its rank [i] at [r] m, [h] m tall, in a cell [cell] m wide:
 // at [x] m across from its foot and [y] m up its card, [world] that point; its light times how much of the pixel it
 // covers, and that cover. The maintainer, 2026-12-12, from the stage toward the audience: "it would be fine to see
 // full trees ... the conifers ... in different rows and some taller behind the first row ... fake depth ... trees
@@ -183,8 +183,8 @@ vec4 vFirCard(vec3 world, float x, float y, float px, float id, float i, float r
 }
 
 // the wood's own pass draws only its ground, level with the stage, all the way into the fog; the trees, the light
-// falling through them and the eyes between them are [Wood]'s, drawn over it far to near (KLANG-00516, step 2)
-vec3 vForestLand(vec3 eye, vec3 dir, vec3 sun, out float cover) {
+// falling through them and the eyes between them are [Woods]'s, drawn over it far to near (KLANG-00516, step 2)
+vec3 vWoodsLand(vec3 eye, vec3 dir, vec3 sun, out float cover) {
   cover = 0.0;
   if (dir.y < -0.0005) {
     cover = 1.0;

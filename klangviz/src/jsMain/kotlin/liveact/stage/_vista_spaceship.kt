@@ -14,7 +14,7 @@ import kotlin.math.atan2
 import kotlin.math.floor
 
 /**
- * The dome over the theatre afloat in space ([VistaLook.Space]): its radius round the stage's middle, in metres (wide
+ * The dome over the theatre afloat in space ([VistaLook.Spaceship]): its radius round the stage's middle, in metres (wide
  * enough that every camera stands inside it); how many ribs rise from its rim; each rib's half width, in metres; how
  * high up they end, in a ring, as an angle over the horizon from the middle (radians: the crown above stays open, the
  * sky always seen); and how bright the deck inside it is (its blue a little more).
@@ -80,25 +80,25 @@ internal const val DOME_HIGH = 0.5
 internal const val SUN_RAY = 0.35
 internal const val SUN_LIGHT = 0.42
 
-/** The planet in space ([VistaLook.Space]): how large it looks, its radius as an angle (radians). */
+/** The planet in space ([VistaLook.Spaceship]): how large it looks, its radius as an angle (radians). */
 internal const val PLANET = 0.25
 
-/** How often a shooting star may cross space ([VistaLook.Space]): one span in two of so many seconds has one. */
+/** How often a shooting star may cross space ([VistaLook.Spaceship]): one span in two of so many seconds has one. */
 internal const val METEOR = 9.0
 
 /**
  * Space's piece of [VISTA_GLSL] (KLANG-00550): the stars, the planet, the shooting stars and the dome with its deck
- * (`vSpaceLand`). Space has no [FarLand]: its pass draws it whole.
+ * (`vSpaceshipLand`). Space has no [FarLand]: its pass draws it whole.
  *
  * Cost: before the planet's noises were kept to its disc, some 1 ms a frame more than the red planet and the plain
  * frames before it (2026-12-29, the development machine, 1600 by 900, from the front by day).
  */
-internal val VISTA_SPACE_GLSL = """
+internal val VISTA_SPACESHIP_GLSL = """
 // 5: space all round, seen through the glass of a dome: indigo gas with gold dust in it, stars, a white dwarf
 // beside where the moon would be, a planet of pale gold cloud low on the left with another ship before it, a small moon,
 // now and then a shooting star; the dome's ribs, worn metal with thin warm running lights, rise from its rim
 // and end in a ring of light short of the top, the crown open (the sky always seen, no
-// roof), a lit bar at the foot from rib to rib; inside it a dark deck (VistaLook.Space)
+// roof), a lit bar at the foot from rib to rib; inside it a dark deck (VistaLook.Spaceship)
 // the gas, made once into the toolbox's picture (NEBULA_GLSL); the noise for the stars' random numbers
 $NOISE3_GLSL
 
@@ -302,7 +302,7 @@ vec4 vOuterRing(vec3 eye, vec3 dir, vec3 toDwarf) {
   return vec4(hull * band, band);
 }
 
-vec3 vSpaceLand(vec3 eye, vec3 dir, out float cover) {
+vec3 vSpaceshipLand(vec3 eye, vec3 dir, out float cover) {
   vec3 c = vNebulaAt(dir, uVistaTime);
   vec3 stars = vStarLayer(dir, 90.0, 0.93) + 0.5 * vStarLayer(dir, 220.0, 0.97) + 2.5 * vStarLayer(dir, 28.0, 0.985);
   c += (stars + vec3(0.9, 0.95, 1.0) * 1.5 * vMeteor(dir)) * (1.0 - 0.6 * clamp(length(c) * 3.0, 0.0, 1.0));

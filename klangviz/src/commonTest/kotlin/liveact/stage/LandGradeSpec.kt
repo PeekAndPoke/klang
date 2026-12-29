@@ -64,7 +64,7 @@ class LandGradeSpec : StringSpec({
             horizon = Triple(0.38, 0.255, 0.165), zenith = Triple(0.04, 0.058, 0.105), stars = 0.0, toward = -1.0, made = 0.0,
         )
 
-        for (look in listOf(VistaLook.Sea, VistaLook.Peaks, VistaLook.Forest, VistaLook.Abbey, VistaLook.Desert)) {
+        for (look in listOf(VistaLook.Ocean, VistaLook.Peaks, VistaLook.Woods, VistaLook.Ruins, VistaLook.Desert)) {
             val sky = LandGrade.of(look).of(day)
 
             // blue leads up there, red in the light along the horizon
@@ -76,12 +76,12 @@ class LandGradeSpec : StringSpec({
         }
 
         // the shadow theatre: blue leads in its mist too, and in the light along its horizon, a moon's
-        val twin = LandGrade.of(VistaLook.Twin).of(day)
+        val twin = LandGrade.of(VistaLook.ShadowTheatre).of(day)
 
         twin.mist.third shouldBeGreaterThan twin.mist.first
         twin.glow.third shouldBeGreaterThan 2 * twin.glow.first
 
-        for (look in listOf(VistaLook.Wall, VistaLook.Space, VistaLook.Tour)) {
+        for (look in listOf(VistaLook.Wall, VistaLook.Spaceship, VistaLook.Tour)) {
             LandGrade.of(look) shouldBe LandGrade.none
             LandGrade.of(look).of(day).low shouldBe day.horizon
         }

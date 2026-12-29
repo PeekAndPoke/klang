@@ -90,14 +90,14 @@ private const val WISP_DRIFT = 0.0027
 /**
  * Each land's own clouds, by its kind ([VistaLook.kind]): from what thickness of the picture a cloud begins (the
  * higher, the fewer clouds) and how much of the sky a whole cloud hides. The sea's are the ones the maintainer
- * judged (2026-12-20: "Clouds are fine like this"); the peaks, the forest and the abbey have the same, the desert
+ * judged (2026-12-20: "Clouds are fine like this"); the peaks, the woods and the ruins have the same, the desert
  * fewer and thinner, so its sky stays hot. Space and the shadow theatre have none.
  */
 private val CLOUDS_BY_LAND: Map<Int, Pair<Double, Double>> = mapOf(
-    VistaLook.Sea.kind to (0.47 to 0.85),
+    VistaLook.Ocean.kind to (0.47 to 0.85),
     VistaLook.Peaks.kind to (0.47 to 0.85),
-    VistaLook.Forest.kind to (0.47 to 0.85),
-    VistaLook.Abbey.kind to (0.47 to 0.85),
+    VistaLook.Woods.kind to (0.47 to 0.85),
+    VistaLook.Ruins.kind to (0.47 to 0.85),
     VistaLook.Desert.kind to (0.53 to 0.6),
 )
 

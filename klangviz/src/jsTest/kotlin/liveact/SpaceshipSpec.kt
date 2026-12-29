@@ -21,7 +21,7 @@ import kotlin.math.cos
 import kotlin.math.floor
 
 /** The dome in space: where the white dwarf stands among its ribs. */
-class SpaceSpec : StringSpec({
+class SpaceshipSpec : StringSpec({
 
     "the white dwarf stands as high as the moon, in a window: its disc and near glare clear of every rib" {
         val step = 2 * PI / RIBS

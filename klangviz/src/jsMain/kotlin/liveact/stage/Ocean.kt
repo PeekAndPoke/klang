@@ -19,15 +19,15 @@ import io.peekandpoke.kraft.addons.threejs.js.Vector2
 import kotlin.math.PI
 
 /**
- * The sea (`?vista=sea`) in the far scene, a [FarLand] (KLANG-00516, step 4c; its rocks and shore KLANG-00528): the
+ * The sea (`?vista=ocean`) in the far scene, a [FarLand] (KLANG-00516, step 4c; its rocks and shore KLANG-00528): the
  * water and the moon's path on it are the pass's (they have no outline of their own); round the plateau a shore runs
  * down to it ([SHORE_GLSL]: a dry turf, a bank of rock, a long beach of sand), the theatre's floor fading into it; the rocks standing in
  * the sea are bodies lit by the land's light ([SeaRocks]: a crag, an arch, boulders, skerries and headlands), and
  * the lighthouse on the crag turns its beam through the haze.
  */
-internal class Sea(uniforms: Uniforms) : FarLand {
+internal class Ocean(uniforms: Uniforms) : FarLand {
 
-    override val look = VistaLook.Sea
+    override val look = VistaLook.Ocean
 
     /** The rocks, all in one draw. */
     val rocks: Mesh
@@ -220,7 +220,7 @@ void main() {
   float turn = 6.2831853 * uVistaTime / ${BEAM_TURN.toFixed(1)};
   vec3 toEye = normalize(cameraPosition - foot);
   float facing = abs(dot(vec2(cos(turn), -sin(turn)), normalize(toEye.xz)));
-  c += lantern * vec3(1.0, 0.88, 0.6) * (0.6 + 6.0 * pow(facing, 80.0));
+  c += lantern * vec3(1.0, 0.95, 0.86) * (0.6 + 6.0 * pow(facing, 80.0));
   gl_FragColor = vec4(c, 1.0);
 }"""
 
@@ -243,7 +243,8 @@ void main() {
          * The beam's light in the haze: brightest near the lamp, fading out along it, soft at its edges (the more
          * straight on a face is seen, the more haze the look crosses); far brighter at night than by day (the
          * maintainer, 2026-12-16: "much fainter", then "It does not need to be too much fainter. It is almost good
-         * like this": two thirds of what it first was).
+         * like this": two thirds of what it first was). A warm yellow until 2026-12-29 (the maintainer: "that yellow
+         * somehow sticks out the wrong way").
          */
         private val BEAM_FRAGMENT = """
 ${Fence.SUN_GLOW}
@@ -256,7 +257,9 @@ void main() {
   float through = abs(dot(n, toEye));
   float dark = 1.0 - clamp(dot(uSkyLow, vec3(0.3, 0.55, 0.15)) * 2.5, 0.0, 1.0);
   float fade = pow(1.0 - vAlong, 2.0) * smoothstep(0.0, 0.02, vAlong);
-  vec3 c = vec3(1.0, 0.9, 0.7) * through * through * fade * (0.03 + 0.15 * dark);
+  // (what is seen is the haze it lights, so it takes the sky's own hue, half and half with white)
+  vec3 hue = uSkyLow / max(dot(uSkyLow, vec3(0.3, 0.55, 0.15)), 1e-3);
+  vec3 c = mix(vec3(1.0), min(hue, vec3(2.0)), 0.5) * through * through * fade * (0.025 + 0.12 * dark);
   // it covers as much as it shines, so the band round the audience shows it as the wall does (PlaceBand divides the
   // light by the cover)
   gl_FragColor = vec4(c, min(max(c.r, max(c.g, c.b)), 1.0));

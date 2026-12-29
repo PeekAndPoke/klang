@@ -351,7 +351,7 @@ class StoneTheatre(scene: Scene, time: Uniform<Double>, level: Uniform<Double>, 
          * The theatre's stone, each piece where it stands: the flat ground before the slope, the lower and the upper
          * tier, the wall behind the walkway, the rim wall behind the last row and, with [ends], the stands' two ends
          * stepping down toward the fence; each drawn with what [shader] makes of its fragment code. The theatre builds
-         * itself of these, and the shadow theatre behind the fence its mirrored half (`stage/Twin.kt`, KLANG-00565),
+         * itself of these, and the shadow theatre behind the fence its mirrored half (`stage/ShadowTheatre.kt`, KLANG-00565),
          * which needs no ends: the two halves close the circle.
          */
         internal fun stones(ends: Boolean, shader: (fragment: String) -> Material): List<Mesh> {
@@ -503,13 +503,13 @@ class StoneTheatre(scene: Scene, time: Uniform<Double>, level: Uniform<Double>, 
 
         /**
          * The shadow theatre's mist: its colour as shares of the land's mist's brightness, how thick it gets, and from
-         * where to where it thickens, in metres from the stage's middle ([TWIN_MIST_GLSL]).
+         * where to where it thickens, in metres from the stage's middle ([SHADOW_THEATRE_MIST_GLSL]).
          */
-        val TWIN_MIST = listOf(0.30, 0.42, 0.62)
-        const val TWIN_MIST_SKY = 0.5
-        const val TWIN_MISTY = 0.92
-        const val TWIN_MIST_FROM = 26.0
-        const val TWIN_MIST_TO = 82.0
+        val SHADOW_THEATRE_MIST = listOf(0.30, 0.42, 0.62)
+        const val SHADOW_THEATRE_MIST_SKY = 0.5
+        const val SHADOW_THEATRE_MISTY = 0.92
+        const val SHADOW_THEATRE_MIST_FROM = 26.0
+        const val SHADOW_THEATRE_MIST_TO = 82.0
 
         /**
          * The shadow theatre's mist (the maintainer, 2026-12-19, of what could surround it: the surroundings as dark
@@ -518,12 +518,14 @@ class StoneTheatre(scene: Scene, time: Uniform<Double>, level: Uniform<Double>, 
          * declared by whoever takes this), and how deep in it a place [off] m from the stage's middle
          * lies: none over the lower rows, most of all behind the rim, where the horizon's shapes stand.
          */
-        internal val TWIN_MIST_GLSL = """
-  vec3 twinMist() {
-    return mix(dot(uVistaMist, vec3(0.3333)) * vec3(${TWIN_MIST.joinToString { it.toFixed(2) }}), uSkyLow, ${TWIN_MIST_SKY.toFixed(2)});
+        internal val SHADOW_THEATRE_MIST_GLSL = """
+  vec3 coldMist() {
+    vec3 cold = dot(uVistaMist, vec3(0.3333)) * vec3(${SHADOW_THEATRE_MIST.joinToString { it.toFixed(2) }});
+    return mix(cold, uSkyLow, ${SHADOW_THEATRE_MIST_SKY.toFixed(2)});
   }
-  float twinMisty(float off) {
-    return ${TWIN_MISTY.toFixed(2)} * smoothstep(${TWIN_MIST_FROM.toFixed(1)}, ${TWIN_MIST_TO.toFixed(1)}, off);
+  float coldMisty(float off) {
+    float thick = smoothstep(${SHADOW_THEATRE_MIST_FROM.toFixed(1)}, ${SHADOW_THEATRE_MIST_TO.toFixed(1)}, off);
+    return ${SHADOW_THEATRE_MISTY.toFixed(2)} * thick;
   }"""
 
         /**
@@ -531,9 +533,9 @@ class StoneTheatre(scene: Scene, time: Uniform<Double>, level: Uniform<Double>, 
          * it keeps of red, green and blue, so it stands cold beside the theatre; and how much deeper its darks lie
          * (a power on its colour: 1 as the theatre's, which reads milky in the far picture).
          */
-        const val TWIN_DEEP = 1.3
-        const val TWIN_COLOUR = 0.6
-        val TWIN_COLD = listOf(0.75, 0.95, 1.3)
+        const val SHADOW_THEATRE_DEEP = 1.3
+        const val SHADOW_THEATRE_COLOUR = 0.6
+        val SHADOW_THEATRE_COLD = listOf(0.75, 0.95, 1.3)
 
         /** How much of what is round it the stone mirrors, at most (looking along it). */
         const val SHINE = 0.45
@@ -542,10 +544,10 @@ class StoneTheatre(scene: Scene, time: Uniform<Double>, level: Uniform<Double>, 
         const val UNDER_CROWD = 0.35
 
         /** The cold lights' light on the heads of the shadow theatre's crowd, before the theatre's cold grade. */
-        private val TWIN_HEADS = listOf(0.020, 0.034, 0.060)
+        private val SHADOW_THEATRE_HEADS = listOf(0.020, 0.034, 0.060)
 
         /** How much of the cold flames' light shows where the shadow theatre's crowd stands (the theatre's own: 0.5). */
-        private const val TWIN_MASS = 0.2
+        private const val SHADOW_THEATRE_MASS = 0.2
 
         /** How much it mirrors seen straight on, as a share of that: between polished stone (0.04) and the stage's mirror. */
         const val METAL = 0.35
@@ -599,28 +601,28 @@ class StoneTheatre(scene: Scene, time: Uniform<Double>, level: Uniform<Double>, 
   // exactly the dark's colour, as the dark itself is drawn, so the edges do not show
   const vec3 DARK = vec3(2.0, 3.0, 8.0) / 255.0;
   float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
-  // The shadow theatre (TWIN, `stage/Twin.kt`, KLANG-00565): this theatre's other half, mirrored along z behind the
+  // The shadow theatre (SHADOW_THEATRE, `stage/ShadowTheatre.kt`, KLANG-00565): this theatre's other half, mirrored along z behind the
   // fence to close the circle, in cold colours, its crowd only their cold lights. Its stone is this code, so the
   // two halves match: [own] turns a direction or a place of the world into the theatre's own (mirrored for the twin),
   // [drawn] grades its colour cold
   // for the far picture (the theatre's own colours go to the screen as they are)
-#ifdef TWIN
+#ifdef SHADOW_THEATRE
   uniform vec3 uVistaMist, uSkyLow;
-  $TWIN_MIST_GLSL
+  $SHADOW_THEATRE_MIST_GLSL
 #endif
   vec3 own(vec3 world) {
-#ifdef TWIN
+#ifdef SHADOW_THEATRE
     world.z = -world.z;
 #endif
     return world;
   }
   vec3 drawn(vec3 c) {
-#ifdef TWIN
+#ifdef SHADOW_THEATRE
     float grey = dot(c, vec3(0.2126, 0.7152, 0.0722));
-    c = mix(vec3(grey), c, ${TWIN_COLOUR.toFixed(2)}) * vec3(${TWIN_COLD.joinToString { it.toFixed(2) }});
-    c = pow(max(c, 0.0), vec3(${TWIN_DEEP.toFixed(2)}));
+    c = mix(vec3(grey), c, ${SHADOW_THEATRE_COLOUR.toFixed(2)}) * vec3(${SHADOW_THEATRE_COLD.joinToString { it.toFixed(2) }});
+    c = pow(max(c, 0.0), vec3(${SHADOW_THEATRE_DEEP.toFixed(2)}));
     // (and into the mist, the further from the stage)
-    return mix(c, twinMist(), twinMisty(length(vAt.xz)));
+    return mix(c, coldMist(), coldMisty(length(vAt.xz)));
 #else
     return c;
 #endif
@@ -753,16 +755,16 @@ $NUMBERS
     vec3 crowd = vec3(0.050, 0.030, 0.014) * (0.35 + 0.65 * grain) * clump + vec3(0.022, 0.026, 0.036) * edge;
     // the candle light reaches a little way onto the stairs from either side
     float spill = stair * (1.0 - smoothstep(0.0, 0.7, HALF_STAIR - across));
-#ifdef TWIN
-    // (the shadow theatre's crowd: a dark mass under its cold lights (Crowd's TWIN), their light faint and cold on
+#ifdef SHADOW_THEATRE
+    // (the shadow theatre's crowd: a dark mass under its cold lights (Crowd's SHADOW_THEATRE), their light faint and cold on
     // heads and shoulders, head by head; no warm candle light on the stone. The maintainer, 2026-12-20)
-    crowd = vec3(${TWIN_HEADS.joinToString { it.toFixed(3) }}) * (0.35 + 0.65 * grain) * clump + vec3(0.022, 0.026, 0.036) * edge;
+    crowd = vec3(${SHADOW_THEATRE_HEADS.joinToString { it.toFixed(3) }}) * (0.35 + 0.65 * grain) * clump + vec3(0.022, 0.026, 0.036) * edge;
 #else
     stone += vec3(0.040, 0.022, 0.008) * max(spill, walk * 0.5);
 #endif
-#ifdef TWIN
+#ifdef SHADOW_THEATRE
     // (a dark mass: they hide the lit stone they stand on, more than the theatre's own crowd does)
-    vec3 fire = firelight(off, angle, 0.0) * mix(${TWIN_MASS.toFixed(2)}, 1.0, way);
+    vec3 fire = firelight(off, angle, 0.0) * mix(${SHADOW_THEATRE_MASS.toFixed(2)}, 1.0, way);
 #else
     vec3 fire = firelight(off, angle, 0.0) * mix(0.5, 1.0, way);
 #endif
@@ -772,7 +774,7 @@ $NUMBERS
     stone = stone * 0.6 + shine;
     // below the crowd the same stone shines too, darker, between their feet (the maintainer, 2026-12-14: "paint
     // something similar but darker below the crowds")
-#ifndef TWIN
+#ifndef SHADOW_THEATRE
     crowd += shine * ${UNDER_CROWD.toFixed(2)};
 #endif
     // and the stone they stand on is paved: slabs a row deep and three places wide, each a little lighter or darker
@@ -785,7 +787,7 @@ $NUMBERS
     vec2 inSlab = fract(slabAt);
     float joint = smoothstep(0.0, 0.07, inSlab.x) * smoothstep(0.0, 0.04, inSlab.y);
     float paved = mix((0.6 + 0.8 * hash(floor(slabAt) + 31.0)) * joint, 0.9, clamp(fwidth(off) / ROWS * 1.5, 0.0, 1.0));
-#ifndef TWIN
+#ifndef SHADOW_THEATRE
     crowd += vec3(0.016, 0.018, 0.025) * paved;
     fire += goldEdge(off, along, fract((off - WALK) / STEP + 0.5)) * 0.5 * (1.0 - walk);
 #endif
@@ -957,10 +959,10 @@ $NUMBERS
         val FLAME_VERTEX = """
   attribute float seed;
   uniform float uSize;
-#ifdef TWIN
+#ifdef SHADOW_THEATRE
   uniform vec2 uLandSize;
   uniform vec3 uVistaMist, uSkyLow;
-  $TWIN_MIST_GLSL
+  $SHADOW_THEATRE_MIST_GLSL
   varying float vClear;
   // (how tall a flame is, in metres: the fires in the bowls name their own)
   #ifndef TALL
@@ -976,10 +978,10 @@ $NUMBERS
     vUpsideDown = step(viewMatrix[1][1], 0.0);
     vec4 mv = modelViewMatrix * vec4(position, 1.0);
     gl_Position = projectionMatrix * mv;
-#ifdef TWIN
+#ifdef SHADOW_THEATRE
     // (the shadow theatre's cold flames, in the far picture: as tall there, from the picture's own height; fainter
     // the deeper in the mist)
-    vClear = 1.0 - twinMisty(length(position.xz));
+    vClear = 1.0 - coldMisty(length(position.xz));
     gl_PointSize = max(2.0, projectionMatrix[1][1] * uLandSize.y * 0.5 * TALL / -mv.z);
 #else
     // the crowd's hand is about a tenth of a metre at uSize: a flame ${FLAME.toFixed(1)} m tall
@@ -993,7 +995,7 @@ $NUMBERS
   uniform float uTime, uLevel, uFlame;
   varying float vSeed;
   varying float vUpsideDown;
-#ifdef TWIN
+#ifdef SHADOW_THEATRE
   varying float vClear;
 #endif
   void main() {
@@ -1008,7 +1010,7 @@ $NUMBERS
     float core = (1.0 - smoothstep(0.0, 0.6, d)) * (1.0 - smoothstep(0.15, 0.55, y));
     vec3 colour = mix(vec3(1.0, 0.30, 0.05), vec3(1.0, 0.75, 0.32), core) * body * 1.7;
     colour += vec3(1.0, 0.40, 0.10) * exp(-length(q - vec2(0.0, 0.18)) * 7.0) * 0.30;
-#ifdef TWIN
+#ifdef SHADOW_THEATRE
     // (the shadow theatre's flame burns cold: the same fire, blue to pale; its cover in the far picture is its light)
     colour = mix(vec3(0.10, 0.32, 1.0), vec3(0.55, 0.85, 1.0), core) * body * 1.7;
     colour += vec3(0.12, 0.38, 1.0) * exp(-length(q - vec2(0.0, 0.18)) * 7.0) * 0.30;

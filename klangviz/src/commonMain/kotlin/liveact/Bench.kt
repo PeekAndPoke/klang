@@ -144,7 +144,7 @@ class Bench(
         fun lands(text: String?): List<VistaLook> {
             val all = VistaLook.entries.filter { it != VistaLook.Tour }
 
-            return all.filter { it.word == text }.ifEmpty { all }
+            return all.filter { it == VistaLook.named(text) }.ifEmpty { all }
         }
     }
 }

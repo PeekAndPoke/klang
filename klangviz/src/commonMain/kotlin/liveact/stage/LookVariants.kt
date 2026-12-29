@@ -58,7 +58,7 @@ data class LookVariants(
     fun nextWorld(): LookVariants = copy(world = WorldLook.entries[(world.ordinal + 1) % WorldLook.entries.size])
 
     /**
-     * The next land behind the fence (the wall, the sea, the peaks, the forest, the abbey, space, the desert, the tour), after the
+     * The next land behind the fence (the wall, each of the lands, the tour), after the
      * tour the wall again (the maintainer, 2026-12-12: "a hotkey to toggle the scenery").
      */
     fun nextVista(): LookVariants = copy(vista = VistaLook.entries[(vista.ordinal + 1) % VistaLook.entries.size])
@@ -222,7 +222,7 @@ data class LookVariants(
         /**
          * The variants the address asks for (`?stage=mesh`, `?floor=mirror`, `?haze=parts`, `?eyes=shadow`,
          * `?skin=lacquer`, `?world=night`, `?ghosts=red`, `?underworld=on`, `?around=ruins`,
-         * `?theatre=tiers`, `?vista=sea`), each over the look as made, or with `?look=new` over [NEW]
+         * `?theatre=tiers`, `?vista=ocean`), each over the look as made, or with `?look=new` over [NEW]
          * (`?look=new&world=night`: the new look at night). A variant's switch counts where it is given at all, also
          * empty or with another word (`?look=new&stage` is the wall).
          */

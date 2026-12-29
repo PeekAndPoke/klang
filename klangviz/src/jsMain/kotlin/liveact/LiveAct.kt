@@ -71,7 +71,7 @@ import kotlin.math.sqrt
 
 /**
  * The live act: the band Notstrom on its stage, playing [show]'s song by its [score] (who plays what, and where each
- * one stands), as the page's [switches] ask (`?vista=sea&still`, [Switch]: read once, here, into plain values).
+ * one stands), as the page's [switches] ask (`?vista=ocean&still`, [Switch]: read once, here, into plain values).
  *
  * [models] is the address of the folder that holds the figures (ending in a slash); [version] the figures' release,
  * asked for with each file (a release's figures may be cached for long, and a new release asks anew). The music is

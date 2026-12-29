@@ -172,17 +172,17 @@ class Around(private val scene: Scene) {
     }
 
     /**
-     * Hands the horizon to the shadow theatre ([Twin], KLANG-00565), which draws it once more behind its own rim, as
+     * Hands the horizon to the shadow theatre ([ShadowTheatre], KLANG-00565), which draws it once more behind its own rim, as
      * dark shapes in its mist: its pictures (near and deep rows), which surrounding is shown and how far, under
-     * [Twin]'s names [into] the lands' uniforms. The same objects each time, so it may be called every frame.
+     * [ShadowTheatre]'s names [into] the lands' uniforms. The same objects each time, so it may be called every frame.
      */
     internal fun shadow(into: Uniforms) {
         val lands = into.asDynamic()
 
-        lands[Twin.AROUND_NEAR] = farNear
-        lands[Twin.AROUND_DEEP] = farDeep
-        lands[Twin.AROUND_PICK] = picked
-        lands[Twin.AROUND_SHOWN] = shown
+        lands[ShadowTheatre.AROUND_NEAR] = farNear
+        lands[ShadowTheatre.AROUND_DEEP] = farDeep
+        lands[ShadowTheatre.AROUND_PICK] = picked
+        lands[ShadowTheatre.AROUND_SHOWN] = shown
     }
 
     /** Shows the shapes beside the stage ([visible]: the fence stands) or hides them (the wall stands before them). */
@@ -485,7 +485,7 @@ class Around(private val scene: Scene) {
          * stadium slightly wave in the wind?"): how far, in metres along the band, a shape leans at [along] m along it
          * and at the share [up] of the band's height, at the time [t]; [shift] sets a row apart from the others.
          * Nothing at the foot, [WIND] m at the very top; each stretch of some tens of metres in its own slow time, and a gust
-         * that travels along the band. The shadow theatre's shapes wave by the same ([Twin]).
+         * that travels along the band. The shadow theatre's shapes wave by the same ([ShadowTheatre]).
          */
         internal val WIND_GLSL = """
   float windSway(float along, float up, float t, float shift) {

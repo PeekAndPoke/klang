@@ -7,6 +7,7 @@ package io.peekandpoke.klang.viz.liveact.stage
 
 import io.peekandpoke.klang.viz.liveact.Three
 import io.peekandpoke.klang.viz.liveact.theatre.Sky
+import io.peekandpoke.klang.viz.liveact.hash01
 import io.peekandpoke.klang.viz.liveact.toFixed
 import io.peekandpoke.klang.workshop.threejs.Uniforms
 import io.peekandpoke.klang.workshop.threejs.createBufferGeometry
@@ -22,25 +23,29 @@ import kotlin.math.sin
 import kotlin.math.sqrt
 
 /**
- * The ruins (`?vista=abbey`) in the far scene, a [FarLand] (KLANG-00516, step 4d): what is left of a very old Roman
+ * The ruins (`?vista=ruins`) in the far scene, a [FarLand] (KLANG-00516, step 4d): what is left of a very old Roman
  * theatre, claimed back by the meadow. Built after the style guide's levels (`klangviz/ref/style.md`; 2026-12-29, till
- * then an abbey's west front with a pointed window, a flat card, hence the land's name):
+ * then an abbey's west front with a pointed window, a flat card):
  * 1. right outside: fallen drums, blocks and two carved stones in the grass ([stones], [carved], [grass]);
  * 2. the motif, left of the middle: the columns of the old stage front, a beam still on three of them ([stones]), and
  *    the tree that grew up between them ([tree]); opposite, low, a curve of the old seats;
  * 3. and 4. on a ring all round ([hills]): a dark slope with cypresses and pines in groups, a low aqueduct, two ranges
  *    of hills, each paler, the last one in the horizon's light.
  *
- * The meadow itself is the pass's (`_vista_abbey.kt`). No arch hangs in the air (the maintainer: "I really do not like
+ * What moves (the maintainer, 2026-12-29: every land has "a few elements that 'move'"): fireflies over the meadow
+ * ([flies]), seen at once by night and at dusk and pale by day; the grass, and the great tree, which leans a little in the
+ * wind that moves the trees round the audience (`Around.WIND_GLSL`), found on a second look.
+ *
+ * The meadow itself is the pass's (`_vista_ruins.kt`). No arch hangs in the air (the maintainer: "I really do not like
  * the overhanging arches").
  *
- * Cost: six meshes, some 3000 triangles; the hills' ring some 26 noises for a pixel, a pixel of the grass a dozen
- * hashes on each of four strips over each other, a pixel of the tree's card some dozen ellipses. Nothing by the
- * frame.
+ * Cost: seven meshes, some 3000 triangles; the hills' ring some 26 noises for a pixel, a pixel of the grass a dozen
+ * hashes on each of four strips over each other, a pixel of the tree's card some dozen ellipses; the fireflies are
+ * [FLY_COUNT] small cards, most of them dark and then not drawn at all. Nothing by the frame.
  */
-internal class Abbey(uniforms: Uniforms) : FarLand {
+internal class Ruins(uniforms: Uniforms) : FarLand {
 
-    override val look = VistaLook.Abbey
+    override val look = VistaLook.Ruins
 
     /** The hills all round, [HILLS_R] m out. */
     val hills: Mesh
@@ -56,6 +61,9 @@ internal class Abbey(uniforms: Uniforms) : FarLand {
 
     /** The grass, strips across the view, far to near. */
     val grass: Mesh
+
+    /** The fireflies over the meadow ([FLIES]). */
+    val flies: Mesh
 
     init {
         val hillLook = farMaterial(
@@ -98,9 +106,16 @@ internal class Abbey(uniforms: Uniforms) : FarLand {
         grass = Three.addon.createMesh(farMerged(strips), grassLook)
         grass.frustumCulled = false
         grass.renderOrder = 3
+
+        val fliesLook = farMaterial(uniforms = uniforms, look = look, vertex = FLIES_VERTEX, fragment = FLIES_FRAGMENT, draw = FarDraw.ADD)
+
+        flies = Three.addon.createMesh(fliesCards(), fliesLook)
+        // (its corners are moved by the vertex shader)
+        flies.frustumCulled = false
+        flies.renderOrder = 4
     }
 
-    override val things = listOf(hills, stones, tree, grass) + carved
+    override val things = listOf(hills, stones, tree, grass, flies) + carved
 
     companion object {
         /** How far out the hills stand, in metres, all round the stage's middle, and how high their card is. */
@@ -133,6 +148,9 @@ internal class Abbey(uniforms: Uniforms) : FarLand {
         private const val TREE_Z = -48.5
         private const val TREE_WIDE = 22.0
         private const val TREE_HIGH = 19.0
+
+        /** How much more than the trees round the audience the great tree leans in the wind: it stands farther off. */
+        private const val TREE_WIND = 1.6
 
         /** The grass' strips: how far behind the stage each stands (far to near), how wide and how high, in metres. */
         private val GRASS_Z = listOf(-43.0, -31.0, -22.0, -16.0)
@@ -370,6 +388,7 @@ void main() {
         private val TREE_FRAGMENT = """
 ${Fence.SUN_GLOW}
 $VISTA_GLSL
+${Around.WIND_GLSL}
 varying vec3 vWorld;
 varying vec3 vOwn;
 // how far [p] lies from a limb from [a] to [b], [ra] thick at its foot and [rb] at its end
@@ -380,6 +399,8 @@ float tLimb(vec2 p, vec2 a, vec2 b, float ra, float rb) {
 }
 void main() {
   vec2 p = vec2(vOwn.x, vOwn.y + ${(TREE_HIGH / 2).toFixed(2)});
+  // (the wind leans all of it, the more the higher; the crown's masses stir each in its own time)
+  p.x += ${TREE_WIND.toFixed(1)} * windSway(0.0, clamp(p.y / ${TREE_HIGH.toFixed(1)}, 0.0, 1.0), uVistaTime, 5.0);
   float bend = 0.35 * (vNoise(p * 0.5) - 0.5);
   vec2 q = p + vec2(bend, 0.0);
   float limb = tLimb(q, vec2(0.0, -0.5), vec2(-0.5, 4.2), 1.15, 0.72);
@@ -398,7 +419,8 @@ void main() {
   vec4 crown[${CROWN.size}];
 $CROWN_GLSL
   for (int i = 0; i < ${CROWN.size}; i++) {
-    vec2 o = (p - crown[i].xy) / crown[i].zw;
+    vec2 stir = vec2(0.16, 0.07) * sin(uVistaTime * vec2(0.71, 0.93) + float(i) * vec2(1.9, 2.7));
+    vec2 o = (p - crown[i].xy + stir) / crown[i].zw;
     float cover = vCover((length(o) - 1.0) * crown[i].w + leaf * 0.7);
     float lit = dot(o, vec2(0.72, 0.62)) + 0.55 * leaf;
     vec3 leaves = vec3(0.13, 0.17, 0.12) * cool * (0.8 + 0.5 * step(-0.35, lit));
@@ -425,7 +447,9 @@ float gBlades(float x, float y, float wide, float seed, float tall) {
   float cell = floor(x / wide);
   float h = vHash(vec2(cell, seed));
   float high = tall * (0.45 + 0.55 * h);
-  float lean = (vHash(vec2(cell, seed + 4.0)) - 0.5) * 0.6 + 0.12 * sin(uVistaTime * 0.7 + x * 0.35 + seed);
+  // (the wind runs over the meadow in waves, a gust now and then; with a blade's own lean never past its place)
+  float wind = sin(uVistaTime * 1.1 - x * 0.16 + seed) * (0.6 + 0.4 * sin(uVistaTime * 0.23 - x * 0.03));
+  float lean = (vHash(vec2(cell, seed + 4.0)) - 0.5) * 0.3 + 0.08 + 0.18 * wind;
   // (its tip within its own place, or it is cut off there)
   float mid = (cell + 0.5) * wide + lean * wide * 1.2 * (y / high) * (y / high);
   return vCover(max(abs(x - mid) - 0.42 * wide * (1.0 - y / high), y - high));
@@ -448,6 +472,91 @@ void main() {
   float t = length(way);
   c = mix(c, vHaze(way, vSun(), t, 400.0), vMisty(t, 420.0));
   gl_FragColor = vec4(c * k, k);
+}"""
+
+        /**
+         * The fireflies: how many, and between which places over the meadow they keep, in metres (across, up, behind the
+         * stage); how far each wanders from its own place at most, a little less up and down.
+         */
+        const val FLY_COUNT = 72
+        val FLY_ACROSS = -40.0..40.0
+        val FLY_UP = 0.8..2.8
+        val FLY_BACK = -45.0..-17.0
+        const val FLY_WANDER = 2.4
+        const val FLY_WANDER_UP = 0.6
+
+        /** A firefly's own place, and a number of its own (0 to 1) its way and its flashes go by. */
+        internal class Fly(val x: Double, val y: Double, val z: Double, val own: Double)
+
+        /** The fireflies' places, the same in every show; closer together toward the ground, where the grass is. */
+        internal val FLIES: List<Fly> = List(FLY_COUNT) { i ->
+            fun between(range: ClosedFloatingPointRange<Double>, share: Double): Double =
+                range.start + (range.endInclusive - range.start) * share
+
+            val low = hash01(i * 5.3 + 2.0)
+
+            Fly(
+                x = between(range = FLY_ACROSS, share = hash01(i * 3.7 + 0.4)),
+                y = between(range = FLY_UP, share = low * low),
+                z = between(range = FLY_BACK, share = hash01(i * 7.1 + 5.0)),
+                own = hash01(i * 11.9 + 9.0),
+            )
+        }
+
+        /** The fireflies as one geometry: a card of two triangles each, its corners all at its place, `aFly` which corner it is. */
+        private fun fliesCards(): BufferGeometry {
+            val position = ArrayList<Double>()
+            val fly = ArrayList<Double>()
+
+            for (one in FLIES) {
+                for ((across, up) in listOf(-1.0 to -1.0, 1.0 to -1.0, 1.0 to 1.0, -1.0 to -1.0, 1.0 to 1.0, -1.0 to 1.0)) {
+                    position.addAll(listOf(one.x, one.y, one.z))
+                    fly.addAll(listOf(across, up, one.own))
+                }
+            }
+
+            return Three.addon.createBufferGeometry().also {
+                it.setAttribute("position", Three.addon.createFloat32Attribute(position.toTypedArray(), 3))
+                it.setAttribute("aFly", Three.addon.createFloat32Attribute(fly.toTypedArray(), 3))
+            }
+        }
+
+        /**
+         * A firefly: it wanders slowly round its place and flashes in a time of its own, up quickly and slowly down, dark
+         * for most of it (its card shrunk to nothing then, so no pixel is paid for). Its card turned to the eye, and never
+         * smaller than a few pixels, so the stadium sees it too.
+         */
+        private val FLIES_VERTEX = """
+attribute vec3 aFly;
+uniform float uVistaTime;
+varying vec2 vAt;
+varying float vLight;
+void main() {
+  float own = aFly.z * 61.0;
+  float t = uVistaTime;
+  vec3 at = position;
+  at.x += ${FLY_WANDER.toFixed(1)} * (0.7 * sin(t * 0.23 + own) + 0.3 * sin(t * 0.61 + own * 2.3));
+  at.y += ${FLY_WANDER_UP.toFixed(1)} * (0.7 * sin(t * 0.37 + own * 1.7) + 0.3 * sin(t * 0.83 + own * 3.1));
+  at.z += ${FLY_WANDER.toFixed(1)} * (0.7 * cos(t * 0.19 + own * 1.3) + 0.3 * cos(t * 0.53 + own * 2.9));
+  float period = 5.0 + 5.0 * fract(own * 0.77);
+  float f = fract(t / period + fract(own * 0.31));
+  vLight = smoothstep(0.0, 0.07, f) * (1.0 - smoothstep(0.11, 0.42, f));
+  vAt = aFly.xy;
+  vec4 seen = viewMatrix * vec4(at, 1.0);
+  seen.xy += aFly.xy * max(0.34, -seen.z * 0.007) * step(0.002, vLight);
+  gl_Position = projectionMatrix * seen;
+}"""
+
+        /** Its light: a small bright middle in a soft halo, yellow green; paler the brighter the sky is. */
+        private val FLIES_FRAGMENT = """
+uniform vec3 uSkyLow;
+varying vec2 vAt;
+varying float vLight;
+void main() {
+  float d = dot(vAt, vAt);
+  float k = max(exp(-d * 26.0) + 0.16 * exp(-d * 5.0) - 0.0012, 0.0) * vLight;
+  float dusk = 1.0 - 0.75 * smoothstep(0.10, 0.45, dot(uSkyLow, vec3(0.3, 0.55, 0.15)));
+  gl_FragColor = vec4(vec3(0.95, 1.0, 0.32) * 1.5 * k * dusk, 0.0);
 }"""
 
         /** The aqueduct on the hills' ring: how high its deck runs, how wide a bay is, from where to where along the ring; metres. */

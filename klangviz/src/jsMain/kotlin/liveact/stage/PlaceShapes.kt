@@ -35,7 +35,7 @@ internal class PlaceShapes(scene: Scene) {
     /** The shapes of each land, a group each. */
     private val byLand: Map<VistaLook, Group> = mapOf(
         VistaLook.Peaks to pair(material) { seed -> crag(seed, high = 17.0, wide = 6.5, narrow = 0.7, lean = 1.8) },
-        VistaLook.Sea to pair(material) { seed -> crag(seed, high = 26.0, wide = 7.5, narrow = 0.35, lean = 0.8) },
+        VistaLook.Ocean to pair(material) { seed -> crag(seed, high = 26.0, wide = 7.5, narrow = 0.35, lean = 0.8) },
     )
 
     init {

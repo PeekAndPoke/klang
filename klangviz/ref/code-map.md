@@ -51,7 +51,7 @@ The main ones:
 - Stage and theatre: `nosky`, `stage=mesh` (fence instead of wall), `floor=mirror`, `haze=parts`,
   `world=day|twilight|night|ember|ghosts|drift`,
   `ghosts=`, `drift=`, `opening=`, `underworld=on`, `around=forest|ruins|stones|turns|off`, `theatre=tiers`,
-  `crowd=eyes` (a trial), `vista=sea|peaks|forest|abbey|desert|twin|space|tour`.
+  `crowd=eyes` (a trial), `vista=ocean|peaks|woods|ruins|desert|shadow|ship|tour`.
 - `look=new`: all the new variants at once (`LookVariants.NEW`). Single switches beside it win. The app adds `dev`, `notest`.
 - Keys while the show plays: space and arrows (`ShowClock`); camera by hand q w e r t y u 1 to 7 9 a s d, 0 or Escape gives it back
   (`View`); f front lamp colours (`Lights`); o oversampling; g fog; m p h i l n v b turn a look variant; x flips old and new look
@@ -166,10 +166,10 @@ Pure: `LightPlan.kt` (back rigs, `Strobe`), `WorldLook.kt` (the worlds, `?world=
 `VistaNoise.kt`.
 Drawing: `Stage.kt` (`Stage`: builds and runs it all), `Wall.kt`, `Fence.kt`, `Riser.kt`, `GroundFog.kt`,
 `MirrorFloor.kt`, `Around.kt`, `PlaceBand.kt`, `PlaceShapes.kt`, `Toolbox.kt`, `FarScene.kt` (the land drawn once a
-picture), `FarLand.kt` (the lands' shared shape: `FarLand`, `farMaterial`, `FarRing`), one file per land (`Sea.kt`,
-`Peaks.kt`, `Wood.kt`, `Abbey.kt`, `Desert.kt`, `Twin.kt` with its wall and fires in `Balustrade.kt`), `ShadowSilhouette.kt`, `_around_painting.kt`, `_vista_painting.kt` (the
+picture), `FarLand.kt` (the lands' shared shape: `FarLand`, `farMaterial`, `FarRing`), one file per land (`Ocean.kt`,
+`Peaks.kt`, `Woods.kt`, `Ruins.kt`, `Desert.kt`, `ShadowTheatre.kt` with its wall and fires in `Balustrade.kt`), `ShadowSilhouette.kt`, `_around_painting.kt`, `_vista_painting.kt` (the
 vista's shared shader head, the switch `vLand` and `VISTA_GLSL` put together), and each land's piece of it beside
-(`_vista_sea.kt`, `_vista_peaks.kt`, `_vista_forest.kt`, `_vista_space.kt` with space's measures, `_vista_abbey.kt`,
+(`_vista_ocean.kt`, `_vista_peaks.kt`, `_vista_woods.kt`, `_vista_spaceship.kt` with space's measures, `_vista_ruins.kt`,
 `_vista_desert.kt`; the sea's with its water's, its surf's and its shore's measures).
 
 **theatre** (audience and sky). Pure: `CrowdPlaces.kt` (where the audience stands), `Sky.kt`, `TheatreTiers.kt` (`TheatreLook`),

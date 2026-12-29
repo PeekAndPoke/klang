@@ -13,7 +13,7 @@ import kotlin.math.sin
 import kotlin.math.sqrt
 
 /**
- * How an old dead tree is grown, in plain numbers (the forest's motif and the giants beside it; `stage/Wood.kt` makes
+ * How an old dead tree is grown, in plain numbers (the forest's motif and the giants beside it; `stage/Woods.kt` makes
  * meshes of them): a trunk that bends as it rises, branches that fork and bend the more the thinner they are, and roots
  * gripping the ground. A tree is a list of [Limb]s, each a piece of a tapering, [SIDES] sided branch, so its faces are
  * flat planes (`klangviz/ref/style.md`). Its foot stands at 0, 0, 0; y is up; every number is its [Tree.seed]'s.

@@ -22,7 +22,7 @@ the show" and waits (`WAITS`, default 28 s; 40 s lets the fog settle).
 
 - The maintainer's pair for a land (2026-12-15): `CAMS=front,stadium`, the band total and the FoH camera; send both for
   each land shown.
-- A land is the `vista=` switch: sea, peaks, forest, abbey, desert, twin (the shadow theatre), space, tour. Any other word leaves the wall closed.
+- A land is the `vista=` switch: ocean, peaks, woods, ruins, desert, shadow, ship, tour (the names: `scenery.md`; the old words still work). Any other word leaves the wall closed.
 - Cameras (`CAMS=a,b`): front, wide, crane, topdown, left, right, reverse (over the audience), stadium. With all eight
   it also makes `sheet-<land>.jpg`. `CAMQ='cam=x,y,z&at=x,y,z'` is a camera of your own.
 - `EXTRA='&front=1'` adds switches (`front=1`: the front lamp on, so the band's shadows fall on the back).
@@ -36,7 +36,7 @@ the show" and waits (`WAITS`, default 28 s; 40 s lets the fog settle).
 - It says when it starts and ends: nobody uses the browser on the machine meanwhile (it crashed when both ran,
   2026-12-15).
 
-Example: `CAMS=wide,reverse EXTRA='&front=1' WAITS=40 klangviz/tools/shots/shoot.sh $PWD/tmp/shots/a forest`.
+Example: `CAMS=wide,reverse EXTRA='&front=1' WAITS=40 klangviz/tools/shots/shoot.sh $PWD/tmp/shots/a woods`.
 
 ## Motion: a burst of frames
 
@@ -44,7 +44,7 @@ A still cannot show what lives in motion (a snap, a jolt), and in the notstrom a
 (a stopped show plays no notes, so the band only rests). `klangviz/tools/shots/burst.py` keeps every frame of one
 running show for a few seconds, through Chrome's screencast (about 60 a second), with app-shot's own server, Chrome and
 GPU lock: `taskset -c 0-<nproc/2 - 1> nice -n 19 ionice -c3 python3 klangviz/tools/shots/burst.py
-$PWD/tmp/<dir> 40 3 'seed=7&world=day&vista=sea&cam=-1.9,1.7,-1.9&at=0.1,1.3,-2.0'` (out dir, seconds after the
+$PWD/tmp/<dir> 40 3 'seed=7&world=day&vista=ocean&cam=-1.9,1.7,-1.9&at=0.1,1.3,-2.0'` (out dir, seconds after the
 start, seconds kept, the query). The frames are `f-<n>-<ms>.jpg`; lay every second or fourth on a contact sheet,
 cropped to what moves. Wucht from his right side: the `cam` and `at` above (KLANG-00524).
 

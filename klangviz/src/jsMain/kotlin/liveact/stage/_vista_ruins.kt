@@ -5,13 +5,13 @@
 
 package io.peekandpoke.klang.viz.liveact.stage
 
-/** The abbey's piece of [VISTA_GLSL] (KLANG-00550): the misty meadow (`vAbbeyLand`); the hills and the ruins are [Abbey]'s. */
-internal val VISTA_ABBEY_GLSL = """
-// 4: the abbey's land: the plateau running out into a misty meadow (the hills and the ruins are [Abbey]'s things)
+/** The ruins' piece of [VISTA_GLSL] (KLANG-00550): the misty meadow (`vRuinsLand`); the hills and the stones are [Ruins]'s. */
+internal val VISTA_RUINS_GLSL = """
+// 4: the ruins' land: the plateau running out into a misty meadow (the hills and the stones are [Ruins]'s things)
 // how thick the mist lies low over the meadow toward the horizon, all round
-float vAbbeyMist(vec3 dir) { return 0.30 * exp(-abs(dir.y) * 40.0); }
+float vRuinsMist(vec3 dir) { return 0.30 * exp(-abs(dir.y) * 40.0); }
 
-vec3 vAbbeyLand(vec3 eye, vec3 dir, vec3 sun, out float cover) {
+vec3 vRuinsLand(vec3 eye, vec3 dir, vec3 sun, out float cover) {
   cover = 0.0;
   if (dir.y < -0.0005) {
     cover = 1.0;
@@ -23,9 +23,9 @@ vec3 vAbbeyLand(vec3 eye, vec3 dir, vec3 sun, out float cover) {
     grass += vec3(0.30, 0.22, 0.10) * uLandGlow * 0.30 * smoothstep(0.35, 0.8, patch_) * exp(-at.x * at.x / 900.0);
     grass = mix(grass, vHaze(dir, sun, t, 400.0), vMisty(t, 260.0));
     // (the mist on the meadow only: the land never lights the theatre's floor, KLANG-00517)
-    return vFloorBeyond(t, at, grass + uVistaMist * vAbbeyMist(dir), 12.0, 2.0);
+    return vFloorBeyond(t, at, grass + uVistaMist * vRuinsMist(dir), 12.0, 2.0);
   }
   // (in the air over the meadow, all round: a veil, it covers as much as it shines, so the band and the wall agree)
-  cover = vAbbeyMist(dir);
+  cover = vRuinsMist(dir);
   return uVistaMist * cover;
 }"""

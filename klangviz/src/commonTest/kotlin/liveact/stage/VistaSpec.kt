@@ -27,15 +27,27 @@ private fun VistaOpening.passOn() {
 class VistaSpec : StringSpec({
 
     "the address asks for a land behind the fence; without it, or with an unknown one, the wall" {
-        VistaLook.of(Switches.parse("?vista=sea")) shouldBe VistaLook.Sea
-        VistaLook.of(Switches.parse("?vista=abbey")) shouldBe VistaLook.Abbey
+        VistaLook.of(Switches.parse("?vista=ocean")) shouldBe VistaLook.Ocean
+        VistaLook.of(Switches.parse("?vista=ruins")) shouldBe VistaLook.Ruins
         VistaLook.of(Switches.parse("?vista=moon")) shouldBe VistaLook.Wall
         VistaLook.of(Switches.parse("")) shouldBe VistaLook.Wall
-        LookVariants.of(Switches.parse("?vista=forest")).vista shouldBe VistaLook.Forest
+        LookVariants.of(Switches.parse("?vista=woods")).vista shouldBe VistaLook.Woods
         LookVariants.of(Switches.parse("")).vista shouldBe VistaLook.Wall
         LookVariants.of(Switches.parse("?look=new")).vista shouldBe VistaLook.Tour
-        LookVariants.of(Switches.parse("?look=new&vista=sea")).vista shouldBe VistaLook.Sea
+        LookVariants.of(Switches.parse("?look=new&vista=ocean")).vista shouldBe VistaLook.Ocean
         VistaLook.of(Switches.parse("?vista=tour")) shouldBe VistaLook.Tour
+    }
+
+    "the words of before still open their land" {
+        val old = mapOf(
+            "sea" to VistaLook.Ocean,
+            "forest" to VistaLook.Woods,
+            "abbey" to VistaLook.Ruins,
+            "twin" to VistaLook.ShadowTheatre,
+            "space" to VistaLook.Spaceship,
+        )
+
+        old.forEach { (word, land) -> VistaLook.of(Switches.parse("?vista=$word")) shouldBe land }
     }
 
     "the shader's numbers: the wall 0, the lands 1 to 7, each its own; the tour none (-1)" {
@@ -49,9 +61,9 @@ class VistaSpec : StringSpec({
     }
 
     "space is on the tour, last, and has no surrounding of its own" {
-        VistaLook.of(Switches.parse("?vista=space")) shouldBe VistaLook.Space
-        VistaLook.LANDS.last() shouldBe VistaLook.Space
-        VistaLook.Space.around shouldBe null
+        VistaLook.of(Switches.parse("?vista=ship")) shouldBe VistaLook.Spaceship
+        VistaLook.LANDS.last() shouldBe VistaLook.Spaceship
+        VistaLook.Spaceship.around shouldBe null
     }
 
     "the wall opens evenly in six seconds and closes as evenly, never past open or closed" {
@@ -81,7 +93,7 @@ class VistaSpec : StringSpec({
     }
 
     "a land asked for by the address is open from the first frame; none, the wall stays closed" {
-        VistaOpening().follow(chosen = VistaLook.Sea, dt = 0.016) shouldBe 1.0
+        VistaOpening().follow(chosen = VistaLook.Ocean, dt = 0.016) shouldBe 1.0
         VistaOpening().follow(chosen = VistaLook.Wall, dt = 0.016) shouldBe 0.0
     }
 
@@ -130,17 +142,17 @@ class VistaSpec : StringSpec({
         val tour = VistaOpening()
 
         tour.follow(chosen = VistaLook.Tour, dt = 0.016, veil = 0.0) shouldBe 1.0
-        tour.shown shouldBe VistaLook.Sea
+        tour.shown shouldBe VistaLook.Ocean
         // thick, but not all the way: the land stays, nothing waits
         tour.follow(chosen = VistaLook.Tour, dt = 0.0, veil = 0.95) shouldBe 1.0
-        tour.shown shouldBe VistaLook.Sea
+        tour.shown shouldBe VistaLook.Ocean
         tour.changing shouldBe false
         // all the way: the next waits, and the wall closes over the sea (6 s), which stays till it is shut
         tour.follow(chosen = VistaLook.Tour, dt = 3.0, veil = 1.0) shouldBe (0.5 plusOrMinus 1e-12)
-        tour.shown shouldBe VistaLook.Sea
+        tour.shown shouldBe VistaLook.Ocean
         tour.waiting shouldBe VistaLook.Peaks
         tour.follow(chosen = VistaLook.Tour, dt = 3.0, veil = 1.0) shouldBe 0.0
-        tour.shown shouldBe VistaLook.Sea
+        tour.shown shouldBe VistaLook.Ocean
         // shut: the peaks, and the wall opens onto them
         tour.follow(chosen = VistaLook.Tour, dt = 3.0, veil = 1.0) shouldBe (0.5 plusOrMinus 1e-12)
         tour.shown shouldBe VistaLook.Peaks
@@ -152,7 +164,9 @@ class VistaSpec : StringSpec({
         tour.shown shouldBe VistaLook.Peaks
         tour.changing shouldBe false
         // seen through thin fog, then hidden: the next, and after the last the first again
-        for (next in listOf(VistaLook.Forest, VistaLook.Abbey, VistaLook.Desert, VistaLook.Twin, VistaLook.Space, VistaLook.Sea)) {
+        val nexts = VistaLook.LANDS.drop(2) + VistaLook.LANDS.first()
+
+        for (next in nexts) {
             tour.passOn()
             tour.shown shouldBe next
             tour.open shouldBe 1.0
@@ -162,30 +176,30 @@ class VistaSpec : StringSpec({
     "a land chosen while another is open: the wall closes over it, the land changes once it is shut, the wall opens" {
         val wall = VistaOpening()
 
-        wall.follow(chosen = VistaLook.Sea, dt = 0.016) shouldBe 1.0
+        wall.follow(chosen = VistaLook.Ocean, dt = 0.016) shouldBe 1.0
         // the forest chosen: the sea stays while the wall closes (6 s), thick fog or not
-        wall.follow(chosen = VistaLook.Forest, dt = 1.5, veil = 1.0) shouldBe (0.75 plusOrMinus 1e-12)
-        wall.shown shouldBe VistaLook.Sea
-        wall.waiting shouldBe VistaLook.Forest
-        wall.follow(chosen = VistaLook.Forest, dt = 4.4, veil = 1.0) shouldBe (0.1 / 6.0 plusOrMinus 1e-12)
-        wall.shown shouldBe VistaLook.Sea
+        wall.follow(chosen = VistaLook.Woods, dt = 1.5, veil = 1.0) shouldBe (0.75 plusOrMinus 1e-12)
+        wall.shown shouldBe VistaLook.Ocean
+        wall.waiting shouldBe VistaLook.Woods
+        wall.follow(chosen = VistaLook.Woods, dt = 4.4, veil = 1.0) shouldBe (0.1 / 6.0 plusOrMinus 1e-12)
+        wall.shown shouldBe VistaLook.Ocean
         // the frame it shuts still shows the sea; the next the forest, the wall opening onto it
-        wall.follow(chosen = VistaLook.Forest, dt = 0.2, veil = 1.0) shouldBe 0.0
-        wall.shown shouldBe VistaLook.Sea
-        wall.follow(chosen = VistaLook.Forest, dt = 1.5) shouldBe (0.25 plusOrMinus 1e-12)
-        wall.shown shouldBe VistaLook.Forest
+        wall.follow(chosen = VistaLook.Woods, dt = 0.2, veil = 1.0) shouldBe 0.0
+        wall.shown shouldBe VistaLook.Ocean
+        wall.follow(chosen = VistaLook.Woods, dt = 1.5) shouldBe (0.25 plusOrMinus 1e-12)
+        wall.shown shouldBe VistaLook.Woods
         wall.changing shouldBe false
-        wall.follow(chosen = VistaLook.Forest, dt = 4.5) shouldBe 1.0
-        wall.shown shouldBe VistaLook.Forest
+        wall.follow(chosen = VistaLook.Woods, dt = 4.5) shouldBe 1.0
+        wall.shown shouldBe VistaLook.Woods
     }
 
     "the land shown chosen again while the wall closes: nothing waits, it opens again from where it is" {
         val wall = VistaOpening()
 
-        wall.follow(chosen = VistaLook.Sea, dt = 0.016)
-        wall.follow(chosen = VistaLook.Forest, dt = 1.5) shouldBe (0.75 plusOrMinus 1e-12)
-        wall.follow(chosen = VistaLook.Sea, dt = 0.75) shouldBe (0.875 plusOrMinus 1e-12)
-        wall.shown shouldBe VistaLook.Sea
+        wall.follow(chosen = VistaLook.Ocean, dt = 0.016)
+        wall.follow(chosen = VistaLook.Woods, dt = 1.5) shouldBe (0.75 plusOrMinus 1e-12)
+        wall.follow(chosen = VistaLook.Ocean, dt = 0.75) shouldBe (0.875 plusOrMinus 1e-12)
+        wall.shown shouldBe VistaLook.Ocean
         wall.changing shouldBe false
     }
 
@@ -208,13 +222,13 @@ class VistaSpec : StringSpec({
         val tour = VistaOpening()
 
         tour.follow(chosen = VistaLook.Tour, dt = 0.016, veil = 1.0)
-        tour.shown shouldBe VistaLook.Sea
+        tour.shown shouldBe VistaLook.Ocean
 
         val pinned = VistaOpening()
 
-        pinned.follow(chosen = VistaLook.Forest, dt = 0.016, veil = 0.0)
-        pinned.follow(chosen = VistaLook.Forest, dt = 0.016, veil = 1.0)
-        pinned.shown shouldBe VistaLook.Forest
+        pinned.follow(chosen = VistaLook.Woods, dt = 0.016, veil = 0.0)
+        pinned.follow(chosen = VistaLook.Woods, dt = 0.016, veil = 1.0)
+        pinned.shown shouldBe VistaLook.Woods
     }
 
     "on the tour space gives way at the next wish for the shadows, not at the one it came with, through the closed wall" {
@@ -225,19 +239,19 @@ class VistaSpec : StringSpec({
         // on to space: each land seen through thin fog, then hidden (bounded, so a tour that stops fails, not hangs)
         var rounds = 0
 
-        while (tour.shown != VistaLook.Space && rounds < 20) {
+        while (tour.shown != VistaLook.Spaceship && rounds < 20) {
             tour.passOn()
             rounds++
         }
 
-        tour.shown shouldBe VistaLook.Space
+        tour.shown shouldBe VistaLook.Spaceship
 
         // the wish the change came with still stands as space is seen: space stays
         repeat(3) {
             tour.follow(chosen = VistaLook.Tour, dt = 0.016, veil = 0.0, shadows = 1.0)
         }
 
-        tour.shown shouldBe VistaLook.Space
+        tour.shown shouldBe VistaLook.Spaceship
         tour.changing shouldBe false
 
         // let go, and wished for anew: the next land waits, and the wall closes over space, the fog thin
@@ -245,20 +259,20 @@ class VistaSpec : StringSpec({
         tour.changing shouldBe false
         tour.follow(chosen = VistaLook.Tour, dt = 0.0, veil = 0.0, shadows = 0.6) shouldBe 1.0
         tour.changing shouldBe true
-        tour.waiting shouldBe VistaLook.Sea
+        tour.waiting shouldBe VistaLook.Ocean
         tour.follow(chosen = VistaLook.Tour, dt = 3.0, veil = 0.0, shadows = 0.6) shouldBe (0.5 plusOrMinus 1e-12)
-        tour.shown shouldBe VistaLook.Space
+        tour.shown shouldBe VistaLook.Spaceship
         tour.follow(chosen = VistaLook.Tour, dt = 3.0, veil = 0.0, shadows = 0.6) shouldBe 0.0
-        tour.shown shouldBe VistaLook.Space
+        tour.shown shouldBe VistaLook.Spaceship
         // shut: the sea, the wall opening onto it
         tour.follow(chosen = VistaLook.Tour, dt = 3.0, veil = 0.0, shadows = 0.6) shouldBe (0.5 plusOrMinus 1e-12)
-        tour.shown shouldBe VistaLook.Sea
+        tour.shown shouldBe VistaLook.Ocean
         tour.changing shouldBe false
 
         // a land with a screen moves on only by its fog, as before: a wish alone does nothing
         tour.follow(chosen = VistaLook.Tour, dt = 0.016, veil = 0.1, shadows = 0.0)
         tour.follow(chosen = VistaLook.Tour, dt = 0.016, veil = 0.1, shadows = 1.0)
-        tour.shown shouldBe VistaLook.Sea
+        tour.shown shouldBe VistaLook.Ocean
         tour.changing shouldBe false
     }
 
@@ -269,35 +283,35 @@ class VistaSpec : StringSpec({
 
         var rounds = 0
 
-        while (tour.shown != VistaLook.Space && rounds < 20) {
+        while (tour.shown != VistaLook.Spaceship && rounds < 20) {
             tour.passOn()
             rounds++
         }
 
-        tour.shown shouldBe VistaLook.Space
+        tour.shown shouldBe VistaLook.Spaceship
 
         // still in the thick fog it came in, not seen yet: the wish lapses and comes back
         tour.follow(chosen = VistaLook.Tour, dt = 0.016, veil = 0.9, shadows = 0.0)
         tour.follow(chosen = VistaLook.Tour, dt = 0.016, veil = 0.9, shadows = 1.0)
         tour.changing shouldBe false
         tour.follow(chosen = VistaLook.Tour, dt = 0.016, veil = 1.0, shadows = 1.0)
-        tour.shown shouldBe VistaLook.Space
+        tour.shown shouldBe VistaLook.Spaceship
     }
 
     "space chosen, not toured, stays whatever the shadows wish" {
         val space = VistaOpening()
 
-        space.follow(chosen = VistaLook.Space, dt = 0.016, veil = 0.0, shadows = 0.0)
-        space.follow(chosen = VistaLook.Space, dt = 0.016, veil = 0.0, shadows = 1.0)
-        space.follow(chosen = VistaLook.Space, dt = 0.016, veil = 1.0, shadows = 1.0)
-        space.shown shouldBe VistaLook.Space
+        space.follow(chosen = VistaLook.Spaceship, dt = 0.016, veil = 0.0, shadows = 0.0)
+        space.follow(chosen = VistaLook.Spaceship, dt = 0.016, veil = 0.0, shadows = 1.0)
+        space.follow(chosen = VistaLook.Spaceship, dt = 0.016, veil = 1.0, shadows = 1.0)
+        space.shown shouldBe VistaLook.Spaceship
         space.changing shouldBe false
     }
 
     "each land has the surrounding that belongs to it; the wall and the tour none" {
-        VistaLook.Forest.around shouldBe Surrounding.Forest
-        VistaLook.Abbey.around shouldBe Surrounding.Ruins
-        VistaLook.Sea.around shouldBe Surrounding.Stones
+        VistaLook.Woods.around shouldBe Surrounding.Forest
+        VistaLook.Ruins.around shouldBe Surrounding.Ruins
+        VistaLook.Ocean.around shouldBe Surrounding.Stones
         VistaLook.Peaks.around shouldBe Surrounding.Stones
         VistaLook.Wall.around shouldBe null
         VistaLook.Tour.around shouldBe null
@@ -337,10 +351,10 @@ class VistaSpec : StringSpec({
     }
 
     "on the space ship crystals glow at the aisles, in blue; every other land keeps its fire (KLANG-00526)" {
-        VistaLook.Space.lights shouldBe TheatreLights.BlueCrystals
-        VistaLook.Space.lights.crystals shouldBe Triple(0.35, 0.65, 1.0)
+        VistaLook.Spaceship.lights shouldBe TheatreLights.BlueCrystals
+        VistaLook.Spaceship.lights.crystals shouldBe Triple(0.35, 0.65, 1.0)
 
-        for (look in VistaLook.entries.filter { it != VistaLook.Space }) {
+        for (look in VistaLook.entries.filter { it != VistaLook.Spaceship }) {
             withClue(look) {
                 look.lights shouldBe TheatreLights.Fire
             }

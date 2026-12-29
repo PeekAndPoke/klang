@@ -79,14 +79,14 @@ internal class FarScene(uniforms: Uniforms) {
      */
     private val lands: List<FarLand> = VistaLook.entries.mapNotNull { look ->
         when (look) {
-            VistaLook.Sea -> Sea(uniforms)
+            VistaLook.Ocean -> Ocean(uniforms)
             VistaLook.Peaks -> Peaks(uniforms)
-            VistaLook.Forest -> Wood(uniforms)
-            VistaLook.Abbey -> Abbey(uniforms)
+            VistaLook.Woods -> Woods(uniforms)
+            VistaLook.Ruins -> Ruins(uniforms)
             VistaLook.Desert -> Desert(uniforms)
-            VistaLook.Twin -> Twin(uniforms)
+            VistaLook.ShadowTheatre -> ShadowTheatre(uniforms)
             // (space's pass draws it whole; the wall and the tour are no land of their own)
-            VistaLook.Space, VistaLook.Wall, VistaLook.Tour -> null
+            VistaLook.Spaceship, VistaLook.Wall, VistaLook.Tour -> null
         }
     }
 

@@ -31,12 +31,17 @@ import kotlin.math.pow
  * The peaks (`?vista=peaks`) in the far scene, a [FarLand] (KLANG-00516, step 4b): the land the theatre stands on, level
  * at first, then falling into valleys far below it, is a mesh ([ground], lifted on the card by the land's law,
  * [GROUND_VERTEX]), so the pass no longer walks along every eye's ray to find it; the gentle hills from just behind
- * the fence and the ridges of mountains beyond them are cards ([ridges]), one upright ring for each, whose shader draws the ridge's
- * outline where the eye meets the ring (as the painting did, one ring at a pixel instead of eight), hidden by the
+ * the fence and the ridges of mountains beyond them are cards ([farRidges], [ridges]), one upright ring for each, whose
+ * shader draws the ridge's outline where the eye meets the ring (as the painting did, one ring at a pixel instead of eight), hidden by the
  * ground before them through the far picture's depth. The pass draws the sky.
  *
+ * What moves (the maintainer, 2026-12-29: every land has "a few elements that 'move'"): the wind blows snow off
+ * the giant's summit and its shoulder (`vPlume`), and down by the river burns a small fire whose smoke bends in the
+ * same wind ([fire]), beside the river's glints and the clouds. Banks of mist in the valley were tried the same day and
+ * taken out: a veil over the gold, and hidden by the near rocks from before the stage.
+ *
  * **Cost** (the ways are numbered in KLANG-00551; this land's ticket is KLANG-00554):
- * - As drawn: the twelve rings of [ridges] lie over each other far to near, see-through at their outlines and
+ * - As drawn: the twelve rings of [farRidges] and [ridges] lie over each other far to near, see-through at their outlines and
  *   writing no depth, so a pixel pays for every ring that stands on it, the hidden ones too. That is this land's
  *   largest cost. 2026-12-17, in part: a card's top edge lies just over its outline (RIDGE_VERTEX), so the empty
  *   air over a ring costs nothing. A ring hidden behind a nearer one is still worked out (NOT taken care of).
@@ -54,8 +59,14 @@ internal class Peaks(uniforms: Uniforms) : FarLand {
     /** The ground, from the stage's middle out to [GROUND_R]: writes the depth the ridges are hidden by. */
     val ground: Mesh
 
-    /** The hills' and the ridges' rings, far to near, in one draw. */
+    /** The rings of the ridges farther than the fire by the river, far to near, in one draw. */
+    val farRidges: Mesh
+
+    /** The nearer ridges' rings and the hills', drawn after the fire: they write no depth, so only the order hides it. */
     val ridges: Mesh
+
+    /** The camp fire by the river and its smoke, one card. */
+    val fire: Mesh
 
     /** The ridges' outlines as a picture ([Outlines]); made by [prepare], null where the card cannot draw it. */
     private var outlines: Outlines? = null
@@ -85,12 +96,24 @@ internal class Peaks(uniforms: Uniforms) : FarLand {
             draw = FarDraw.OVER,
         )
 
-        ridges = Three.addon.createMesh(farRings(rings = rings(), round = RIDGE_ROUND), ridgeLook)
+        val (far, near) = rings().partition { it.r >= FIRE_R }
+
+        farRidges = Three.addon.createMesh(farRings(rings = far, round = RIDGE_ROUND), ridgeLook)
+        farRidges.frustumCulled = false
+        farRidges.renderOrder = 1
+
+        ridges = Three.addon.createMesh(farRings(rings = near, round = RIDGE_ROUND), ridgeLook)
         ridges.frustumCulled = false
-        ridges.renderOrder = 1
+        ridges.renderOrder = 3
+
+        val fireLook = farMaterial(uniforms = uniforms, look = look, vertex = FIRE_VERTEX, fragment = FIRE_FRAGMENT, draw = FarDraw.OVER)
+
+        fire = Three.addon.createMesh(Three.addon.createPlaneGeometry(width = 1.0, height = 1.0), fireLook)
+        fire.frustumCulled = false
+        fire.renderOrder = 2
     }
 
-    override val things = listOf(ground, ridges)
+    override val things = listOf(ground, farRidges, fire, ridges)
 
     override fun prepare(renderer: WebGLRenderer) {
         if (prepared) {
@@ -294,6 +317,18 @@ internal class Peaks(uniforms: Uniforms) : FarLand {
          */
         private const val RIDGE_FOOT = -(DROP * 1.4 + RIVER_FALL / 1000.0 * GROUND_R + 40.0)
 
+        /** How high the giant's summit stands, in metres. */
+        private const val GIANT_TOP = GIANT_R * GIANT_SLOPE
+
+        /** The giant's shoulder to the right: how far round from its summit, how high of it, and where it ends, in metres. */
+        private const val SHOULDER_AT = 0.23
+        private const val SHOULDER_HIGH = 0.6
+        private const val SHOULDER_TOP = GIANT_TOP * (1.3 * SHOULDER_HIGH - 0.3)
+
+        /** The snow blown off the giant's summit: how far it reaches to the lee, and how high it stands there, in metres. */
+        private const val PLUME_LONG = 1_500.0
+        private const val PLUME_HIGH = 230.0
+
         /**
          * The radius of ring [i] ([RINGS]), in metres: the hills at 28 and 62 (nearer since 2026-12-15, the maintainer:
          * "the hills start earlier"), the ridges from 150 doubling, then the far ranges ([FAR_R]).
@@ -409,7 +444,7 @@ float vGiant(vec2 xz, out vec4 peak) {
   // (each: how far round from the giant's middle, its flank's width, its height)
   vec3 parts[3];
   parts[0] = vec3(0.0, 0.40, 1.0);
-  parts[1] = vec3(0.23, 0.22, 0.6);
+  parts[1] = vec3(${SHOULDER_AT.toFixed(2)}, 0.22, ${SHOULDER_HIGH.toFixed(2)});
   parts[2] = vec3(-0.28, 0.19, 0.44);
   float high = -1.0;
   peak = vec4(0.0, 1.0, 0.0, 0.0);
@@ -455,6 +490,61 @@ float vRingHigh(float angle, float i, float dist, float slope, float outline, fl
   float reach = side * spur > 0.0 ? mix(0.05, 0.6, smoothstep(700.0, 2600.0, dist)) : 0.6;
   float wall = base + max(abs(side) - vValley(dist) * reach, 0.0) * dist * 1.1;
   return min(max(high, base), wall);
+}"""
+
+        /**
+         * The fire by the river: how far off, and how far round to the right of straight behind the stage, in radians: in
+         * the valley's opening, where no ridge stands before it (the hills just behind the fence do: [ridges] is
+         * drawn after it), and far enough that the
+         * terrace's edge does not hide the valley's floor there from the stadium. How wide and high its card is,
+         * in metres: the smoke is gone before it ends.
+         */
+        const val FIRE_R = 2400.0
+        const val FIRE_AT = 0.075
+        private const val FIRE_WIDE = 460.0
+        private const val FIRE_HIGH = 420.0
+
+        /** The card stands on the ground where the fire burns; `vCard`: metres across from the fire (the wind's way) and up. */
+        private val FIRE_VERTEX = """
+$NOISE_GLSL
+$PEAKS_GLSL
+varying vec3 vWorld;
+varying vec2 vCard;
+void main() {
+  vec2 foot = ${FIRE_R.toFixed(1)} * vec2(sin(${FIRE_AT.toFixed(3)}), -cos(${FIRE_AT.toFixed(3)}));
+  vCard = vec2((position.x + 0.35) * ${FIRE_WIDE.toFixed(1)}, (position.y + 0.5) * ${FIRE_HIGH.toFixed(1)});
+  vWorld = vec3(foot.x + vCard.x, vPeaksGround(foot) + vCard.y, foot.y);
+  gl_Position = projectionMatrix * viewMatrix * vec4(vWorld, 1.0);
+}"""
+
+        /**
+         * A small fire that flickers in a glow on the ground round it, and its smoke: a thin column that leans over to the
+         * lee, widens and thins out as it rises, torn by the clouds' picture sliding up through it.
+         */
+        private val FIRE_FRAGMENT = """
+${Fence.SUN_GLOW}
+$VISTA_GLSL
+varying vec3 vWorld;
+varying vec2 vCard;
+void main() {
+  float up = clamp(vCard.y / ${FIRE_HIGH.toFixed(1)}, 0.0, 1.0);
+  float t = uVistaTime;
+  // (the wind takes it the more the higher it is, and the whole column sways a little)
+  float middle = 190.0 * up * up + 60.0 * up + 14.0 * up * sin(t * 0.31 - up * 5.0);
+  float wide = 5.0 + 62.0 * pow(up, 0.8);
+  vec2 q = vec2((vCard.x - middle) / 300.0, up * 0.9 - t * 0.022);
+  float torn = 0.6 * textureLod($CLOUDS_UNIFORM, q, 0.0).r + 0.4 * textureLod($CLOUDS_UNIFORM, q * 2.0 + 0.3, 0.0).g;
+  float off = abs(vCard.x - middle + (torn - 0.45) * wide * 1.6) / wide;
+  float smoke = (1.0 - smoothstep(0.15, 1.0, off)) * pow(1.0 - up, 1.6) * smoothstep(0.0, 0.015, up);
+  smoke *= 0.8 * smoothstep(0.25, 0.6, torn + 0.25 * (1.0 - up));
+  vec3 way = vWorld - cameraPosition;
+  vec3 c = mix(uSkyHigh * 0.55 + uSkyLow * 0.12, vHaze(way, vSun(), length(way), 900.0), 0.25);
+  // lit from below by the fire, near it
+  c += vec3(1.0, 0.42, 0.12) * 0.5 * exp(-vCard.y / 26.0);
+  float flicker = 0.82 + 0.12 * sin(t * 7.3) + 0.09 * sin(t * 12.7 + 1.0);
+  float d = length(vCard * vec2(1.0, 0.8) - vec2(0.0, 4.0));
+  vec3 fire = vec3(1.0, 0.46, 0.13) * flicker * (2.6 * exp(-d * d * 0.03) + 0.30 * exp(-d * 0.06));
+  gl_FragColor = vec4(c * smoke + fire, smoke);
 }"""
 
         /**
@@ -558,7 +648,15 @@ void main() {
       float base = vPeaksGround(xz);
       top = max(top, max(vRingHigh(a, i, aRing.y, aRing.z, outline, base), base));
     }
-    vWorld.y = min(vWorld.y, top + aRing.y * aRing.z * 0.1 + 3.0);
+    top += aRing.y * aRing.z * 0.1 + 3.0;
+    // (beside the giant's summit and its shoulder the card stays as high as the snow blown off them)
+    if (i > ${GIANT}.0 - 0.5) {
+      float lee = (angle - ${GIANT_AT.toFixed(2)}) * aRing.y;
+      float past = lee - ${(SHOULDER_AT * GIANT_R).toFixed(1)};
+      top = lee > -200.0 && lee < ${(PLUME_LONG + 200.0).toFixed(1)} ? max(top, ${(GIANT_TOP + PLUME_HIGH).toFixed(1)}) : top;
+      top = past > -200.0 && past < ${(PLUME_LONG + 200.0).toFixed(1)} ? max(top, ${(SHOULDER_TOP + PLUME_HIGH).toFixed(1)}) : top;
+    }
+    vWorld.y = min(vWorld.y, top);
   }
   gl_Position = projectionMatrix * viewMatrix * vec4(vWorld, 1.0);
 }"""
@@ -701,6 +799,21 @@ vec3 vRimFace(vec3 at, float angle, float dist, float above) {
   return mix(light, uVistaMist * 0.95, vMisty(dist, 1600.0));
 }
 
+// the snow the wind blows off a summit standing [top] m high at the direction [from], at [at], [size] times as large as
+// the giant's: a thin veil to the lee, torn, sinking as it goes; its cover
+float vPlume(vec3 at, float angle, float from, float top, float size) {
+  float lee = (angle - from) * ${GIANT_R.toFixed(1)} / (size * ${PLUME_LONG.toFixed(1)});
+  if (lee < -0.02 || lee > 1.0) {
+    return 0.0;
+  }
+  float high = size * ${PLUME_HIGH.toFixed(1)};
+  float middle = top + high * (0.35 * sqrt(max(lee, 0.0)) - 0.55 * lee);
+  float wide = high * (0.12 + 0.70 * lee);
+  float torn = textureLod($CLOUDS_UNIFORM, vec2(lee * 0.42 - uVistaTime * 0.016, at.y / 1500.0 + uVistaTime * 0.002), 0.0).g;
+  float off = abs(at.y - middle + (torn - 0.5) * wide * 1.6) / wide;
+  return (1.0 - smoothstep(0.2, 1.0, off)) * smoothstep(-0.02, 0.03, lee) * pow(1.0 - max(lee, 0.0), 1.4) * smoothstep(0.2, 0.6, torn);
+}
+
 void main() {
   float i = floor(vRing.x + 0.5);
   bool hill = i < ${HILLS}.0 - 0.5;
@@ -746,7 +859,13 @@ void main() {
   if (i > ${RIDGES_END}.0 - 0.5) {
     k *= vCover(base - at.y);
   }
-  if (k <= 0.0) {
+  // (off the giant's summit, and off its white shoulder, which the stadium sees whole)
+  float plume = 0.0;
+  if (giant) {
+    plume = vPlume(at, angle, ${GIANT_AT.toFixed(2)}, ${GIANT_TOP.toFixed(1)}, 1.0);
+    plume = max(plume, vPlume(at, angle, ${(GIANT_AT + SHOULDER_AT).toFixed(2)}, ${SHOULDER_TOP.toFixed(1)}, 0.6)) * (1.0 - k);
+  }
+  if (k + plume <= 0.0) {
     discard;
   }
   vec3 shape;
@@ -762,6 +881,10 @@ void main() {
     shape = mix(shape, haze, (1.0 - smoothstep(base, base + dist * 0.05, at.y)) * 0.6);
   }
   gl_FragColor = vec4(shape * k, k);
+  if (plume > 0.0) {
+    vec3 snow = uSkyLow * 0.9 + uVistaMist * 0.4 + uLandGlow * 0.5;
+    gl_FragColor += vec4(snow * plume, plume) * 0.85;
+  }
 }"""
     }
 }

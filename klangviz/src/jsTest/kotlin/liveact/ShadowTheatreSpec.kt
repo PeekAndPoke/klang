@@ -8,16 +8,16 @@ package io.peekandpoke.klang.viz.liveact
 import io.kotest.assertions.withClue
 import io.kotest.core.spec.style.StringSpec
 import io.kotest.matchers.shouldBe
-import io.peekandpoke.klang.viz.liveact.stage.Twin
+import io.peekandpoke.klang.viz.liveact.stage.ShadowTheatre
 import io.peekandpoke.klang.workshop.threejs.uniform
 import io.peekandpoke.klang.workshop.threejs.uniformsOf
 
 /**
  * The shadow theatre's wiring (KLANG-00565): it draws with the theatre's shaders, which read the theatre's uniform
- * names, so [Twin] hands them the land's uniforms under those names. No spec runs the shaders (the renderer is a
+ * names, so [ShadowTheatre] hands them the land's uniforms under those names. No spec runs the shaders (the renderer is a
  * stand-in), and a name that came to nothing would only fail on the card, when the land is first drawn.
  */
-class TwinSpec : StringSpec({
+class ShadowTheatreSpec : StringSpec({
 
     "the theatre's shaders get the land's time and sky under their own names, and a light of their own" {
         withThree { three ->
@@ -27,7 +27,7 @@ class TwinSpec : StringSpec({
             val low = uniform(vec(0.0, 0.0, 0.0))
             val high = uniform(vec(0.0, 0.0, 0.0))
             val uniforms = uniformsOf("uVistaTime" to time, "uSkyLow" to low, "uSkyHigh" to high)
-            val twin = Twin(uniforms)
+            val twin = ShadowTheatre(uniforms)
             val shared = uniforms.asDynamic()
 
             (shared["uTime"] === time) shouldBe true
@@ -47,16 +47,16 @@ class TwinSpec : StringSpec({
             // picture's see-through things comes first
             val orders = twin.things.map { it.renderOrder.toInt() }.filter { it != 0 }
 
-            orders shouldBe listOf(Twin.HORIZON_ORDER, Twin.LIGHTS_ORDER, Twin.LIGHTS_ORDER, Twin.LIGHTS_ORDER)
-            (Twin.HORIZON_ORDER < Twin.LIGHTS_ORDER) shouldBe true
+            orders shouldBe listOf(ShadowTheatre.HORIZON_ORDER) + List(3) { ShadowTheatre.LIGHTS_ORDER }
+            (ShadowTheatre.HORIZON_ORDER < ShadowTheatre.LIGHTS_ORDER) shouldBe true
 
             // the horizon's shadow shows nothing until the surroundings hand their pictures over
-            shared[Twin.AROUND_SHOWN].value.unsafeCast<Double>() shouldBe 0.0
-            (shared[Twin.AROUND_NEAR] != undefined && shared[Twin.AROUND_DEEP] != undefined) shouldBe true
-            (shared[Twin.AROUND_PICK].value != undefined) shouldBe true
+            shared[ShadowTheatre.AROUND_SHOWN].value.unsafeCast<Double>() shouldBe 0.0
+            (shared[ShadowTheatre.AROUND_NEAR] != undefined && shared[ShadowTheatre.AROUND_DEEP] != undefined) shouldBe true
+            (shared[ShadowTheatre.AROUND_PICK].value != undefined) shouldBe true
             twin.things.forEach { thing ->
                 thing.scale.z shouldBe -1.0
-                thing.asDynamic().material.defines.TWIN.unsafeCast<Int>() shouldBe 1
+                thing.asDynamic().material.defines.SHADOW_THEATRE.unsafeCast<Int>() shouldBe 1
                 (thing.asDynamic().material.uniforms === uniforms) shouldBe true
             }
         }

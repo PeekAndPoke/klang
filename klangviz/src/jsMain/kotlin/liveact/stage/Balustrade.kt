@@ -18,11 +18,11 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 /**
- * The low wall of old hewn blocks that stands between the fence and the shadow theatre's first row ([Twin]), with two
+ * The low wall of old hewn blocks that stands between the fence and the shadow theatre's first row ([ShadowTheatre]), with two
  * bowls of cold fire on it: the land's near layer, carved by hand, where the stands behind it are only stone and mist
  * (`ref/style.md`). Its blocks are of uneven width and height, some worn down to half, their corners knocked askew.
  *
- * Built in the theatre's own frame, as the theatre's stone is (behind the stage is +z: [Twin] mirrors it over).
+ * Built in the theatre's own frame, as the theatre's stone is (behind the stage is +z: [ShadowTheatre] mirrors it over).
  *
  * Cost: one draw of about 560 triangles, and a point for each fire; with the hills and the moon some 0.5 ms a frame at
  * most (2026-12-29, the development machine, 1600 by 900, from the front by day).

@@ -12,11 +12,11 @@ import kotlin.math.min
 import kotlin.math.pow
 
 /**
- * The eyes in the dead wood behind the fence (`?vista=forest`, KLANG-00509): a pair low between the stems, hidden
+ * The eyes in the dead wood behind the fence (`?vista=woods`, KLANG-00509): a pair low between the stems, hidden
  * where a nearer stem stands before it, and now and then a second or a third (the maintainer, 2026-12-12: "There is
  * a pair of eyes in the dead woods behind the fence. It even is behind the trees. This is nice. Can we make it change
  * positions, not too often though"; "in the dead wood we need another pair of eyes, or maybe sometimes even
- * multiple"). The wood's cards draw them (`Wood`, from [at] for each of the [PAIRS], every frame) and blink them
+ * multiple"). The wood's cards draw them (`Woods`, from [at] for each of the [PAIRS], every frame) and blink them
  * now and then.
  *
  * Each pair keeps to a place for a spell, [SPELL] seconds on average and from 0.4 to 1.6 times it, the spells of each
@@ -76,7 +76,7 @@ object WoodEyes {
 
     /**
      * How far off the wood's rank [i] of dead stems stands round the stage, in metres (0 the nearest): 22 m, then each
-     * 1.6 times as far (the wood's stems stand there, `Wood`).
+     * 1.6 times as far (the wood's stems stand there, `Woods`).
      */
     fun stemRank(i: Int): Double = 22.0 * 1.6.pow(i)
 

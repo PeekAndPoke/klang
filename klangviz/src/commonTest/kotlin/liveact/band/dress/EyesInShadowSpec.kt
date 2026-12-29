@@ -59,6 +59,27 @@ class EyesInShadowSpec : StringSpec({
         }
     }
 
+    "her body counts as turned away up to her side, and no more with her back to the audience" {
+        fun at(degrees: Double, was: Boolean): Boolean {
+            val a = degrees * PI / 180
+
+            return EyesInShadow.turnedAway(was = was, bodyX = sin(a), bodyZ = cos(a), toX = 0.0, toZ = 7.0)
+        }
+
+        for (was in listOf(false, true)) {
+            at(degrees = 0.0, was = was) shouldBe true
+            // walking across the stage, either way
+            at(degrees = 90.0, was = was) shouldBe true
+            at(degrees = -90.0, was = was) shouldBe true
+            // on her way to the fence, also at a slant: here a head turned back over her shoulder still faces the audience
+            at(degrees = 120.0, was = was) shouldBe false
+            at(degrees = -120.0, was = was) shouldBe false
+            at(degrees = 180.0, was = was) shouldBe false
+            // between the two: as it was
+            at(degrees = 102.0, was = was) shouldBe was
+        }
+    }
+
     "a way of no length or no number says nothing: it stays as it was" {
         for (was in listOf(false, true)) {
             EyesInShadow.facing(was = was, faceX = 0.0, faceZ = 0.0, toX = 1.0, toZ = 1.0) shouldBe was

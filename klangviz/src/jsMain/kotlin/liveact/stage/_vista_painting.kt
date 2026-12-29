@@ -46,7 +46,7 @@ internal const val BACK_R = Fence.CURVE + Fence.MESH_Z - Fence.BACK_Z
  * the painted floor beyond it alike, so the two meet without a step. `vPastFloor(at, edge)`: how far a point at x, z
  * (in metres) lies past that edge, below zero on the theatre's floor; [edge] which edge: 0 the plateau's (a disc of
  * [PLATEAU]), 1 the sea's cliff (that disc cut [CLIFF_BEHIND] behind the fence), 2 every other land's (the forest,
- * the peaks, the abbey, the desert, space), the dark surface behind the fence ([BACK_R]: their floor runs on from
+ * the peaks, the ruins, the desert, space), the dark surface behind the fence ([BACK_R]: their floor runs on from
  * there, the maintainer, 2026-12-14:
  * "a gradient for the floor into the woods", and for the peaks "from the black before the fence into the peaks
  * land"; in space the sun's rays run out from there).
@@ -145,7 +145,7 @@ float vistaOpen(vec3 world) {
   float n = 0.55 * vFbm(world.xy * 0.18) + 0.45 * (1.0 - clamp(world.y / 18.0, 0.0, 1.0));
   float u = uOpen * 1.25 - 0.1;
   // open across the fence's whole width (to 23 m until 2026-12-11, the shapes beside the stage then stood there; the
-  // abbey's ends stayed closed until KLANG-00516 step 4, when it came to be drawn all round)
+  // ruins' ends stayed closed until KLANG-00516 step 4, when it came to be drawn all round)
   return smoothstep(n - 0.12, n + 0.12, u);
 }
 
@@ -281,22 +281,22 @@ internal val VISTA_SWITCH_GLSL = """
 // a land drawn all round the theatre (every land), seen from [eye] along [dir]: its light,
 // already times how much of the pixel it covers, and that cover ([cover]); where it covers nothing, the sky
 // (every program is made for one land, `VISTA` its kind ([VistaLook.kind]), and holds only that land's code,
-// KLANG-00515; the closed wall and the tour none; a land's things are its [FarLand]'s, the forest's trees [Wood]'s cards)
+// KLANG-00515; the closed wall and the tour none; a land's things are its [FarLand]'s, the forest's trees [Woods]'s cards)
 vec3 vLand(vec3 eye, vec3 dir, vec3 sun, out float cover) {
 #if VISTA == 1
-  return vSeaLand(eye, dir, sun, cover);
+  return vOceanLand(eye, dir, sun, cover);
 #elif VISTA == 2
   return vPeaksLand(eye, dir, cover);
 #elif VISTA == 3
-  return vForestLand(eye, dir, sun, cover);
+  return vWoodsLand(eye, dir, sun, cover);
 #elif VISTA == 4
-  return vAbbeyLand(eye, dir, sun, cover);
+  return vRuinsLand(eye, dir, sun, cover);
 #elif VISTA == 5
-  return vSpaceLand(eye, dir, cover);
+  return vSpaceshipLand(eye, dir, cover);
 #elif VISTA == 6
   return vDesertLand(eye, dir, cover);
 #elif VISTA == 7
-  return vTwinLand(eye, dir, cover);
+  return vShadowTheatreLand(eye, dir, cover);
 #else
   cover = 0.0;
   return vec3(0.0);
@@ -313,11 +313,11 @@ vec3 vLand(vec3 eye, vec3 dir, vec3 sun, out float cover) {
  */
 internal val VISTA_GLSL = """$VISTA_COMMON_GLSL
 $VISTA_PEAKS_GLSL
-$VISTA_SEA_GLSL
-$VISTA_FOREST_GLSL
-$VISTA_SPACE_GLSL
-$VISTA_ABBEY_GLSL
+$VISTA_OCEAN_GLSL
+$VISTA_WOODS_GLSL
+$VISTA_SPACESHIP_GLSL
+$VISTA_RUINS_GLSL
 $VISTA_DESERT_GLSL
-$VISTA_TWIN_GLSL
+$VISTA_SHADOW_THEATRE_GLSL
 $VISTA_SWITCH_GLSL
 """

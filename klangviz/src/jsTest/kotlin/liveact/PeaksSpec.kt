@@ -14,6 +14,8 @@ import io.peekandpoke.klang.viz.liveact.stage.FarRing
 import io.peekandpoke.klang.viz.liveact.stage.FarScene
 import io.peekandpoke.klang.viz.liveact.stage.Peaks
 import io.peekandpoke.klang.viz.liveact.stage.farRingCorners
+import io.peekandpoke.klang.workshop.threejs.uniformsOf
+import io.peekandpoke.kraft.addons.threejs.js.Mesh
 import kotlin.math.PI
 import kotlin.math.hypot
 import kotlin.math.tan
@@ -41,6 +43,20 @@ class PeaksSpec : StringSpec({
         // the far ranges and the giant their own
         val slopes = listOf(0.065, 0.07, 0.205, 0.075, 0.0786, 0.0983, 0.1229, 0.1536, 0.192, 0.24, 0.07, 0.07)
         Peaks.rings().map { it.shape }.zip(slopes).forEach { (got, want) -> got shouldBe (want plusOrMinus 1e-4) }
+    }
+
+    "the fire is drawn after the ridges behind it and before the hills in front: none of them writes depth" {
+        withThree { three ->
+            Three.addon = three
+
+            val peaks = Peaks(uniformsOf())
+            val corners = { mesh: Mesh -> mesh.geometry.asDynamic().attributes.position.count.unsafeCast<Int>() }
+
+            (peaks.farRidges.renderOrder.toDouble() < peaks.fire.renderOrder.toDouble()) shouldBe true
+            (peaks.fire.renderOrder.toDouble() < peaks.ridges.renderOrder.toDouble()) shouldBe true
+            // of the twelve rings, six stand nearer than it and six at its distance or beyond
+            corners(peaks.ridges) shouldBe corners(peaks.farRidges)
+        }
     }
 
     "every far range stands lower to the eye than the ridge before it, so it shows only as the eye rises" {

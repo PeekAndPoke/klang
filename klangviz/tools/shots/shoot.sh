@@ -4,7 +4,7 @@
 # Stills of the live act, under the render rules (CLAUDE.md, 2026-12-12, GPU 2026-12-13): on the graphics card under
 # Mission Control's GPU lock (app-shot takes it; WEBGL=soft for software), the lowest priority, at most half the cores.
 #
-# Usage: shoot.sh <absolute out dir> <land>...     (a land: space, sea, wall, forest, ...; the vista= switch)
+# Usage: shoot.sh <absolute out dir> <land>...     (a land: ship, ocean, wall, woods, ...; the vista= switch)
 # Env:   CAMS=wide,reverse   only these of the named cameras (see shots.py)
 #        CAMQ='cam=x,y,z&at=x,y,z'   one camera of your own instead
 #        EXTRA='&front=1'    more switches on every url

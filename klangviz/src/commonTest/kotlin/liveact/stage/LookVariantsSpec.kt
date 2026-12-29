@@ -183,7 +183,7 @@ class LookVariantsSpec : StringSpec({
         parts.hazeLine(FogQuality.Low) shouldBe "haze: parts"
         parts.hazeLine(FogQuality.Off) shouldBe "haze: parts (no haze at fog off)"
         parts.copy(stage = StageLook.Wall).hazeLine(FogQuality.High) shouldBe "haze: parts (with the fence only)"
-        parts.copy(vista = VistaLook.Forest).hazeLine(FogQuality.High) shouldBe "haze: parts (not with a land behind)"
+        parts.copy(vista = VistaLook.Woods).hazeLine(FogQuality.High) shouldBe "haze: parts (not with a land behind)"
         parts.copy(vista = VistaLook.Tour).hazeLine(FogQuality.High) shouldBe "haze: parts (not with a land behind)"
         parts.copy(vista = VistaLook.Tour).hazeLine(FogQuality.Off) shouldBe "haze: parts (no haze at fog off)"
         LookVariants().eyesLine() shouldBe "eyes: face"
@@ -206,8 +206,8 @@ class LookVariantsSpec : StringSpec({
 
         steps.map { it.vista } shouldBe VistaLook.entries + VistaLook.Wall
         steps.all { it == start.copy(vista = it.vista) } shouldBe true
-        start.copy(vista = VistaLook.Forest).vistaLine() shouldBe "behind: forest"
-        start.copy(vista = VistaLook.Forest, stage = StageLook.Wall).vistaLine() shouldBe "behind: forest (with the fence only)"
+        start.copy(vista = VistaLook.Woods).vistaLine() shouldBe "behind: woods"
+        start.copy(vista = VistaLook.Woods, stage = StageLook.Wall).vistaLine() shouldBe "behind: woods (with the fence only)"
         start.copy(stage = StageLook.Wall).vistaLine() shouldBe "behind: wall"
     }
 

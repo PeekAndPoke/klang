@@ -26,13 +26,13 @@ import kotlin.math.pow
 import kotlin.math.sin
 
 /**
- * The trees of the dead wood (`?vista=forest`) as geometry in the far scene (KLANG-00516, step 2): each stem and each
+ * The trees of the dead wood (`?vista=woods`) as geometry in the far scene (KLANG-00516, step 2): each stem and each
  * conifer a card standing where the painting's rings had it, facing the stage's middle, its shader drawing that one
  * tree's silhouette ([VISTA_GLSL]'s `vStem` and `vFirCard`); the eyes between them as cards too, placed where
  * [WoodEyes] has them each frame. All in one draw, far to near (a card is drawn over the ones before it, as the
  * painting laid its rings over each other), so the far scene's picture gets the light times the cover the painting
  * gave, and the eyes stay hidden behind the stems nearer than they are. The ground under them is the far scene's pass
- * (`vForestLand`); the shafts of light falling through the wood are [shafts], drawn last over everything, as before.
+ * (`vWoodsLand`); the shafts of light falling through the wood are [shafts], drawn last over everything, as before.
  *
  * Until step 2 the painting worked all 22 rings out at every pixel, its program some 1,900 hashes long: on the Mac mini
  * 9 frames a second facing the fence. A card's program holds one tree.
@@ -55,9 +55,9 @@ import kotlin.math.sin
  *   development machine, 1600 by 900, from the front by day).
  * - 2026-12-17, in: the same for a conifer's own numbers (8 of its 26; the rest change from tier to tier).
  */
-internal class Wood(uniforms: Uniforms) : FarLand {
+internal class Woods(uniforms: Uniforms) : FarLand {
 
-    override val look = VistaLook.Forest
+    override val look = VistaLook.Woods
 
     /** The cards, far to near. */
     val cards: Mesh

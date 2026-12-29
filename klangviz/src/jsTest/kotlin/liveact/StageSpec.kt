@@ -249,12 +249,12 @@ class StageSpec : StringSpec({
 
             // a land open, darkened by the band's shadows: the shadow made, though no ghost shows
             fence.world(WorldTime.OFF)
-            fence.vista(look = VistaLook.Sea, open = 1.0, shade = 1.0, t = 0.0, sky = null, veil = 0.0)
+            fence.vista(look = VistaLook.Ocean, open = 1.0, shade = 1.0, t = 0.0, sky = null, veil = 0.0)
             fence.ghosts(front = front, share = 0.0)
             frame() shouldBe shade
 
             // darkened, but the wall not open, or no land behind it: nothing made
-            fence.vista(look = VistaLook.Sea, open = 0.0, shade = 1.0, t = 0.0, sky = null, veil = 0.0)
+            fence.vista(look = VistaLook.Ocean, open = 0.0, shade = 1.0, t = 0.0, sky = null, veil = 0.0)
             fence.ghosts(front = front, share = 0.0)
             frame() shouldBe emptyList()
             fence.vista(look = VistaLook.Wall, open = 1.0, shade = 1.0, t = 0.0, sky = null, veil = 0.0)
@@ -262,12 +262,12 @@ class StageSpec : StringSpec({
             frame() shouldBe emptyList()
 
             // a land open but not darkened by them: nothing made
-            fence.vista(look = VistaLook.Sea, open = 1.0, shade = 0.0, t = 0.0, sky = null, veil = 0.0)
+            fence.vista(look = VistaLook.Ocean, open = 1.0, shade = 0.0, t = 0.0, sky = null, veil = 0.0)
             fence.ghosts(front = front, share = 0.0)
             frame() shouldBe emptyList()
 
             // a shaded land open, then the map gone before the surface was drawn: nothing made from the old one
-            fence.vista(look = VistaLook.Sea, open = 1.0, shade = 1.0, t = 0.0, sky = null, veil = 0.0)
+            fence.vista(look = VistaLook.Ocean, open = 1.0, shade = 1.0, t = 0.0, sky = null, veil = 0.0)
             fence.ghosts(front = front, share = 1.0)
             light.asDynamic().shadow.map = null
             fence.ghosts(front = front, share = 1.0)
@@ -339,7 +339,7 @@ class StageSpec : StringSpec({
                 return renders.toList()
             }
 
-            open(VistaLook.Sea)
+            open(VistaLook.Ocean)
 
             val first = frame()
 
@@ -400,8 +400,8 @@ class StageSpec : StringSpec({
             stage.onAfterRender(renderer, scene, eye)
             mirrorsFreed shouldBe true
 
-            // the wall not open, or closed: no land drawn (the abbey is drawn as every land is, KLANG-00516 step 4)
-            fence.vista(look = VistaLook.Sea, open = 0.0, shade = 0.0, t = 0.0, sky = null, veil = 0.0)
+            // the wall not open, or closed: no land drawn (the ruins are drawn as every land is, KLANG-00516 step 4)
+            fence.vista(look = VistaLook.Ocean, open = 0.0, shade = 0.0, t = 0.0, sky = null, veil = 0.0)
             frame() shouldBe emptyList()
             stage.onAfterRender(renderer, scene, eye)
             open(VistaLook.Wall)
@@ -411,20 +411,20 @@ class StageSpec : StringSpec({
             // behind thick fog a land is drawn as well, the wood too: the fog stands behind the fence only, and the band
             // round the eye and the surface's ends show the land through it
             // (the screen's picture kept through the few frames without a land)
-            open(VistaLook.Forest, veil = 1.0)
+            open(VistaLook.Woods, veil = 1.0)
 
             val again = frame()
 
             again.size shouldBe 2
             again[0].unsafeCast<Any>() shouldBeSameInstanceAs first[0].unsafeCast<Any>()
             stage.onAfterRender(renderer, scene, eye)
-            open(VistaLook.Sea, veil = 1.0)
+            open(VistaLook.Ocean, veil = 1.0)
             frame().size shouldBe 2
             stage.onAfterRender(renderer, scene, eye)
 
             // the fence hidden: nothing of the land shows
             fence.show(false)
-            open(VistaLook.Sea)
+            open(VistaLook.Ocean)
             frame() shouldBe emptyList()
             stage.onAfterRender(renderer, scene, eye)
         }
@@ -475,7 +475,7 @@ class StageSpec : StringSpec({
             // ahead, one land a frame: none, then each land, the surface's and the band's, in the scene's lamps
             // though it is hidden while the show gets ready, and again into a picture for the mirror; then back to
             // the land shown, the scene hidden again, the renderer drawing where it drew
-            fence.vista(look = VistaLook.Sea, open = 1.0, shade = 0.0, t = 0.0, sky = null, veil = 0.0)
+            fence.vista(look = VistaLook.Ocean, open = 1.0, shade = 0.0, t = 0.0, sky = null, veil = 0.0)
             scene.visible = false
             noted.target = "the screen"
 
@@ -508,9 +508,9 @@ class StageSpec : StringSpec({
             compiled.size shouldBe 4 * kinds.size + 4
 
             // the land shown is the land held; the wall closed, none
-            fence.vista(look = VistaLook.Forest, open = 0.5, shade = 0.0, t = 0.0, sky = null, veil = 0.0)
+            fence.vista(look = VistaLook.Woods, open = 0.5, shade = 0.0, t = 0.0, sky = null, veil = 0.0)
             held() shouldBe (3 to 3)
-            fence.vista(look = VistaLook.Abbey, open = 1.0, shade = 0.0, t = 0.0, sky = null, veil = 0.0)
+            fence.vista(look = VistaLook.Ruins, open = 1.0, shade = 0.0, t = 0.0, sky = null, veil = 0.0)
             held() shouldBe (4 to 4)
             fence.vista(look = VistaLook.Wall, open = 0.0, shade = 0.0, t = 0.0, sky = null, veil = 0.0)
             held() shouldBe (0 to 0)
@@ -1628,7 +1628,7 @@ class StageSpec : StringSpec({
             val camera = three.createPerspectiveCamera(fov = 35.0, aspect = 1.6, near = 0.1, far = 110.0)
             val scene = three.createScene()
             val stage = addressedStage(
-                query = "?stage=mesh&vista=space&theatre=tiers",
+                query = "?stage=mesh&vista=ship&theatre=tiers",
                 scene = scene,
                 camera = camera,
                 renderer = standInRenderer(),
@@ -1764,7 +1764,7 @@ class StageSpec : StringSpec({
 
             val camera = three.createPerspectiveCamera(fov = 35.0, aspect = 1.6, near = 0.1, far = 110.0)
 
-            for ((query, screen) in listOf("?stage=mesh&front=1" to 1.0, "?stage=mesh&vista=space&front=1" to 0.0, "" to 1.0)) {
+            for ((query, screen) in listOf("?stage=mesh&front=1" to 1.0, "?stage=mesh&vista=ship&front=1" to 0.0, "" to 1.0)) {
                 val scene = three.createScene()
                 val stage = addressedStage(query = query, scene = scene, camera = camera, renderer = standInRenderer())
 

@@ -45,7 +45,7 @@ class LookGroupSpec : StringSpec({
             listOf("Cold", "Red", "Green"),
             listOf("Off", "On"),
             listOf("Turns", "Forest", "Ruins", "Stones", "Off"),
-            listOf("Wall", "Sea", "Peaks", "Forest", "Abbey", "Space", "Desert", "Twin", "Tour"),
+            listOf("Wall", "Ocean", "Peaks", "Woods", "Ruins", "Ship", "Desert", "Shadow", "Tour"),
         )
     }
 
@@ -80,7 +80,7 @@ class LookGroupSpec : StringSpec({
             LookVariants.NEW.copy(underworld = UnderworldLook.On)
         groups.named("Eyes").options.single { it.label == "Face" }.to shouldBe LookVariants.NEW.copy(eyes = EyesLook.Face)
         groups.named("Around").options.single { it.label == "Ruins" }.to shouldBe LookVariants.NEW.copy(around = AroundLook.Ruins)
-        groups.named("Behind").options.single { it.label == "Forest" }.to shouldBe LookVariants.NEW.copy(vista = VistaLook.Forest)
+        groups.named("Behind").options.single { it.label == "Woods" }.to shouldBe LookVariants.NEW.copy(vista = VistaLook.Woods)
         // the marked one chooses what is shown already
         groups.drop(1).forEach { group -> group.options.single { it.marked }.to shouldBe LookVariants.NEW }
         groups.drop(1).flatMap { it.options }.none { it.flips } shouldBe true
