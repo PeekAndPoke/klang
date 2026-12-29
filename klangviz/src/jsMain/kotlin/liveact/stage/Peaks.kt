@@ -42,7 +42,9 @@ import kotlin.math.pow
  *   air over a ring costs nothing. A ring hidden behind a nearer one is still worked out (NOT taken care of).
  * - 2026-12-17, in: the rings' outlines from a picture made once ([Outlines], way 1). Measured with the faces flat
  *   and with a trivial outline: of the ridges' 3.4 ms a frame the outline was 2.3 and the faces 1.0.
- * - 2026-12-17, in: the faces' relief (`vGullies`) with its slope in closed form, three noises for nine (way 3).
+ * - 2026-12-29: the faces' planes (`vHewn`, three sizes) take twelve random numbers, as the three noises of the relief
+ *   before them did. New: the nearest hills are stone now (`vRimFace`: twelve random numbers and two noises where a flat
+ *   dark stood). Measured with `?bench=peaks` from the front: within 0.3 ms a frame of before.
  * - 2026-12-17, in: a face all but lost in the haze is not worked out (way 5, `vPeakFace`).
  */
 internal class Peaks(uniforms: Uniforms) : FarLand {
@@ -229,20 +231,21 @@ internal class Peaks(uniforms: Uniforms) : FarLand {
         /**
          * The giant: one mountain to the left, behind the ridges, with a cap of snow (the maintainer, 2026-12-17: "a
          * giant mountain with snow-cap on the left side"): its ring's number in the shader, how far off it stands,
-         * how steep (its summit some 3600 m up, so it stands over every ridge before it), and how far round to the
+         * how steep (its summit some 1950 m up; the ridges before it kept low,
+         * [GIANT_FREE], so it stands free), and how far round to the
          * left of straight behind the stage, in radians.
          */
         const val GIANT = 20
         const val GIANT_R = 9_500.0
-        const val GIANT_SLOPE = 0.38
+        const val GIANT_SLOPE = 0.205
         const val GIANT_AT = -0.5
 
         /** Above how many metres the giant's snow lies. */
-        const val GIANT_SNOW = 1700.0
+        const val GIANT_SNOW = 800.0
 
         /** Above how many metres the snow lies, and how far its line wanders up and down. */
         const val SNOW_LINE = 820.0
-        const val SNOW_WANDER = 150.0
+        const val SNOW_WANDER = 120.0
 
         /**
          * How much thinner the haze is higher up: a point's haze hides all at 1300 m plus this many metres for each
@@ -256,15 +259,25 @@ internal class Peaks(uniforms: Uniforms) : FarLand {
         const val RIDGE_CELLS = 30
 
         /**
-         * The light on the peaks' faces ([RIDGE_FRAGMENT]'s `vPeakSun`): the sun turned this far round to the left,
-         * in radians (a quarter turn and a little: straight from the side, a touch before the peaks; till 2026-12-19
-         * 1.15, behind them, which lit both faces of a peak weakly and alike), and at least this high (its y), so
-         * their faces turned left are lit and the others lie in shade (the maintainer, 2026-12-15: the light "should
-         * come from the geometry and lighting"; 2026-12-19: "more contrast in the mountains too, within the individual
-         * peaks"). The sun on the wall stays behind the drummer; the land's light comes from the side of it.
+         * Where the light on the peaks comes from ([RIDGE_FRAGMENT]'s `vPeakSun`): this far out along the way to the
+         * peak and this high, shares of the peak's own distance, straight behind the stage.
          */
-        const val PEAK_SUN_TURN = 1.65
-        const val PEAK_SUN_LOW = 0.25
+        const val PEAK_SUN_OUT = 0.60
+        const val PEAK_SUN_HIGH = 0.30
+
+        /** How far off, in metres, the haze is half the horizon's light (`vHaze`). */
+        const val HAZE_GLOW = 5_000.0
+
+        /** How far off the giant counts for the haze, a share of its distance: the land's one motif stands clear. */
+        const val GIANT_CLEAR = 0.30
+
+        /**
+         * How low the ridges before the giant stand, a share of their height, and how far round to either side of it, in
+         * radians, they stay so and rise again: the motif stands free.
+         */
+        const val GIANT_FREE = 0.22
+        const val GIANT_FREE_ROUND = 0.30
+        const val GIANT_FREE_OVER = 0.28
 
         /** How many steps round a ridge's ring has. */
         private const val RIDGE_ROUND = 1024
@@ -411,6 +424,16 @@ float vGiant(vec2 xz, out vec4 peak) {
   return max(high, 0.0) + (high > 0.0 ? vCrags(xz, 91.0, high) * 0.6 : 0.0);
 }
 
+// how much of its height ring [i] keeps at the direction [angle]: the ridges before the giant are low
+float vLowered(float angle, float i) {
+  if (i > ${RIDGES_END}.0 - 0.5) {
+    return 1.0;
+  }
+  float aside = abs(angle - ${GIANT_AT.toFixed(2)});
+  return mix(${GIANT_FREE.toFixed(2)}, 1.0,
+    smoothstep(${GIANT_FREE_ROUND.toFixed(2)}, ${(GIANT_FREE_ROUND + GIANT_FREE_OVER).toFixed(2)}, aside));
+}
+
 // how high ring [i] ([dist] m off, as steep as [slope]) stands at the direction [angle], where its [outline] is that
 // high (vRidge's, vGiant's) and the ground lies at [base]: the hills on the ground; a ridge down to the valley's floor
 // in a straight flank, as steep as a peak's, so the valley is a V, not a row of domes; each ring's spur reaches in
@@ -424,6 +447,7 @@ float vRingHigh(float angle, float i, float dist, float slope, float outline, fl
   if (i > ${GIANT}.0 - 0.5) {
     return max(high, base);
   }
+  high *= vLowered(angle, i);
   float side = angle - vValleyBend(dist);
   float spur = mod(i, 2.0) < 0.5 ? 1.0 : -1.0;
   float reach = side * spur > 0.0 ? 0.05 : 0.5;
@@ -467,7 +491,7 @@ void main() {
   float deep = 1.0 - smoothstep(-0.6 * ${DROP.toFixed(1)}, -0.4 * ${DROP.toFixed(1)}, vWorld.y);
   // (some 5 m wide where it starts, hardly wider far out, so to the eye it thins to a line in the distance; the
   // maintainer, 2026-12-15: "only as a thin line in the far distance")
-  float wide = (5.0 + d * 0.0008) * (0.8 + 0.4 * vNoise(vec2(d * 0.004, 3.0)));
+  float wide = (7.0 + d * 0.0045) * (0.8 + 0.4 * vNoise(vec2(d * 0.004, 3.0)));
   // (lost in the haze far out: its reaches run across the view where it meanders widely, and seen so flat they
   // stood as pale lines under the last mountains, the farthest a bright one at the valley's end; the maintainer,
   // 2026-12-17: "a bright horizontal line beneath the last mountain on the right in the valley")
@@ -486,10 +510,11 @@ void main() {
   float wave2 = vNoise(vec2(off * 2.9 + 7.0, d * 0.8 - uVistaTime * 3.1) / grain);
   float glint = smoothstep(0.78, 0.92, wave * 0.6 + wave2 * 0.4) * (0.25 + 0.75 * path);
   vec3 water = mix(uSkyLow * 0.55 + uVistaMist * 0.35, uSkyLow * 0.8 + uVistaMist * 0.6, smoothstep(0.3, 1.0, abs(off) / wide));
-  water += uSunGlow * (0.5 * path + 2.2 * glint);
-  vec3 gravel = uVistaMist * 1.05 * vec3(1.05, 1.0, 0.92);
+  // (the horizon's light lies on it: the one warm line through the cool valley)
+  water = mix(water, uLandGlow * 0.95, 0.75) + (uSunGlow + uLandGlow) * (0.4 * path + 0.9 * glint);
+  vec3 gravel = uVistaMist * 0.8 + uLandGlow * 0.12;
   float misty = vMisty(t, 1200.0);
-  plain = mix(plain, uVistaMist * 0.95, misty);
+  plain = mix(plain, vHaze(vWorld - cameraPosition, sun, d, ${HAZE_GLOW.toFixed(1)}), misty);
   plain = mix(plain, gravel, bank * 0.7 * (1.0 - 0.7 * misty));
   plain = mix(plain, water, river * (1.0 - 0.45 * misty));
   gl_FragColor = vec4(vFloorBeyond(t, vWorld.xz, plain, 18.0, 2.0), 1.0);
@@ -570,49 +595,32 @@ uniform float uOutlineBaked;
 varying vec3 vWorld;
 varying vec3 vRing;
 
-// the light on the peaks' faces: the sun, turned PEAK_SUN_TURN round to the left, from the side of them, and at least
-// PEAK_SUN_LOW high, so a face turned left takes it and one turned right lies in shade
-vec3 vPeakSun() {
-  vec3 sun = vSun();
-  float turn = ${PEAK_SUN_TURN.toFixed(2)};
-  return normalize(vec3(-sin(turn), max(sun.y, ${PEAK_SUN_LOW.toFixed(2)}), -cos(turn)));
+// where the light on a peak standing at [at], [dist] m out, comes from: the land's light over the horizon behind the
+// stage, taken as a place some way before the peaks, so every mountain is lit on its side toward the middle and lies in
+// shade on the other: the land leads the eye to the stage (`ref/style.md`, "The horizon is the light")
+vec3 vPeakSun(vec3 at, float dist) {
+  return normalize(vec3(-at.x, ${PEAK_SUN_HIGH.toFixed(2)} * dist, -${PEAK_SUN_OUT.toFixed(2)} * dist - at.z));
 }
 
-// a peak's relief on its face at [t] m round and [y] m up: gullies and spurs running down it, steeper than its edge;
-// 0 to about 1
-// and its slope along the two, in closed form (three noises; till 2026-12-17 nine, by differences over 2% of
-// the peak's width, which blurred the finest gullies along the face: so their slope that way counts less here)
-vec3 vGullies(float t, float y, float wide, float seed) {
-  vec2 per = vec2(1.0 / (wide * 0.16), 1.0 / (wide * 0.5));
-  vec2 q = vec2(t, y) * per + seed * 13.0;
-  vec3 n1 = vNoiseSlope(q);
-  vec3 n2 = vNoiseSlope(q * 2.7 + 4.0);
-  vec3 n3 = vNoiseSlope(q * 6.9 + 9.0);
-  float g = 1.0 - abs(2.0 * n1.x - 1.0);
-  float g2 = 1.0 - abs(2.0 * n2.x - 1.0);
-  float g3 = 1.0 - abs(2.0 * n3.x - 1.0);
-  vec2 d = 0.7 * 2.0 * g * -2.0 * sign(2.0 * n1.x - 1.0) * n1.yz
-    + 0.3 * 2.0 * g2 * -2.0 * sign(2.0 * n2.x - 1.0) * n2.yz * 2.7 * vec2(0.9, 1.0)
-    + 0.12 * 2.0 * g3 * -2.0 * sign(2.0 * n3.x - 1.0) * n3.yz * 6.9 * vec2(0.4, 1.0);
-  return vec3(g * g * 0.7 + g2 * g2 * 0.3 + g3 * g3 * 0.12, d * per);
-}
-
-// the light of a peak's face at [at] on ring [i] (its [dist], its [slope]), from the peak it lies on ([peak], vRidge),
-// [above] m above its outline (below it, so negative): the peak as a body, a pyramid with its summit, the corners of
+// the light of a peak's face at [at] on ring [i] (its [dist], its [slope]), from the peak it lies on ([peak], vRidge):
+// the peak as a body, a pyramid with its summit, the corners of
 // its foot left and right on the ring, and a front corner toward the stage, set to one side, so the arete from the
-// summit to it leans as a mountain's does; the point lies on the face left or right of that arete, its relief
-// ([vGullies]) on it; under [snow] (0 to 1) where it lies; lit by the land's sun ([vPeakSun]) and the sky, in the
-// haze of its distance, thinner the higher the point stands (HAZE_LIFT)
-vec3 vPeakFace(vec3 at, float angle, float dist, float slope, float i, vec4 peak, float above, float snow) {
-  // (a face all but lost in the haze is the haze: its light is not worked out; KLANG-00551, way 5)
-  float misty = vMisty(dist, 1300.0 + ${HAZE_LIFT.toFixed(1)} * max(at.y, 0.0));
+// summit to it leans as a mountain's does. Its faces are cut into few large planes, each lit or in shade, as a painter
+// lays them down ([vHewn]), fanning out from the summit. In the
+// [haze] of its distance, thinner the higher the point stands (HAZE_LIFT)
+vec3 vPeakFace(vec3 at, float angle, float dist, float slope, float i, vec4 peak, vec3 haze) {
+  bool giant = i > ${GIANT}.0 - 0.5;
+  // (the motif stands clearer than its distance would have it)
+  float misty = vMisty(dist * (giant ? ${GIANT_CLEAR.toFixed(2)} : 1.0), 1300.0 + ${HAZE_LIFT.toFixed(1)} * max(at.y, 0.0));
 
+  // (a face all but lost in the haze is the haze: its light is not worked out; KLANG-00551, way 5)
   if (misty > 0.985) {
-    return uVistaMist * 0.95;
+    return haze;
   }
 
-  float top = dist * slope * (1.3 * peak.z - 0.3);
+  float top = dist * slope * (1.3 * peak.z - 0.3) * vLowered(angle, i);
   float foot = dist * slope * -0.3;
+  float tall = max(top - foot, 1.0);
   float wide = peak.y * dist;
   float lean = (peak.w - 0.5) * 1.4;
   vec3 summit = vec3(0.0, top, 0.0);
@@ -620,39 +628,68 @@ vec3 vPeakFace(vec3 at, float angle, float dist, float slope, float i, vec4 peak
   vec3 right = vec3(wide, foot, 0.0);
   vec3 front = vec3(lean * wide, foot, wide * 0.9);
   float t = peak.x * dist;
-  float y = at.y;
-  float areteAt = lean * wide * clamp((top - y) / max(top - foot, 1.0), 0.0, 1.0);
-  vec3 n = t < areteAt ? cross(front - summit, left - summit) : cross(right - summit, front - summit);
+  float down = clamp((top - at.y) / tall, 0.0, 3.0);
+  vec2 q = vec2(t / wide, down);
+  float off = q.x - lean * down;
+  vec3 n = off < 0.0 ? cross(front - summit, left - summit) : cross(right - summit, front - summit);
   n = normalize(n);
   if (n.z < 0.0) {
     n = -n;
   }
-  // (the relief: its slope across and down the face, as a tilt of the face's normal)
-  vec3 g = vGullies(t, y, wide, peak.w);
-  float relief = wide * 0.12;
-  n = normalize(n - vec3(g.yz, 0.0) * relief);
+  // (the planes fan out from the summit and grow toward the foot: great ones, smaller ones on them, and broken rock)
+  vec2 fan = vec2(off / (0.22 + 0.78 * down), down) + peak.w * 37.0;
+  float size = giant ? 1.5 : 1.0;
+  vec2 g1 = vHewn(fan * vec2(2.3, 2.9) * size);
+  vec2 g2 = vHewn(fan * vec2(5.7, 6.1) * size + 11.0);
+  vec2 g3 = vHewn(fan * vec2(15.0, 14.0) * size + 23.0);
+  vec2 tilt = 1.0 * g1 + 0.62 * g2 + 0.30 * g3;
+  n = normalize(n + vec3(tilt.x, 0.55 * tilt.y, 0.0));
   // (from the summit's frame, round the ring and in toward the stage, to the world's)
   float a0 = angle - peak.x;
   vec3 round_ = vec3(cos(a0), 0.0, sin(a0));
   vec3 inward = vec3(-sin(a0), 0.0, cos(a0));
   vec3 nw = normalize(n.x * round_ + vec3(0.0, n.y, 0.0) + n.z * inward);
-  vec3 rock = mix(vec3(0.4, 0.37, 0.35), vec3(0.9, 0.92, 0.97), snow);
-  float sun = max(dot(nw, vPeakSun()), 0.0);
-  vec3 sky = mix(uSkyLow, uSkyHigh, 0.5 + 0.5 * nw.y);
-  // (the sun on a face stands in the sky's own light too: the show's lights turn the sun's glow up and down, and a
-  // face lit by the glow alone goes flat with it; the maintainer, 2026-12-17: "The earlier version had nicer
-  // contrast 'within' the triangles... we need to get this back")
-  vec3 sunLight = uSunGlow + uSkyLow * 0.4;
-  // (more contrast within a peak, the maintainer, 2026-12-19: less of the sky's light in the shade, more sun on the
-  // lit face, and a gully's floor darker than the spur beside it, since the sky reaches less of it)
-  float hollow = mix(0.55, 1.0, smoothstep(0.08, 0.75, g.x));
-  vec3 light = rock * (sky * 0.27 + uVistaMist * 0.06) * hollow
-    + rock * sunLight * vec3(1.0, 0.72, 0.45) * 3.3 * sun * mix(0.8, 1.0, hollow);
-  // (snow is bright in the sky's light alone, and white whatever tint the sky has: as bright as the sky, no colour)
-  light += snow * vec3(dot(uSkyLow + uVistaMist, vec3(0.3333))) * 1.05 * (0.55 + 0.45 * sun);
-  float rim = exp(-max(-above, 0.0) * 30.0 / dist);
-  light += uSunGlow * 0.04 * rim;
-  return mix(light, uVistaMist * 0.95, misty);
+  float sun = smoothstep(0.38, 0.62, dot(nw, vPeakSun(at, dist)));
+
+  // (a face runs out into half light where its peak ends, so two peaks never meet in a cut)
+  sun = mix(0.4, sun, 1.0 - smoothstep(0.7, 1.15, abs(q.x)));
+
+  // the snow above its line, lying lower on the ledges and in the shade's gullies, blown off the steep planes
+  float line = (giant ? ${GIANT_SNOW.toFixed(1)} : ${SNOW_LINE.toFixed(1)})
+    + ${SNOW_WANDER.toFixed(1)} * (1.6 * tilt.x - 1.4 * g2.y + 1.2 * g3.x);
+  float snow = smoothstep(line - 25.0, line + 25.0, at.y);
+
+  // one warm side and one cool one: the horizon's light on the planes toward it, the sky's on the others
+  // (the light stands behind the stage: the ranges behind the audience get little of it, as their sky does)
+  vec3 lamp = (uLandGlow * 1.05 + uSunGlow * 0.5) * mix(0.22, 1.0, smoothstep(-0.6, 0.7, cos(angle)));
+  vec3 shade = uSkyLow * 0.9 + uSkyHigh * 0.8 + uVistaMist * 0.35;
+  float grain = 1.0 + 0.22 * g2.y + 0.16 * g3.y;
+  vec3 rock = mix(vec3(0.42, 0.42, 0.44) * shade, vec3(0.80, 0.60, 0.50) * lamp, sun) * grain;
+  float bright = dot(shade, vec3(0.3, 0.55, 0.15));
+  vec3 cap = mix(mix(shade, vec3(bright), 0.35) * 1.5, mix(lamp, vec3(dot(lamp, vec3(0.3, 0.55, 0.15))), 0.45) * 1.7 + bright * 0.5, sun);
+  vec3 light = mix(rock, cap, snow);
+
+  return mix(light, haze, misty);
+}
+
+// the nearest hills, right outside the theatre: broken rock as old as the carved stones, its planes in metres, not in
+// shares of a mountain ([above] m over its outline, so negative below it). It stands between the stage and the light, so
+// its faces lie in shade: the planes that lean back catch the sky, the crest the horizon's light, and it sinks into the
+// dark toward its foot, where the theatre begins (`ref/style.md`: the closest layer never competes with the stage)
+vec3 vRimFace(vec3 at, float angle, float dist, float above) {
+  vec2 p = vec2(angle * dist, at.y);
+  vec2 g1 = vHewn(p * vec2(0.22, 0.42) + dist);
+  vec2 g2 = vHewn(p * vec2(0.75, 1.10) + 7.0);
+  vec2 g3 = vHewn(p * vec2(2.6, 3.4) + 19.0);
+  vec2 tilt = g1 + 0.6 * g2 + 0.3 * g3;
+  float lean = smoothstep(-0.5, 0.9, tilt.y + 0.35 * tilt.x * (1.0 - 2.0 * smoothstep(-0.15, 0.15, angle)));
+  float under = max(-above, 0.0);
+  float crest = exp(-under * 1.1);
+  float sink = exp(-under * 0.34);
+  float toSun = pow(max(cos(angle), 0.0), 2.0);
+  vec3 light = (uSkyLow * 0.55 + uSkyHigh * 0.4 + uVistaMist * 0.12) * mix(0.18, 0.75, lean) * sink;
+  light += uLandGlow * vec3(0.9, 0.8, 0.7) * (0.05 * lean * sink + 0.30 * crest * smoothstep(0.3, 0.8, lean)) * mix(0.35, 1.0, toSun);
+  return mix(light, uVistaMist * 0.95, vMisty(dist, 1600.0));
 }
 
 void main() {
@@ -682,6 +719,11 @@ void main() {
   }
   float base = vPeaksGround(at.xz);
   float high = vRingHigh(angle, i, dist, slope, outline, base);
+  if (hill) {
+    // (broken along its crest: blocks and gaps a metre or two wide)
+    float run = angle * dist;
+    high += dist * 0.011 * (vNoise(vec2(run * 0.55, dist)) + 0.5 * floor(3.0 * vNoise(vec2(run * 0.9, dist + 5.0))) / 3.0 - 0.7);
+  }
   float above = at.y - max(high, base);
   // (for a mirror's eye below the floor, outside the nearest hills' ring, cut at its own ground too, or it would see
   // the card's foot as a dark hill; an eye above the land has the ground's depth for that; and the hills only behind
@@ -698,19 +740,18 @@ void main() {
   if (k <= 0.0) {
     discard;
   }
-  vec3 shape = vShape(dist, 800.0, exp(-max(-above, 0.0) * 30.0 / dist));
+  vec3 shape;
   float down = clamp(-above / max(high - base, 1.0), 0.0, 1.0);
-  if (!hill) {
-    // (snow above its line, the line wandering with the rock: down the gullies, off the spurs)
-    float wander = 2.0 * vNoise(vec2(angle * dist * 0.006, at.y * 0.004) + i) - 1.0;
-    float line = (giant ? ${GIANT_SNOW.toFixed(1)} : ${SNOW_LINE.toFixed(1)}) + ${SNOW_WANDER.toFixed(1)} * wander;
-    float snow = smoothstep(line - 40.0, line + 40.0, at.y);
-    shape = vPeakFace(at, angle, dist, slope, i, peak, above, snow);
+  if (hill) {
+    shape = vRimFace(at, angle, dist, above);
+  } else {
+    vec3 haze = vHaze(at - cameraPosition, vSun(), dist, ${HAZE_GLOW.toFixed(1)});
+    shape = vPeakFace(at, angle, dist, slope, i, peak, haze);
     // (each range paler down to its foot, where the mist lies between the ranges, so they stand behind each other in
     // layers; the maintainer's pictures, 2026-12-15)
-    shape = mix(shape, uVistaMist * 0.9, 0.65 * pow(down, 0.7));
+    shape = mix(shape, haze, (giant ? 0.45 : 0.65) * pow(down, giant ? 1.6 : 0.8));
+    shape = mix(shape, haze, (1.0 - smoothstep(base, base + dist * 0.05, at.y)) * 0.6);
   }
-  shape = mix(shape, uVistaMist * 0.8, hill ? 0.0 : (1.0 - smoothstep(base, base + dist * 0.05, at.y)) * 0.6);
   gl_FragColor = vec4(shape * k, k);
 }"""
     }

@@ -14,27 +14,22 @@ private fun held(index: Int): MoodMix = MoodMix(from = LightPlan.MOODS[index], t
 
 class SunSpec : StringSpec({
 
-    "the sun is an ember in the warm moods and in cold against hot, cold only in the cold mood" {
-        // cold against hot, violet and amber, hot all over, the first swapped
-        for (index in listOf(0, 1, 4, 5)) {
+    "the sun is an ember in every mood but the slate one, where it is cold" {
+        for (index in listOf(0, 1, 2, 4, 5)) {
             Sun.color(mood = held(index), front = FrontColors.AMBER, frontLevel = 0.0) shouldBe Sun.EMBER
         }
 
-        // cold all over
+        // slate all over
         Sun.color(mood = held(3), front = FrontColors.AMBER, frontLevel = 0.0) shouldBe Sun.COLD
     }
 
-    "teal and magenta is a little cooler than an ember" {
-        Sun.color(mood = held(2), front = FrontColors.AMBER, frontLevel = 0.0) shouldBe 0xc08e7a
-    }
-
     "between two moods the sun goes over as the lamps do" {
-        fun hotToCold(share: Double) = MoodMix(from = LightPlan.MOODS[4], to = LightPlan.MOODS[3], share = share)
+        fun coalsToSlate(share: Double) = MoodMix(from = LightPlan.MOODS[4], to = LightPlan.MOODS[3], share = share)
 
-        // hot all over going into cold all over: half way the lamps' mean is neutral and the sun still an ember
-        Sun.color(mood = hotToCold(0.5), front = FrontColors.AMBER, frontLevel = 0.0) shouldBe Sun.EMBER
-        Sun.color(mood = hotToCold(0.8), front = FrontColors.AMBER, frontLevel = 0.0) shouldBe 0x9586b5
-        Sun.color(mood = hotToCold(1.0), front = FrontColors.AMBER, frontLevel = 0.0) shouldBe Sun.COLD
+        // coals going into slate: half way the lamps' mean is still warm and the sun an ember
+        Sun.color(mood = coalsToSlate(0.5), front = FrontColors.AMBER, frontLevel = 0.0) shouldBe Sun.EMBER
+        Sun.color(mood = coalsToSlate(0.8), front = FrontColors.AMBER, frontLevel = 0.0) shouldBe 0xb89682
+        Sun.color(mood = coalsToSlate(1.0), front = FrontColors.AMBER, frontLevel = 0.0) shouldBe Sun.COLD
     }
 
     "the front lamp pulls the sun toward its colour by up to 0.7; at no number it leaves it alone" {

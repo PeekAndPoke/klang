@@ -449,39 +449,43 @@ class LightPlan(
          * Under a time of day each mood has three more pairs of colours, a set of lamps for each time (the
          * maintainer, 2026-11-23: with the day's orange light behind the fog "we need lights on the stage that also
          * signal daylight. I think we need three sets: daylight, night, twilight"): by day the pale, warm light of a
-         * sun (straw, cream, amber, a pale sky), at twilight the dusk's (orange and rose against indigo and violet),
-         * by night cold ones (blues, a teal, a violet, once a touch of magenta). The stage as made keeps its own.
+         * sun (straw, cream, amber, a pale sky), at twilight the dusk's (orange and rust against slate and a greyed violet),
+         * by night cold ones (smoke blues, a teal, a greyed violet). The stage as made keeps its own.
+         *
+         * Pigments, not neon (`klangviz/ref/style.md`; the maintainer, 2026-12-29, of the violet and pink floor: "it
+         * looks to much like generic AI color scheme"): in each mood one lamp leads and the other answers, darker and
+         * duller, and no colour stands at the edge of what a screen can show.
          */
         val MOODS: List<Mood> = listOf(
-            // cold against hot
+            // smoke blue against oxblood
             mood(
-                left = 0x3070ff, right = 0xff3070, l = Triple(0.0, 0.0, 0.0), r = Triple(0.0, 0.0, 0.0),
-                day = 0xffe2b0 to 0xfff4dc, twilight = 0xff7a4a to 0x6a5cff, night = 0x3070ff to 0x8a5cff,
+                left = 0x5f8cb4, right = 0xb03424, l = Triple(0.0, 0.0, 0.0), r = Triple(0.0, 0.0, 0.0),
+                day = 0xffe2b0 to 0xfff4dc, twilight = 0xe07848 to 0x5a6c98, night = 0x4a78b8 to 0x6a6a9c,
             ),
-            // violet and amber
+            // ember: one lamp of amber, the other hardly there
             mood(
-                left = 0x7a3cff, right = 0xff9030, l = Triple(1.2, 0.5, 0.6), r = Triple(-0.8, -0.4, 0.3),
-                day = 0xfff0d0 to 0xffc878, twilight = 0x9a50ff to 0xff6a3a, night = 0x7a3cff to 0x30a0ff,
+                left = 0x6a4650, right = 0xf08a30, l = Triple(1.2, 0.5, 0.6), r = Triple(-0.8, -0.4, 0.3),
+                day = 0xfff0d0 to 0xffc878, twilight = 0x7a5668 to 0xf07a38, night = 0x54608c to 0x5a94b8,
             ),
-            // teal and magenta
+            // verdigris and tungsten
             mood(
-                left = 0x18b8c0, right = 0xe030c0, l = Triple(-1.0, -0.5, 0.9), r = Triple(1.1, 0.6, -0.4),
-                day = 0xbfe0ff to 0xffd9a0, twilight = 0xff5a8a to 0xffa040, night = 0x18b8c0 to 0x5a50ff,
+                left = 0x3c8472, right = 0xf4b46c, l = Triple(-1.0, -0.5, 0.9), r = Triple(1.1, 0.6, -0.4),
+                day = 0xd6e2ea to 0xffd9a0, twilight = 0xc05c4c to 0xf4a850, night = 0x3c8088 to 0x5a6ca4,
             ),
-            // cold all over
+            // slate all over
             mood(
-                left = 0x2038ff, right = 0x3c98ff, l = Triple(0.8, 0.8, -0.5), r = Triple(-1.3, 0.3, 0.8),
-                day = 0xcfe8ff to 0xfff1d6, twilight = 0x4a6aff to 0xc060e0, night = 0x2038ff to 0x3c98ff,
+                left = 0x3c6090, right = 0x86a8bc, l = Triple(0.8, 0.8, -0.5), r = Triple(-1.3, 0.3, 0.8),
+                day = 0xd6e6f0 to 0xfff1d6, twilight = 0x5470a0 to 0xa07088, night = 0x365c9c to 0x5c92b8,
             ),
-            // hot all over
+            // coals all over
             mood(
-                left = 0xff2a2a, right = 0xff7a20, l = Triple(-0.7, -0.6, 0.4), r = Triple(0.9, -0.5, 0.7),
-                day = 0xffb45a to 0xffe0a8, twilight = 0xff4a3a to 0xff8a30, night = 0x4060ff to 0xd040c0,
+                left = 0xb03420, right = 0xe0782c, l = Triple(-0.7, -0.6, 0.4), r = Triple(0.9, -0.5, 0.7),
+                day = 0xffb45a to 0xffe0a8, twilight = 0xcc4a30 to 0xf08c3c, night = 0x506898 to 0x9c5c74,
             ),
-            // the first, the sides swapped
+            // ember and slate, the sides swapped
             mood(
-                left = 0xff3070, right = 0x3070ff, l = Triple(1.4, 0.2, 0.2), r = Triple(-1.4, 0.2, 0.2),
-                day = 0xfff4dc to 0xffe2b0, twilight = 0x6a5cff to 0xff7a4a, night = 0x8a5cff to 0x3070ff,
+                left = 0xe88038, right = 0x4c7096, l = Triple(1.4, 0.2, 0.2), r = Triple(-1.4, 0.2, 0.2),
+                day = 0xfff4dc to 0xffe2b0, twilight = 0x606c9c to 0xe87c48, night = 0x6c689c to 0x4a78b8,
             ),
         )
 

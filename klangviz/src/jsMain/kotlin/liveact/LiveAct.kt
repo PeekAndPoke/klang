@@ -611,6 +611,7 @@ class LiveAct(ctx: Ctx<Props>) : Component<LiveAct.Props>(ctx) {
             variants = variants,
             opensIn = opening,
             noSky = trials.noSky,
+            crowdEyes = trials.crowdEyes,
             drift = trials.drift,
             lightTrials = trials.lights,
         )

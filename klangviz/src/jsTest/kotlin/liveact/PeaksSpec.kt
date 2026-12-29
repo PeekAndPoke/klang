@@ -39,7 +39,7 @@ class PeaksSpec : StringSpec({
             listOf(27000.0, 16000.0, 9500.0, 9000.0, 4800.0, 2400.0, 1200.0, 600.0, 300.0, 150.0, 62.0, 28.0)
         // the hills all 0.07, the nearest ridge 0.24, each farther one 0.8 of the one before (higher since 2026-12-15);
         // the far ranges and the giant their own
-        val slopes = listOf(0.065, 0.07, 0.38, 0.075, 0.0786, 0.0983, 0.1229, 0.1536, 0.192, 0.24, 0.07, 0.07)
+        val slopes = listOf(0.065, 0.07, 0.205, 0.075, 0.0786, 0.0983, 0.1229, 0.1536, 0.192, 0.24, 0.07, 0.07)
         Peaks.rings().map { it.shape }.zip(slopes).forEach { (got, want) -> got shouldBe (want plusOrMinus 1e-4) }
     }
 

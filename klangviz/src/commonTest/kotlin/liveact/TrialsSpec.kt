@@ -32,6 +32,8 @@ class TrialsSpec : StringSpec({
         for ((query, expected) in listOf(
             "?nohud" to Trials(noHud = true),
             "?nosky" to Trials(noSky = true),
+            "?crowd=eyes" to Trials(crowdEyes = true),
+            "?crowd=lights" to Trials(),
             "?sharp" to Trials(sharp = true),
             "?soft" to Trials(soft = true),
             "?sharp&soft" to Trials(sharp = true, soft = true),

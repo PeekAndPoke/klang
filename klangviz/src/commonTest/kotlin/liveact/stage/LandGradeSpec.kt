@@ -10,6 +10,7 @@ import io.kotest.matchers.doubles.plusOrMinus
 import io.kotest.matchers.doubles.shouldBeGreaterThan
 import io.kotest.matchers.doubles.shouldBeLessThan
 import io.kotest.matchers.shouldBe
+import io.peekandpoke.klang.viz.liveact.lights.SkyColors
 import io.peekandpoke.klang.viz.liveact.stage.LandGrade.Tone
 
 class LandGradeSpec : StringSpec({
@@ -57,28 +58,67 @@ class LandGradeSpec : StringSpec({
         Tone(red = 1.0, green = 2.0, blue = 4.0, share = 1.0).of(Triple(0.0, 0.0, 0.0)) shouldBe Triple(0.0, 0.0, 0.0)
     }
 
-    "the sea, the peaks, the desert and the shadow theatre have a sky of their own, bluer the higher; the others the hour's" {
-        val warm = Triple(0.8, 0.6, 0.4)
+    "a land's sky is cool above and warm along the horizon; the wall and space have none of their own" {
+        // the hour's own sky, a warm grey, by day
+        val day = SkyColors(
+            horizon = Triple(0.38, 0.255, 0.165), zenith = Triple(0.04, 0.058, 0.105), stars = 0.0, toward = -1.0, made = 0.0,
+        )
 
-        for (look in listOf(VistaLook.Sea, VistaLook.Peaks, VistaLook.Desert, VistaLook.Twin)) {
-            val grade = LandGrade.of(look)
-            val low = grade.low.of(warm)
-            val high = grade.high.of(warm)
+        for (look in listOf(VistaLook.Sea, VistaLook.Peaks, VistaLook.Forest, VistaLook.Abbey, VistaLook.Desert)) {
+            val sky = LandGrade.of(look).of(day)
 
-            // blue leads up there, and more than low over the horizon
-            high.third shouldBeGreaterThan high.first
-            (high.third / high.first) shouldBeGreaterThan (low.third / low.first)
-            low.third shouldBeGreaterThan low.first
+            // blue leads up there, red in the light along the horizon
+            sky.high.third shouldBeGreaterThan sky.high.first
+            sky.glow.first shouldBeGreaterThan 2 * sky.glow.third
+            // and the light is the brightest of the land
+            sky.glow.first shouldBeGreaterThan sky.low.first
+            sky.glow.first shouldBeGreaterThan sky.mist.first
         }
 
-        // the desert's dust stays the hour's own warm colour; the sea's haze is turned cold, and the
-        // shadow theatre's so far that no warm hour is left in it: blue leads there too
-        LandGrade.of(VistaLook.Desert).mist.of(warm) shouldBe warm
-        LandGrade.of(VistaLook.Sea).mist.of(warm).first shouldBeLessThan warm.first
-        LandGrade.of(VistaLook.Twin).mist.of(warm).let { it.third shouldBeGreaterThan it.first }
+        // the shadow theatre: blue leads in its mist too, and no light stands along its horizon
+        val twin = LandGrade.of(VistaLook.Twin).of(day)
 
-        for (look in VistaLook.entries - setOf(VistaLook.Sea, VistaLook.Peaks, VistaLook.Desert, VistaLook.Twin)) {
+        twin.mist.third shouldBeGreaterThan twin.mist.first
+        twin.glow shouldBe Triple(0.0, 0.0, 0.0)
+
+        for (look in listOf(VistaLook.Wall, VistaLook.Space, VistaLook.Tour)) {
             LandGrade.of(look) shouldBe LandGrade.none
+            LandGrade.of(look).of(day).low shouldBe day.horizon
         }
+    }
+
+    "the moon takes the glow's warmth" {
+        val hour = SkyColors(
+            horizon = Triple(0.2, 0.2, 0.2), zenith = Triple(0.05, 0.05, 0.05), stars = 0.0, toward = -1.0, made = 0.0,
+        )
+        val sun = LandGrade.of(VistaLook.Peaks).of(hour).glow
+        val moon = LandGrade.of(VistaLook.Peaks).of(hour.copy(toward = 0.7)).glow
+
+        (moon.first / moon.third) shouldBeLessThan 0.5 * (sun.first / sun.third)
+        moon.first shouldBeLessThan sun.first
+    }
+
+    "a bright hour is held back more than a dark one, so the land stays darker than the stage" {
+        val calm = LandGrade(calm = 2.0)
+        val grey = SkyColors(
+            horizon = Triple(0.5, 0.5, 0.5), zenith = Triple(0.1, 0.1, 0.1), stars = 0.0, toward = 0.0, made = 0.0,
+        )
+
+        // the mist 0.55 bright (Vista.GAIN 1.1): everything over 1 + 2 * 0.55
+        calm.of(grey).low.first shouldBe (0.5 / 2.1 plusOrMinus 1e-12)
+        calm.of(grey).high.first shouldBe (0.1 / 2.1 plusOrMinus 1e-12)
+        // the mist 0.011 bright
+        calm.of(grey.copy(horizon = Triple(0.01, 0.01, 0.01))).low.first shouldBe (0.01 / 1.022 plusOrMinus 1e-12)
+    }
+
+    "the stage as made has no sky: a land with a dusk lights its own, by as much as the hour is the made one" {
+        val made = SkyColors(horizon = Triple(0.0, 0.0, 0.0), zenith = Triple(0.0, 0.0, 0.0), stars = 1.0, toward = 0.0, made = 1.0)
+        val full = LandGrade(dusk = 1.0).of(made)
+        val half = LandGrade(dusk = 1.0).of(made.copy(made = 0.5))
+
+        full.low.first shouldBeGreaterThan full.high.first
+        full.high.first shouldBeGreaterThan 0.0
+        half.low.first shouldBe (full.low.first / 2 plusOrMinus 1e-12)
+        LandGrade().of(made).low shouldBe Triple(0.0, 0.0, 0.0)
     }
 })

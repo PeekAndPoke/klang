@@ -641,6 +641,24 @@ class StoneTheatre(scene: Scene, time: Uniform<Double>, level: Uniform<Double>, 
     float fire = 0.9 + 0.12 * sin(uTime * 11.0 + s) * sin(uTime * 7.3 + s * 2.1) + 0.08 * sin(uTime * 23.0 + s * 5.0);
     return lightsAlive(fire, s);
   }
+  // a fire's light on the stone [square] m (squared) from its foot: a bright pool, and a wide faint one round it, in
+  // which the worn stone comes out of the dark (`ref/style.md`: the theatre is dark, and real where it is lit); [aside]
+  // how far toward the middle between two aisles the place lies (0 to 1): a place takes its nearest aisle's fire only, so
+  // the wide pool is gone before the next aisle's begins
+  float pool(float square, float aside) {
+    return exp(-square / 4.0) + 0.42 * exp(-square / 26.0) * (1.0 - smoothstep(0.55, 0.97, aside));
+  }
+  // the band's golden line, gone out into the theatre: inlaid in the paving round the stage and along each terrace's
+  // edge where the ground climbs, the same step apart, worn away in places, and fainter from
+  // one to the next, until it is lost in the dark toward the rim. Cost: a hash and a few sums for a pixel of the terraces
+  vec3 goldEdge(float off, float along, float ring) {
+    float wide = fwidth(off) / STEP;
+    float line = 1.0 - smoothstep(0.012, 0.012 + 1.5 * wide + 0.008, abs(ring - 0.5));
+    // (thinner than a dot far off: as much light as it covers)
+    line *= min(1.0, 0.024 / max(wide, 1e-4));
+    float worn = smoothstep(0.18, 0.4, hash(vec2(floor(off / STEP), floor(along / 2.3))));
+    return vec3(0.85, 0.50, 0.17) * line * worn * exp(-max(off - FRONT, 0.0) / 17.0);
+  }
   // the fires' warm light on the stone at a place [off] m out, [angle] round
   vec3 firelight(float off, float angle, float wall) {
     float axis = lowerAxis(angle);
@@ -650,8 +668,9 @@ class StoneTheatre(scene: Scene, time: Uniform<Double>, level: Uniform<Double>, 
     // (no fire at the first row on the middle aisle, on the walkway only every other aisle's, none on the rim: see
     // TheatreTiers.fires and onWalk)
     float walk = 1.0 - mod(abs(floor(axis / (PI / LOWER) + 0.5)), 2.0);
-    float light = exp(-(a * a + across * across) / 5.0) * flicker(axis, 0.0) * step(0.01, abs(axis))
-      + exp(-(b * b + across * across) / 5.0) * flicker(axis, 1.0) * (1.0 - step(WALK_END, off) * (1.0 - wall)) * walk;
+    float aside = abs(angle - axis) / (PI / LOWER * 0.5);
+    float light = pool(a * a + across * across, aside) * flicker(axis, 0.0) * step(0.01, abs(axis))
+      + pool(b * b + across * across, aside) * flicker(axis, 1.0) * (1.0 - step(WALK_END, off) * (1.0 - wall)) * walk;
     return lightsTint(vec3(0.26, 0.105, 0.028)) * light;
   }
   // the stone's metallic shine where it faces [n], on the block or slab [cell] (the maintainer, 2026-12-14: the stones
@@ -724,7 +743,7 @@ $NUMBERS
     // worn stone: uneven from slab to slab, and darker down the middle of a stair, where the feet went
     float slab = hash(vec2(floor(off / deep), floor(across * 3.0 + nearest * 40.0)));
     float worn = 1.0 - 0.35 * stair * (1.0 - smoothstep(0.0, HALF_STAIR * 0.6, across)) * slope;
-    vec3 stone = vec3(0.060, 0.074, 0.105) * lit * (0.8 + 0.4 * slab) * worn;
+    vec3 stone = vec3(0.068, 0.070, 0.082) * lit * (0.8 + 0.4 * slab) * worn;
     // the crowd between the ways
     float along = off * angle;
     float grain = mix(hash(vec2(floor(off / ROWS), floor(along / APART))), 0.5, clamp(fwidth(off) / ROWS * 1.5, 0.0, 1.0));
@@ -768,6 +787,7 @@ $NUMBERS
     float paved = mix((0.6 + 0.8 * hash(floor(slabAt) + 31.0)) * joint, 0.9, clamp(fwidth(off) / ROWS * 1.5, 0.0, 1.0));
 #ifndef TWIN
     crowd += vec3(0.016, 0.018, 0.025) * paved;
+    fire += goldEdge(off, along, fract((off - WALK) / STEP + 0.5)) * 0.5 * (1.0 - walk);
 #endif
     gl_FragColor = vec4(drawn(DARK + (mix(crowd, stone, way) + fire) * uLevel), 1.0);
   }"""

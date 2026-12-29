@@ -45,7 +45,7 @@ Everything the band casts on the back: the lit windows, the ghosts, the band's s
   pass: cards whose shader draws one outline, laid over each other far to near (`FarDraw.OVER`; most on rings round
   the stage, `FarRing`: the peaks' ridges and hills, the abbey's hills; the wood's trees and the abbey's ruin on cards
   of their own), and solid meshes with depth and live light (`FarDraw.SOLID`: the peaks' ground, the desert's sand and
-  the sea's shore, all `farGround`, a `farDisc` lifted in their vertex shader; the sea's rocks, built of worn layers in
+  the sea's shore, all `farGround`, a `farDisc` lifted in their vertex shader; the sea's rocks, built as crags in
   `SeaRocks` (KLANG-00528), and its lighthouse, whose beam is light in the air (`FarDraw.ADD`); the desert's stone,
   two meshes by `farMerged` (the statue's plinth with its ruins, the pyramids), the statue's figure (`statue.glb`, made by
   `figures/statue.py`, fetched by `LiveAct` and handed down `Stage`, `Fence`, `FarScene` to `Desert.stand`) and its cape). Space has no things: its pass
@@ -54,23 +54,31 @@ Everything the band casts on the back: the lit windows, the ghosts, the band's s
   `stage/_vista_<land>.kt` (`VISTA_<LAND>_GLSL`), put into `VISTA_GLSL` before the switch, and its branch in `vLand`
   (`VISTA_SWITCH_GLSL`); its file with its `FarLand`, listed in `FarScene`. `jsTest/.../VistaSourceSpec.kt` checks
   that every land has its branch, that the function it calls is defined before it, and that nothing is defined twice.
-- The peaks (`stage/Peaks.kt`, 2026-12-15): rows of single triangular peaks (`vRidge`, one in each of `RIDGE_CELLS`
-  cells round a ring), each lit as a body (`vPeakFace`): a pyramid with its summit, its foot's corners on the ring and
-  a front corner set to one side, so the arete leans; the point's face gives the normal, ridges and gullies on it
-  (`vGullies`) tilt it, and the land's light (`vPeakSun`, the sun turned `PEAK_SUN_TURN` to the left, beside the
-  peaks; the sun on the wall stays behind the drummer) lights it: no light is painted on. Each range pales to its
-  foot. The valley's sides reach in from either side ring by ring (`vValleyBend`, `vValley`) and fall in straight
-  walls; the river lies on a flat floor in `vPeaksGround`, falling `RIVER_FALL` m a kilometre, some 5 m wide, a
-  thin line far off, with gravel banks and the sun's glints.
+- The peaks (`stage/Peaks.kt`): rows of single triangular peaks (`vRidge`, one in each of `RIDGE_CELLS` cells round a
+  ring), each lit as a body (`vPeakFace`): a pyramid with its summit, its foot's corners on the ring and a front corner
+  set to one side, so the arete leans; the point's face gives the normal, tilted by flat planes in three sizes that fan
+  out from the summit (`vHewn`, since 2026-12-29; soft noises before it looked like dripping wax). The light
+  (`vPeakSun`) stands over the horizon behind the stage, nearer than the peaks, so each is lit on its side toward the
+  middle. One motif: the giant on the left, clearer than its distance (`GIANT_CLEAR`), the ridges before it low
+  (`GIANT_FREE`). The nearest hills are broken stone with a lit crest (`vRimFace`). The valley's sides reach in from
+  either side ring by ring (`vValleyBend`, `vValley`); the river lies on a flat floor in `vPeaksGround`, falling
+  `RIVER_FALL` m a kilometre, and carries the horizon's light toward the stage.
+- The sea (`stage/Sea.kt`, `_vista_sea.kt`, `SeaRocks`): one motif, the crag with the lighthouse on the left; far right
+  an arch before a long headland in the haze; boulders near the beach. The rocks are crags of a few great beds with flat
+  faces (thin worn layers till 2026-12-29), lit as the peaks are (`vSeaLit`). Breakers run up to the beach in white
+  lines (`BREAKERS`), far enough out that the stadium sees them over the beach.
 - The desert (`stage/Desert.kt`, KLANG-00519): the sand a `farGround` lifted by `vDune`: great dunes (`DUNE_GREAT`,
   low along the stage's line to the statue), dunes of a fixed size (`DUNE_SPACING`) from two winds, fading far off,
   level near the fence and round the ruins; coloured in sediment bands by height. The statue, its ruins and the
   pyramids are two `farMerged` meshes; the cape blows in a wind of its own.
-- A land's own colour (`stage/LandGrade.kt`, 2026-12-21): the hour's sky is one warm grey for all lands, so a land
-  that takes it as it is looks black and white. `LandGrade.of(look)` turns the mist, the low sky and the high sky
-  toward a colour of the land's own, as bright as the hour made them, where `Fence.vista` hands them to the shared
-  uniforms (`uVistaMist`, `uSkyLow`, `uSkyHigh`): the sea (blue green haze, blue sky), the peaks (blue haze and sky),
-  the desert (blue sky, its dust as it is). The other lands take the hour's sky. The sun keeps its own colour.
+- A land's palette (`stage/LandGrade.kt`, 2026-12-29; the rules in `ref/style.md`): the hour's sky is one warm grey for
+  all lands. `LandGrade.of(look).of(sky)` makes the land's own of it (`LandSky`): the mist, the low and the high sky on
+  the cool side, and the light along the horizon on the warm side (`uLandGlow`), as warm as the hour lets it be; a
+  bright hour is held back (`calm`), and where the stage as made has no sky, the land has a dusk of its own (`dusk`).
+  `Fence.vista` hands them to the shared uniforms. In the shaders `LAND_GLOW` is defined for the lands with a glow:
+  `vSky` lays it low over the horizon (`vGlowAt`: all of it toward the sun, a fifth behind the audience), and `vHaze`
+  gives far things its colour. The sea, the peaks, the forest, the ruins and the desert have one; the shadow theatre is
+  cold only; space and the closed wall take the hour as it is.
 - The shadow theatre (`stage/Twin.kt`, KLANG-00565): the theatre's other half behind the fence, the same half ring
   mirrored along the line through the stage's middle (`scale.z = -1`), so the two close the circle. It is the
   theatre's own stone (`StoneTheatre.stones`, `flamePoints`), its shaders made with the define `TWIN`: no crowd, the
@@ -100,7 +108,7 @@ Everything the band casts on the back: the lit windows, the ghosts, the band's s
   whatever land is open, and the painted floor beyond the fence is the theatre's own (`vTheatreFloor`) as far as the
   theatre's floor reaches; only past that edge does it fade into the land's ground
   (`vFloorBeyond`). Where that floor ends goes with the land (`FLOOR_EDGE_GLSL`, the same law for the floor disc
-  and the painting): the plateau's edge (the wall), the cliff 20 m behind the fence (the sea), the dark surface
+  and the painting): the plateau's edge (the wall), the cliff 8 m behind the fence (the sea), the dark surface
   behind the fence (the forest, the peaks falling into valleys, the abbey's meadow, the desert's sand, space with the
   sun's rays, whose floor fades in from there). The pond (`theatre/Water.kt`) is a circle
   round the stage, the stage's circle inside it, the two all but touching behind the drummer; it reaches the first

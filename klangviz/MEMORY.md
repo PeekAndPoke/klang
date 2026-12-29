@@ -11,7 +11,7 @@ visualisers) is not covered here.
 
 **Read next:** `ref/code-map.md` (where everything is, how a frame flows, the switches), `ref/shots.md` (how to look at
 a change: stills, cameras, the render rules), `ref/scenery.md` (the stage's back wall, the lands, the fog and what
-gates the band's shadows).
+gates the band's shadows), `ref/style.md` (how it is meant to look: the rings, the levels, colour and light; a draft).
 
 ## Current state
 
@@ -58,8 +58,8 @@ gates the band's shadows).
   `_vista_<land>.kt`, and the switch; KLANG-00550), each land's `FarLand` (one file each: `Sea`, `Peaks`, `Wood`, `Abbey`, `Desert`, `Twin`; space
   has none) adds its things: outline cards laid far to near (`FarDraw.OVER`, mostly on `FarRing`s round the stage) and
   solid meshes with depth and live light (`FarDraw.SOLID`: the peaks' ground, the desert's sand and statue, the sea's
-  shore and its rocks built of worn layers, `SeaRocks`, KLANG-00528). The peaks
-  are triangles lit as bodies by a land's light from the side (`vPeakFace`), the river on a flat valley floor; the
+  shore and its crags, `SeaRocks`, KLANG-00528). The peaks
+  are triangles lit as bodies by the light over the horizon, in flat planes (`vPeakFace`, `vHewn`), the river on a flat valley floor; the
   desert's dunes a lifted mesh in sediment bands (`ref/scenery.md`). One program per land by a `VISTA` define, none
   for the closed wall, all compiled ahead (`Fence.warm`, KLANG-00515). They are the dearest thing on the screen. A new
   land: its kind, its piece (`_vista_<land>.kt`) and its branch in `vLand`, its file, `FarScene`'s list.
@@ -161,8 +161,9 @@ gates the band's shadows).
   waits until after it (the list is in the agenda).
 - KLANG-00516: the far scene, the wood's cards and every land in one shape (steps 1, 2, 4) are built; the Mac mini's
   numbers next. Step 3 (the farthest trees in a skybox) waits for them. KLANG-00515's steps 2 and 3 are taken over by
-  it. KLANG-00519, the desert: its dunes still read pale from the stage in the haze. Open with the maintainer: the
-  sun on the wall stays behind the drummer while the peaks are lit from the left behind them (`PEAK_SUN_TURN`).
+  it. KLANG-00519, the desert: its dunes still read pale from the stage in the haze.
+- KLANG-00572: the looks after the style guide are built for the peaks, the sea, the stage's light and the theatre; the
+  maintainer's word and the Mac mini's frame rate are open.
 - KLANG-00479 is the plan (a score per song, skills, the board); KLANG-00520's findings are its worklist, filed by step.
   Next: step 3 (one pose contract). Waiting on it: KLANG-00522 (idle gestures drawn from a weighted pool), KLANG-00521
   (a song's parts and cues from KlangScript).
@@ -181,6 +182,10 @@ gates the band's shadows).
 
 ## History
 
+- 2026-12-29: the first looks built after the style guide (`ref/style.md`, KLANG-00572): each land a palette of a cool
+  and a warm side with the light along the horizon (`LandGrade`, `uLandGlow`); the peaks and the sea reshaped round one
+  motif each, in flat planes (`vHewn`); the lamps' moods are pigments, not neon (`LightPlan.MOODS`); the theatre dark
+  with torch pools, golden tier edges and the crowd's lights in bunches; `?crowd=eyes` a trial. To be judged in the show.
 - 2026-12-22: the heads turn as one piece (`sockets.hold_head`): up to half of a cheek belonged to the neck's bone and
   the eyes' sockets wholly to the head's, so every turned head sheared round the eyes (folds, sparks, suit lines that
   jump); the shares now change evenly down the throat and the collar. Beben's, Wucht's and Klaue's heads are cut once

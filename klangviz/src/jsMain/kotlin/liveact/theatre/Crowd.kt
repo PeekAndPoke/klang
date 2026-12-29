@@ -42,10 +42,11 @@ import kotlin.math.PI
 
 /**
  * Adds the audience's lights to [scene] (where they stand: [CrowdPlaces]), on the ground [look] asks for
- * ([TheatreLook]: the open ground, or a theatre of stone, [StoneTheatre]; [theatre] turns it over). Each frame:
+ * ([TheatreLook]: the open ground, or a theatre of stone, [StoneTheatre]; [theatre] turns it over); with [eyes],
+ * now and then a pair of eyes among them in the nearest rows (a trial, `?crowd=eyes`). Each frame:
  * [update].
  */
-class Crowd(private val scene: Scene, look: TheatreLook = TheatreLook.Open) {
+class Crowd(private val scene: Scene, look: TheatreLook = TheatreLook.Open, private val eyes: Boolean = false) {
 
     private val time = uniform(0.0)
     private val size = uniform(60.0)
@@ -97,6 +98,11 @@ class Crowd(private val scene: Scene, look: TheatreLook = TheatreLook.Open) {
 
         val material = Three.addon.createShaderMaterial(jsObject<ShaderMaterialParameters> {
             this.uniforms = uniforms
+
+            if (eyes) {
+                this.asDynamic()["defines"] = jsObject<dynamic> { this["EYES"] = 1 }
+            }
+
             vertexShader = VERTEX
             fragmentShader = FRAGMENT
             transparent = true
@@ -186,6 +192,9 @@ class Crowd(private val scene: Scene, look: TheatreLook = TheatreLook.Open) {
         /** A light's size: a hand's width at a metre, as a share of the picture's height (the shadow theatre's too). */
         const val HAND = 0.18
 
+        /** Out to here from the stage's middle, in metres, a light may be a pair of eyes (`?crowd=eyes`). */
+        const val EYES_TO = 24.0
+
         /**
          * How far the shadow theatre's crowd sways along its row and rises, in metres, and at how much of the
          * theatre's pace (the maintainer, 2026-12-20: "just make the audience move slightly, less than on the 'real'
@@ -222,6 +231,10 @@ class Crowd(private val scene: Scene, look: TheatreLook = TheatreLook.Open) {
 #endif
   varying float vGlow;
   varying vec3 vTint;
+#ifdef EYES
+  // how much this light is a pair of eyes (1 or 0), and how far open they are
+  varying vec2 vEyes;
+#endif
   void main() {
     vec3 p = position;
     // the arm. People stand in groups, and a group moves as one: the same sway, the same beat, the same
@@ -262,8 +275,13 @@ class Crowd(private val scene: Scene, look: TheatreLook = TheatreLook.Open) {
     float flicker = 0.62 + 0.30 * wander + shiver;
     float gust = smoothstep(0.92, 1.0, sin(uTime * (0.13 + 0.1 * seed) + seed * 55.0));
     vGlow = (0.75 + 0.5 * fract(seed * 29.0)) * flicker * (1.0 - 0.8 * gust);
-    // its colour: from amber to a warm white, and about one in twelve a cool white
-    vTint = fract(seed * 97.0) > 0.92
+    // the lights stand in loose bunches with darker ground between, not evenly spread like a starry sky: whole
+    // patches of the crowd some metres wide hold theirs up, or let them sink. Cost: a few sines for a light
+    vec2 patch_ = vec2(length(position.xz) * 0.22, atan(position.x, position.z) * length(position.xz) * 0.13);
+    float bunch = sin(patch_.x * 1.3 + 2.0 * sin(patch_.y * 0.7)) * sin(patch_.y + 1.7 * sin(patch_.x * 0.6)) + 0.5 * sin(group * 40.0);
+    vGlow *= mix(0.16, 1.25, smoothstep(-0.55, 0.65, bunch));
+    // its colour: from amber to a warm white, and a few a cool white
+    vTint = fract(seed * 97.0) > 0.97
       ? vec3(0.86, 0.92, 1.0)
       : mix(vec3(1.0, 0.58, 0.22), vec3(1.0, 0.84, 0.58), fract(seed * 71.0));
     vec4 mv = modelViewMatrix * vec4(p, 1.0);
@@ -281,15 +299,45 @@ class Crowd(private val scene: Scene, look: TheatreLook = TheatreLook.Open) {
     // its size: from seven tenths to thirteen tenths of a hand's width
     gl_PointSize = max(1.5, uSize * (0.7 + 0.6 * fract(seed * 53.0)) / -mv.z);
 #endif
+#ifdef EYES
+    // about one in five of the nearest rows' lights is no light but a pair of eyes: a little lower, where a head is,
+    // steady as no flame is, duller than the band's, larger than life or nobody sees them; each blinks in its own time
+    float row = length(position.xz);
+    vEyes = vec2(step(fract(seed * 61.0), 0.20) * (1.0 - step(${EYES_TO.toFixed(1)}, row)), 1.0);
+    if (vEyes.x > 0.5) {
+      p = position;
+      p.y -= 0.35;
+      mv = modelViewMatrix * vec4(p, 1.0);
+      gl_Position = projectionMatrix * mv;
+      gl_PointSize = uSize * 2.4 / -mv.z;
+      // (the lids close and open again within a third of a second, every five to nine seconds)
+      float blink = fract(uTime / (5.0 + 4.0 * fract(seed * 23.0)) + seed * 7.0) * (5.0 + 4.0 * fract(seed * 23.0));
+      vEyes.y = smoothstep(0.05, 0.17, abs(blink - 0.17));
+      vGlow = 0.55 + 0.25 * fract(seed * 29.0);
+      vTint = mix(vec3(1.0, 0.62, 0.26), vec3(1.0, 0.80, 0.52), fract(seed * 71.0));
+    }
+#endif
   }"""
 
         val FRAGMENT = """
   uniform float uLevel;
   varying float vGlow;
   varying vec3 vTint;
+#ifdef EYES
+  varying vec2 vEyes;
+#endif
   void main() {
     float d = length(gl_PointCoord - 0.5) * 2.0;
     float a = (1.0 - smoothstep(0.0, 1.0, d)) * vGlow;
+#ifdef EYES
+    if (vEyes.x > 0.5) {
+      // two narrow almonds, their outer corners a little higher
+      vec2 q = (gl_PointCoord - 0.5) * 2.0;
+      vec2 e = vec2(abs(q.x) - 0.46, q.y + 0.18 * (abs(q.x) - 0.46));
+      float almond = length(vec2(e.x / 0.30, e.y / max(0.15 * vEyes.y, 0.02)));
+      a = (1.0 - smoothstep(0.55, 1.0, almond)) * vGlow * vEyes.y;
+    }
+#endif
 #ifdef TWIN
     // (in the far picture a light's cover is its light)
     gl_FragColor = vec4(vTint * a * 1.6 * uLevel, min(a * 1.6 * uLevel, 1.0));

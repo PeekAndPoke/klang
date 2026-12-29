@@ -339,17 +339,17 @@ object Vista {
 
     /**
      * The mist's colour (red, green, blue) at the time of day [sky] says: its band along the horizon, brighter (the
-     * mist is lit from within by the light it scatters); where the sky has no band (the stage as made), a cold
-     * moonlit grey.
+     * mist is lit from within by the light it scatters); as far as it is the stage as made, whose sky has no band, a
+     * cold moonlit grey, so the mist goes from the one to the other without going dark between them.
      */
     fun mist(sky: SkyColors): Triple<Double, Double, Double> {
         val (r, g, b) = sky.horizon
 
-        if (r + g + b < 1e-6) {
-            return MOONLIT
-        }
-
-        return Triple(r * GAIN, g * GAIN, b * GAIN)
+        return Triple(
+            r * GAIN + MOONLIT.first * sky.made,
+            g * GAIN + MOONLIT.second * sky.made,
+            b * GAIN + MOONLIT.third * sky.made,
+        )
     }
 
     /** How long the fog takes to come in all the way, in seconds: quicker than the front lamp rises. */

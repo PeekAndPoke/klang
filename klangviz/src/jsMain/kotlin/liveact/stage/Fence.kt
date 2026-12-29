@@ -159,6 +159,7 @@ class Fence internal constructor(scene: Scene, toolbox: Toolbox) {
     private val vistaMist = vec()
     private val skyLow = vec()
     private val skyHigh = vec()
+    private val landGlow = vec()
     private val shadowReady = uniform(0.0)
     private val vistaShade = uniform(0.0)
 
@@ -300,6 +301,7 @@ class Fence internal constructor(scene: Scene, toolbox: Toolbox) {
             shader.uniforms["uVistaMist"] = uniform(vistaMist)
             shader.uniforms["uSkyLow"] = uniform(skyLow)
             shader.uniforms["uSkyHigh"] = uniform(skyHigh)
+            shader.uniforms["uLandGlow"] = uniform(landGlow)
             shader.uniforms["uShadowReady"] = shadowReady
             shader.uniforms["uVistaShade"] = vistaShade
             shader.uniforms["uVeil"] = vistaVeil
@@ -395,6 +397,7 @@ class Fence internal constructor(scene: Scene, toolbox: Toolbox) {
             "uVistaMist" to uniform(vistaMist),
             "uSkyLow" to uniform(skyLow),
             "uSkyHigh" to uniform(skyHigh),
+            "uLandGlow" to uniform(landGlow),
             "uVistaLevel" to vistaLevel,
             CLOUDS_UNIFORM to uniform(cloudsPicture),
             *toolbox.uniforms().toTypedArray(),
@@ -659,7 +662,6 @@ class Fence internal constructor(scene: Scene, toolbox: Toolbox) {
      */
     fun vista(look: VistaLook, open: Double, shade: Double, t: Double, sky: SkyColors?, veil: Double, level: Double = 1.0) {
         val made = sky ?: AS_MADE
-        val mist = Vista.mist(made)
 
         vistaShade.value = shade
         vistaVeil.value = veil
@@ -673,15 +675,14 @@ class Fence internal constructor(scene: Scene, toolbox: Toolbox) {
         programFor(look.kind.coerceAtLeast(0))
         vistaOpen.value = open
         vistaTime.value = t
-        // (each in the land's own colour, [LandGrade]: the hour's sky is one for all lands)
-        val grade = LandGrade.of(look)
-        val (gr, gg, gb) = grade.mist.of(mist)
-        val (lr, lg, lb) = grade.low.of(made.horizon)
-        val (hr, hg, hb) = grade.high.of(made.zenith)
 
-        vistaMist.set(gr, gg, gb)
-        skyLow.set(lr, lg, lb)
-        skyHigh.set(hr, hg, hb)
+        // (each in the land's own colour, [LandGrade]: the hour's sky is one for all lands)
+        val own = LandGrade.of(look).of(made)
+
+        vistaMist.set(own.mist.first, own.mist.second, own.mist.third)
+        skyLow.set(own.low.first, own.low.second, own.low.third)
+        skyHigh.set(own.high.first, own.high.second, own.high.third)
+        landGlow.set(own.glow.first, own.glow.second, own.glow.third)
 
         // the eyes in the dead wood, where each pair is now and how open
         for (pair in 0 until WoodEyes.PAIRS) {
@@ -699,7 +700,9 @@ class Fence internal constructor(scene: Scene, toolbox: Toolbox) {
         private val PROGRAMS = VistaLook.entries.map { it.kind }.filter { it >= 0 }.distinct().sorted()
 
         /** The night sky as made: no light of its own. */
-        private val AS_MADE = SkyColors(horizon = Triple(0.0, 0.0, 0.0), zenith = Triple(0.0, 0.0, 0.0), stars = 1.0, toward = 0.0)
+        private val AS_MADE = SkyColors(
+            horizon = Triple(0.0, 0.0, 0.0), zenith = Triple(0.0, 0.0, 0.0), stars = 1.0, toward = 0.0, made = 1.0,
+        )
 
         /** Where the mesh hangs (the wall's place) and where the surface behind it stands, in metres along z. */
         const val MESH_Z = -8.0

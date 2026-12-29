@@ -121,7 +121,7 @@ object WorldLight {
     /** The colour the lamps behind and the fill lean toward: by day warm, by night a cold blue, at ember red. */
     const val DAY_TINT = 0xffb060
     const val NIGHT_TINT = 0x5a78c8
-    const val EMBER_TINT = 0xff2a08
+    const val EMBER_TINT = 0xe85a1c
 
     /** The colour the front lamp leans toward: by day a warm, pale amber, by night a cold white, at ember red. */
     const val DAY_FRONT = 0xffd8a0

@@ -14,11 +14,12 @@ import kotlin.math.min
 import kotlin.math.sin
 import kotlin.math.sqrt
 
-// The sea's rocks worn by the water for ages (KLANG-00528; the maintainer, 2026-12-16: "They need to look like washed
-// away over thousands of years", the stone dark and thin-layered as on sheer sea cliffs): each rock is a pile of
-// horizontal layers, every layer a prism with its own ragged outline; the softer layers are cut back, the harder jut
-// out as ledges, the waves have cut a notch at the waterline, the tops are slanted and grown over. Built here in plain
-// numbers (the sea's far scene, `stage/Sea.kt`, makes a mesh of them), so the specs can hold the shapes.
+// The sea's rocks (KLANG-00528), since 2026-12-29 hewn as the style asks (`klangviz/ref/style.md`: a land's middle has
+// plain, strong shapes in few large planes, one motif among them): each rock is a crag of a few great beds, every bed a
+// prism with its own ragged outline and few corners, so its faces are flat planes; it narrows as it rises, the waves have
+// cut a notch at the waterline, the tops are slanted and grown over. (Before, from 2026-12-16, thin layers with ledges:
+// at the distance they read as stacked plates.) Built here in plain numbers (the sea's far scene, `stage/Sea.kt`, makes
+// a mesh of them), so the specs can hold the shapes.
 
 /**
  * One rock standing in the sea: its middle at the waterline at [x], [z] (metres, the stage's middle at 0, -z straight
@@ -39,8 +40,8 @@ data class SeaRock(
     val foot: Double = 0.0,
     val taper: Double = 0.3,
     val lean: Double = 0.0,
-    val layer: Double = 2.2,
-    val sides: Int = 24,
+    val layer: Double = 9.0,
+    val sides: Int = 13,
 )
 
 /**
@@ -67,8 +68,8 @@ object SeaRocks {
     const val NOTCH_HIGH = 2.5
 
     /** A soft layer is cut back to this share of its outline, a hard one juts out to this. */
-    const val SOFT = 0.95
-    const val HARD = 1.03
+    const val SOFT = 0.985
+    const val HARD = 1.01
 
     /** The ragged line's sines (2 to this many round the rock) and their size. */
     const val RAGGED_WAVES = 9
@@ -79,26 +80,22 @@ object SeaRocks {
     const val CLEFT_DEEP = 0.3
     const val CLEFT_WIDE = 0.16
 
-    /**
-     * A seam between two layers: how far in it is cut (a share of the outline), and where it and the layer's body lie,
-     * a share of the layer up.
-     */
-    const val SEAM = 0.97
+    /** Where a layer's lower and upper outline lie, a share of the layer up. */
     const val SEAM_HIGH = 0.08
     const val BODY_HIGH = 0.55
 
     /** The share of layers a block has fallen out of, and how deep it reaches in. */
-    const val BREAKS = 0.3
+    const val BREAKS = 0.12
     const val BREAK_DEEP = 0.25
 
     /** How much the rock's waist comes and goes as it rises, a share of its outline. */
-    const val WAIST = 0.12
+    const val WAIST = 0.07
 
     /**
      * How much the rock's top is slanted: metres down for each metre across, at most this share of its last layer's
      * thickness (the top never sinks below the layer under it).
      */
-    const val SLANT = 0.12
+    const val SLANT = 0.22
     const val SLANT_MOST = 0.7
 
     /**
@@ -108,21 +105,21 @@ object SeaRocks {
     const val OPEN = 0.12
 
     /**
-     * The rocks: to the left a tall lone stack nearer, to the right an arch with a needle beside it; low skerries far
-     * out at the open sea's edges; and to either side headlands of sheer cliff, one behind another into the haze, round
-     * to behind the audience. The lighthouse stands on the left headland's point ([LIGHTHOUSE]).
+     * The rocks: to the left the land's one motif, the crag with the lighthouse on it ([LIGHTHOUSE]); to the right, far
+     * out, an arch off the point of a long low headland in the haze; boulders near the beach to either side; low
+     * skerries at the open sea's edges; and round to behind the audience more headlands, one behind another.
      */
-    val ALL: List<SeaRock> by lazy { stacks() + arch() + skerries() + headlands() }
+    val ALL: List<SeaRock> by lazy { crag() + arch() + boulders() + skerries() + headlands() }
 
-    /** How far out along the first headland's long axis the lighthouse stands, a share of its half length. */
-    const val LIGHTHOUSE_OUT = 0.45
+    /** How far out along the crag's long axis the lighthouse stands, a share of its half length (its higher end). */
+    const val LIGHTHOUSE_OUT = -0.12
 
     /** How far the lighthouse's tower reaches from its middle at its foot, in metres. */
     const val LIGHTHOUSE_FOOT = 2.6
 
     /** Where the lighthouse stands (x, z) and the ground's height there above the sea, in metres. */
     val LIGHTHOUSE: Triple<Double, Double, Double> by lazy {
-        val point = headlands().first()
+        val point = crag().first()
         val (ax, az) = along(turn = point.turn, by = point.wide * LIGHTHOUSE_OUT)
 
         Triple(point.x + ax, point.z + az, point.high)
@@ -140,14 +137,28 @@ object SeaRocks {
     /** The turn of a long axis lying across the look from the stage at [x], [z] (side on to the stage). */
     private fun across(x: Double, z: Double): Double = atan2(z, x) + PI / 2
 
-    private fun stacks(): List<SeaRock> {
-        val (lx, lz) = at(r = 230.0, ang = -0.3)
-        val (fx, fz) = at(r = 340.0, ang = -0.47)
+    /** The crag the lighthouse stands on, and a lower shoulder of it fallen away beside it. */
+    private fun crag(): List<SeaRock> {
+        val (x, z) = at(r = 290.0, ang = -0.31)
+        val turn = across(x, z) + 0.25
+        val (sx, sz) = along(turn = turn, by = -27.0)
 
         return listOf(
-            // the lone stack, tall and slim, its middle cut back (the first photo's shape, in dark stone)
-            SeaRock(x = lx, z = lz, wide = 9.0, deep = 7.0, turn = across(lx, lz) + 0.4, high = 38.0, seed = 1, taper = 0.2),
-            SeaRock(x = fx, z = fz, wide = 6.0, deep = 5.0, turn = 0.3, high = 22.0, seed = 2, taper = 0.45),
+            SeaRock(x = x, z = z, wide = 27.0, deep = 20.0, turn = turn, high = 50.0, seed = 1, taper = 0.52),
+            SeaRock(x = x + sx, z = z + sz, wide = 13.0, deep = 11.0, turn = turn + 0.6, high = 15.0, seed = 2, taper = 0.55, layer = 6.0),
+        )
+    }
+
+    /** Rounded blocks standing in the shallows, to either side of the open sea. */
+    private fun boulders(): List<SeaRock> = listOf(
+        listOf(262.0, -0.55, 9.0, 8.0), listOf(272.0, -0.49, 5.0, 5.0), listOf(266.0, 0.42, 7.0, 6.0),
+        listOf(258.0, 0.50, 14.0, 13.0), listOf(275.0, 0.58, 9.0, 7.0),
+    ).mapIndexed { i, (r, ang, wide, high) ->
+        val (x, z) = at(r = r, ang = ang)
+
+        SeaRock(
+            x = x, z = z, wide = wide, deep = wide * 0.7, turn = across(x, z) + 0.5 * i, high = high, seed = 60 + i, taper = 0.55,
+            layer = 3.0, sides = 11,
         )
     }
 
@@ -156,16 +167,16 @@ object SeaRocks {
      * beside its seaward leg (the second photo's shapes).
      */
     private fun arch(): List<SeaRock> {
-        val (cx, cz) = at(r = 300.0, ang = 0.36)
+        val (cx, cz) = at(r = 640.0, ang = 0.27)
         val turn = across(cx, cz) - 0.25
-        val (ax, az) = along(turn = turn, by = 15.0)
-        val (nx, nz) = at(r = 270.0, ang = 0.25)
+        val (ax, az) = along(turn = turn, by = 19.0)
+        val (nx, nz) = at(r = 610.0, ang = 0.215)
 
         return listOf(
             SeaRock(x = cx - ax, z = cz - az, wide = 7.0, deep = 9.0, turn = turn, high = 30.0, seed = 3, taper = 0.1, lean = 0.3),
             SeaRock(x = cx + ax, z = cz + az, wide = 8.0, deep = 10.0, turn = turn, high = 30.0, seed = 4, taper = 0.1, lean = -0.3),
-            SeaRock(x = cx, z = cz, wide = 15.0, deep = 8.0, turn = turn, high = 39.0, seed = 5, foot = 22.0, taper = 0.4),
-            SeaRock(x = nx, z = nz, wide = 4.0, deep = 3.5, turn = turn, high = 30.0, seed = 6, taper = 0.75, sides = 16),
+            SeaRock(x = cx, z = cz, wide = 21.0, deep = 9.0, turn = turn, high = 39.0, seed = 5, foot = 22.0, taper = 0.4),
+            SeaRock(x = nx, z = nz, wide = 4.0, deep = 3.5, turn = turn, high = 30.0, seed = 6, taper = 0.75),
         )
     }
 
@@ -175,20 +186,19 @@ object SeaRocks {
     ).mapIndexed { i, (r, ang, high) ->
         val (x, z) = at(r = r, ang = ang)
 
-        SeaRock(x = x, z = z, wide = 10.0, deep = 5.0, turn = across(x, z), high = high, seed = 20 + i, taper = 0.4, sides = 16)
+        SeaRock(x = x, z = z, wide = 10.0, deep = 5.0, turn = across(x, z), high = high, seed = 20 + i, taper = 0.5, layer = 2.0)
     }
 
     /**
      * The headlands: sheer cliffs with flat tops, one behind another into the haze to either side (the third photo),
-     * round to behind the audience; the first is the lighthouse's point.
+     * round to behind the audience; the first is the long one the arch stands before.
      */
     private fun headlands(): List<SeaRock> = listOf(
         // (how far, how far round, half its length, half its depth, how high)
-        listOf(330.0, -0.68, 55.0, 28.0, 44.0),
-        listOf(480.0, -0.9, 100.0, 45.0, 58.0),
-        listOf(720.0, -1.15, 170.0, 80.0, 72.0),
-        listOf(360.0, 0.74, 60.0, 30.0, 50.0),
-        listOf(540.0, 0.95, 120.0, 55.0, 64.0),
+        listOf(1500.0, 0.60, 400.0, 120.0, 78.0),
+        listOf(1050.0, -0.78, 210.0, 80.0, 70.0),
+        listOf(700.0, -1.15, 170.0, 80.0, 72.0),
+        listOf(900.0, 0.86, 190.0, 70.0, 66.0),
         listOf(780.0, 1.2, 190.0, 85.0, 78.0),
         listOf(560.0, -2.0, 160.0, 70.0, 60.0),
         listOf(600.0, 2.3, 170.0, 70.0, 58.0),
@@ -196,7 +206,7 @@ object SeaRocks {
         val (x, z) = at(r = r, ang = ang)
 
         SeaRock(
-            x = x, z = z, wide = wide, deep = deep, turn = across(x, z), high = high, seed = 40 + i, taper = 0.06, layer = 2.6, sides = 48,
+            x = x, z = z, wide = wide, deep = deep, turn = across(x, z), high = high, seed = 40 + i, taper = 0.3, layer = 16.0, sides = 30,
         )
     }
 
@@ -296,9 +306,8 @@ object SeaRocks {
 
     /**
      * A rock as triangles: one skin drawn through its layers from its foot to its top (a ring of [SeaRock.sides] points
-     * at each height), so the layers show as seams and bulges worn smooth, not as steps: at each layer's foot the
-     * seam, cut in to [SEAM]; above it the layer's body, as far out as the layer reaches ([reach], a block broken out
-     * now and then); the top closed, slanted; the foot closed (an arch's bridge is seen from below).
+     * at each height, two for a layer, [SEAM_HIGH] and [BODY_HIGH] up it, as far out as the layer reaches: [reach], a
+     * block broken out now and then), so the layers run into each other and do not show as steps; the top closed, slanted; the foot closed (an arch's bridge is seen from below).
      */
     fun mesh(rock: SeaRock): SeaRockMesh {
         val tops = tops(rock)
@@ -317,7 +326,7 @@ object SeaRocks {
 
         fun outline(i: Int, y: Double, share: Double): List<Pair<Double, Double>> {
             val ox = rock.lean * y
-            val wobble = 0.04 * (chance(seed = rock.seed, a = i, b = 4) - 0.5)
+            val wobble = 0.012 * (chance(seed = rock.seed, a = i, b = 4) - 0.5)
             val up = y / rock.high
 
             return (0 until n).map { j ->
@@ -325,7 +334,7 @@ object SeaRocks {
                 val c = cos(round)
                 val s = sin(round)
                 val ellipse = 1.0 / sqrt((c / rock.wide) * (c / rock.wide) + (s / rock.deep) * (s / rock.deep))
-                val own = 1.0 + 0.015 * (chance(seed = rock.seed, a = i * 64 + j, b = 5) - 0.5)
+                val own = 1.0 + 0.004 * (chance(seed = rock.seed, a = i * 64 + j, b = 5) - 0.5)
                 val r = ellipse * ragged(rock = rock, round = round) * broken(rock = rock, i = i, round = round, up = up) * share * own
 
                 Pair(c * r + ox + wobble * rock.wide, s * r)
@@ -347,7 +356,7 @@ object SeaRocks {
             if (i == 0) {
                 rings.add(Ring(y = bottom, corners = outline(i = i, y = bottom, share = share), shade = shade))
             } else {
-                rings.add(Ring(y = seam, corners = outline(i = i, y = seam, share = share * SEAM), shade = shade))
+                rings.add(Ring(y = seam, corners = outline(i = i, y = seam, share = share), shade = shade))
             }
 
             rings.add(Ring(y = body, corners = outline(i = i, y = body, share = share), shade = shade))

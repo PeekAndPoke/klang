@@ -14,13 +14,15 @@ package io.peekandpoke.klang.viz.liveact.lights
  * The sky at one time of day: the colour along the [horizon] and straight up at the [zenith] (red, green, blue, each
  * 0 to 1, laid over the dark), how bright the stars are against it ([stars], 0 to 1), and where along the horizon
  * the light is strongest ([toward]: -1 behind the stage, where this show's sun stands; 1 behind the audience, where
- * the moon is; 0 all round alike).
+ * the moon is; 0 all round alike), and how much of it is the stage as it was made ([made], 0 to 1), whose sky has no
+ * light of its own.
  */
 data class SkyColors(
     val horizon: Triple<Double, Double, Double>,
     val zenith: Triple<Double, Double, Double>,
     val stars: Double,
     val toward: Double,
+    val made: Double,
 )
 
 /** The sky's light at a time of day. */
@@ -46,5 +48,6 @@ object SkyLight {
         ),
         stars = WorldLight.blend(world, made = 1.0, day = 0.22, night = 1.0, ember = 0.6, ghosts = 0.5),
         toward = WorldLight.blend(world, made = 0.0, day = -1.0, night = 0.7, ember = -1.0, ghosts = 0.0),
+        made = WorldLight.blend(world, made = 1.0, day = 0.0, night = 0.0, ember = 0.0, ghosts = 0.0),
     )
 }

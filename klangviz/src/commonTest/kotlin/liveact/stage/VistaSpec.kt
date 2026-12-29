@@ -62,16 +62,22 @@ class VistaSpec : StringSpec({
     }
 
     "the mist is the sky's band made brighter; with no band, moonlit grey" {
-        val dusk = SkyColors(horizon = Triple(0.2, 0.1, 0.05), zenith = Triple(0.0, 0.0, 0.0), stars = 1.0, toward = 0.0)
+        val dusk = SkyColors(horizon = Triple(0.2, 0.1, 0.05), zenith = Triple(0.0, 0.0, 0.0), stars = 1.0, toward = 0.0, made = 0.0)
         val (r, g, b) = Vista.mist(dusk)
 
         r shouldBe (0.22 plusOrMinus 1e-12)
         g shouldBe (0.11 plusOrMinus 1e-12)
         b shouldBe (0.055 plusOrMinus 1e-12)
 
-        val none = SkyColors(horizon = Triple(0.0, 0.0, 0.0), zenith = Triple(0.0, 0.0, 0.0), stars = 1.0, toward = 0.0)
+        val none = SkyColors(horizon = Triple(0.0, 0.0, 0.0), zenith = Triple(0.0, 0.0, 0.0), stars = 1.0, toward = 0.0, made = 1.0)
 
         Vista.mist(none) shouldBe Triple(0.055, 0.072, 0.11)
+
+        // half way from the one to the other, half of each: never dark between them
+        val half = dusk.copy(horizon = Triple(0.1, 0.05, 0.025), made = 0.5)
+
+        Vista.mist(half).first shouldBe (0.11 + 0.0275 plusOrMinus 1e-12)
+        Vista.mist(half).third shouldBe (0.0275 + 0.055 plusOrMinus 1e-12)
     }
 
     "a land asked for by the address is open from the first frame; none, the wall stays closed" {

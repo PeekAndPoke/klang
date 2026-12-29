@@ -18,7 +18,7 @@ vec3 vAbbeyLand(vec3 eye, vec3 dir, vec3 sun, out float cover) {
     cover = 1.0;
     float t = -eye.y / dir.y;
     // (the mist on the meadow only: the land never lights the theatre's floor, KLANG-00517)
-    return vFloorBeyond(t, eye.xz + dir.xz * t, vShape(t, 120.0, 0.0) + uVistaMist * vAbbeyMist(dir), 30.0, 2.0);
+    return vFloorBeyond(t, eye.xz + dir.xz * t, vShape(dir, t, 120.0) + uVistaMist * vAbbeyMist(dir), 30.0, 2.0);
   }
   // (in the air over the meadow, all round: a veil, it covers as much as it shines, so the band and the wall agree)
   cover = vAbbeyMist(dir);

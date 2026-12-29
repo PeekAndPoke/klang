@@ -20,7 +20,7 @@ object Sun {
     const val EMBER = 0xd8925a
 
     /** Its colour in a cold mood. */
-    const val COLD = 0x5f7dff
+    const val COLD = 0x7f9cc8
 
     /**
      * Its colour at the moods of [mood], with the front lamp in [front] at [frontLevel] (0 to 1): from [COLD] to
@@ -31,9 +31,10 @@ object Sun {
         val left = mix(from = mood.from.left.color, to = mood.to.left.color, share = mood.share)
         val right = mix(from = mood.from.right.color, to = mood.to.right.color, share = mood.share)
         val both = mix(from = left, to = right, share = 0.5)
-        // from -1 (all blue) to 1 (all red); the cold-against-hot mood is about -0.1 and counts as warm
+        // from -1 (all blue) to 1 (all red); the lamps are pigments, never pure (`LightPlan.MOODS`): the slate mood
+        // is about -0.27 and all cold, every other one above 0 and warm
         val warmth = (channel(both, shift = 16) - channel(both, shift = 0)) / 255.0
-        val own = mix(from = COLD, to = EMBER, share = ((warmth + 0.75) / 0.6).coerceIn(0.0, 1.0))
+        val own = mix(from = COLD, to = EMBER, share = ((warmth + 0.25) / 0.25).coerceIn(0.0, 1.0))
         // NaN-guard: a front lamp at no number (?front) leaves the sun its own colour
         val level = if (frontLevel.isNaN()) 0.0 else frontLevel.coerceIn(0.0, 1.0)
 

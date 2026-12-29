@@ -26,6 +26,7 @@ class SkyLightSpec : StringSpec({
         sky.zenith shouldBe Triple(0.0, 0.0, 0.0)
         sky.stars shouldBe 1.0
         sky.toward shouldBe 0.0
+        sky.made shouldBe 1.0
     }
 
     "by day the band is warm and stands behind the stage, the stars are faint" {
@@ -35,6 +36,8 @@ class SkyLightSpec : StringSpec({
         sky.zenith.third shouldBeGreaterThan sky.zenith.first
         sky.toward shouldBe -1.0
         sky.stars shouldBeLessThan 0.3
+        // nothing left of the stage as made
+        sky.made shouldBe 0.0
     }
 
     "at night the band is cold, far dimmer than by day, and strongest under the moon" {

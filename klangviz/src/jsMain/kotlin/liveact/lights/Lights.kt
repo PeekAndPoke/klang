@@ -87,8 +87,8 @@ class Lights(
     private val hue = Three.addon.createColor(0xffffff)
     private val shift = vec()
 
-    /** The faint light everywhere, a breath of blue ([ambient]). */
-    private val ambient = Three.addon.createAmbientLight(color = 0x8090ff, intensity = AMBIENT)
+    /** The faint light everywhere, a breath of cold ([ambient]). */
+    private val ambient = Three.addon.createAmbientLight(color = 0x949cb4, intensity = AMBIENT)
 
     /** The colour of the time of day the lamps lean toward this frame ([WorldLight.lampTint]). */
     private val tint = Three.addon.createColor(0xffffff)
@@ -150,15 +150,15 @@ class Lights(
         // 4 m back and 5 m up, 7 m back and 7.4 m up); farther from the band, brighter by as much as their light falls
         // off on the way (260 and 180 before)
         spot(
-            x = -4.5, y = 7.4, z = -7.0, color = 0x3070ff, intensity = 500.0, targetX = -2.0, targetZ = 1.5, shadow = true,
+            x = -4.5, y = 7.4, z = -7.0, color = 0x5f8cb4, intensity = 500.0, targetX = -2.0, targetZ = 1.5, shadow = true,
             place = BackPlace.OUTER,
         )
         spot(
-            x = 4.5, y = 7.4, z = -7.0, color = 0xff3070, intensity = 500.0, targetX = 2.0, targetZ = 1.5, shadow = true,
+            x = 4.5, y = 7.4, z = -7.0, color = 0xb03424, intensity = 500.0, targetX = 2.0, targetZ = 1.5, shadow = true,
             place = BackPlace.OUTER,
         )
         spot(
-            x = 0.0, y = 7.5, z = -7.0, color = 0x70a0ff, intensity = 305.0, targetX = 0.0, targetZ = 0.5, shadow = true,
+            x = 0.0, y = 7.5, z = -7.0, color = 0xb4c0d0, intensity = 305.0, targetX = 0.0, targetZ = 0.5, shadow = true,
             place = BackPlace.INNER,
         )
         spot(

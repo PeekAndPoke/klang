@@ -28,7 +28,7 @@ class SwitchSpec : StringSpec({
             "warm", "snakes", "nosnakes", "straight", "eyes", "skin",
             "rig", "fcolor", "front", "nostrobe",
             "nosky", "fog", "stage", "floor", "haze", "world", "ghosts", "drift", "opening",
-            "underworld", "around", "theatre", "vista",
+            "underworld", "around", "theatre", "crowd", "vista",
             "look",
         )
     }

@@ -112,6 +112,7 @@ class Stage(
     variants: LookVariants = LookVariants(),
     opensIn: WorldLook = WorldLook.Off,
     noSky: Boolean = false,
+    crowdEyes: Boolean = false,
     drift: Double = WorldLight.DRIFT_PERIOD,
     lightTrials: LightTrials = LightTrials(),
 ) {
@@ -368,7 +369,7 @@ class Stage(
 
         riser = Riser(scene)
 
-        crowd = Crowd(scene = scene, look = variants.theatre)
+        crowd = Crowd(scene = scene, look = variants.theatre, eyes = crowdEyes)
         sky = if (noSky) null else NightSky(scene)
         fogAsChosen()
         mirrorAsChosen()

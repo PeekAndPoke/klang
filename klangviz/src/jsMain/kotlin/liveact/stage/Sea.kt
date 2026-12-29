@@ -22,8 +22,8 @@ import kotlin.math.PI
  * The sea (`?vista=sea`) in the far scene, a [FarLand] (KLANG-00516, step 4c; its rocks and shore KLANG-00528): the
  * water and the moon's path on it are the pass's (they have no outline of their own); round the plateau a shore runs
  * down to it ([SHORE_GLSL]: a dry turf, a bank of rock, a long beach of sand), the theatre's floor fading into it; the rocks standing in
- * the sea are bodies lit by the land's light ([SeaRocks]: stacks, an arch, skerries and headlands, each built of worn
- * layers), and the lighthouse on the left headland's point turns its beam through the haze.
+ * the sea are bodies lit by the land's light ([SeaRocks]: a crag, an arch, boulders, skerries and headlands), and
+ * the lighthouse on the crag turns its beam through the haze.
  */
 internal class Sea(uniforms: Uniforms) : FarLand {
 
@@ -55,7 +55,7 @@ internal class Sea(uniforms: Uniforms) : FarLand {
             ),
             towerLook,
         )
-        // sunk a little into the headland's slanted top, so it stands on it wherever the slant leaves it
+        // sunk a little into the crag's slanted top, so it stands on it wherever the slant leaves it
         tower.position.set(hx, LEVEL + ground - TOWER_SUNK, hz)
         tower.frustumCulled = false
 
@@ -148,6 +148,26 @@ internal class Sea(uniforms: Uniforms) : FarLand {
             return farMerged(listOf(cone, back))
         }
 
+        /**
+         * `vSeaLit`: the light on what stands in the sea, a stone of colour [albedo] at [world], its face looking along
+         * [n]. As on the peaks (`Peaks`' `vPeakSun`): the land's light over the horizon behind the stage, as a place
+         * before the farthest rocks, so each rock is lit on its side toward the middle and lies in the sky's cold shade
+         * on the other. Its far side goes into the haze, which takes the horizon's colour.
+         */
+        private const val SEA_LIT_GLSL = """
+vec3 vSeaLit(vec3 world, vec3 n, vec3 albedo) {
+  float dist = length(world.xz);
+  vec3 to = normalize(vec3(-world.x, 0.3 * dist, -0.75 * dist - world.z));
+  float sun = smoothstep(0.15, 0.5, dot(n, to));
+  vec3 shade = mix(uSkyLow, uSkyHigh, 0.5 + 0.5 * n.y) * 1.1 + uVistaMist * 0.35;
+  // (the light stands behind the stage: what lies behind the audience gets little of it, as its sky does)
+  float turned = mix(0.22, 1.0, smoothstep(-0.6, 0.7, -world.z / max(dist, 1.0)));
+  vec3 light = albedo * mix(shade, (uLandGlow * 1.2 + uSunGlow * 0.3) * turned, sun);
+  vec3 way = world - cameraPosition;
+  float t = length(way);
+  return mix(light, vHaze(way, vSun(), t, 1100.0), vMisty(t, 1500.0));
+}"""
+
         /** The rocks' vertex: their place in the world and their layer's tone. */
         private val ROCK_VERTEX = """
 attribute float aTone;
@@ -160,14 +180,14 @@ void main() {
 }"""
 
         /**
-         * The rocks' light: dark, thin-layered stone (the maintainer's photo of sheer sea cliffs), each layer its own tone
-         * and fine strata within it, wet and dark at the waterline, grass and moss where a face looks up; lit by the
+         * The rocks' light: dark stone in flat planes (`vHewn`, as the peaks' faces), each bed its own tone, wet and
+         * dark at the waterline, grass and moss where a face looks up; lit by the
          * land's light, its face flat to each facet.
          */
         private val ROCK_FRAGMENT = """
 ${Fence.SUN_GLOW}
 $VISTA_GLSL
-${Desert.SOLID_GLSL}
+$SEA_LIT_GLSL
 varying vec3 vWorld;
 varying float vTone;
 void main() {
@@ -176,9 +196,12 @@ void main() {
     n = -n;
   }
   float up = vWorld.y - SEA;
-  // the layer's own tone, and thin strata within it, wavering a little along the rock
-  float fine = 0.5 + 0.5 * sin(up * 7.0 + 2.5 * vNoise(vWorld.xz * 0.12));
-  vec3 stone = mix(vec3(0.13, 0.125, 0.12), vec3(0.27, 0.25, 0.21), vTone) * (0.82 + 0.18 * fine);
+  // the bed's own tone, and the stone broken into planes too small for the mesh
+  vec2 face = vec2(atan(vWorld.x, -vWorld.z) * length(vWorld.xz), up);
+  vec2 cut_ = vHewn(face * vec2(0.16, 0.20)) + 0.6 * vHewn(face * vec2(0.5, 0.55) + 9.0);
+  vec3 round_ = normalize(vec3(-vWorld.z, 0.0, vWorld.x));
+  n = normalize(n + 0.38 * cut_.x * round_ + vec3(0.0, 0.30 * cut_.y, 0.0));
+  vec3 stone = mix(vec3(0.19, 0.18, 0.17), vec3(0.27, 0.25, 0.22), vTone) * (1.0 + 0.2 * cut_.y);
   // a little rust and lichen in the stone, by patches
   stone *= mix(vec3(1.0), vec3(1.12, 1.0, 0.86), vNoise(vWorld.xz * 0.05 + up * 0.08));
   // wet and dark where the waves reach, a green of weed just above the water
@@ -187,14 +210,14 @@ void main() {
   // grass and moss on what looks up: the tops and the ledges, in patches
   float grass = smoothstep(0.7, 0.92, n.y) * smoothstep(0.25, 0.55, vNoise(vWorld.xz * 0.25) * 0.6 + 0.4 * smoothstep(8.0, 30.0, up));
   stone = mix(stone, vec3(0.15, 0.21, 0.08), grass);
-  gl_FragColor = vec4(vSolidLitN(vWorld, n, stone), 1.0);
+  gl_FragColor = vec4(vSeaLit(vWorld, n, stone), 1.0);
 }"""
 
         /** The lighthouse: white, a red band, the lantern lit, flashing as the beam faces the eye. */
         private val TOWER_FRAGMENT = """
 ${Fence.SUN_GLOW}
 $VISTA_GLSL
-${Desert.SOLID_GLSL}
+$SEA_LIT_GLSL
 varying vec3 vWorld;
 void main() {
   vec3 foot = vec3(${SeaRocks.LIGHTHOUSE.first.toFixed(2)}, ${(LEVEL + SeaRocks.LIGHTHOUSE.third - TOWER_SUNK).toFixed(2)},
@@ -202,7 +225,8 @@ void main() {
   float up = vWorld.y - foot.y;
   vec3 paint = mix(vec3(0.85, 0.84, 0.8), vec3(0.6, 0.09, 0.07), step(6.0, up) * step(up, 9.5));
   paint = up > 14.0 ? vec3(0.12) : paint;
-  vec3 c = vSolidLit(vWorld, paint);
+  vec3 n = normalize(cross(dFdx(vWorld), dFdy(vWorld)));
+  vec3 c = vSeaLit(vWorld, dot(n, cameraPosition - vWorld) < 0.0 ? -n : n, paint);
   // the lantern
   float lantern = step(14.6, up) * step(up, 17.4);
   float turn = 6.2831853 * uVistaTime / ${BEAM_TURN.toFixed(1)};
@@ -274,7 +298,7 @@ void main() {
         private val SHORE_FRAGMENT = """
 ${Fence.SUN_GLOW}
 $VISTA_GLSL
-${Desert.SOLID_GLSL}
+$SEA_LIT_GLSL
 varying vec3 vWorld;
 varying vec3 vUp;
 void main() {
@@ -288,14 +312,14 @@ void main() {
   // a dry turf, more straw than green (the maintainer, 2026-12-17: "somehow tinted green")
   vec3 grass = mix(vec3(0.25, 0.25, 0.17), vec3(0.36, 0.32, 0.22), vNoise(xz * 0.08));
   vec3 stone = vec3(0.24, 0.23, 0.2) * (0.8 + 0.4 * vNoise(xz * 0.3));
-  vec3 pebbles = vec3(0.55, 0.52, 0.46) * (0.75 + 0.5 * vNoise(xz * 1.3));
+  vec3 pebbles = vec3(0.24, 0.23, 0.21) * (0.75 + 0.5 * vNoise(xz * 1.3));
   vec3 ground = mix(grass, stone, smoothstep(0.75, 0.55, n.y));
-  // the beach's sand below the bank, pale and even, pebbles along the water
-  vec3 sand = vec3(0.6, 0.54, 0.42) * (0.88 + 0.24 * vNoise(xz * 0.45));
+  // the beach's sand below the bank, dark and even (the theatre stands before it, and the surf is what shines), pebbles along the water
+  vec3 sand = vec3(0.24, 0.21, 0.17) * (0.88 + 0.24 * vNoise(xz * 0.45));
   ground = mix(ground, sand, smoothstep(${(SHORE_BEACH - 4.0).toFixed(1)}, ${(SHORE_BEACH + 3.0).toFixed(1)}, vShoreOut(xz)));
   ground = mix(ground, pebbles, 1.0 - smoothstep(1.2, 2.4, above));
   ground = mix(ground, ground * 0.45, 1.0 - smoothstep(0.1, 0.7, above));
-  gl_FragColor = vec4(vFloorBeyond(t, xz, vSolidLitN(vWorld, n, ground), 6.0, 1.0), 1.0);
+  gl_FragColor = vec4(vFloorBeyond(t, xz, vSeaLit(vWorld, n, ground * 0.5), 6.0, 1.0), 1.0);
 }"""
     }
 }

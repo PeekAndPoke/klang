@@ -8,7 +8,9 @@ package io.peekandpoke.klang.viz.liveact.stage
 import io.kotest.core.spec.style.StringSpec
 import io.kotest.matchers.shouldBe
 import kotlin.math.abs
+import kotlin.math.cos
 import kotlin.math.hypot
+import kotlin.math.sin
 
 /** The sea's rocks ([SeaRocks]): their layers, their bounds, the open sea, the lighthouse's footing. */
 class SeaRocksSpec : StringSpec({
@@ -74,23 +76,26 @@ class SeaRocksSpec : StringSpec({
         }
     }
 
-    "the lighthouse stands on the first headland's top, toward the open sea" {
+    "the lighthouse stands on the crag's top, all of its foot on the rock" {
         val (x, z, ground) = SeaRocks.LIGHTHOUSE
-        val headland = SeaRocks.ALL.first { it.seed == 40 }
+        val crag = SeaRocks.ALL.first { it.seed == 1 }
 
-        ground shouldBe headland.high
-        (hypot(x - headland.x, z - headland.z) < headland.wide * 0.7) shouldBe true
+        ground shouldBe crag.high
 
-        // the tower's foot inside the top's outline: the outline round its spot (round 0, along the long axis, and the
-        // corners to either side) reaches farther out than the tower's far side
-        val crown = SeaRocks.mesh(headland).crownCorners
-        val far = SeaRocks.LIGHTHOUSE_OUT * headland.wide + SeaRocks.LIGHTHOUSE_FOOT
+        // the tower's middle in the crag's own frame (along its long axis, across it), and its foot's circle inside the
+        // top's outline: no side of the outline comes nearer to the middle than the foot reaches
+        val u = (x - crag.x) * cos(crag.turn) + (z - crag.z) * sin(crag.turn)
+        val v = -(x - crag.x) * sin(crag.turn) + (z - crag.z) * cos(crag.turn)
+        val crown = SeaRocks.mesh(crag).crownCorners
 
-        for (j in listOf(crown.lastIndex, 0, 1)) {
-            (crown[j].first > far) shouldBe true
+        for (j in crown.indices) {
+            val (ax, ay) = crown[j]
+            val (bx, by) = crown[(j + 1) % crown.size]
+            // how far the middle lies to the inner side of this edge (the corners go round against the clock)
+            val inside = ((bx - ax) * (v - ay) - (by - ay) * (u - ax)) / hypot(bx - ax, by - ay)
+
+            (inside > SeaRocks.LIGHTHOUSE_FOOT) shouldBe true
         }
-
-        (abs(SeaRocks.angleOf(x = x, z = z)) < abs(SeaRocks.angleOf(x = headland.x, z = headland.z))) shouldBe true
     }
 
     "a rock of no height or no layer has no layers" {

@@ -35,6 +35,9 @@ data class Trials(
     val band: BandTrials = BandTrials(),
     val noHud: Boolean = false,
     val noSky: Boolean = false,
+
+    /** `?crowd=eyes`: pairs of eyes among the nearest rows' lights (`Crowd`). */
+    val crowdEyes: Boolean = false,
     val sharp: Boolean = false,
     val soft: Boolean = false,
     val drift: Double = WorldLight.DRIFT_PERIOD,
@@ -48,6 +51,7 @@ data class Trials(
             band = BandTrials.of(switches),
             noHud = switches.has(Switch.NoHud),
             noSky = switches.has(Switch.NoSky),
+            crowdEyes = switches[Switch.Crowd] == "eyes",
             sharp = switches.has(Switch.Sharp),
             soft = switches.has(Switch.Soft),
             drift = WorldLook.period(switches),

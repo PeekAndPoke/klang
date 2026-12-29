@@ -15,10 +15,17 @@ import kotlin.math.sin
  * still be much bigger"); and how bright the foam on their crests.
  */
 private const val WAVES = 0.45
-private const val FOAM = 0.6
+private const val FOAM = 0.35
+
+/**
+ * How far out before the waterline the breakers rise (vWater), in metres. Cost: three noises for a pixel of water within
+ * it (one of them the beach's before); with
+ * `?bench=sea` from the front within 0.4 ms a frame of before.
+ */
+private const val BREAKERS = 230.0
 
 /** The waves on the swell (vWater): how steep, and how much darker their troughs are than their crests. */
-private const val SWELL = 0.32
+private const val SWELL = 0.22
 private const val SWELL_SHADE = 0.35
 
 /**
@@ -147,7 +154,7 @@ $SURF_GLSL
 // water's own body, a deep blue green seen where the eye looks down into it (near, and on a wave's face turned to
 // the eye), as bright as the hour's light; and what the mirrored sky keeps on the water, a little colder than the sky
 // above. The sun's path stays the sun's colour. Cost: two products and a dot for a pixel of water
-const vec3 SEA_BODY = vec3(0.025, 0.125, 0.150);
+const vec3 SEA_BODY = vec3(0.045, 0.300, 0.340);
 const vec3 SEA_MIRROR = vec3(0.86, 0.99, 1.08);
 
 vec3 vWater(vec3 eye, vec3 dir, vec3 sun, out float t) {
@@ -182,15 +189,22 @@ vec3 vWater(vec3 eye, vec3 dir, vec3 sun, out float t) {
   // foam breaking along the rollers' crests, torn by a noise, fading with the swell into the distance
   float crest = max(max(smoothstep(0.75, 0.98, sin(roll)), 0.7 * smoothstep(0.88, 0.99, sin(wave))), smoothstep(0.9, 0.995, sin(big)))
     * smoothstep(0.35, 0.75, vNoise(at * vec2(0.05, 0.2) + uVistaTime * 0.1));
-  water += (uVistaMist * 0.6 + uSunGlow * 0.15) * crest * calm * ${FOAM.toFixed(2)};
-  // the surf breaking white round the rocks' feet and up the beach, as each wave comes in
+  water += (uVistaMist * 0.6 + uLandGlow * 0.3) * crest * calm * ${FOAM.toFixed(2)};
+  // the surf breaking white round the rocks' feet as each wave comes in, and the breakers before the beach
   // (the shore lies under the water only so far out: past it, the beach is not worked out)
   float beach = 0.0;
-  if (length(at) < ${SHORE_FARTHEST.toFixed(1)}) {
-    beach = smoothstep(SEA - 1.6, SEA, vShore(at)) * smoothstep(0.25, 0.65, vNoise(at * 0.2 + uVistaTime * 0.3));
+  if (length(at) < ${(SHORE_FARTHEST + BREAKERS).toFixed(1)}) {
+    // (breakers: white lines a wave apart running up to the beach, thin where they rise, spread and torn behind, far
+    // enough out that the stadium sees them over the beach; the last one lies out on the sand)
+    float out_ = vShoreOut(at) - ${SHORE_WATERLINE.toFixed(1)};
+    float back = fract(out_ / 46.0 + uVistaTime * 0.045 + 0.6 * vNoise(at * 0.012));
+    float line = smoothstep(0.0, 0.03, back) * exp(-back * 3.5);
+    float torn = smoothstep(0.25, 0.7, vNoise(at * vec2(0.022, 0.10) + uVistaTime * 0.05) + 0.25 * exp(-back * 12.0));
+    beach = line * torn * (1.0 - smoothstep(90.0, ${BREAKERS.toFixed(1)}, out_)) * smoothstep(-6.0, 4.0, out_);
+    beach = max(beach, (1.0 - smoothstep(0.0, 8.0, out_)) * (0.4 + 0.6 * torn));
   }
-  float surf = max(vSeaSurf(at, wave), beach * (0.55 + 0.45 * sin(wave)));
-  water += (uVistaMist * 0.7 + uSunGlow * 0.2) * surf * (0.4 + 0.6 * calm);
+  float surf = max(vSeaSurf(at, wave), beach);
+  water += (uVistaMist * 3.6 + uLandGlow * 1.1) * surf * (0.4 + 0.6 * calm);
   // the sun's (or the moon's) path on the water: every small wave is a mirror that shows it where its face leans
   // the right way, so the path is as wide as the waves are steep, and it glitters as they pass
   // (the maintainer, 2026-12-17: "a sun ... that has a real glimmering reflection on the water")
@@ -200,12 +214,11 @@ vec3 vWater(vec3 eye, vec3 dir, vec3 sun, out float t) {
   // the sparks: small cells that flash and go out, finer than the waves, each in its own time
   float sparks = smoothstep(0.62, 0.9, vNoise(at * vec2(1.7, 0.55) + uVistaTime * vec2(0.9, 2.3)))
     * (0.4 + 1.6 * vNoise(at * vec2(5.3, 1.9) - uVistaTime * vec2(2.9, 1.7)));
-  // (in the sky's own pale light too: the show's lights turn the sun's glow up and down, the path stays)
+  // (in the horizon's light too: the show's lights turn the sun's glow up and down, the path stays)
   float glitter = ${GLITTER_SHEEN.toFixed(2)} + ${GLITTER_SPARK.toFixed(2)} * sparks;
-  water += (uSunGlow + uSkyLow * 0.8) * path * glitter * (1.0 - 0.5 * vMisty(t, 900.0));
-  water = mix(water, uVistaMist * 0.9, vMisty(t, 900.0));
-  // a mist lying on the water toward the horizon
-  return water + uVistaMist * 0.35 * exp(-abs(dir.y) * 60.0);
+  water += (uSunGlow * 0.6 + uLandGlow * 0.5) * path * glitter * (1.0 - 0.5 * vMisty(t, 900.0));
+  // the haze: the farthest water takes on the horizon's light, so sea and sky meet in one colour
+  return mix(water, vHaze(dir, sun, t, 1100.0), vMisty(t, 1500.0));
 }
 
 vec3 vSeaLand(vec3 eye, vec3 dir, vec3 sun, out float cover) {

@@ -12,8 +12,8 @@ import io.peekandpoke.klang.viz.liveact.toFixed
 // worked out where the ray meets it, layer by layer at its own distance (upright layers, as the far land of [Fence]
 // has them, and for the sea its level water), so it moves against the fence as the camera moves, as a land far off
 // does. Everything farther lies deeper in the mist; the sky above is the sky's own (SkyLight), so the surface's top
-// edge does not show against it (over the open ground, where the sky is the night sky as made, it has no light of its
-// own either); the sun is the one that glows behind the drummer.
+// edge does not show against it (over the open ground, where the sky is the night sky as made, a land with a dusk of its
+// own, [LandGrade.dusk], brings its light along); the sun is the one that glows behind the drummer.
 //
 // The wall opens ([vistaOpen]) from the top down in ragged patches, as mist thins, across its whole width.
 
@@ -32,7 +32,7 @@ internal const val PLATEAU = 90.0
  * the plateau reaches as far as ever (`vPastFloor`, Stage's floor). The peaks had it too, till the same day: "get rid
  * of this fuzzy cliff line" (a plain with hills now).
  */
-internal const val CLIFF_BEHIND = 20.0
+internal const val CLIFF_BEHIND = 8.0
 
 /** The circle that cuts the sea's plateau behind the fence ([CLIFF_BEHIND]): its radius. */
 internal const val CLIFF_R = Fence.CURVE + CLIFF_BEHIND
@@ -86,14 +86,19 @@ vec3 vNoiseSlope(vec2 p) {
   return vec3(a + (b - a) * u.x + (c - a) * u.y + k * u.x * u.y, du.x * (b - a + k * u.y), du.y * (c - a + k * u.x));
 }"""
 
+/** `LAND_GLOW`, defined for the lands whose palette has a light along the horizon ([LandGrade.glow]). */
+private val LANDS_WITH_GLOW: String = VistaLook.LANDS.filter { LandGrade.of(it).glowBright > 0.0 }
+    .joinToString(separator = " || ", prefix = "#if ", postfix = "\n#define LAND_GLOW\n#endif") { "VISTA == ${it.kind}" }
+
 /**
  * The head of [VISTA_GLSL] every land shares (KLANG-00550): its uniforms, the toolbox, the noise, how far the wall is
  * open (`vistaOpen`), the floor's edge and the shore, the theatre's floor and what lies beyond it, the sky, the
  * shapes in the mist, the sun.
  */
 internal val VISTA_COMMON_GLSL = """
+$LANDS_WITH_GLOW
 uniform float uVista, uOpen, uVistaTime;
-uniform vec3 uVistaMist, uSkyLow, uSkyHigh;
+uniform vec3 uVistaMist, uSkyLow, uSkyHigh, uLandGlow;
 $TOOLBOX_GLSL
 // the eyes in the dead wood, a pair each: how far round, how high, how far off, how open (WoodEyes)
 uniform vec4 uWoodEyes[${WoodEyes.PAIRS}];
@@ -139,11 +144,49 @@ vec3 vFloorBeyond(float t, vec2 at, vec3 ground, float thick, float edge) {
   return mix(vTheatreFloor(t), ground, vMisty(max(vPastFloor(at, edge), 0.0), thick));
 }
 
-// the sky in the direction [dir]: the sky's own colours, the mist's glow low over the horizon, the sun
+// a rock face hewn into flat planes: the slope (along the two of [p]) of a height that runs straight from corner to
+// corner of a net of slanted triangles, each corner its own height; so it is one number all over a plane, and the
+// planes meet in straight edges. Four random numbers
+vec2 vHewn(vec2 p) {
+  p = vec2(p.x + 0.35 * p.y, p.y - 0.22 * p.x);
+  vec2 i = floor(p);
+  vec2 f = p - i;
+  float a = vHash(i);
+  float d = vHash(i + 1.0);
+  float b = vHash(i + vec2(1.0, 0.0));
+  float c = vHash(i + vec2(0.0, 1.0));
+  return f.x > f.y ? vec2(b - a, d - b) : vec2(d - c, c - a);
+}
+
+// how much of the land's light ([LandGrade.glow]) stands in the direction [dir]: a band low over the horizon, all of it
+// toward the [sun], a fifth of it behind the audience
+float vGlowAt(vec3 dir, vec3 sun) {
+  float round_ = 0.5 + 0.5 * dot(normalize(dir.xz + 1e-5), normalize(sun.xz));
+  float up = max(dir.y, 0.0);
+  return (0.70 * exp(-up * 20.0) + 0.30 * exp(-up * 8.0)) * mix(0.2, 1.0, pow(max(round_, 0.0), 9.0));
+}
+
+// the haze [dist] m off in the direction [dir]: the land's mist near, and the farther the more of the horizon's light in
+// it, so the last things take on the horizon's colour and not a grey (`ref/style.md`); [far] where it is half that
+vec3 vHaze(vec3 dir, vec3 sun, float dist, float far) {
+#ifdef LAND_GLOW
+  float k = (1.0 - exp(-dist / far * 0.7)) * vGlowAt(vec3(dir.x, 0.0, dir.z), sun);
+  return mix(uVistaMist * 0.95, uLandGlow * 0.8, k * 0.85);
+#else
+  return uVistaMist * 0.95;
+#endif
+}
+
+// the sky in the direction [dir]: the sky's own colours, the mist's glow low over the horizon, the land's own light
+// there in its place where it has one, the sun
 vec3 vSky(vec3 dir, vec3 sun) {
   float up = max(dir.y, 0.0);
   float band = 0.45 * exp(-up * 6.0) + 0.55 * exp(-up * 1.9);
   vec3 c = mix(uSkyHigh, uSkyLow, band) + uVistaMist * exp(-up * 9.0);
+#ifdef LAND_GLOW
+  c = mix(uSkyHigh, uSkyLow, band);
+  c = mix(c, uLandGlow, vGlowAt(dir, sun));
+#endif
   float s = max(dot(dir, sun), 0.0);
   c += uSunGlow * (2.5 * pow(s, 1800.0) + 0.5 * pow(s, 120.0) + 0.1 * pow(s, 18.0));
 #if VISTA == 1
@@ -156,15 +199,14 @@ vec3 vSky(vec3 dir, vec3 sun) {
 
 $SKY_CLOUDS_GLSL
 
-// a silhouette of [dist] m off in the mist, its edge caught by the light where [rim] says
-vec3 vShape(float dist, float thick, float rim) {
-  vec3 dark = uVistaMist * 0.05 + uSunGlow * 0.04 * rim;
-  return mix(dark, uVistaMist * 0.95, vMisty(dist, thick));
-}
-
 // the sun (or the moon), where it glows on the surface behind the drummer, as far off as the sky; the wall and the band
 // round the eye take the same one
 vec3 vSun() { return normalize(vec3(0.0, (uSunAt.y - 1.0) / 20.0 + 0.03, -1.0)); }
+
+// a silhouette [dist] m off in the mist, seen along [dir]
+vec3 vShape(vec3 dir, float dist, float thick) {
+  return mix(uVistaMist * 0.05, vHaze(dir, vSun(), dist, 260.0), vMisty(dist, thick));
+}
 
 // where along a ring the point [at] is, in metres from straight behind the drummer, and its angle from there
 vec2 vRound(vec3 at, float r) {

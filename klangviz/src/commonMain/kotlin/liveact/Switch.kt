@@ -284,6 +284,13 @@ enum class Switch(val key: String) {
     Theatre("theatre"),
 
     /**
+     * `?crowd=eyes`: a trial (the maintainer, 2026-12-29: "The near audience could also be pairs of eyes maybe... Not
+     * sure if this would be too much"): in the nearest rows now and then a pair of eyes between the lights (`Crowd`).
+     * Any other value, or none: lights only. No key.
+     */
+    Crowd("crowd"),
+
+    /**
      * `?vista=sea`: the surface behind the fence opens into a land seen in depth, in mist ([VistaLook], KLANG-00509):
      * sea, peaks, forest, abbey or desert, or `space` (the theatre afloat in space), or `tour`, each land in turn (the new
      * look's). Any other value the wall: the dark surface as made; none, the look's own. The key b steps through them.

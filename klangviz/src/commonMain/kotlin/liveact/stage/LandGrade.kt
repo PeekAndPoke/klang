@@ -5,21 +5,68 @@
 
 package io.peekandpoke.klang.viz.liveact.stage
 
+import io.peekandpoke.klang.viz.liveact.lights.SkyColors
+
 /**
- * A land's own colour in its sky: toward which colour its mist ([mist]), its sky low over the horizon ([low]) and its
- * sky high up ([high]) are turned, each as bright as the hour made it. The hour's sky is one for all lands, a warm
- * grey, and a land that takes it as it is looks black and white (the maintainer, 2026-12-21: "the landscapes need to
- * step up a bit in color. At least the ones that now appear 'black and white'", and: "The stage is very colorful and
- * has to stay the center of attention"): so a part of the way only, and the sun keeps its own warm colour against it.
- * A product would not do: the hour's colours are warm, and a blue share of them is a grey.
- *
- * Where the stage has no sky of its own (as made: black, its mist a moonlit grey) only that mist is turned, by a
- * little.
- *
- * Cost: nothing in the picture; a few products and three small triples a frame where the land's sky is handed over
- * (`Fence.vista`), on the lands that have a grade.
+ * A land's sky at an hour, as its shaders take it ([LandGrade.of]): the [mist] between its things, its sky [low] over
+ * the horizon and [high] up, and the [glow] along the horizon (black: none).
  */
-data class LandGrade(val mist: Tone = Tone.none, val low: Tone = Tone.none, val high: Tone = Tone.none) {
+data class LandSky(
+    val mist: Triple<Double, Double, Double>,
+    val low: Triple<Double, Double, Double>,
+    val high: Triple<Double, Double, Double>,
+    val glow: Triple<Double, Double, Double>,
+)
+
+/**
+ * A land's palette (`klangviz/ref/style.md`, "Colour makes the depth"): two main colours, one cool and one warm, which
+ * meet at the horizon. The hour's sky is one for all lands, a warm grey, and a land that takes it as it is looks black
+ * and white; so [of] turns it into the land's own, each part about as bright as the hour made it:
+ * - [mist], [low], [high]: the cool side, the haze between the things, the sky over the horizon and straight up;
+ * - [glow]: the warm side, the light low over the horizon, which the farthest things take on; as warm as the hour lets it
+ *   be (by night little, the moon is cold), [glowBright] times as bright as the mist;
+ * - [calm]: how strongly a bright hour is held back, so the land stays darker than the stage at every hour.
+ * - [dusk]: how much light of its own the land's sky has where the stage as made has none (black): a late dusk.
+ *
+ * Cost: a few products a frame where the land's sky is handed over (`Fence.vista`); in the picture two exponentials, a power
+ * and two square roots for a pixel of sky (`vGlowAt`), and as much again for one of land in the haze (`vHaze`).
+ */
+data class LandGrade(
+    val mist: Tone = Tone.none,
+    val low: Tone = Tone.none,
+    val high: Tone = Tone.none,
+    val glow: Tone = Tone.none,
+    val glowBright: Double = 0.0,
+    val dusk: Double = 0.0,
+    val calm: Double = 0.0,
+) {
+
+    /** The land's sky at the hour [sky] says. */
+    fun of(sky: SkyColors): LandSky {
+        val haze = Vista.mist(sky)
+        val own = dusk * sky.made
+        // the brighter the hour, the more of it is held back; a dark one stays as it is
+        val held = 1.0 / (1.0 + calm * (0.3 * haze.first + 0.55 * haze.second + 0.15 * haze.third))
+        val cold = sky.toward.coerceIn(0.0, 1.0)
+        val warmth = glow.copy(share = glow.share * (1.0 - NIGHT_COLD * cold))
+        val (r, g, b) = warmth.of(haze)
+        val bright = glowBright * (1.0 - NIGHT_DIM * cold) * held
+
+        return LandSky(
+            mist = scaled(mist.of(haze), by = held),
+            low = scaled(low.of(lit(sky.horizon, by = own * DUSK_LOW)), by = held),
+            high = scaled(high.of(lit(sky.zenith, by = own * DUSK_HIGH)), by = held),
+            glow = scaled(Triple(r, g, b), by = bright),
+        )
+    }
+
+    /** [colour], [by] times as bright. */
+    private fun scaled(colour: Triple<Double, Double, Double>, by: Double): Triple<Double, Double, Double> =
+        Triple(colour.first * by, colour.second * by, colour.third * by)
+
+    /** [colour] with a grey light [by] more. */
+    private fun lit(colour: Triple<Double, Double, Double>, by: Double): Triple<Double, Double, Double> =
+        Triple(colour.first + by, colour.second + by, colour.third + by)
 
     /** A colour to turn toward ([red], [green], [blue]; only their ratio counts) and how far, 0 (not at all) to 1. */
     data class Tone(val red: Double, val green: Double, val blue: Double, val share: Double) {
@@ -52,30 +99,69 @@ data class LandGrade(val mist: Tone = Tone.none, val low: Tone = Tone.none, val 
     }
 
     companion object {
+        /** How much of a glow's warmth, and of its brightness, the night takes (its light is the moon's). */
+        const val NIGHT_COLD = 1.2
+        const val NIGHT_DIM = 0.35
+
+        /** How bright a late dusk stands over the horizon and straight up, where a land has one ([dusk] 1). */
+        const val DUSK_LOW = 0.085
+        const val DUSK_HIGH = 0.022
+
         /** A land that takes the hour's sky as it is. */
         val none = LandGrade()
 
-        /** The sea: a blue green haze over the water, the sky bluer the higher ("The ocean scenes needs more color"). */
+        /** The sea: deep teal and amber. */
         private val sea = LandGrade(
-            mist = Tone(red = 0.60, green = 1.00, blue = 1.15, share = 0.6),
-            low = Tone(red = 0.42, green = 0.95, blue = 1.60, share = 0.85),
-            high = Tone(red = 0.10, green = 0.58, blue = 2.50, share = 1.0),
+            mist = Tone(red = 0.42, green = 1.00, blue = 1.05, share = 0.75),
+            low = Tone(red = 0.36, green = 0.98, blue = 1.10, share = 0.9),
+            high = Tone(red = 0.10, green = 0.72, blue = 1.15, share = 1.0),
+            glow = Tone(red = 2.30, green = 1.02, blue = 0.26, share = 1.0),
+            glowBright = 2.6,
+            dusk = 1.0,
+            calm = 2.6,
         )
 
-        /** The peaks: a blue haze in the valleys and a bluer sky ("could also go a little more into the blue direction"). */
+        /** The peaks: cold blue and copper. */
         private val peaks = LandGrade(
-            mist = Tone(red = 0.66, green = 0.97, blue = 1.40, share = 0.65),
-            low = Tone(red = 0.45, green = 0.94, blue = 1.70, share = 0.85),
-            high = Tone(red = 0.10, green = 0.55, blue = 2.60, share = 1.0),
+            mist = Tone(red = 0.55, green = 0.92, blue = 1.50, share = 0.75),
+            low = Tone(red = 0.50, green = 0.85, blue = 1.70, share = 0.85),
+            high = Tone(red = 0.16, green = 0.55, blue = 1.90, share = 1.0),
+            glow = Tone(red = 2.35, green = 0.98, blue = 0.27, share = 1.0),
+            glowBright = 3.0,
+            dusk = 1.0,
+            calm = 2.6,
         )
 
-        /**
-         * The desert: a blue sky ("The sky over the desert is also still too grey"); its mist as it is, a warm dust
-         * along the horizon, since the dunes fade into it and their grade is settled.
-         */
+        /** The forest: blue green and rust; its glow low and weak, a fire behind the mist more than a sky. */
+        private val forest = LandGrade(
+            mist = Tone(red = 0.62, green = 1.00, blue = 1.00, share = 0.7),
+            low = Tone(red = 0.50, green = 0.98, blue = 1.05, share = 0.85),
+            high = Tone(red = 0.20, green = 0.80, blue = 1.20, share = 1.0),
+            glow = Tone(red = 1.90, green = 0.95, blue = 0.50, share = 0.6),
+            glowBright = 1.15,
+            dusk = 0.6,
+            calm = 2.6,
+        )
+
+        /** The ruins: night blue and a late orange. */
+        private val abbey = LandGrade(
+            mist = Tone(red = 0.55, green = 0.85, blue = 1.50, share = 0.75),
+            low = Tone(red = 0.45, green = 0.75, blue = 1.70, share = 0.9),
+            high = Tone(red = 0.14, green = 0.45, blue = 1.90, share = 1.0),
+            glow = Tone(red = 2.30, green = 0.92, blue = 0.30, share = 0.95),
+            glowBright = 2.4,
+            dusk = 0.9,
+            calm = 2.6,
+        )
+
+        /** The desert: dusty violet and ochre; its mist stays the hour's own warm dust, since its dunes fade into it. */
         private val desert = LandGrade(
-            low = Tone(red = 0.55, green = 0.95, blue = 1.50, share = 0.75),
-            high = Tone(red = 0.12, green = 0.60, blue = 2.40, share = 1.0),
+            low = Tone(red = 0.90, green = 0.78, blue = 1.40, share = 0.75),
+            high = Tone(red = 0.34, green = 0.46, blue = 1.90, share = 1.0),
+            glow = Tone(red = 1.80, green = 1.05, blue = 0.45, share = 0.9),
+            glowBright = 2.2,
+            dusk = 0.8,
+            calm = 2.0,
         )
 
         /**
@@ -88,13 +174,15 @@ data class LandGrade(val mist: Tone = Tone.none, val low: Tone = Tone.none, val 
             high = Tone(red = 0.20, green = 0.65, blue = 2.40, share = 1.0),
         )
 
-        /** The grade of the land [look]: the sea's, the peaks', the desert's and the shadow theatre's, else none. */
+        /** The grade of the land [look]; the closed wall, the tour and space (no air, no haze) have none. */
         fun of(look: VistaLook): LandGrade = when (look) {
             VistaLook.Sea -> sea
             VistaLook.Peaks -> peaks
+            VistaLook.Forest -> forest
+            VistaLook.Abbey -> abbey
             VistaLook.Desert -> desert
             VistaLook.Twin -> twin
-            VistaLook.Wall, VistaLook.Forest, VistaLook.Abbey, VistaLook.Space, VistaLook.Tour -> none
+            VistaLook.Wall, VistaLook.Space, VistaLook.Tour -> none
         }
     }
 }

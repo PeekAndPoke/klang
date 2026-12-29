@@ -189,10 +189,10 @@ void main() {
   if (k <= 0.0) {
     discard;
   }
-  vec3 c = vShape(${RIDGE_FAR.toFixed(1)}, 120.0, 0.0);
-  c = mix(c, vShape(${RIDGE_NEAR.toFixed(1)}, 120.0, 0.0), kNear);
-  c = mix(c, vShape(${AQUEDUCT_FAR.toFixed(1)}, 120.0, 0.0), kWater);
-  c = mix(c, vShape(vRing.y, 120.0, 0.0), kHill);
+  vec3 c = vShape(vWorld - cameraPosition, ${RIDGE_FAR.toFixed(1)}, 120.0);
+  c = mix(c, vShape(vWorld - cameraPosition, ${RIDGE_NEAR.toFixed(1)}, 120.0), kNear);
+  c = mix(c, vShape(vWorld - cameraPosition, ${AQUEDUCT_FAR.toFixed(1)}, 120.0), kWater);
+  c = mix(c, vShape(vWorld - cameraPosition, vRing.y, 120.0), kHill);
   gl_FragColor = vec4(c * k, k);
 }"""
 
@@ -229,7 +229,7 @@ void main() {
   tracery = min(tracery, abs(p.y - 12.0) - 0.1);
   float glass = max(window, -tracery);
   vec3 lit = (uSunGlow * 1.6 + vec3(0.30, 0.13, 0.05)) * (0.7 + 0.3 * vNoise(p * 1.3));
-  vec3 ruin = mix(vShape(38.0, 85.0, 0.0), lit, vCover(glass) * step(x, 7.5));
+  vec3 ruin = mix(vShape(vWorld - cameraPosition, 38.0, 85.0), lit, vCover(glass) * step(x, 7.5));
   float k = vCover(stone);
   // the mist low among the stones, on the stones only (over the meadow it is the pass's, vAbbeyMist)
   vec3 mist = uVistaMist * 0.45 * exp(-max(p.y - ground, 0.0) * 0.35);
