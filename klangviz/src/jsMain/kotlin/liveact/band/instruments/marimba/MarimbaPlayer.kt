@@ -330,15 +330,27 @@ class MarimbaPlayer(
         val weight = shift / (stance + rig.ankle.getValue(Side.L).x)
         val nod = mover.nod(show.beatAt(t))
         val body = nod + mover.burst()
+        // she sways from side to side with the rest of the band, once in four beats as the string players do (the
+        // maintainer, 2026-12-29: standing still she "breaks the flow"): less while she does not play, not at all once
+        // her weight is a little over one leg (the other could not reach the floor) or behind the crossed mallets. The hands
+        // go by the bars, so the mallets land where they did
+        val sway = sin(PI * show.beatAt(t) / 2) * (0.35 + 0.65 * up) * smooth(1 - abs(weight) / 0.3) * (1 - bones) * mover.parts.sway
 
         rig.reset()
         rig.update()
-        rig.moveHips(vec(shift, -(0.015 + 0.03 * up + 0.010 * body * mover.parts.knees - 0.02 * abs(weight)) * rig.pelvis.y, 0.0))
+        rig.moveHips(
+            vec(
+                shift + SWAY * s * sway,
+                -(0.015 + 0.03 * up + 0.010 * body * mover.parts.knees - 0.02 * abs(weight)) * rig.pelvis.y,
+                0.0,
+            )
+        )
         rig.turn("hips", Z_AXIS, -0.05 * weight)
         walkHips(rig = rig, motion = hips)
         rig.turn("belly", X_AXIS, 0.02 + 0.11 * up + 0.02 * body * mover.parts.trunk)
         rig.turn("belly", Z_AXIS, 0.04 * weight)
         rig.turn("chest", Y_AXIS, 0.22 * (middle - shift) / s)
+        rig.turn("chest", Z_AXIS, -SWAY_CHEST * sway)
         rig.turn("head", X_AXIS, 0.04 + 0.18 * up + 0.08 * nod * mover.parts.head)
         mover.apply(rig, t)
         rig.turn("head", Y_AXIS, 0.5 * (middle - shift) / s)
@@ -622,6 +634,10 @@ class MarimbaPlayer(
         private const val SKULL_VIA_DOWN = 0.02
         private const val SKULL_VIA_AHEAD = 0.12
         private const val SKULL_GRIP_AHEAD = 0.06
+
+        /** How far she sways to a side: the hips, as a share of her scale, and the chest's lean with them (radians). */
+        private const val SWAY = 0.03
+        private const val SWAY_CHEST = 0.05
 
         /** How far the head goes down in a nod of the count in (radians, at its deepest). */
         private const val COUNT_NOD = 0.12

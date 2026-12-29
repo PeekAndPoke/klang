@@ -65,10 +65,8 @@ import kotlin.math.sqrt
  * smaller. The surface is black unless the front lamp is on, as the wall is.
  *
  * The two worlds (`?world=night`, [WorldLook]): the sun's size and height follow the time of day ([light]), and by
- * night and at ember the band's shadows on the surface behind become windows into a cold, moonlit world beyond it
- * ([beyond]): inside each shadow the surface shows a far land of hills under a night sky, seen with depth (it moves
- * against the surface as the camera moves); outside the shadows the surface stays as it is, and by night the lamps'
- * light on it, and half as much on the wires, leans cold and dims ([world], [WallLean]). In the ghosts the shadows are
+ * night the lamps' light on the surface behind, and half as much on the wires, leans cold and dims ([world],
+ * [WallLean]). In the ghosts the shadows are
  * pale figures in the ghosts' colour, there all the time, light standing in the haze with soft edges ([GHOST]), and
  * the surface around them glows in its deep ([world]).
  *
@@ -137,15 +135,13 @@ class Fence internal constructor(scene: Scene, toolbox: Toolbox) {
     private val sunAt = Three.addon.createVector2(x = SUN_X, y = SUN_Y)
     private val sunSize = uniform(1.0)
 
-    // The cold world through the band's shadows (see beyond): where a place of the world lands on the front lamp's map
-    // (and so on the silhouette's pictures), and how much of the cold world shows (0: none, the surface as made)
+    // Where a place of the world lands on the front lamp's map (and so on the silhouette's pictures)
     private val frontShadowMatrix: Uniform<dynamic> = uniform(mat4())
-    private val beyondShare = uniform(0.0)
 
-    /** The band's shadow from the front lamp, made soft once a frame for the windows and the ghosts to read. */
+    /** The band's shadow from the front lamp, made once a frame for the land's shade and the ghosts to read. */
     private val silhouette = ShadowSilhouette(radius = CURVE + MESH_Z - BACK_Z, middleZ = CURVE_MIDDLE_Z, gap = BAND_GAP)
 
-    /** The front lamp whose map the silhouette is made from this frame ([beyond]); none where it has no map yet. */
+    /** The front lamp whose map the silhouette is made from this frame ([ghosts]); none where it has no map yet. */
     private var silhouetteFrom: Lamp? = null
 
     /** Where that lamp stands in the world, as its map's camera takes it. */
@@ -175,7 +171,7 @@ class Fence internal constructor(scene: Scene, toolbox: Toolbox) {
 
     /**
      * How far the band's shadows may fall on the opened wall ([SceneryManager]'s screen, 0 to 1): the lamps' shadows
-     * there go with it, as the windows and the ghosts do (on the closed wall they always fall).
+     * there go with it, as the ghosts do (on the closed wall they always fall).
      */
     private val screenShare = uniform(1.0)
     private val vistaVeil = uniform(0.0)
@@ -189,8 +185,8 @@ class Fence internal constructor(scene: Scene, toolbox: Toolbox) {
     private val vistaLevel = uniform(1.0)
 
     /**
-     * The ghosts ([world], [WorldLight.ghostShare]): how far the band's shadows show the ghosts' pale light ([GHOST])
-     * in place of the cold world's windows, that light, and the deep the surface behind sends of its own.
+     * The ghosts ([ghosts], [world]): how far the band's shadows show the ghosts' pale light ([GHOST]), that light, and
+     * the deep the surface behind sends of its own.
      */
     private val ghostShare = uniform(0.0)
     private val ghostPale = vec()
@@ -300,7 +296,7 @@ class Fence internal constructor(scene: Scene, toolbox: Toolbox) {
         // the surface behind: dark, stained, the sun glowing on it low behind the drummer
         backMaterial = surfaceMaterial()
         backMaterial.asDynamic().defines["VISTA"] = program
-        backMaterial.onBeforeCompile("fence-back-stains-sun-beyond") { shader: CompiledShader ->
+        backMaterial.onBeforeCompile("fence-back-stains-sun-ghosts") { shader: CompiledShader ->
             shader.uniforms["uSunGlow"] = glowUniform
             shader.uniforms["uSunAt"] = sunAtUniform
             shader.uniforms["uSunSize"] = sunSize
@@ -308,7 +304,6 @@ class Fence internal constructor(scene: Scene, toolbox: Toolbox) {
             shader.uniforms["uSilHeld"] = silhouette.held
             shader.uniforms["uSilBody"] = silhouette.body
             shader.uniforms["uSilAura"] = silhouette.aura
-            shader.uniforms["uBeyond"] = beyondShare
             shader.uniforms["uGhost"] = ghostShare
             shader.uniforms["uGhostPale"] = uniform(ghostPale)
             shader.uniforms["uGhostDepth"] = uniform(ghostDepth)
@@ -333,7 +328,7 @@ class Fence internal constructor(scene: Scene, toolbox: Toolbox) {
             shader.vertexShader = shader.vertexShader.withWorld()
             backLean.into(shader)
             shader.fragmentShader = shader.fragmentShader
-                .replaceFirst("#include <common>", "#include <common>\nvarying vec3 vWorld;\nvarying vec2 vSurf;\n$SUN_GLOW\n$STAINS\n$BEYOND\n$GHOST\n$VISTA_GLSL\n${FarScene.READ_GLSL}\n$VISTA_SEEN\nuniform float uShadowReady, uVistaShade, uVeil, uVistaLevel, uScreen;\n$FOG_EDGE")
+                .replaceFirst("#include <common>", "#include <common>\nvarying vec3 vWorld;\nvarying vec2 vSurf;\n$SUN_GLOW\n$STAINS\n$SILHOUETTE\n$GHOST\n$VISTA_GLSL\n${FarScene.READ_GLSL}\n$VISTA_SEEN\nuniform float uShadowReady, uVistaShade, uVeil, uVistaLevel, uScreen;\n$FOG_EDGE")
                 .replaceFirst(
                     "#include <color_fragment>",
                     // where the wall has opened only the mist is left of it, lying low: it takes the lamps' light
@@ -367,8 +362,8 @@ class Fence internal constructor(scene: Scene, toolbox: Toolbox) {
                 .replaceFirst(
                     "#include <emissivemap_fragment>",
                     // the land through the opened wall, darker where the band's shadows fall into the mist, hidden
-                    // as the fog comes in; the fog then holds what the wall held (the sun, the cold world through
-                    // the shadows: `screen`); the sun of the land is the land's own
+                    // as the fog comes in; the fog then holds what the wall held (the sun: `screen`);
+                    // the sun of the land is the land's own
                     "#include <emissivemap_fragment>\n" +
                         "float screen = 1.0 - opened * (1.0 - veil);\n" +
                         "totalEmissiveRadiance += uSunGlow * sunGlow(vSurf) * (0.8 + 0.4 * stain) * screen;\n" +
@@ -377,17 +372,12 @@ class Fence internal constructor(scene: Scene, toolbox: Toolbox) {
                         // (in thick fog too: the land shows through it at the surface's ends and top, [FOG_EDGE];
                         // here it is one read of the far scene's picture and the sky)
                         "if (uOpen > 0.0 && uVista > 0.5) {\n" +
-                        "  float held = uShadowReady > 0.5 && uVistaShade > 0.0 ? windowAt(vWorld) * uVistaShade : 0.0;\n" +
+                        "  float held = uShadowReady > 0.5 && uVistaShade > 0.0 ? shadowAt(vWorld) * uVistaShade : 0.0;\n" +
                         "  totalEmissiveRadiance += uVistaLevel * opened * vistaSeen(vWorld) * (1.0 - 0.75 * held) * (1.0 - clamp(veil / ${SceneryManager.HIDDEN_FROM.toFixed(2)}, 0.0, 1.0));\n" +
                         "}\n" +
                         "totalEmissiveRadiance += uGhostDepth * (0.7 + 0.6 * stain);\n" +
-                        "if (uBeyond > 0.0) {\n" +
-                        "  if (uGhost < 1.0) {\n" +
-                        "    totalEmissiveRadiance += uBeyond * windowAt(vWorld) * beyond(vWorld) * (1.0 - uGhost) * screen;\n" +
-                        "  }\n" +
-                        "  if (uGhost > 0.0) {\n" +
-                        "    totalEmissiveRadiance += uBeyond * uGhost * ghostAt(vWorld, stain);\n" +
-                        "  }\n" +
+                        "if (uGhost > 0.0) {\n" +
+                        "  totalEmissiveRadiance += uGhost * ghostAt(vWorld, stain);\n" +
                         "}",
                 )
         }
@@ -562,21 +552,20 @@ class Fence internal constructor(scene: Scene, toolbox: Toolbox) {
 
     /**
      * The lamps' light on the surface behind at the time of day [world] ([WallLean]): by night cold and dimmer; on
-     * the wires half as much. In the ghosts ([WorldLight.ghostShare]) the windows show the ghosts' pale light in place
-     * of the cold world, and the surface around them glows faintly in the colour's deep, at [level] (0 to 1: the
-     * stage's light coming up in a show that opens, from pitch black; 1 otherwise; the windows take it with their share,
-     * [beyond]), and as far as the scenery lets the ghosts show ([screen], [SceneryFrame.screen]).
+     * the wires half as much. In the ghosts ([WorldLight.ghostShare]) the surface around the figures ([ghosts]) glows
+     * faintly in the colour's deep, at [level] (0 to 1: the stage's light coming up in a show that opens, from pitch
+     * black; 1 otherwise; the figures take it with their share), and as far as the scenery lets the ghosts show ([screen],
+     * [SceneryFrame.screen]).
      */
     fun world(world: WorldTime, level: Double = 1.0, screen: Double = 1.0) {
         // NaN-guard: a screen of no number lets nothing show
         screenShare.value = if (screen > 0.0) screen.coerceAtMost(1.0) else 0.0
         backLean.world(world)
         wireLean.world(world = world, share = WIRE_LEAN)
-        ghostShare.value = WorldLight.ghostShare(world)
 
         val (pr, pg, pb) = WorldLight.ghostPale(world)
         val (dr, dg, db) = WorldLight.ghostDepth(world)
-        // the deep glows only as far as the scenery lets the ghosts show (the windows go by [beyond]'s share)
+        // the deep glows only as far as the scenery lets the ghosts show (the figures go by the share of [ghosts])
         val deep = level * screen
 
         ghostPale.set(pr, pg, pb)
@@ -595,18 +584,17 @@ class Fence internal constructor(scene: Scene, toolbox: Toolbox) {
     }
 
     /**
-     * How much of the cold world shows through the band's shadows this frame: [share] from 0 (none, the surface as
-     * made) to 1, where the front lamp [front] throws them, by its shadow map as this frame draws it (made soft just
-     * before the surface is drawn, [ShadowSilhouette]). None where the lamp has no map yet (it is made at the first
-     * frame it casts).
+     * Hands over the front lamp [front], by whose shadow map, as this frame draws it, the surface knows the band's
+     * shadows (read just before the surface is drawn, [ShadowSilhouette]), and how far the ghosts show in them, [share]
+     * from 0 (none) to 1. None where the lamp has no map yet (it is made at the first frame it casts).
      */
-    fun beyond(front: Lamp, share: Double) {
+    fun ghosts(front: Lamp, share: Double) {
         val shadow: dynamic = front.light.asDynamic().shadow
         val depth: dynamic = shadow?.map?.depthTexture
 
         if (depth == null) {
-            // as the haze does (GroundFog.clearings): the cold world waits for the new map
-            beyondShare.value = 0.0
+            // as the haze does (GroundFog.clearings): the ghosts wait for the new map
+            ghostShare.value = 0.0
             shadowReady.value = 0.0
             silhouetteFrom = null
 
@@ -615,13 +603,14 @@ class Fence internal constructor(scene: Scene, toolbox: Toolbox) {
 
         shadowReady.value = 1.0
         frontShadowMatrix.value = shadow.matrix
-        beyondShare.value = if (share > 0.0) share else 0.0
+        // NaN-guard: a share of no number shows none
+        ghostShare.value = if (share > 0.0) share else 0.0
         silhouetteFrom = front
     }
 
     /**
-     * Makes the silhouette for this frame, once, where the surface reads it: the cold world's windows or the ghosts
-     * show, or a land's shading by the band's shadows.
+     * Makes the silhouette for this frame, once, where the surface reads it: the ghosts show, or a land is shaded by
+     * the band's shadows.
      */
     private fun makeSilhouette(renderer: WebGLRenderer) {
         val front = silhouetteFrom ?: return
@@ -629,7 +618,7 @@ class Fence internal constructor(scene: Scene, toolbox: Toolbox) {
 
         silhouetteFrom = null
 
-        if (beyondShare.value <= 0.0 && !shades) {
+        if (ghostShare.value <= 0.0 && !shades) {
             return
         }
 
@@ -642,7 +631,7 @@ class Fence internal constructor(scene: Scene, toolbox: Toolbox) {
             at = lampAt,
             far = lampAt.z - BACK_Z,
             angle = front.light.angle,
-            ghosts = beyondShare.value > 0.0 && ghostShare.value > 0.0,
+            ghosts = ghostShare.value > 0.0,
         )
     }
 
@@ -994,20 +983,17 @@ void chainLink(vec2 p, out float cover, out vec3 n, out float rim, out float sha
 }"""
 
         /**
-         * The cold world beyond the surface, for a place of it (in the world): `windowAt` is how much the place lies in
-         * the band's shadow from the front lamp, 0 to 1: one reading of the silhouette as the map holds it
-         * ([ShadowSilhouette], tested [BAND_GAP] m toward the lamp, so the fence's posts open no window), crisp.
-         * `beyond` is what the window shows, the light it sends: a night sky, silver blue at the horizon and deep blue higher up, with the glow of a moon high
-         * to the left; far hills, 60 m behind the surface, dark blue, their ridges caught by the moon, mist lying in
-         * the valley before them; nearer hills with a few bare trees, 18 m behind, nearly black. Where the ray from the camera through the place
-         * meets each layer gives the depth: the land moves against the surface as the camera moves.
+         * The band's shadow from the front lamp on the surface: `shadowAt` is how much a place of it (in the world) lies
+         * in it, 0 to 1: one reading of the silhouette as the map holds it ([ShadowSilhouette], tested [BAND_GAP] m
+         * toward the lamp, so the fence's posts throw none), crisp. (Until 2026-12-29 a moonlit land of hills showed
+         * through the shadows by night and at ember; the maintainer: "the top part of the shadows is bright, in the
+         * middle a wavy line and then darker shadow ... this can either go away fully or needs some tweaking".)
          */
-        private val BEYOND = """
+        private val SILHOUETTE = """
 uniform mat4 uFrontShadowMatrix;
 uniform sampler2D uSilHeld;
 uniform sampler2D uSilBody;
 uniform sampler2D uSilAura;
-uniform float uBeyond;
 uniform float uGhost;
 uniform vec3 uGhostPale;
 uniform vec3 uGhostDepth;
@@ -1025,45 +1011,8 @@ float silhouetteRead(sampler2D picture, vec2 at) {
   return texture(picture, at).r;
 }
 
-float windowAt(vec3 world) {
+float shadowAt(vec3 world) {
   return smoothstep(0.15, 0.85, silhouetteRead(uSilHeld, silhouetteAt(world)));
-}
-
-// a ridge of hills along x: its height at x, in metres
-float ridgeAt(float x, float seed) {
-  return 1.8 * sin(x * 0.09 + seed) + 1.0 * sin(x * 0.27 + 2.0 * seed) + 0.35 * sin(x * 0.83 + 3.0 * seed);
-}
-
-// how much of a layer of land, [dist] metres behind the surface, covers the ray, with how far above its ridge the ray is
-float landAt(vec3 world, vec3 dir, float dist, float base, float seed, float trees, out float above) {
-  vec2 at = world.xy + dir.xy * (dist / -dir.z);
-  float ridge = base + ridgeAt(at.x, seed);
-  // a few bare trees on the ridge: thin spikes
-  ridge += trees * pow(max(0.0, sin(at.x * 5.3 + seed) * sin(at.x * 1.7 + 4.0 * seed)), 14.0);
-  above = at.y - ridge;
-  float edge = fwidth(above) + 1e-4;
-  return clamp(0.5 - above / edge, 0.0, 1.0);
-}
-
-vec3 beyond(vec3 world) {
-  vec3 dir = normalize(world - cameraPosition);
-  dir.z = min(dir.z, -0.05);
-  // the sky: silver blue at the horizon, where the moonlit mist lies, deep blue higher up
-  float rise = dir.y / -dir.z;
-  vec3 light = mix(vec3(0.13, 0.16, 0.22), vec3(0.005, 0.009, 0.026), smoothstep(-0.02, 0.16, rise));
-  // the moon's glow, high to the left
-  float m = max(dot(normalize(dir), normalize(vec3(-0.5, 0.3, -1.0))), 0.0);
-  light += vec3(0.55, 0.62, 0.8) * (0.3 * pow(m, 300.0) + 0.06 * pow(m, 24.0));
-  float above;
-  // the far hills, dark blue in the mist, their ridges caught by the moon
-  float far = landAt(world, dir, 60.0, 4.2, 1.3, 0.0, above);
-  light = mix(light, vec3(0.01, 0.015, 0.03) + vec3(0.08, 0.09, 0.11) * exp(min(above, 0.0) * 6.0), far);
-  // mist lying in the valley before them
-  light += vec3(0.04, 0.05, 0.07) * exp(-abs(above + 1.6) * 1.2) * far;
-  // the near hills, nearly black, with trees, their ridges caught faintly
-  float near = landAt(world, dir, 18.0, 1.3, 4.1, 1.4, above);
-  light = mix(light, vec3(0.002, 0.003, 0.007) + vec3(0.04, 0.05, 0.07) * exp(min(above, 0.0) * 10.0), near);
-  return 1.3 * light;
 }"""
 
         /**

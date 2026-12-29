@@ -30,13 +30,13 @@ import kotlin.math.tan
 
 /**
  * The band's shadow from the front lamp on the surface behind, as two soft pictures in the lamp's own view, made once
- * a frame for the windows and the ghosts ([Fence]) to read with one look each (the maintainer, 2026-12-13: "this
+ * a frame for the shade on the lands and the ghosts ([Fence]) to read with one look each (the maintainer, 2026-12-13: "this
  * could be way simpler without losing anything visually"). Before, every pixel of the surface read the lamp's map 5
- * times for a window and 32 times for a ghost, blurring the same silhouette anew a million times a frame.
+ * times for the shade and 32 times for a ghost, blurring the same silhouette anew a million times a frame.
  *
  * - [held]: for each place of the lamp's map, whether the band holds the lamp's light back from the surface there,
  *   read [gap] metres toward the lamp (past the fence's posts, short of the band); one reading of the map each. The
- *   windows' edge, crisp as before (read with the card's own blend between pixels).
+ *   shade's edge, crisp (read with the card's own blend between pixels).
  * - [body]: that, softened over [BODY] metres: the ghosts' edge.
  * - [aura]: that, softened over [AURA] metres, in a smaller picture: how thick a ghost is there, and its glow.
  *
@@ -94,7 +94,7 @@ void main() {
     private val auraHalf = Three.addon.createWebGLRenderTarget(width = AURA_SIZE, height = AURA_SIZE, options = options)
     private val auraPicture = Three.addon.createWebGLRenderTarget(width = AURA_SIZE, height = AURA_SIZE, options = options)
 
-    /** The shadow as the map holds it, unsoftened, for the windows' crisp edge (`uSilHeld`). */
+    /** The shadow as the map holds it, unsoftened, for the shade's crisp edge (`uSilHeld`). */
     val held: Uniform<dynamic> = uniform(heldPicture.texture)
 
     /** The softened shadow, for the surface's shader (`uSilBody`). */
@@ -129,7 +129,7 @@ void main() {
     /**
      * Makes the pictures anew from the front lamp's [shadow] (three.js's `SpotLightShadow`, its map drawn this frame),
      * the lamp standing [at] (in the world), [far] metres from the surface, its light [angle] wide each way from its
-     * middle (radians). The softened pictures only where [ghosts] show: the windows read the shadow as it is.
+     * middle (radians). The softened pictures only where [ghosts] show: the shade reads the shadow as it is.
      */
     fun draw(renderer: WebGLRenderer, shadow: dynamic, at: Vector3, far: Double, angle: Double, ghosts: Boolean) {
         map.value = shadow.map.depthTexture

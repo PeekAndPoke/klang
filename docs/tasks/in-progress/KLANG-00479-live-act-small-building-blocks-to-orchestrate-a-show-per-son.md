@@ -38,7 +38,7 @@ How things depend on each other today (each is a direct reach from one class int
 | Members' looks | where the camera is (one frame late); the others' eyes; the crowd's spots | camera stare, band glance, crowd gaze |
 | Eye contact | her notes | not while she plays |
 | Sirene's eyes in her shadow | the front lamp; the camera; her gaze | where and when the eyes show |
-| Haze, cold world, underworld | the front lamp | they follow it |
+| Haze, underworld | the front lamp | they follow it |
 | Crowd, nod, breath | the music's energy | how alive they are |
 | The strobe | the bass drum's runs | when it flashes |
 

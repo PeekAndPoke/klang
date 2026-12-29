@@ -14,9 +14,9 @@ import io.peekandpoke.klang.workshop.threejs.uniform
 /**
  * The lamps' light on a surface behind the band (the wall, the fence's wires, the surface behind the fence) at the two
  * worlds' time of day: by night it leans toward a cold moonlit grey blue and is dimmed ([WorldLight.wallCold],
- * [WorldLight.wallLight]), so the front lamp's warm light reads as night there, and the windows into the cold world
- * glow against a darker wall. The band is not touched: its lamp moods stay. Only the light the lamps throw on the
- * surface leans; what it gives of its own (the sun's glow, the ornament, the cold world) stays as it is.
+ * [WorldLight.wallLight]), so the front lamp's warm light reads as night there. The band is not touched: its lamp
+ * moods stay. Only the light the lamps throw on the
+ * surface leans; what it gives of its own (the sun's glow, the ornament, the ghosts) stays as it is.
  *
  * Into a material's shader with [into] (in its `onBeforeCompile`); each frame [world]. With the time off it is the
  * surface as made (a lean of 0, a light of 1).

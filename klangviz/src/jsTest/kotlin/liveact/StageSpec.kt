@@ -199,7 +199,7 @@ class StageSpec : StringSpec({
                 val m: dynamic = child.asDynamic().material
 
                 m != null && jsTypeOf(m.customProgramCacheKey) == "function" &&
-                    m.customProgramCacheKey().unsafeCast<String>() == "fence-back-stains-sun-beyond"
+                    m.customProgramCacheKey().unsafeCast<String>() == "fence-back-stains-sun-ghosts"
             }
             val light = three.createSpotLight(color = 0xffffff, intensity = 1.0, distance = 40.0, angle = 0.62, penumbra = 0.5, decay = 1.0)
             val front = Lamp(light = light, base = 1.0, seed = 0.0, group = LampGroup.FRONT)
@@ -224,57 +224,53 @@ class StageSpec : StringSpec({
                 }
             }
 
-            // the shadow read for the windows; for the ghosts softened across and up for the edge, and shrunk and
+            // the shadow read for a land's shade; for the ghosts softened across and up for the edge, and shrunk and
             // softened across and up for the aura, each from the one before
-            val windows = listOf(Triple(0, -1, "map"))
-            val withGhosts = windows + listOf(
+            val shade = listOf(Triple(0, -1, "map"))
+            val withGhosts = shade + listOf(
                 Triple(1, 0, "across"), Triple(2, 1, "up"),
                 Triple(3, 0, "both"), Triple(4, 3, "across"), Triple(5, 4, "up"),
             )
 
             // no map yet (the lamp has not cast): nothing to make
-            fence.beyond(front = front, share = 1.0)
+            fence.ghosts(front = front, share = 1.0)
             frame() shouldBe emptyList()
 
             light.asDynamic().shadow.map = js("({ depthTexture: {} })")
 
-            // the windows show: the shadow only, once though the surface is drawn twice
-            fence.beyond(front = front, share = 1.0)
-            frame() shouldBe windows
-
-            // the ghosts show: the softened pictures too, the next frame anew
+            // the ghosts show: the shadow and the softened pictures, once though the surface is drawn twice
             fence.world(ghosts)
-            fence.beyond(front = front, share = 0.5)
+            fence.ghosts(front = front, share = 0.5)
             frame() shouldBe withGhosts
 
             // nothing shows through the shadows, the wall closed: nothing made
-            fence.beyond(front = front, share = 0.0)
+            fence.ghosts(front = front, share = 0.0)
             frame() shouldBe emptyList()
 
-            // a land open, darkened by the band's shadows: the shadow made, though no window shows
+            // a land open, darkened by the band's shadows: the shadow made, though no ghost shows
             fence.world(WorldTime.OFF)
             fence.vista(look = VistaLook.Sea, open = 1.0, shade = 1.0, t = 0.0, sky = null, veil = 0.0)
-            fence.beyond(front = front, share = 0.0)
-            frame() shouldBe windows
+            fence.ghosts(front = front, share = 0.0)
+            frame() shouldBe shade
 
             // darkened, but the wall not open, or no land behind it: nothing made
             fence.vista(look = VistaLook.Sea, open = 0.0, shade = 1.0, t = 0.0, sky = null, veil = 0.0)
-            fence.beyond(front = front, share = 0.0)
+            fence.ghosts(front = front, share = 0.0)
             frame() shouldBe emptyList()
             fence.vista(look = VistaLook.Wall, open = 1.0, shade = 1.0, t = 0.0, sky = null, veil = 0.0)
-            fence.beyond(front = front, share = 0.0)
+            fence.ghosts(front = front, share = 0.0)
             frame() shouldBe emptyList()
 
             // a land open but not darkened by them: nothing made
             fence.vista(look = VistaLook.Sea, open = 1.0, shade = 0.0, t = 0.0, sky = null, veil = 0.0)
-            fence.beyond(front = front, share = 0.0)
+            fence.ghosts(front = front, share = 0.0)
             frame() shouldBe emptyList()
 
             // a shaded land open, then the map gone before the surface was drawn: nothing made from the old one
             fence.vista(look = VistaLook.Sea, open = 1.0, shade = 1.0, t = 0.0, sky = null, veil = 0.0)
-            fence.beyond(front = front, share = 1.0)
+            fence.ghosts(front = front, share = 1.0)
             light.asDynamic().shadow.map = null
-            fence.beyond(front = front, share = 1.0)
+            fence.ghosts(front = front, share = 1.0)
             frame() shouldBe emptyList()
         }
     }
@@ -467,7 +463,7 @@ class StageSpec : StringSpec({
             val materials = scene.children.map { it.asDynamic().material }
             val back: dynamic = materials.single { m ->
                 m != null && jsTypeOf(m.customProgramCacheKey) == "function" &&
-                    m.customProgramCacheKey().unsafeCast<String>() == "fence-back-stains-sun-beyond"
+                    m.customProgramCacheKey().unsafeCast<String>() == "fence-back-stains-sun-ghosts"
             }
             val band: dynamic = materials.single { m -> m != null && m.type == "ShaderMaterial" && m.defines?.VISTA != undefined }
 
@@ -1743,7 +1739,7 @@ class StageSpec : StringSpec({
 
             try {
                 val back: dynamic = scene.children.map { it.asDynamic().material }.single { m ->
-                    m != null && m.customProgramCacheKey().unsafeCast<String>() == "fence-back-stains-sun-beyond"
+                    m != null && m.customProgramCacheKey().unsafeCast<String>() == "fence-back-stains-sun-ghosts"
                 }
                 val lib: dynamic = three.raw.ShaderLib.standard
                 val shader: dynamic = js("({})")

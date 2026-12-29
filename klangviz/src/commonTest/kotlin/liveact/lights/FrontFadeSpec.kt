@@ -42,19 +42,20 @@ class FrontFadeSpec : StringSpec({
         fade.follow(target = 1.0, dt = Double.NaN) shouldBe (0.4 plusOrMinus 1e-12)
     }
 
-    "the lamp's level: its own, held to 0 to 1; 1 all through while it strobes; no number is off" {
+    "how far the lamp asks for the shadows: its own level, held to 0 to 1; none for a stroboscope's flashes; no number is off" {
         FrontFade.level(FrontLight(level = 0.3, strobing = false)) shouldBe 0.3
         FrontFade.level(FrontLight(level = 1.4, strobing = false)) shouldBe 1.0
-        FrontFade.level(FrontLight(level = Strobe.LOW, strobing = true)) shouldBe 1.0
+        FrontFade.level(FrontLight(level = 1.0, strobing = true, shadows = 0.0)) shouldBe 0.0
+        FrontFade.level(FrontLight(level = Strobe.LOW, strobing = true, shadows = 0.7)) shouldBe 0.7
         FrontFade.level(FrontLight(level = Double.NaN, strobing = false)) shouldBe 0.0
         FrontFade.level(FrontLight.off) shouldBe 0.0
     }
 
-    "the lamp is on from half its level, and while it strobes" {
+    "the lamp throws the shadows from half its level on, not by a stroboscope's flashes" {
         FrontFade.on(FrontLight(level = 0.49, strobing = false)) shouldBe 0.0
         FrontFade.on(FrontLight(level = 0.5, strobing = false)) shouldBe 1.0
         FrontFade.on(FrontLight(level = 1.0, strobing = false)) shouldBe 1.0
-        FrontFade.on(FrontLight(level = Strobe.LOW, strobing = true)) shouldBe 1.0
+        FrontFade.on(FrontLight(level = 1.0, strobing = true, shadows = 0.0)) shouldBe 0.0
         FrontFade.on(FrontLight(level = Double.NaN, strobing = false)) shouldBe 0.0
     }
 

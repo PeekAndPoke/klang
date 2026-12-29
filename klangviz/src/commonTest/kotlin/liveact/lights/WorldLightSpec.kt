@@ -51,7 +51,6 @@ class WorldLightSpec : StringSpec({
             WorldLight.coatRoughness(off) shouldBe 0.05
             WorldLight.gold(off) shouldBe Triple(0.9, 0.64, 0.26)
             WorldLight.roomSun(off) shouldBe Triple(1.6, 0.62, 0.2)
-            WorldLight.beyond(off) shouldBe 0.0
             WorldLight.wallCold(off) shouldBe 0.0
             WorldLight.wallLight(off) shouldBe 1.0
         }
@@ -125,15 +124,6 @@ class WorldLightSpec : StringSpec({
         WorldLight.roomSun(NIGHT).let { (r, g, b) -> (r + g + b) shouldBeLessThan 0.4 * (2.2 + 0.95 + 0.3) }
     }
 
-    "the cold world: none by day and at dusk's start, all of it by night and at ember, smoothly between" {
-        WorldLight.beyond(DAY) shouldBe near(0.0)
-        WorldLight.beyond(WorldTime(on = 1.0, night = 0.35, ember = 0.0)) shouldBe near(0.0)
-        WorldLight.beyond(WorldTime(on = 1.0, night = 0.6, ember = 0.0)) shouldBe (0.5 plusOrMinus 1e-9)
-        WorldLight.beyond(NIGHT) shouldBe near(1.0)
-        WorldLight.beyond(EMBER) shouldBe near(1.0)
-        WorldLight.beyond(WorldTime(on = 0.5, night = 1.0, ember = 0.0)) shouldBe near(0.5)
-    }
-
     "the ghosts: the front lamp and the fill give no light, the lamps behind a little, all in the colour's rim; no sun" {
         WorldLight.frontScale(GHOSTS) shouldBe 0.0
         WorldLight.fillScale(GHOSTS) shouldBe 0.0
@@ -166,11 +156,10 @@ class WorldLightSpec : StringSpec({
         WorldLight.ghostShare(GHOSTS.copy(on = 0.5)) shouldBe 0.5
         WorldLight.ghostShare(NIGHT) shouldBe 0.0
         WorldLight.ghostDepth(NIGHT) shouldBe Triple(0.0, 0.0, 0.0)
-        // the windows open fully in the ghosts, also from the day, where the night opens none
-        WorldLight.beyond(GHOSTS) shouldBe 1.0
-        WorldLight.beyond(DAY.copy(ghosts = 1.0)) shouldBe 1.0
-        WorldLight.beyond(DAY.copy(ghosts = 0.5)) shouldBe near(0.5)
-        WorldLight.beyond(DAY) shouldBe 0.0
+        // they come softly: half way over, a quarter of their light
+        WorldLight.ghostFigures(GHOSTS) shouldBe 1.0
+        WorldLight.ghostFigures(DAY.copy(ghosts = 0.5)) shouldBe near(0.25)
+        WorldLight.ghostFigures(NIGHT) shouldBe 0.0
     }
 
     "in the ghosts the haze stays parted before the figures, but only part of the way: a veil of the glow stays" {
@@ -372,9 +361,6 @@ class WorldLightSpec : StringSpec({
         WorldLight.ambientScale(glow) shouldBe near(WorldLight.GLOW_AMBIENT)
         WorldLight.ambientScale(night) shouldBe near(1.0)
         WorldLight.hazeTint(glow).first shouldBe near(WorldLight.GLOW_HAZE * WorldLight.hazeTint(night).first)
-        // the band's shadows are no windows on the wall there: they would read as the front lamp being on
-        WorldLight.beyond(night) shouldBe near(1.0)
-        WorldLight.beyond(glow) shouldBe near(0.0)
 
         // half way there, half of what goes is gone
         WorldLight.frontScale(night.copy(glow = 0.5)) shouldBe near(0.5 * WorldLight.frontScale(night))

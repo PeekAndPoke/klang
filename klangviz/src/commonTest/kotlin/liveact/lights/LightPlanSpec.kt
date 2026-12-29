@@ -304,6 +304,23 @@ class LightPlanSpec : StringSpec({
         LightPlan(show = show, kick = "bd").runs shouldBe listOf(Run(from = events.first().t, to = events.last().t))
         LightPlan(show = show, kick = KICK).runs shouldBe emptyList()
     }
+
+    "a stroboscope flashes and leaves the band's shadows as they are: none called up, none cut off" {
+        // the bass drum fast from 60 s on for longer than the lamp's round of forty bars
+        val events = (0 until 1200).map { RecordedEvent(t = 60.0 + it * 0.1, d = 0.05, tags = listOf("bd")) }
+        val show = Show(seed = 3, music = RecordedMusic(song = Song(Recording(rpm = 30.0, events = events)), loudness = null))
+        val strobing = LightPlan(show = show, kick = "bd")
+        val steady = LightPlan(show = show, kick = KICK)
+        val times = (0 until 2300).map { 61.0 + it * 0.05 }
+        val fronts = times.map { strobing.frontAt(t = it, waiting = false, trying = false) }
+
+        fronts.all { it.strobing } shouldBe true
+        fronts.maxOf { it.level } shouldBe 1.0
+        fronts.map { it.shadows } shouldBe times.map { steady.frontAt(t = it, waiting = false, trying = false).level }
+        // (the round holds both: bars without the shadows and bars with them all the way)
+        fronts.minOf { it.shadows } shouldBe 0.0
+        fronts.maxOf { it.shadows } shouldBeGreaterThan 0.99
+    }
 })
 
 /** The plan of a show of seed 3 under the address of [query], read as the live act reads it (KLANG-00547). */

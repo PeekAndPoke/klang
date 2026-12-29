@@ -29,10 +29,7 @@ import kotlin.math.tan
  * - **The lacquer and the gold:** by day the coat glossy and the gold rich; by night the coat duller and the gold
  *   pale, cold highlights only; at ember red. What the lacquer mirrors of the sun follows the sun.
  * - **The walls:** by night the light on the wall, the fence and the surface behind leans cold and is dimmed
- *   ([wallCold], [wallLight]), so the windows into the cold world glow against a dark wall; by day and at ember as
- *   made.
- * - **The cold world** behind the fence, seen through the band's shadows: none by day, all of it by night and at
- *   ember ([beyond]).
+ *   ([wallCold], [wallLight]), so the front lamp's light reads as night there; by day and at ember as made.
  * - **The ghosts** ([GhostLight] gives the colour): the stage dark. The front lamp and the fill give no light (the
  *   front lamp's shadow is still drawn: the figures are made of it), the lamps behind a trace, in the colour's rim, so
  *   the band's edges just show and the floor carries no pools of their light; the sun gone; the lacquer mirrors little
@@ -227,7 +224,7 @@ object WorldLight {
 
     /**
      * How bright the light on the surfaces behind the band is against the stage as made: as made and by day 1, by
-     * night 0.5, so the windows into the cold world glow against a darker wall; at ember 1.
+     * night 0.5, so the front lamp's light reads as night there; at ember 1.
      */
     fun wallLight(world: WorldTime): Double =
         blend(world, made = 1.0, day = 1.0, night = 0.5, ember = 1.0, ghosts = 0.2) * glowKeeps(world, kept = GLOW_WALL)
@@ -349,19 +346,6 @@ object WorldLight {
     private fun glowKeeps(world: WorldTime, kept: Double): Double = 1.0 - (1.0 - kept) * glowShare(world)
 
     /**
-     * How much of the cold world shows through the band's shadows on the surface behind the fence, 0 to 1: none by
-     * day, coming in from dusk (a night of 0.35) and full from 0.85 on, at ember too; none with the time off, and
-     * none in the glow.
-     */
-    fun beyond(world: WorldTime): Double {
-        val x = ((world.night - 0.35) / 0.5).coerceIn(0.0, 1.0)
-        val byNight = x * x * (3 - 2 * x)
-
-        // (none in the glow: the windows are the front lamp's shadows, and read as that lamp being on)
-        return world.on * (byNight + (1.0 - byNight) * world.ghosts) * glowKeeps(world, kept = 0.0)
-    }
-
-    /**
      * How strong the faint light everywhere is against the stage as made: as made, but in the glow, where a trace
      * of it is left ([GLOW_AMBIENT]).
      */
@@ -369,11 +353,18 @@ object WorldLight {
 
     /**
      * How far the time has gone over to the ghosts, 0 to 1 ([WorldTime.ghosts], as far as [WorldTime.on] lets it):
-     * the band's shadows on the surface behind the fence stay open as windows, and the haze stays parted before them,
-     * whatever the front lamp does (the lamp's shadow is drawn, its light gives nothing); and the windows show the
-     * ghosts' pale light ([ghostPale]) in place of the cold world, the surface around them its deep ([ghostDepth]).
+     * the band's shadows on the surface behind the fence stay, and the haze stays parted before them, whatever the
+     * front lamp does (the lamp's shadow is drawn, its light gives nothing); and they show the ghosts' pale light
+     * ([ghostPale]), the surface around them its deep ([ghostDepth]).
      */
     fun ghostShare(world: WorldTime): Double = world.on * world.ghosts
+
+    /**
+     * How brightly the ghosts' figures show, 0 to 1: [ghostShare] squared, so they come out of the haze almost unseen and
+     * go the same way. The fog hides the land only when the turn is a third done, and lets them show from there: by the
+     * plain share they would jump to a third of their light at once.
+     */
+    fun ghostFigures(world: WorldTime): Double = ghostShare(world) * ghostShare(world)
 
     /**
      * How far the front lamp is toward the band after [dt] more seconds, in metres, when it was [from]: while the
@@ -506,7 +497,7 @@ object WorldLight {
 
     /**
      * The light the figures in the haze send in the ghosts, linear: the colour's pale ([GhostLight.pale]) at
-     * [GHOST_PALE]. The fence mixes it in for the cold world by [ghostShare].
+     * [GHOST_PALE]. The fence shows it by [ghostFigures].
      */
     fun ghostPale(world: WorldTime): Triple<Double, Double, Double> {
         val (r, g, b) = world.ghostLight.pale

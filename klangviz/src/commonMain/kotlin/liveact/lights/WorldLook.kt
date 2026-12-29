@@ -11,13 +11,13 @@ import io.peekandpoke.klang.viz.liveact.Switches
 /**
  * The two worlds (`?world=night`, [Switch.World]; KLANG-00478, to be judged by eye; the maintainer, 2026-11-19: "I
  * would really like to express 'two worlds'... day and night or good and evil"): one time of day ([WorldTime]) that
- * drives the sun behind the drummer, the haze, the lamps, the lacquer and, behind the fence, a cold world seen
- * through the band's shadows ([WorldLight]). [word] is its name in the address and in the line at the top.
+ * drives the sun behind the drummer, the haze, the lamps and the lacquer
+ * ([WorldLight]). [word] is its name in the address and in the line at the top.
  * - [Off]: the stage as it was made; the time of day changes nothing.
  * - [Day]: a big, low, warm sun, a warm lit haze, the band's shadows soft and faint.
  * - [Twilight]: half way from the day to the night, held: the dusk, with the lamps' twilight colours
  *   ([WorldLight.moodColor]).
- * - [Night]: a small, cold moon, a thinner cold haze, the shadows large and hard, each a window into the cold world.
+ * - [Night]: a small, cold moon, a thinner cold haze, the shadows large and hard.
  * - [Ember]: the night's other side, good and evil: a deep red furnace in place of the moon, red smoke.
  * - [Ghosts]: the stage and the band almost fully dark, a thin rim of colour on their edges, their eyes the bright
  *   points they are; all the light behind the fence, the haze glowing in one colour ([GhostLight], `?ghosts=red`)

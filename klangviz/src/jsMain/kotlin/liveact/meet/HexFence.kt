@@ -35,8 +35,8 @@ import kotlin.math.tan
  * worked out from where they are on their panel (its own x across it and y up from the floor), so six panels turned
  * six ways share one material for the wires and one for the surfaces, and each looks the same. The wires, the posts
  * and the surfaces are the show's materials as made ([Fence.wireMaterial], [Fence.postMaterial],
- * [Fence.surfaceMaterial]) and its shader text ([Fence.CHAIN_LINK], [Fence.STAINS], [Fence.SUN_GLOW]); the cold world
- * beyond, the sun's moves and the time of day are not here.
+ * [Fence.surfaceMaterial]) and its shader text ([Fence.CHAIN_LINK], [Fence.STAINS], [Fence.SUN_GLOW]); the ghosts,
+ * the sun's moves and the time of day are not here.
  *
  * The surfaces are lit as the show's are where its front lamp is on, at once and for good; how they look is the
  * lamp's (`MeetStage`). The glow: [glow]. Everything it makes hangs in [group] and is freed with the scene.

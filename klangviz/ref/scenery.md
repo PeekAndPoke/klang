@@ -6,7 +6,7 @@ How what stands behind the band is decided and drawn. Code in `klangviz/src`; th
 ## Who decides
 
 `SceneryManager` (`commonMain/.../stage/Scenery.kt`) is the one authority, frame by frame (`follow(chosen, shadows,
-dt)`). Whatever wants a look that needs the scenery (the front lamp and the stroboscope, the time of day and its
+dt)`). Whatever wants a look that needs the scenery (the front lamp, the time of day and its
 ghosts, the tour, a key) asks it and gets only what the scenery standing offers (`SceneryOffers`: `screen`, `fence`,
 `surroundings`). Its answer is a `SceneryFrame`: the land shown, the next one, how far the wall is open, the fog
 (`veil`), `screen`, `fence`, `surroundings`.
@@ -25,14 +25,14 @@ Its rules (from its KDoc, which is the master copy):
 
 ## What `screen` gates
 
-Everything the band casts on the back: the lit windows, the ghosts, the band's shade, Sirene's eyes
+Everything the band casts on the back: the ghosts, the band's shade, Sirene's eyes
 (`band/dress/EyesInShadow.kt`, `ShadowEyes.kt`), and the lamps' real shadow maps on the opened wall (`Fence.kt`,
 `uScreen`). A new look that falls on the back must ask `screen` too.
 
 ## How it is drawn
 
 - `stage/Fence.kt`: the wire mesh, the posts and the back surface. Its material is patched in `onBeforeCompile`
-  (cache key `fence-back-stains-sun-beyond`): the closed wall, and where it is open (`opened`) the land from
+  (cache key `fence-back-stains-sun-ghosts`): the closed wall, and where it is open (`opened`) the land from
   `VISTA_GLSL` behind the fog. The lamps' shadows there are faded by wrapping three's `getShadow` in a macro (r186's
   six arguments; pinned by `jsTest/.../StageSpec.kt`).
 - `stage/FarScene.kt` (KLANG-00516): the land, drawn once for each picture the stage is drawn into (the screen's, the
@@ -158,7 +158,7 @@ Everything the band casts on the back: the lit windows, the ghosts, the band's s
   wall's and the band's material when the land shown changes; `Fence.warm` compiles all of them ahead, one a frame,
   from `Stage.prepare`, in the scene's lamps and fog and, with a mirror, into a picture as the mirror draws.
 - `stage/ShadowSilhouette.kt`: the band's shadow by the front lamp on the surface, made once a frame in the lamp's
-  view before the surface draws (`Fence`'s `onBeforeRender`): crisp for the windows and the land's shade, softened
+  view before the surface draws (`Fence`'s `onBeforeRender`): crisp for the land's shade, softened
   (edge and aura) only while the ghosts show. The surface reads it with one look each.
 - `stage/VistaLook.kt`: the lands (`VistaLook`), what each offers, the fog (`VistaVeil`), the timings (`Vista`).
 

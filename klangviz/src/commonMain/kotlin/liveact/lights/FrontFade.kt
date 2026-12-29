@@ -55,19 +55,15 @@ class FrontFade(val rise: Double, val fall: Double) : Follower {
         const val ON = 0.5
 
         /**
-         * How much the front lamp [front] is on, 0 to 1: its level, and 1 all through while it strobes (it throws
-         * the shadows between the flashes too). A level of no number (`?front`) is off.
+         * How far the front lamp [front] asks for the band's big shadows, 0 to 1 ([FrontLight.shadows]); no number
+         * (`?front`) asks for none.
          */
         fun level(front: FrontLight): Double {
-            if (front.strobing) {
-                return 1.0
-            }
-
             // NaN-guard: a lamp at no number is off
-            return if (front.level != front.level) 0.0 else front.level.coerceIn(0.0, 1.0)
+            return if (front.shadows != front.shadows) 0.0 else front.shadows.coerceIn(0.0, 1.0)
         }
 
-        /** Whether the front lamp [front] is on, as 1 or 0: from [ON] of its [level] on. */
+        /** Whether the front lamp [front] throws the band's big shadows, as 1 or 0: from [ON] of its [level] on. */
         fun on(front: FrontLight): Double = if (level(front) >= ON) 1.0 else 0.0
     }
 }

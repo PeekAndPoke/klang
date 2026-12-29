@@ -137,13 +137,13 @@ data class LookVariants(
 
     /**
      * The line shown for a moment when the time of day is turned over: `world: night`, and before the wall, what of it
-     * only the fence shows (`world: night (sun, haze, cold world with the fence only)`).
+     * only the fence shows (`world: night (sun, haze with the fence only)`).
      */
     fun worldLine(): String {
         val held = when {
             world == WorldLook.Off || stage == StageLook.Mesh -> ""
             world == WorldLook.Ghosts -> " (glow and figures with the fence only)"
-            else -> " (sun, haze, cold world with the fence only)"
+            else -> " (sun, haze with the fence only)"
         }
 
         return "world: ${world.word}$held"

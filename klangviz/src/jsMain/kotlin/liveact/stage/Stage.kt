@@ -75,8 +75,8 @@ import kotlin.math.pow
  * of the wall, with the sun behind the drummer, and the fog as a haze behind the mesh; with `?floor=mirror`
  * ([FloorLook.Mirror]) the floor as polished stone that mirrors the stage ([MirrorFloor]); with `?haze=parts`
  * ([HazeLook.Parts]) the haze behind the fence gives way to the band's shadows; with `?world=night` ([WorldLook]) the
- * time of day of the two worlds drives the lamps, the sun, the haze and, behind the fence, the cold world seen through
- * the band's shadows ([WorldLight]), and by night the lamps' light on the wall and the fence leans cold ([WallLean]);
+ * time of day of the two worlds drives the lamps, the sun, the haze and, behind the fence, the ghosts
+ * ([WorldLight]), and by night the lamps' light on the wall and the fence leans cold ([WallLean]);
  * with `?opening=ember` the show opens in that world before its song, and turns slowly to its own when the song begins
  * ([WorldCourse]); with `?underworld=on` ([UnderworldLook]) the mirror floor shows the other world; with `?around=forest`
  * ([AroundLook], and by turns in the new look) the surroundings frame the stage and the audience ([Around]). The look as [variants] says
@@ -132,7 +132,7 @@ class Stage(
     /**
      * Whether the show opens (`?opening=ember`, [WorldLook.opens]): its light comes up from pitch black, and what gives
      * light of its own here (the background, the distance's dark, the fog's own light, the faint light everywhere, the
-     * wall's glow, the cold world and the ghosts behind the fence, the crowd's lights, the sky) comes up
+     * wall's glow, the ghosts behind the fence, the crowd's lights, the sky) comes up
      * with the house level ([light]), and so does the land behind the fence. The band's own light takes the same level
      * ([glow], the live act's BandGlow), but for Wucht's eyes: they stay lit, the first thing seen as the band walks in
      * out of the dark (the maintainer, 2026-12-11).
@@ -185,12 +185,6 @@ class Stage(
      * second, and closes again over 1.6 s after the lamp went off (the key f turns the lamp off in one frame).
      */
     private val clearing = FrontFade(rise = 1.0, fall = 1.6)
-
-    /**
-     * How far the cold world shows through the band's shadows, by the front lamp (with [WorldLight.beyond] of the time
-     * of day): it opens with the lamp, in a second, and closes over 1.6 s after it went off, as the haze's clearings.
-     */
-    private val opening = FrontFade(rise = 1.0, fall = 1.6)
 
     /**
      * What the scenery behind the fence shows, and what it lets show ([SceneryManager]): which land, how far the wall
@@ -698,8 +692,8 @@ class Stage(
         val wall = if (variants.stage == StageLook.Wall) wall else null
         val fence = if (variants.stage == StageLook.Mesh) fence else null
 
-        // the cold world through the shadows opens with the front lamp, as far as the time of day lets it; in the ghosts
-        // the shadows stay open whatever the lamp does (its shadow is drawn while they are read, its light gives nothing)
+        // the band's big shadows come with the front lamp (a stroboscope asks for none, [FrontLight.shadows]); in the ghosts
+        // the shadows stay whatever the lamp does (its shadow is drawn while they are read, its light gives nothing)
         val held = max(FrontFade.level(front), WorldLight.ghostShare(world))
         // the scenery behind the fence: the shadows and the ghosts ask for its screen, and show only as far as it is
         // there and hides the land ([SceneryManager]); where the fence is hidden it stands as it was
@@ -737,7 +731,7 @@ class Stage(
         // the fence and its sun: the sky has a light of its own over the theatre of stone; over the open ground it is
         // the night sky as made
         val skyLight = if (variants.theatre == TheatreLook.Tiers) SkyLight.at(world) else null
-        val beyond = opening.follow(target = held, dt = dt, settle = settle) * WorldLight.beyond(world) * glow * behind.screen
+        val figures = WorldLight.ghostFigures(world) * glow * behind.screen
 
         if (fence != null) {
             val sun = lights.sun(t = t, house = house, front = front, into = sunColor, world = world)
@@ -745,7 +739,7 @@ class Stage(
             val height = WorldLight.sunHeight(world)
 
             fence.light(front = front.level, sun = sunColor, level = sun, size = size, height = height)
-            fence.beyond(front = lights.front, share = beyond)
+            fence.ghosts(front = lights.front, share = figures)
             fence.presence(behind.fence)
             // the wall opens onto the land behind where one is chosen, and closes again where none is; the band's
             // shadows fall into it as far as the front lamp is on; its sky is the sky's own (none: as made)
@@ -808,11 +802,11 @@ class Stage(
 
         landShown = landOpen
 
-        // the clearings and the windows read the front lamp's shadow until they have closed, also after it went dark;
+        // the clearings read the front lamp's shadow until they have closed, also after it went dark, and the ghosts always;
         // the opened wall reads it while the lamp is on
         val shading = behind.open > 0.0 && behind.screen > 0.0 && FrontFade.level(front) > 0.0
         // a parting of the haze only while the haze is there: a land takes its place as far as it opens
-        lights.keepFrontShadow(read = fence != null && ((parting > 0.0 && landOpen < 1.0) || beyond > 0.0 || shading))
+        lights.keepFrontShadow(read = fence != null && ((parting > 0.0 && landOpen < 1.0) || figures > 0.0 || shading))
 
         // the haze behind the fence gives way to a land as far as it opens: a land's mist is its own
         groundFog?.yieldTo(landOpen)

@@ -47,7 +47,7 @@ gates the band's shadows), `ref/style.md` (how it is meant to look: the rings, t
   `CameraTrials`, `LightTrials`, `BandTrials`) and hands each part its own. A new switch: its entry in `Switch`, its
   field in a value, its read in `LiveAct` (`ref/code-map.md`, section 1).
 - **The scenery** (KLANG-00509): `SceneryManager` (`stage/Scenery.kt`) owns one `screen` value that gates everything
-  the band casts on the back wall (the windows, the ghosts, the band's shade, Sirene's eyes, the lamps' real shadows):
+  the band casts on the back wall (the ghosts, the band's shade, Sirene's eyes, the lamps' real shadows):
   they show only where the fog or the closing wall hides the land. The fog is `VistaVeil` (`stage/VistaLook.kt`). A
   land changes only while the wall is closed (KLANG-00537). `ref/scenery.md`.
 - **The lands** (vistas: sea, peaks, forest, abbey, desert, twin, space, tour) are drawn once for each picture the stage is
@@ -73,7 +73,7 @@ gates the band's shadows), `ref/style.md` (how it is meant to look: the rings, t
 - **Speed**: on the Mac mini every land runs 60 fps since the per-land programs; the forest ran 9 fps with its 22
   painted rings (some 1,900 sin hashes in one program) and is not measured yet as cards. The pixel ratio steps down
   when frames are slow and back up after 20 s of room, at a camera cut, with a back-off (`Sharpness`, `CameraCut`;
-  KLANG-00494). The band's windows and ghosts read a silhouette
+  KLANG-00494). The band's shade and ghosts read a silhouette
   made once a frame (`stage/ShadowSilhouette.kt`). The show's drawer shows "fps, cpu"; the card's own clock only
   with `?dev`, and on the Mac it tells nonsense (275 ms for a frame of 110).
 
@@ -182,6 +182,10 @@ gates the band's shadows), `ref/style.md` (how it is meant to look: the rings, t
 
 ## History
 
+- 2026-12-29: a stroboscope calls up no shadows, fog or ghosts any more, and leaves a stretch of shadows that is on
+  (`FrontLight.shadows`; on a closed wall its flashes still throw them; the maintainer: "Only the strobo, but not the opaque background and shadows / ghosts"). The
+  moonlit land seen through the band's shadows by night and at ember is gone: they are dark shadows. Rune sways with the
+  rest behind her marimba (`MarimbaPlayer.SWAY`).
 - 2026-12-29: the first looks built after the style guide (`ref/style.md`, KLANG-00572): each land a palette of a cool
   and a warm side with the light along the horizon (`LandGrade`, `uLandGlow`); the peaks and the sea reshaped round one
   motif each, in flat planes (`vHewn`); the lamps' moods are pigments, not neon (`LightPlan.MOODS`); the theatre dark

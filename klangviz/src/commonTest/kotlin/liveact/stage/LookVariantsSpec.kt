@@ -88,7 +88,7 @@ class LookVariantsSpec : StringSpec({
         start.nextWorld().worldLine() shouldBe "world: day"
         start.copy(world = WorldLook.Drift).worldLine() shouldBe "world: drift"
         LookVariants().worldLine() shouldBe "world: off"
-        LookVariants(world = WorldLook.Night).worldLine() shouldBe "world: night (sun, haze, cold world with the fence only)"
+        LookVariants(world = WorldLook.Night).worldLine() shouldBe "world: night (sun, haze with the fence only)"
         LookVariants(world = WorldLook.Ghosts).worldLine() shouldBe "world: ghosts (glow and figures with the fence only)"
         start.copy(world = WorldLook.Ghosts).worldLine() shouldBe "world: ghosts"
     }

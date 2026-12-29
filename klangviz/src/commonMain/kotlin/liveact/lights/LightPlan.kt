@@ -134,8 +134,14 @@ data class Mood(val left: MoodLamp, val right: MoodLamp)
 /** The moods at a moment: going over [from] one [to] the next, by [share] (0: all the first). */
 class MoodMix(val from: Mood, val to: Mood, val share: Double)
 
-/** How much the front lamp is on ([level], 0 to 1), and whether it [strobing]. */
-data class FrontLight(val level: Double, val strobing: Boolean) {
+/**
+ * How much the front lamp is on ([level], 0 to 1), and whether it [strobing]. [shadows]: how far it asks for the band's
+ * big shadows, 0 to 1, and with them for the fog that hides the land: as far as it is on, but a stroboscope asks for
+ * none of its own (the maintainer, 2026-12-29: "sometimes the background becomes opaque only very briefly ... Only the
+ * strobo, but not the opaque background and shadows / ghosts"); one that falls into a stretch of shadows leaves them. (Where
+ * the wall stands closed its flashes still throw the band's shadows on it, as any lamp does.)
+ */
+data class FrontLight(val level: Double, val strobing: Boolean, val shadows: Double = level) {
     companion object {
         val off = FrontLight(level = 0.0, strobing = false)
     }
@@ -346,9 +352,6 @@ class LightPlan(
             return FrontLight.off
         }
 
-        val bar = bar0
-        val x = ((t / bar + (show.seed * 7.0) % 40) % 40 + 40) % 40
-
         if (trying) {
             return FrontLight(level = 1.0, strobing = false)
         }
@@ -378,9 +381,16 @@ class LightPlan(
         if (!trials.noStrobe && strobes(runs = runs, t = t)) {
             val sixteenth = (show.beatAt(t) * 4).mod(1.0)
 
-            return FrontLight(level = if (sixteenth < 0.28) 1.0 else Strobe.LOW, strobing = true)
+            return FrontLight(level = if (sixteenth < 0.28) 1.0 else Strobe.LOW, strobing = true, shadows = stretchAt(t))
         }
 
+        return FrontLight(level = stretchAt(t), strobing = false)
+    }
+
+    /** How far the front lamp is up at [t] in its eight bars of forty, 0 to 1 (see [frontAt]). */
+    private fun stretchAt(t: Double): Double {
+        val bar = bar0
+        val x = ((t / bar + (show.seed * 7.0) % 40) % 40 + 40) % 40
         // each way takes this long, and never more than four bars: at a fast tempo the lamp still stands full for
         // four of its eight
         val fade = min(SHADOW_FADE, 4 * bar)
@@ -391,10 +401,10 @@ class LightPlan(
         // when the stretch this moment lies in began to rise: one that began too early is left out whole, so the
         // lamp never comes up in the middle of its stretch
         if (t - (since + fade / 2) < FIRST_SHADOWS) {
-            return FrontLight.off
+            return 0.0
         }
 
-        return FrontLight(level = smooth(since / fade + 0.5) * smooth(left / fade + 0.5), strobing = false)
+        return smooth(since / fade + 0.5) * smooth(left / fade + 0.5)
     }
 
     companion object {

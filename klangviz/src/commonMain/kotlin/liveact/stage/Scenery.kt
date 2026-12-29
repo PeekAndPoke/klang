@@ -68,7 +68,7 @@ data class SceneryFrame(
  * wall is open onto it, how thick the fog before it is, and how far the looks that need what a scenery offers may show
  * ([SceneryOffers]): the band's shadows and the ghosts, the fence, the surroundings (the maintainer, 2026-12-13: "a
  * 'SceneryManager' or similar that is the central authority of what is on and what if off and what can be turned on").
- * Whatever wants such a look (the front lamp and the stroboscope, the time of day and its ghosts, the tour, a key)
+ * Whatever wants such a look (the front lamp, the time of day and its ghosts, the tour, a key)
  * asks it, and gets only what the scenery standing offers.
  *
  * Its rules:
