@@ -112,6 +112,19 @@ seconds. So the sound comes first, with those scripts, and a tool is built only 
   costs the guitars less than 1 dB.
 - A round with ten variants takes Claude under a minute from idea to scorecard.
 
+## What the rounds showed
+
+By the maintainer's ear, on copies of the song; the numbers explain, they do not decide. Scripts, variants and WAV
+files are in the git-ignored `tmp/drumlab/round1` and up.
+
+- **Kick:** the rough new kick "registers as a kick-drum for sure". In round 1 the tight one was preferred, perhaps
+  only because it left the snare room; the deep one stays open. Kick and snare are worked on together since then.
+- **Today's snare** adds nothing to the finished mix between 700 Hz and 5 kHz, and only its head layer drops in pitch
+  (7 semitones in 15 ms).
+- **A drop of 45 ms is a "boing"**: the ear follows the glide. The drop that worked takes 12 ms, over two octaves.
+- **Five ringing tones between 0.9 and 3 kHz are a cowbell.** Eight inharmonic tones from 1.4 to 5.5 kHz, still in pitch and
+  decaying in 60 ms, on a drum tuned to 265 Hz (210 before), are "near what I imagine" (round 3, D).
+
 ## History
 
 - 2026-12-29: created, with the first measurement and a rough new kick. The scripts and four WAV files are in the
