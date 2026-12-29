@@ -124,6 +124,17 @@ files are in the git-ignored `tmp/drumlab/round1` and up.
 - **A drop of 45 ms is a "boing"**: the ear follows the glide. The drop that worked takes 12 ms, over two octaves.
 - **Five ringing tones between 0.9 and 3 kHz are a cowbell.** Eight inharmonic tones from 1.4 to 5.5 kHz, still in pitch and
   decaying in 60 ms, on a drum tuned to 265 Hz (210 before), are "near what I imagine" (round 3, D).
+- **In the song since 2026-12-29** (Der Schmetterling): the deep kick, the "peng" snare, a short duck of the bass, louder
+  hats. Knobs at the top of the song: `kickLevel`, `snareMetal`, `hatsLevel`. The maintainer lives with it for a while and
+  adjusts the rest; "good progress".
+- **A loop of the dense part is not enough.** The buried hats and the too loud metal showed only in the song. Listening
+  files start at the beginning of the song: the build-up shows kick against hats, the snare comes in at 0:17.
+- **The mix swings about 0.8 dB more** in loudness than with the old drums. A shorter kick ring, a compressor on the
+  master's low band and no bass duck change it little; less drive into the limiter lowers the guitars' dips and raises
+  the swing.
+- **How the renders are fast:** `tmp/drumlab/scripts` (git-ignored, this machine only): `cp.txt` is the classpath of
+  `runCli`, taken once with `cp.init.gradle.kts`; `rend.sh` starts the CLI on it directly, many at once through `xargs -P`.
+  After an engine change, build with Gradle first, or it plays the old engine. Step 1 turns this into a tool.
 
 ## History
 
