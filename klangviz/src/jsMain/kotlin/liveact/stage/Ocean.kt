@@ -23,7 +23,8 @@ import kotlin.math.PI
  * water and the moon's path on it are the pass's (they have no outline of their own); round the plateau a shore runs
  * down to it ([SHORE_GLSL]: a dry turf, a bank of rock, a long beach of sand), the theatre's floor fading into it; the rocks standing in
  * the sea are bodies lit by the land's light ([SeaRocks]: a crag, an arch, boulders, skerries and headlands), and
- * the lighthouse on the crag turns its beam through the haze.
+ * the lighthouse on the crag turns its beam through the haze. Gulls wheel round the crag and over the water, and now
+ * and then one folds its wings and shoots into the sea after a fish ([gulls], 2026-12-29).
  */
 internal class Ocean(uniforms: Uniforms) : FarLand {
 
@@ -35,6 +36,9 @@ internal class Ocean(uniforms: Uniforms) : FarLand {
     /** The lighthouse's tower, and its beam. */
     val tower: Mesh
     val beam: Mesh
+
+    /** The gulls ([SeaGulls]), and the water they throw up where they dive. */
+    val gulls: Mesh
 
     /** The shore round the plateau, down to the water. */
     val shore: Mesh
@@ -66,13 +70,20 @@ internal class Ocean(uniforms: Uniforms) : FarLand {
         beam.frustumCulled = false
         beam.renderOrder = 2
 
+        val gullLook = farMaterial(uniforms = uniforms, look = look, vertex = GULL_VERTEX, fragment = GULL_FRAGMENT, draw = FarDraw.OVER)
+
+        gulls = Three.addon.createMesh(gullCards(), gullLook)
+        // (its corners are moved by the vertex shader)
+        gulls.frustumCulled = false
+        gulls.renderOrder = 3
+
         val shoreLook =
             farMaterial(uniforms = uniforms, look = look, vertex = SHORE_VERTEX, fragment = SHORE_FRAGMENT, draw = FarDraw.SOLID)
 
         shore = farGround(look = shoreLook, rings = SHORE_RINGS, round = SHORE_ROUND, reach = SHORE_R)
     }
 
-    override val things = listOf(shore, rocks, tower, beam)
+    override val things = listOf(shore, rocks, tower, beam, gulls)
 
     companion object {
         /**
@@ -148,10 +159,161 @@ internal class Ocean(uniforms: Uniforms) : FarLand {
             return farMerged(listOf(cone, back))
         }
 
+        /** A gull's half span as it is drawn, in metres: a large one's four times over (at twice it was a few pixels). */
+        const val GULL_HALF = 3.4
+
+        /** How long the spray of a dive stands, in seconds. */
+        const val GULL_SPRAY = 1.5
+
+        /** Two cards to a gull that dives, itself and its spray (z 1), six corners each (x, y -1 to 1); placed by the shader. */
+        private fun gullCards(): dynamic {
+            val card = ArrayList<Double>()
+            val round = ArrayList<Double>()
+            val flight = ArrayList<Double>()
+
+            for (gull in SeaGulls.ALL) {
+                for (part in if (gull.dives > 0.0) listOf(0.0, 1.0) else listOf(0.0)) {
+                    for ((u, v) in listOf(-1.0 to -1.0, 1.0 to -1.0, 1.0 to 1.0, -1.0 to -1.0, 1.0 to 1.0, -1.0 to 1.0)) {
+                        card += listOf(u, v, part)
+                        round += listOf(gull.x, gull.z, gull.r, gull.up)
+                        flight += listOf(gull.speed / gull.r, gull.own, gull.dives)
+                    }
+                }
+            }
+
+            return Three.addon.createBufferGeometry().also {
+                it.setAttribute("position", Three.addon.createFloat32Attribute(card.toTypedArray(), 3))
+                it.setAttribute("aRound", Three.addon.createFloat32Attribute(round.toTypedArray(), 4))
+                it.setAttribute("aFlight", Three.addon.createFloat32Attribute(flight.toTypedArray(), 3))
+            }
+        }
+
+        /**
+         * A gull's place by the show's time alone: round its ring, a little up and down; when its dive is due it falls,
+         * faster and faster, on along its way, stays under and climbs back. Its card spans its wings as they lie in the
+         * picture, so it is narrow seen from the side and tilts where it turns. The spray stands where it went in.
+         */
+        private val GULL_VERTEX = """
+uniform float uVistaTime;
+attribute vec4 aRound;
+attribute vec3 aFlight;
+varying vec2 vOn;
+varying vec3 vWorld;
+varying float vPart;
+varying float vFold;
+varying float vFlap;
+varying float vSpray;
+const float SEA_AT = ${LEVEL.toFixed(1)};
+vec3 gullRound(float t) {
+  float a = t * aFlight.x + aFlight.y;
+  return vec3(aRound.x + aRound.z * cos(a), SEA_AT + aRound.w + 2.0 * sin(t * 0.31 + aFlight.y * 3.0), aRound.y + aRound.z * sin(a));
+}
+void main() {
+  float t = uVistaTime;
+  vPart = position.z;
+  vOn = position.xy;
+  vSpray = 0.0;
+  vFold = 0.0;
+  vFlap = 0.0;
+  // (since the last fall began, in seconds; long past for a gull that never dives)
+  float s = 1000.0;
+  if (aFlight.z > 0.0) {
+    s = mod(t + aFlight.y * 17.0, aFlight.z);
+  }
+  float hits = ${SeaGulls.FALLS.toFixed(2)};
+  float under = hits + ${SeaGulls.UNDER.toFixed(2)};
+  float back = under + ${SeaGulls.RISES.toFixed(2)};
+  vec3 at;
+  vec2 half_;
+  vec2 across = vec2(1.0, 0.0);
+  if (vPart > 0.5) {
+    // the spray, where and when it went in
+    float f = (s - hits) / ${GULL_SPRAY.toFixed(2)};
+    vSpray = f > 0.0 && f < 1.0 ? f : 0.0;
+    at = gullRound(t - s + hits);
+    at.y = SEA_AT + 2.6;
+    half_ = vSpray > 0.0 ? vec2(2.6 + 2.2 * f, 4.2) : vec2(0.0);
+  } else {
+    at = gullRound(t);
+    float high = at.y - SEA_AT;
+    float fall = clamp(s / hits, 0.0, 1.0);
+    float climb = smoothstep(under, back, s);
+    if (s < back) {
+      at.y = SEA_AT + high * (s < hits ? 1.0 - fall * fall : climb);
+    }
+    vFold = s < hits ? smoothstep(0.0, 0.35, fall) : 0.0;
+    // the wings: gliding for the most part, a few beats now and then, all the way up out of the water
+    float beats = max(smoothstep(0.35, 0.75, sin(t * 0.43 + aFlight.y * 5.0)), s > hits ? 1.0 - smoothstep(back - 1.5, back, s) : 0.0);
+    vFlap = 0.25 + beats * 0.75 * sin(t * 9.0 + aFlight.y * 7.0);
+    // the way its wings lie: out from the ring's middle, the outer one higher
+    float a = t * aFlight.x + aFlight.y;
+    vec3 wing = normalize(vec3(cos(a), 0.35 * (1.0 - vFold), sin(a)));
+    across = (viewMatrix * vec4(wing, 0.0)).xy;
+    float seen = length(across);
+    // (it tilts by how far its wings lie across the picture, level when seen from the side: with the wings' own tilt it
+    // stood upright there and flipped over from one frame to the next)
+    across = normalize(vec2(1.0, across.y * across.x));
+    half_ = vec2(max(seen, 0.4), 0.6) * ${GULL_HALF.toFixed(2)};
+    if (s > hits && s < under) {
+      half_ = vec2(0.0);
+    }
+  }
+  vWorld = at;
+  vec4 eye = viewMatrix * vec4(at, 1.0);
+  eye.xy += across * vOn.x * half_.x + vec2(-across.y, across.x) * vOn.y * half_.y;
+  gl_Position = projectionMatrix * eye;
+}"""
+
         /** `vSeaLit`: the land's light ([LAND_LIT_GLSL]) on what stands in the sea, in the sea's haze. */
         private val SEA_LIT_GLSL = """
 $LAND_LIT_GLSL
 vec3 vSeaLit(vec3 world, vec3 n, vec3 albedo) { return vLandLit(world, n, albedo, 0.75, 1100.0, 1500.0); }"""
+
+        /** A gull as a pen draws it: two bowed wings, dark at the tips, a short body; folded, a dart. Or its spray. */
+        private val GULL_FRAGMENT = """
+${Fence.SUN_GLOW}
+$VISTA_GLSL
+$SEA_LIT_GLSL
+varying vec2 vOn;
+varying vec3 vWorld;
+varying float vPart;
+varying float vFold;
+varying float vFlap;
+varying float vSpray;
+void main() {
+  float px = fwidth(vOn.y) + 1e-4;
+  float pu = fwidth(vOn.x) + 1e-4;
+  float u = abs(vOn.x);
+  vec3 white = vSeaLit(vWorld, normalize(vec3(0.0, 0.8, 0.0) + normalize(cameraPosition - vWorld)), vec3(0.80, 0.80, 0.78));
+  // (paler than the land's light alone leaves it: in the evening's gold it was lost against the sky)
+  white = mix(white, vec3(dot(white, vec3(0.3, 0.55, 0.15))) * vec3(1.0, 1.02, 1.05), 0.65) * 1.7;
+  float cover;
+  vec3 c = white;
+  if (vPart > 0.5) {
+    // a few thin jets thrown up, the middle one highest, leaning out and falling back; a ring of foam at their foot
+    float high = 4.0 * vSpray * (1.0 - vSpray);
+    float lean = vOn.x / (0.45 + 0.35 * (vOn.y + 1.0));
+    float jets = pow(0.5 + 0.5 * cos(lean * 9.0), 3.0);
+    float top = -1.0 + 1.8 * high * (1.0 - 0.75 * lean * lean) * (0.35 + 0.65 * jets);
+    float spray = clamp(0.5 - (vOn.y - top) / (px + 0.12), 0.0, 1.0) * smoothstep(0.12, 0.5, jets) * 0.7 * step(abs(lean), 1.1);
+    vec2 r = vec2(vOn.x, (vOn.y + 0.92) * 9.0);
+    float ring = (length(r) - 0.75) / 0.22;
+    float foam = exp(-ring * ring) * 0.7;
+    cover = max(spray, foam) * (1.0 - vSpray) * step(1e-4, vSpray);
+  } else {
+    // the wing's line: up to the bend, then out and down; its beat lifts the tips and lowers them
+    float line = vFlap * (u < 0.42 ? u * 1.1 : 0.46 + (u - 0.42) * 0.35) + 0.12 * (1.0 - u) - 0.35 * max(u - 0.42, 0.0);
+    float thick = 0.13 * (1.0 - u * u) + 0.02;
+    float wing = clamp(0.5 + (thick - abs(vOn.y - line)) / px, 0.0, 1.0) * clamp(0.5 + (0.96 - u) / pu, 0.0, 1.0);
+    vec2 b = vec2(vOn.x / 0.15, (vOn.y - 0.06) / 0.26);
+    float body = clamp(0.5 + (1.0 - length(b)) * 0.15 / max(px, pu), 0.0, 1.0);
+    float dart = clamp(0.5 + (0.20 * (1.0 - vOn.y * vOn.y) - u) / pu, 0.0, 1.0);
+    cover = mix(max(wing, body), dart, vFold);
+    // the wings a step greyer than the body, their tips dark
+    c *= mix(1.0 - 0.32 * smoothstep(0.1, 0.2, u) - 0.5 * smoothstep(0.72, 0.8, u), 0.9, vFold);
+  }
+  gl_FragColor = vec4(c * cover, cover);
+}"""
 
         /** The rocks' vertex: their place in the world and their layer's tone. */
         private val ROCK_VERTEX = """

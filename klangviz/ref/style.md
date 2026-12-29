@@ -99,6 +99,11 @@ far ridges `#aea397`, near rock `#24211e`.
 15. **Gold marks what hands have made**: carvings, the edges of old blocks, frames. Never a rock, a dune or a tree.
 16. **A light must have its place.** A fire in a bowl lights the lip and the stone's upper faces, not the bowl's outside.
     Where the light cannot reach it stays dark, however little is seen then.
+17. **The size of a motion is its speed** (the maintainer: "slow in the world = big world"). A giant's cloth takes ten
+    seconds for a wave, a vessel minutes for the window; only a small near thing (a gull's dive) may be quick.
+18. **A landmark on the horizon is cut from paper**: one dark tone, one lit tone, straight cuts, its feet in the dust. It
+    reads larger than a modelled one, and it costs a few triangles.
+19. **Living things are drawn larger than life** (the gulls four times): at true size they are specks.
 
 ## The stage's light
 
@@ -133,6 +138,9 @@ looks like a mistake, one that is far off looks meant.
 *Agreed that there is room for more detail; the list is proposed:* a heavy rim with seams and screws, a scratched floor
 with softer reflections, wood and inlaid lines on the riser, soft dark shadows where feet and stands touch the floor,
 ground instead of the black gap behind the fence. A few cables at the edge at most: Sirene walks.
+
+- **Signs of use lie in large soft patches** that fade into their surroundings; small spots with an edge read as
+  camouflage. One engraving to a player, and bronze fittings tie the instruments to the suits (2026-12-29).
 
 ## Order
 

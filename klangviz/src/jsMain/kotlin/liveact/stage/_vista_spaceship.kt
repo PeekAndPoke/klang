@@ -83,6 +83,9 @@ internal const val SUN_LIGHT = 0.42
 /** The planet in space ([VistaLook.Spaceship]): how large it looks, its radius as an angle (radians). */
 internal const val PLANET = 0.25
 
+/** How far round to either side of straight behind the stage the far vessels fly, in hundredths of a radian. */
+internal const val VESSEL_WAY = 130.0
+
 /** How often a shooting star may cross space ([VistaLook.Spaceship]): one span in two of so many seconds has one. */
 internal const val METEOR = 9.0
 
@@ -230,6 +233,49 @@ vec4 vOtherShip(vec3 dir) {
   return vec4(c * k, k);
 }
 
+// a vessel far off on its way, [size] hundredths of a radian long, its bow toward +x: [p] from its middle, [px] a
+// pixel; a long wedge, its upper planes in the light, a tower far back, two lit windows and the drive's cold glow
+vec4 vVessel(vec2 p, float size, float px) {
+  p /= size;
+  px /= size;
+  // (nothing of it so far out: most of the sky)
+  if (abs(p.x) > 1.1 || abs(p.y) > 0.4) {
+    return vec4(0.0);
+  }
+  float bow = clamp(0.5 - p.x, 0.0, 1.0);
+  float hull = max(abs(p.y) - (p.y > 0.0 ? 0.075 : 0.05) * min(bow * 1.6, 1.0), abs(p.x) - 0.5);
+  float tower = max(max(abs(p.x + 0.30) - 0.07 + 0.35 * (p.y - 0.06), p.y - 0.14), 0.02 - p.y);
+  float k = clamp(0.5 - min(hull, tower) / px, 0.0, 1.0);
+  vec3 c = mix(vec3(0.012, 0.013, 0.022), vec3(0.075, 0.066, 0.062), clamp(0.5 + (p.y - 0.012) / px, 0.0, 1.0));
+  float soft = 0.0002 + px * px;
+  vec2 w1 = p - vec2(-0.08, 0.0);
+  vec2 w2 = p - vec2(0.12, -0.004);
+  c += vec3(1.0, 0.72, 0.38) * 0.5 * (exp(-dot(w1, w1) / soft) + exp(-dot(w2, w2) / soft)) * 0.0002 / soft;
+  vec2 stern = p + vec2(0.53, 0.0);
+  float trail = exp(-abs(stern.y) * 60.0) * exp(stern.x * 7.0) * step(stern.x, 0.0);
+  vec3 drive = vec3(0.45, 0.70, 1.0) * (0.5 * exp(-dot(stern, stern) * 700.0) + 0.16 * trail);
+  return vec4(c * k + drive * (1.0 - k), k);
+}
+
+// the vessels on their ways across the sky behind the stage, a few and very slow (the maintainer, 2026-12-29: "it needs
+// to be pretty slow otherwise the scale might read as tiny"): each its height, its length and how fast, all on the
+// same slight slant
+void vVessels(vec3 dir, inout vec3 c) {
+  vec2 at = vec2(atan(dir.x, -dir.z), asin(clamp(dir.y, -1.0, 1.0))) * 100.0;
+  float px = fwidth(at.y) + 1e-4;
+  for (int i = 0; i < 4; i++) {
+    // (height, length, hundredths of a radian a second and its way, where it starts)
+    vec4 way = i == 0 ? vec4(17.0, 4.6, 0.26, 78.0) : i == 1 ? vec4(19.4, 2.4, 0.26, 73.0)
+      : i == 2 ? vec4(9.0, 3.2, -0.19, 128.0) : vec4(27.0, 6.5, -0.32, 40.0);
+    float x = mod(way.w + way.z * uVistaTime, ${(2 * VESSEL_WAY).toFixed(1)}) - ${VESSEL_WAY.toFixed(1)};
+    vec2 p = at - vec2(x, way.x + 0.04 * x);
+    vec4 vessel = vVessel(vec2(p.x * sign(way.z) + 0.04 * p.y * sign(way.z), p.y - 0.04 * p.x), way.y, px);
+    // (it comes out of the dark and goes into it, far round to the sides)
+    float seen = 1.0 - smoothstep(${(VESSEL_WAY * 0.75).toFixed(1)}, ${(VESSEL_WAY * 0.97).toFixed(1)}, abs(x));
+    c = c * (1.0 - vessel.a * seen) + vessel.rgb * seen;
+  }
+}
+
 // the worn metal of the frames: [round_] m across from the rib's middle, [high] m along it; plates
 // with seams, scratches that show the bright metal; [seed] the frame's own
 vec3 vMetal(float round_, float high, float seed) {
@@ -317,6 +363,7 @@ vec3 vSpaceshipLand(vec3 eye, vec3 dir, out float cover) {
   c = c * (1.0 - planet.a) + planet.rgb;
   vec4 little = vSmallMoon(dir);
   c = c * (1.0 - little.a) + little.rgb;
+  vVessels(dir, c);
   vec4 ship = vOtherShip(dir);
   c = c * (1.0 - ship.a) + ship.rgb;
   // and the vessel's own outer ring before the planet and the stars

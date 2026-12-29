@@ -10,13 +10,13 @@ need a common naming of the vistas, i always forget what we already have"). In t
 
 | # | Name | `?vista=` | In the code (`VistaLook`) | What moves |
 |---|---|---|---|---|
-| 1 | **the Ocean** | `ocean` | `Ocean` | waves, surf, the lighthouse's beam, clouds |
+| 1 | **the Ocean** | `ocean` | `Ocean` | gulls wheeling and diving for fish, waves, surf, the lighthouse's beam, clouds |
 | 2 | **the Peaks** | `peaks` | `Peaks` | snow blown off the summits, a small fire far down the valley with its smoke, glints on the river, clouds |
-| 3 | **the Dead Woods** | `woods` | `Woods` | eyes that blink and change place, shafts of light, the trees beside the stage |
+| 3 | **the Dead Woods** | `woods` | `Woods` | the trees in the wind, eyes that blink and change place, shafts of light |
 | 4 | **the Ruins** | `ruins` | `Ruins` | fireflies, the great tree in the wind, the grass, clouds |
-| 5 | **the Desert** | `desert` | `Desert` | the statue's cape, faint streaks of sand, clouds |
+| 5 | **the Desert** | `desert` | `Desert` | the statue's cloth in the wind, faint streaks of sand, clouds |
 | 6 | **the Shadow Theatre** | `shadow` | `ShadowTheatre` | cold flames, the crowd's lights, the firs |
-| 7 | **the Spaceship** | `ship` | `Spaceship` | shooting stars, drifting gas, the running lights, the other ship |
+| 7 | **the Spaceship** | `ship` | `Spaceship` | a few vessels far off, very slow, shooting stars, drifting gas, the running lights, the other ship |
 
 `?vista=wall` is the closed wall, `?vista=tour` shows each in turn. The old words (`sea`, `forest`, `abbey`, `twin`,
 `space`) still open their land, and older notes and comments use them. The horizon round the audience has names of its
@@ -70,8 +70,8 @@ Everything the band casts on the back: the ghosts, the band's shade, Sirene's ey
   of their own), and solid meshes with depth and live light (`FarDraw.SOLID`: the peaks' ground, the desert's sand and
   the sea's shore, all `farGround`, a `farDisc` lifted in their vertex shader; the sea's rocks, built as crags in
   `SeaRocks` (KLANG-00528), and its lighthouse, whose beam is light in the air (`FarDraw.ADD`); the desert's stone,
-  two meshes by `farMerged` (the statue's plinth with its ruins, the pyramids), the statue's figure (`statue.glb`, made by
-  `figures/statue.py`, fetched by `LiveAct` and handed down `Stage`, `Fence`, `FarScene` to `Desert.stand`) and its cape). Space has no things: its pass
+  two meshes by `farMerged` (the statue's plinth with its ruins, the pyramids), and the statue's figure, a paper
+  cut in two flat tones (`StatueCut`, traced by `tools/cut/trace.py`)). Space has no things: its pass
   draws it
   whole. A new land: its kind in `VistaLook`; its pass in a piece of its own,
   `stage/_vista_<land>.kt` (`VISTA_<LAND>_GLSL`), put into `VISTA_GLSL` before the switch, and its branch in `vLand`
@@ -102,7 +102,8 @@ Everything the band casts on the back: the ghosts, the band's shade, Sirene's ey
   low along the stage's line to the statue), dunes of a fixed size (`DUNE_SPACING`) from two winds, fading far off,
   level near the fence and round the ruins; coloured in sediment bands by height; one great dune near by with a long
   curved crest (`vNearDune`), and carved blocks half sunk right outside the fence (`carved`). The statue, its ruins and the
-  pyramids are two `farMerged` meshes; the cape blows in a wind of its own.
+  pyramids are two `farMerged` meshes; the statue is flat, its cloth blows in a wind of its own (till 2026-12-29 a
+  carved figure, `figures/statue.py` and `statue.glb`, both still there, neither loaded).
 - A land's palette (`stage/LandGrade.kt`, 2026-12-29; the rules in `ref/style.md`): the hour's sky is one warm grey for
   all lands. `LandGrade.of(look).of(sky)` makes the land's own of it (`LandSky`): the mist, the low and the high sky on
   the cool side, and the light along the horizon on the warm side (`uLandGlow`), as warm as the hour lets it be; a

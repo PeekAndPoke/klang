@@ -21,6 +21,9 @@ external class Shape {
     /** Starts the outline at [x], [y]. */
     fun moveTo(x: Double, y: Double): Shape
 
+    /** A straight line on to [x], [y]. */
+    fun lineTo(x: Double, y: Double): Shape
+
     /** A smooth curve on from where the outline is through [points]. */
     fun splineThru(points: Array<Vector2>): Shape
 
@@ -76,6 +79,9 @@ val Object3D.isInstancedMesh: Boolean
 
 /** An empty outline: start it with [Shape.moveTo]. */
 fun ThreeJsAddon.createShape(): Shape = create("Shape")
+
+/** The outline [shape] filled, flat at z 0, its faces toward +z. */
+fun ThreeJsAddon.createShapeGeometry(shape: Shape): BufferGeometry = create("ShapeGeometry", shape)
 
 fun ThreeJsAddon.createExtrudeGeometry(shape: Shape, options: ExtrudeGeometryOptions): ExtrudeGeometry =
     create("ExtrudeGeometry", shape, options)

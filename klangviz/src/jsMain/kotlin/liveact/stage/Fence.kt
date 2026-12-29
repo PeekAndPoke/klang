@@ -34,7 +34,6 @@ import io.peekandpoke.klang.workshop.threejs.set
 import io.peekandpoke.klang.workshop.threejs.setRenderTarget
 import io.peekandpoke.klang.workshop.threejs.uniform
 import io.peekandpoke.klang.workshop.threejs.uniformsOf
-import io.peekandpoke.kraft.addons.threejs.js.BufferGeometry
 import io.peekandpoke.kraft.addons.threejs.js.Camera
 import io.peekandpoke.kraft.addons.threejs.js.Color
 import io.peekandpoke.kraft.addons.threejs.js.MaterialSide
@@ -638,11 +637,6 @@ class Fence internal constructor(scene: Scene, toolbox: Toolbox) {
     /** Hands the horizon round the audience to the shadow theatre, which draws its shadow ([Around.shadow]). */
     internal fun surround(around: Around) {
         around.shadow(into = landUniforms)
-    }
-
-    /** Stands the desert's statue on its plinth ([FarScene.standStatue]). */
-    internal fun standStatue(shape: BufferGeometry) {
-        far.standStatue(shape)
     }
 
     /** Frees what the fence holds on the card beyond its scene's meshes: the silhouette's pictures. */

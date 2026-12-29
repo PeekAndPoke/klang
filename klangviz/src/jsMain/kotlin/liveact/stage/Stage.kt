@@ -49,7 +49,6 @@ import io.peekandpoke.klang.workshop.threejs.scale
 import io.peekandpoke.klang.workshop.threejs.set
 import io.peekandpoke.klang.workshop.threejs.toneMapping
 import io.peekandpoke.klang.workshop.threejs.uniform
-import io.peekandpoke.kraft.addons.threejs.js.BufferGeometry
 import io.peekandpoke.kraft.addons.threejs.js.CanvasTexture
 import io.peekandpoke.kraft.addons.threejs.js.Mesh
 import io.peekandpoke.kraft.addons.threejs.js.Object3D
@@ -402,7 +401,7 @@ class Stage(
             }
 
             StageLook.Mesh -> if (fence == null) {
-                fence = Fence(scene = scene, toolbox = toolbox).also { made -> statue?.let { made.standStatue(it) } }
+                fence = Fence(scene = scene, toolbox = toolbox)
             }
         }
 
@@ -951,18 +950,6 @@ class Stage(
         val after = kicks.binarySearch { if (it <= t) -1 else 1 }.let { -(it + 1) }
 
         return kicks.getOrNull(after - 1)?.let { t - it }
-    }
-
-    /** The desert's statue's shape, kept for a fence made later. */
-    private var statue: BufferGeometry? = null
-
-    /**
-     * Stands the desert's statue on its plinth: its [shape] from the file beside the band's figures
-     * ([Desert.STATUE_FILE]), which the live act fetches; till then the plinth stands empty.
-     */
-    fun standStatue(shape: BufferGeometry) {
-        statue = shape
-        fence?.standStatue(shape)
     }
 
     /**

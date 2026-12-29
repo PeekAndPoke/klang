@@ -44,6 +44,9 @@ import kotlin.math.sin
  * The wood is a [FarLand] (step 4), the first in the lands' shared shape. Its cards write no depth: the order far to
  * near is the buffer's; they are tested against the depth of what is solid, as every card is ([FarDraw.OVER]).
  *
+ * All of it stands in the wind (2026-12-29): the stems and the conifers lean from their feet, the old trees' crowns a
+ * little; at the cards' corners only, nothing more at a pixel.
+ *
  * **Cost** (the ways are numbered in KLANG-00551; this land's ticket is KLANG-00555):
  * - As drawn: 8 ranks of stems and 14 of conifers lie over each other far to near, see-through and writing no depth,
  *   a stem's card three times as wide as its cell: a pixel behind the stage pays for some 20 cards, most of them
@@ -135,7 +138,7 @@ internal class Woods(uniforms: Uniforms) : FarLand {
         geometry.setAttribute("position", Three.addon.createFloat32Attribute(oldTrees().toTypedArray(), 3))
         old = Three.addon.createMesh(
             geometry,
-            farMaterial(uniforms = uniforms, look = look, vertex = FAR_VERTEX, fragment = OLD_FRAGMENT, draw = FarDraw.SOLID),
+            farMaterial(uniforms = uniforms, look = look, vertex = OLD_VERTEX, fragment = OLD_FRAGMENT, draw = FarDraw.SOLID),
         )
         old.frustumCulled = false
     }
@@ -366,6 +369,18 @@ internal class Woods(uniforms: Uniforms) : FarLand {
             }
         }
 
+        /**
+         * How far a tree's top leans in the wind, in the wind's own leans ([Around.WIND]): a dead stem's, a conifer's
+         * for each metre it is high, and the old trees' crowns'. The maintainer, 2026-12-29: "some trees moving in the
+         * wind might already do the trick".
+         */
+        const val STEM_WIND = 2.4
+        const val FIR_WIND = 0.075
+        const val OLD_WIND = 1.5
+
+        /** How high the old trees' crowns reach, in metres: their lean grows up to here. */
+        private const val OLD_HIGH = 24.0
+
         /** How far a pair of eyes' card reaches to either side of its middle, and up and down, in metres. */
         private const val EYE_REACH = 0.35
         private const val EYE_HIGH = 0.15
@@ -386,6 +401,7 @@ internal class Woods(uniforms: Uniforms) : FarLand {
          */
         val CARD_VERTEX = """
 $NOISE_GLSL
+uniform float uVistaTime;
 uniform vec4 uWoodEyes[${WoodEyes.PAIRS}];
 attribute vec4 aFoot;
 attribute vec4 aTree;
@@ -401,6 +417,8 @@ flat varying vec4 vBough2;
 flat varying vec3 vBoughThick;
 flat varying vec4 vFirCrown;
 flat varying vec4 vFirTrunk;
+
+${Around.WIND_GLSL}
 
 // a stem's branch [fb] (0 to 2): to which side it grows (0: none), from how high, how steeply it rises (from some 20
 // to 55 degrees), how long; each its own (the maintainer, 2026-12-12: "individual for each tree ... slight
@@ -477,7 +495,15 @@ void main() {
       return;
     }
   }
-  vWorld = vec3(foot.x + along.x * across, up + position.y, foot.y + along.y * across);
+  // the tree in the wind: its card leans over its foot, so all of it leans with the one lean of its top (the same to
+  // either side), a crown's neighbours together and the ranks each in their own time
+  float lean = 0.0;
+  if (aTree.x < 1.5) {
+    float round_ = atan(aFoot.x, -aFoot.y) * aTree.w;
+    float far = aTree.x < 0.5 ? ${STEM_WIND.toFixed(2)} : ${FIR_WIND.toFixed(3)} * position.y;
+    lean = position.y > 0.0 ? far * windSway(round_, 1.0, uVistaTime, aTree.y * 1.7 + aTree.x) : 0.0;
+  }
+  vWorld = vec3(foot.x + along.x * (across + lean), up + position.y, foot.y + along.y * (across + lean));
   vCardOn = vec2(across, position.y);
   vCardTree = aTree;
   vCardShape = aShape;
@@ -521,6 +547,20 @@ void main() {
     c = vec4(vec3(0.9, 0.5 - 0.05 * fp, 0.1) * shine * 0.55 * glows, 0.0);
   }
   gl_FragColor = c;
+}"""
+
+        /** The old trees' corners: the crowns lean in the wind, the trunks and the roots stand. */
+        private val OLD_VERTEX = """
+uniform float uVistaTime;
+varying vec3 vWorld;
+${Around.WIND_GLSL}
+void main() {
+  vec3 p = (modelMatrix * vec4(position, 1.0)).xyz;
+  float up = clamp(p.y / ${OLD_HIGH.toFixed(1)}, 0.0, 1.2);
+  p.x += ${OLD_WIND.toFixed(2)} * windSway(p.x, up, uVistaTime, 0.6);
+  p.y += ${(OLD_WIND * 0.35).toFixed(2)} * windSway(p.x * 2.0, up, uVistaTime, 2.9);
+  vWorld = p;
+  gl_Position = projectionMatrix * viewMatrix * vec4(vWorld, 1.0);
 }"""
 
         /**

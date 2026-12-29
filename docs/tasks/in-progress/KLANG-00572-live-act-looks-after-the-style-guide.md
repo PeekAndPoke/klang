@@ -27,11 +27,12 @@ to preserve anything of the current looks. These were all prototypes. Now we hav
 - [x] The black gap behind the fence: the land's light on the ground (`GroundLight`), gone as the wall or the fog closes.
 - [x] A trial: the fence thinner before the land's bright middle (`Fence.THIN`; 0.0 turns it off).
 - [x] Engravings and signs of use on the instruments and the riser (the maintainer: "I think we do not need much").
-- [ ] Every land has a few elements that move. Done: the Peaks (snow off the summits, a far fire with smoke), the Ruins
-  (fireflies, the great tree, grass). Next, the maintainer's choices of 2026-12-29: the Ocean's gulls circling and
-  diving for fish (KLANG-00528, step 6); the Dead Woods' trees in the wind, later perhaps a wolf sneaking around (no
-  will-o'-the-wisps); a few very slow vessels at the Spaceship ("slow in the world = big world").
-- [ ] The Desert's statue as a flat silhouette far on the horizon, as in the concept picture, in place of the model; a
+- [x] Every land has a few elements that move: the Peaks (snow off the summits, a far fire with smoke), the Ruins
+  (fireflies, the great tree, grass), the Ocean (gulls circling and diving for fish), the Dead Woods (the trees in the
+  wind), the Spaceship (four vessels, very slow: "slow in the world = big world"). For later, perhaps: a wolf sneaking
+  through the Dead Woods; no will-o'-the-wisps.
+- [x] The Desert's statue as a flat silhouette far on the horizon, as in the concept picture, in place of the model.
+- [ ] The maintainer's word on that silhouette; then the old statue's files (`figures/statue.py`, `statue.glb`) go. A
   caravan only once the maintainer is sure.
 - [ ] The stage up close (rim, scratches, contact shadows).
 - [ ] The relations "against" and "broken" between the stage's light and the land.
@@ -55,3 +56,7 @@ to preserve anything of the current looks. These were all prototypes. Now we hav
   Reviews: two rounds for the lands (one major, the far smoke shining through the near hills, fixed), one for the
   instruments, clean. Cost, the peaks with the instruments: some 0.5 ms a frame more on the development machine. To
   watch on the Mac mini: whether a change of song stutters, as each instrument now has a shader program of its own.
+- 2026-12-29: motion in the Ocean, the Dead Woods and the Spaceship, the Desert's giant as a paper cut. The figure was
+  drawn by Gemini after the concept picture and traced to straight cuts (`klangviz/tools/cut/`). Cost on the development
+  machine, 1600 by 900, half pixels: ocean 15.4, woods 15.8, desert 16.8, ship 15.1 ms a frame; not compared with a
+  build from just before.

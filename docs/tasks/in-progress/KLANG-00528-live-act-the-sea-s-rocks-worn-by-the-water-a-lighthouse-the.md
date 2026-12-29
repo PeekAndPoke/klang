@@ -41,6 +41,7 @@ across most of the view. The lighthouse is a blinking point on the horizon.
 6. **Birds** (the maintainer, 2026-12-16: "We need a few birds flying over the ocean... or goose in a v-shape flying
    in one direction, or seagulls diving into the water"): now and then a V of geese crossing the sky, gulls wheeling
    over the rocks and now and then one diving into the sea with a splash.
+   Built 2026-12-29 (`SeaGulls`, `Ocean.gulls`): gulls round the crag, four that fish, with a splash. No geese.
 7. Stills of each step (front and stadium, day and night); the Mac mini stays at 60 fps (a few thousand triangles).
 
 ## Acceptance

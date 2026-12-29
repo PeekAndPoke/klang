@@ -182,6 +182,9 @@ gates the band's shadows), `ref/style.md` (how it is meant to look: the rings, t
 
 ## History
 
+- 2026-12-29: motion in the Ocean (gulls that dive, `SeaGulls`), the Dead Woods (every tree in the wind) and the
+  Spaceship (`vVessels`); the Desert's giant is a paper cut on the horizon (`StatueCut`), no file fetched for it any more
+  (KLANG-00572).
 - 2026-12-29: engravings and signs of use on the instruments and the riser (KLANG-00572; the maintainer: "I think we do
   not need much"; pictures by Gemini as the guide, `tmp/style-2026-12-29/instruments/`): all drawn by the shader
   (`band/instruments/_signs_of_use.kt`), but for the drums' lugs and hoops, the stands' joints and the trumpet's rings.
