@@ -20,13 +20,13 @@ import * from "sprudel"
 
 // Song Status: Upcoming Garage Band ...
 
-let feel          =   18    // 0.0 .. guitar | 100.0 .. rave | 200.0 .. hyper
+let feel          =   15    // 0.0 .. guitar | 100.0 .. rave | 200.0 .. hyper
 let transposition =   -3    // -1 .. D# | 0 .. E | 1 .. F
 let drunk         =  0.8    // How many liters of beers did each band member have?
 let snareHz       =  265    // Where does the snare cut through?
-let kickLevel     = 1.07    // How loud is the kick?
+let kickLevel     = 1.05    // How loud is the kick?
 let snareMetal    = 0.95    // How much "peng" does the snare have? 0 is none, 1.3 stuck out far too much
-let hatsLevel     = 0.26    // How loud are the hats?
+let hatsLevel     = 0.25    // How loud are the hats?
 
 // INSTRUMENTS: the guitar rig, the guitars, the bass, the marimba, the trumpet, the drums  -------------------------------------------------------------------
 
@@ -133,14 +133,14 @@ let cabStock = Kat.fn(x => x.lowpass(5000).lowpass(5000))
 // 4x12 closed back: the air in the sealed box thumps, the speaker barks in the upper mids, and above 5 kHz there is a wall.
 let cab4x12 = Kat.fn(x => x
   .eq(e => e
-    .band(freq =  120, q = 0.7, db =   3.30)        // thump: closed-back box resonance
-    .band(freq =  320, q = 0.7, db =   2.50)        // roar:  low mids
-    .band(freq =  700, q = 0.7, db =   2.50)        // roar:  low mids
-    .band(freq = 1000, q = 0.7, db =  -2.00)        // roar:  low mids
-    .band(freq = 2700, q = 1.0, db =   3.50)        // bark:  the upper-mid speaker peak
+    .band(freq =  120, q = 0.7, db =   3.00)        // thump: closed-back box resonance
+    .band(freq =  320, q = 0.7, db =   2.70)        // roar:  low mids
+    .band(freq =  700, q = 0.7, db =   2.00)        // roar:  low mids
+    .band(freq = 1000, q = 0.7, db =  -1.50)        // roar:  low mids
+    .band(freq = 2700, q = 1.0, db =   3.30)        // bark:  the upper-mid speaker peak
   )
-  .lowpass(5100, 0.707, x => x.passes(2))          // the wall: 36 dB/oct, the fizz is gone
-  .highpass(75, 0.707, x => x.passes(1))
+  .lowpass(4950, 0.707, x => x.passes(2))          // the wall: 36 dB/oct, the fizz is gone
+  .highpass(95, 0.707, x => x.passes(1))
 )
 
 // 1x12 open back: the open back cancels the bass, the top chimes and rolls off late and soft.
@@ -546,7 +546,7 @@ export guitar1 = n(guitar1_pat).struct("<[x!16]!7 [x!24]!1 [x!16]!16>").apply(gu
 
 export guitar2_pat =
   `<[4 4 6 8  4 4 2 3]  [7 7 [5 4] 6      7 4 5 6]
-    [4 4 6 8  4 4 7 8]  [9 7 [3 2] [6 6]  4 4 2 3]
+    [4 4 6 8  4 4 7 8]  [9 7 [3 2] [6 4]  4 4 2 3]
     [4 4 6 8  4 4 5 6]  [4 4 6     8     11 [7 4] [0 2] 3]
     [4 4 3 6  4 4 2 3]  [7 4 [2 7] [6 7] [4 4 6 4]!2 [3 2] 1]>/4`
 
@@ -587,11 +587,11 @@ export bass_pat =
     [0 0  2 4  0 0 -2 -1] [0 0 2 4       0 0 -2 -1]
     [0 0 -1 3  7 0 -2 -1] [0 0 3 [0 -2]  0 0  0 -1]>/8`
 
-export bass_shape = x => x.velocity("0.98 0.96 0.97 0.96".fast(2)).sound(bassCrack).gain(0.23) // . mute()
-    .ignp("sub", 0.90).ignp("harmonics", 1.00).clip("0.85".sub(perlin(0.0, 0.05).slow(8)))  //  . solo()
+export bass_shape = x => x.velocity("0.98 0.96 0.97 0.96".fast(2)).sound(bassCrack).gain(0.24) // . mute()
+    .ignp("sub", 0.95).ignp("harmonics", 1.00).clip("0.85".sub(perlin(0.0, 0.05).slow(8)))  //  . solo()
     .adsr(0.003, 7.00, 0.00, 0.015).hpf(35)
 
-export bass_arrange = x => x.cylinder(4).duck(6, 0.6, 0.08) // . mute()   // makes way for the kick (cylinder 6)
+export bass_arrange = x => x.cylinder(4).duck(6, 0.3, 0.08) // . mute()   // makes way for the kick (cylinder 6)
   .scale("e1:minor").notch(freq = snareHz, q = 1.0).mute("<0!160 1!32>")
   .pan(0.5).clip("<[0.80 0.70 0.65 0.70]>*4".sub(perlin(0.0, 0.1).slow(8)))
   .late(berlin(0.0005, 0.0010).mul(drunk).seg(4))
@@ -638,7 +638,7 @@ export kick = sound(kick_pat).apply(kick_shape).tag("kick") //  . solo()
 export snare_pat =
   `<[~!2]!2  [~!4]!2  [~!8]!2  [~!16]  [~!24]  [~  sd  ~ sd]!15 [[~ sd] sd  [[sd? sd?] sd] [sd!4]] [~  sd  ~ sd]!16 [~ sd ~ sd]!32>`
 export snare_shape = x => x.sound(metalSnare).adsrOff().freq(pure(snareHz).add(perlin(-3, 3)))
-  .gain(perlin(0.185, 0.19)).pan(0.55).hpf(115).lpf(13500)
+  .gain(perlin(0.1850, 0.1875)).pan(0.55).hpf(115).lpf(13500)
 export snare_arrange = x => x.cylinder(7).mute("<0!160 1!32>").late(berlin(0.005, 0.0015).mul(drunk).seg(4))
 export snare = sound(snare_pat).apply(snare_shape).tag("snare") // .solo()
 
@@ -709,7 +709,7 @@ export song = stack(
     .oversampleAtLeast(8, r => r
       .bands(b => b
         .band(low => low.mul(1.00)).cut(120)
-        .band(mid => mid.distort(0.15, "soft").mul(0.85)).cut(5000)
+        .band(mid => mid.distort(0.12, "soft").mul(0.85)).cut(5000)
         .band(low => low.mul(1.10).reverb(wet = 0.20, size = 9))
       ) // the glue on the mids only: the kick and the hats stay clean
     )
