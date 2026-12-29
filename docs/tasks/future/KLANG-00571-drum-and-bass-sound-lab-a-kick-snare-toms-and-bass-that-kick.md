@@ -132,9 +132,9 @@ files are in the git-ignored `tmp/drumlab/round1` and up.
 - **The mix swings about 0.8 dB more** in loudness than with the old drums. A shorter kick ring, a compressor on the
   master's low band and no bass duck change it little; less drive into the limiter lowers the guitars' dips and raises
   the swing.
-- **How the renders are fast:** `tmp/drumlab/scripts` (git-ignored, this machine only): `cp.txt` is the classpath of
-  `runCli`, taken once with `cp.init.gradle.kts`; `rend.sh` starts the CLI on it directly, many at once through `xargs -P`.
-  After an engine change, build with Gradle first, or it plays the old engine. Step 1 turns this into a tool.
+- **Step 1 is built (2026-12-29): `soundlab`**, `console/tools/soundlab/soundlab.py`, for any built-in song or `.klang`
+  file; its docstring holds the plan's fields. Nine renders of 30 s take about half a minute. It has a blind mode, so of
+  step 2 only the page with keys is open. It does not measure the guitars' dip or a highpassed phone version.
 
 ## History
 
