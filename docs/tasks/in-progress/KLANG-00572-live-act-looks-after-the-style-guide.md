@@ -33,7 +33,7 @@ to preserve anything of the current looks. These were all prototypes. Now we hav
   wind), the Spaceship (four vessels, very slow: "slow in the world = big world"). For later, perhaps: a wolf sneaking
   through the Dead Woods; no will-o'-the-wisps.
 - [x] The Desert's statue as a flat silhouette far on the horizon, as in the concept picture, in place of the model.
-- [ ] The maintainer's word on that silhouette; then the old statue's files (`figures/statue.py`, `statue.glb`) go. A
+- [x] The maintainer's word on that silhouette (2026-12-30: "the old statue can go"); the old statue's files are gone. A
   caravan only once the maintainer is sure.
 - [ ] The stage up close (rim, scratches, contact shadows).
 - [ ] The relations "against" and "broken" between the stage's light and the land.
@@ -45,6 +45,7 @@ to preserve anything of the current looks. These were all prototypes. Now we hav
 
 ## History
 
+- 2026-12-30: the old carved statue's files (`figures/statue.py`, `statue.glb`) deleted at the maintainer's word.
 - 2026-12-30: the Dead Woods by day, an even brown in the middle: nothing changed here, the maintainer waits for the
   volumetric light being built in gfx-playground (its ticket GFX-00064: warm beams through real shade, cool air between).
 - 2026-12-30: the desert's statue without its plinth, its feet in the sand (the maintainer: "or make it less bulky").

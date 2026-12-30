@@ -103,7 +103,7 @@ Everything the band casts on the back: the ghosts, the band's shade, Sirene's ey
   level near the fence and round the ruins; coloured in sediment bands by height; one great dune near by with a long
   curved crest (`vNearDune`), and carved blocks half sunk right outside the fence (`carved`). The statue, its ruins and the
   pyramids are two `farMerged` meshes; the statue is flat, its cloth blows in a wind of its own (till 2026-12-29 a
-  carved figure, `figures/statue.py` and `statue.glb`, both still there, neither loaded).
+  carved figure from a file; its files went on 2026-12-30).
 - A land's palette (`stage/LandGrade.kt`, 2026-12-29; the rules in `ref/style.md`): the hour's sky is one warm grey for
   all lands. `LandGrade.of(look).of(sky)` makes the land's own of it (`LandSky`): the mist, the low and the high sky on
   the cool side, and the light along the horizon on the warm side (`uLandGlow`), as warm as the hour lets it be; a
