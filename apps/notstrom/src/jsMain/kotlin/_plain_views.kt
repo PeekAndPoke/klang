@@ -19,6 +19,8 @@ import kotlinx.html.button
 import kotlinx.html.div
 import kotlinx.html.input
 import kotlinx.html.label
+import kotlinx.html.span
+import kotlinx.html.title
 import org.w3c.dom.HTMLInputElement
 import kotlin.math.abs
 import kotlin.math.cos
@@ -151,8 +153,12 @@ private fun FlowContent.torch(side: String, moving: Boolean) {
     }
 }
 
-/** A screen's kicker: a short line in amber capitals above what leads it (the programme's name, the test's step). */
-fun FlowContent.kicker(text: String) {
+/**
+ * A screen's kicker: a short line in amber capitals above what leads it (the programme's name, the test's step); after
+ * it, where there is a [release], the app's version as it is written: the first part of the release's name
+ * (`v0.9.5.3-<revision>`), the whole name when the mouse rests on it.
+ */
+fun FlowContent.kicker(text: String, release: String? = null) {
     div {
         css {
             put("font-size", "max(10px, calc(12 * var(--u)))")
@@ -162,6 +168,15 @@ fun FlowContent.kicker(text: String) {
             put("margin-bottom", "calc(12 * var(--u))")
         }
         +text
+
+        if (release != null) {
+            +" "
+            span {
+                css { put("text-transform", "none") }
+                title = release
+                +release.substringBefore('-')
+            }
+        }
     }
 }
 

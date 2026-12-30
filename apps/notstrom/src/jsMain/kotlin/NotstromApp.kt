@@ -1326,7 +1326,7 @@ class NotstromApp(ctx: Ctx<Props>) : Component<NotstromApp.Props>(ctx) {
                 return@notstromScreen
             }
 
-            kicker(DEMO)
+            kicker(text = DEMO, release = release)
             songList(titles = PROGRAMME.map { it.song.title })
 
             // without the tests, the choices for the show come right before its start
