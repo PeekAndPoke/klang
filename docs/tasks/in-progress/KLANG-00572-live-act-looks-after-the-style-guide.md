@@ -18,7 +18,8 @@ to preserve anything of the current looks. These were all prototypes. Now we hav
 - [x] The stage's light: six moods in pigments, one lamp leading (`LightPlan.MOODS`).
 - [x] The theatre: torch pools, golden tier edges that fade outward, the crowd's lights in bunches.
 - [x] A trial: pairs of eyes in the nearest rows (`?crowd=eyes`, off without it).
-- [ ] The maintainer's word on all of it, in the show, and the frame rate on the Mac mini.
+- [ ] The maintainer's word on all of it, in the show, and the frame rate on the Mac mini. (2026-12-30: could not look yet,
+  asked to be reminded.)
 - [x] The ruins: the columns of an old Roman stage front, seats, an aqueduct, pines, fallen carved blocks near the fence.
 - [x] The forest: three old dead trees and a fallen trunk before the ranks, the great one in a clearing.
 - [x] The desert: one great dune near by, carved blocks half sunk outside the fence, the sand less bright.
@@ -44,6 +45,7 @@ to preserve anything of the current looks. These were all prototypes. Now we hav
 
 ## History
 
+- 2026-12-30: the ruins' fireflies "too close and too many" (the maintainer): 24 for 72, from 40 m back, smaller.
 - 2026-12-29: created; the first five points built in one night. One review round, clean (8 minors fixed; its reviewer
   read the code, the fixes after it were checked by the tests and stills). Cost on the development machine, 1600 by 900,
   front view, by day: peaks and sea within 0.4 ms a frame of before; the stadium view is not measured.

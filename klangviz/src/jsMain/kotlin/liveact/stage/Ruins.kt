@@ -476,19 +476,23 @@ void main() {
 
         /**
          * The fireflies: how many, and between which places over the meadow they keep, in metres (across, up, behind the
-         * stage); how far each wanders from its own place at most, a little less up and down.
+         * stage); how far each wanders from its own place at most, a little less up and down. Few, and far back among the ruins: 72 from 6 m behind the fence on were "too close
+         * and too many" (the maintainer, 2026-12-30).
          */
-        const val FLY_COUNT = 72
+        const val FLY_COUNT = 24
         val FLY_ACROSS = -40.0..40.0
         val FLY_UP = 0.8..2.8
-        val FLY_BACK = -45.0..-17.0
+        val FLY_BACK = -75.0..-40.0
         const val FLY_WANDER = 2.4
         const val FLY_WANDER_UP = 0.6
 
         /** A firefly's own place, and a number of its own (0 to 1) its way and its flashes go by. */
         internal class Fly(val x: Double, val y: Double, val z: Double, val own: Double)
 
-        /** The fireflies' places, the same in every show; closer together toward the ground, where the grass is. */
+        /**
+         * The fireflies' places, the same in every show; each in a stretch of the meadow's width of its own, closer
+         * together toward the ground, where the grass is.
+         */
         internal val FLIES: List<Fly> = List(FLY_COUNT) { i ->
             fun between(range: ClosedFloatingPointRange<Double>, share: Double): Double =
                 range.start + (range.endInclusive - range.start) * share
@@ -496,7 +500,7 @@ void main() {
             val low = hash01(i * 5.3 + 2.0)
 
             Fly(
-                x = between(range = FLY_ACROSS, share = hash01(i * 3.7 + 0.4)),
+                x = between(range = FLY_ACROSS, share = (i + hash01(i * 3.7 + 0.4)) / FLY_COUNT),
                 y = between(range = FLY_UP, share = low * low),
                 z = between(range = FLY_BACK, share = hash01(i * 7.1 + 5.0)),
                 own = hash01(i * 11.9 + 9.0),
@@ -543,7 +547,7 @@ void main() {
   vLight = smoothstep(0.0, 0.07, f) * (1.0 - smoothstep(0.11, 0.42, f));
   vAt = aFly.xy;
   vec4 seen = viewMatrix * vec4(at, 1.0);
-  seen.xy += aFly.xy * max(0.34, -seen.z * 0.007) * step(0.002, vLight);
+  seen.xy += aFly.xy * max(0.28, -seen.z * 0.0055) * step(0.002, vLight);
   gl_Position = projectionMatrix * seen;
 }"""
 
