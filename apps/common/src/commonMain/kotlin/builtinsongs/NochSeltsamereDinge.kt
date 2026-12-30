@@ -32,6 +32,8 @@ let wait = 16
 let keep = 32 * 6
 let notchFreq = sine.range(320, 520).slow(20)
 let snareHz   = 220                                // a3: the snare sits on the key
+let kickLevel = 1.7                                // how loud is the kick?
+let snareMetal = 0.95                             // how much "peng" does the snare have? 0 is none
 
 // INSTRUMENTS: the glass guitar, the morse key, the bass, the drums  -----------------------------------------------------
 
@@ -134,25 +136,21 @@ let bassCrack = (() => {
 
 // Metal kick  ------------------------------------------------------------------------------------------------------------
 
-// The deep kick (2026-11-27; the maintainer: "less mud than in Schmetterling but an audible 'whoom'
-// deep kick"). Four tells:
-//   - the whoom: the body glides down a fourth over a third of a second, and rings half a second (the kick before it: 0.35 s)
-//   - its octave, quieter and shorter, so small speakers hear the pitch, still under the mud band
-//   - the punch: an octave drop in 15 ms from under the mud band, clean (the kick before it drove its body hard: overtones
-//     in the mud)
-//   - the crack: the beater on the batter head, a short noise tick around 2.6 kHz
-// Measured against the kick before it at the same gain: as loud, 2 dB less from 150 Hz up, 0.4 dB more below.
-let metalKickDeep = (() => {
-  // the whoom: the body glides down a fourth over a third of a second; a slow drop is what the ear hears as the boom
-  let glide = x => x.adsr(0.0001, 0.30, 0, 0)
-  let whoom = Ign.sine().pitchEnvelope(5, glide).adsr(0.001, 0.55, 0.0, 0.08)
-  // its octave, quieter and shorter: the pitch on small speakers, still under the mud band (74 to 100 Hz on d1)
-  let octave = Ign.sine(Ign.freq().mul(2)).pitchEnvelope(5, glide).adsr(0.001, 0.22, 0.0, 0.05).mul(0.35)
-  // the punch: a short, fast drop of an octave, from under the mud band (74 Hz on d1); clean, a drive here is mud
-  let punch = Ign.sine().pitchEnvelope(12, x => x.adsr(0.0001, 0.015, 0, 0)).adsr(0.0005, 0.03, 0.0, 0.01).mul(0.7)
-  let crack = Ign.whitenoise().bandpass(2600, 0.8).adsr(0.0003, 0.035, 0.0, 0.02).mul(2.2)
-  return whoom.plus(octave).plus(punch).plus(crack)
-    .mul(0.14)                                     // level: as loud as the kick before it at the same gain
+// The kick of Der Schmetterling since 2026-12-29 (KLANG-00571), picked by ear against others at the same loudness. It
+// plays a1, 55 Hz, and ducks the bass for a moment:
+//   - the body: a drop of an octave and a fifth in 50 ms, then a round ring of a third of a second
+//   - the knock: its octave, short, so small speakers hear the hit
+//   - the beater: a tick of noise around 3.6 kHz and a falling chirp
+let metalKickPunch = (() => {
+  let body  = Ign.sine().pitchEnvelope(19, x => x.adsr(0.0001, 0.05, 0, 0)).adsr(0.0005, 0.30, 0.0, 0.03)
+  let knock = Ign.sine(Ign.freq().mul(2)).pitchEnvelope(12, x => x.adsr(0.0001, 0.020, 0, 0)).adsr(0.0005, 0.07, 0.0, 0.02).mul(0.4)
+  let click = Ign.whitenoise().bandpass(3600, 0.9).adsr(0.0002, 0.012, 0.0, 0.004).mul(1.6)
+  let tick  = Ign.sine(3200).pitchEnvelope(-12, x => x.adsr(0.0001, 0.006, 0, 0)).adsr(0.0002, 0.010, 0.0, 0.003).mul(0.4)
+
+  return body.plus(knock)
+    .distort(0.15, "soft")
+    .plus(click).plus(tick)
+    .mul(0.14)
     .classic()
 })()
 
@@ -160,24 +158,26 @@ let metalKickDeep = (() => {
 
 // Force first, then the crack. The mix is flat from 125 Hz to 4 kHz and 10 to 20 dB quieter above 5 kHz, where the guitar
 // cab's wall holds. The "sd" sample had no crack (its wires came in after 15 ms) and its body sat at 159 Hz, on the
-// guitars' thump. Measured against the mix at the hits, this snare is 8 to 20 dB on top from 160 to 630 Hz in the first
-// 15 ms, and 9 to 23 dB on top above 4 kHz in the first 3 ms. Three tells:
+// guitars' thump. Four tells:
 //   - the crack: the stick on the batter head, broadband noise above 1.5 kHz
-//   - the body: the head at snareHz (played with .freq), a fifth up at the hit and settling, a deeper sine at 0.75 times
-//     it, the thud (a cluster of sines from 140 to 700 Hz) and the shell (noise around 800 Hz), and the two membrane modes at 1.59 and
+//   - the body: the head at snareHz (played with .freq), two octaves up at the hit and down in 12 ms, a deeper sine at 0.75 times
+//     it, the thud (a cluster of sines from 175 to 900 Hz) and the shell (noise around 800 Hz), and the two membrane modes at 1.59 and
 //     2.14 times the head. A lone sine sat in one third-octave band and sounded thin, a "pick" (2026-09-28); the "sd"
 //     sample spread its body over 160 to 250 Hz and had 5 to 10 dB more between 400 Hz and 1 kHz
 //   - the wires: noise that buzzes at the head's frequency, because the wires slap the bottom head on every cycle; they
 //     swell in over 4 ms, once the head moves
+//   - the metal: eight inharmonic tones from 1.4 to 5.5 kHz, short, their pitch still. The "peng" (2026-12-29, KLANG-00571):
+//     a drop of 45 ms was a "boing", five tones from 0.9 to 3 kHz a cowbell, longer wires an 80s pop snare
 // A sine and clean noise alone is the 80s drum machine snare (too clean, 2026-09-28). No ring after 150 ms: the sample's
 // tail was under the mix in every band, level that nobody heard as snare.
 let metalSnare = (() => {
   let crack = Ign.whitenoise().highpass(1500).adsr(0.0002, 0.040, 0.0, 0.003).mul(3.0)
-  // the body: the head, pushed a fifth up by the hit, a deeper sine under it, the thud of the stick driving the whole drum
-  // (a dense cluster, not a tone, kept above 140 Hz and out of the mud band), and the shell around 800 Hz
-  let head  = Ign.sine().pitchEnvelope(7, x => x.adsr(0.0003, 0.015, 0, 0)).adsr(0.0005, 0.15, 0.0, 0.03).mul(3.0)
-  let deep  = Ign.sine(Ign.freq().mul(0.75)).adsr(0.0005, 0.080, 0.0, 0.02).mul(2.5)
-  // The thud: 13 inharmonic partials from 138 to 712 Hz, a little over two semitones apart, weighted to the spectrum of
+  // the body: the head, thrown two octaves up by the hit, a deeper sine under it, the thud of the stick driving the whole drum
+  // (a dense cluster, not a tone, kept above 170 Hz and out of the mud band), and the shell around 800 Hz
+  let snap  = x => x.adsr(0.0003, 0.012, 0, 0)   // too fast to follow: slower, the ear hears it glide
+  let head  = Ign.sine().pitchEnvelope(24, snap).adsr(0.0005, 0.15, 0.0, 0.03).mul(3.0)
+  let deep  = Ign.sine(Ign.freq().mul(0.75)).pitchEnvelope(24, snap).adsr(0.0005, 0.080, 0.0, 0.02).mul(2.5)
+  // The thud: 13 inharmonic partials from 0.66 to 3.4 times the head, a little over two semitones apart, weighted to the spectrum of
   // the pink noise band it replaces (2026-09-30). The noise band was about 230 Hz wide and 50 ms long, so every hit rolled
   // new dice: 6 dB of hit-to-hit loudness, 7.5 dB of peak. The cluster is the same on every hit. The phases of 0.5 are the
   // flipped start phases: all at 0, the partials rise together and the hit spikes 20 dB over its level; this pattern, the
@@ -202,9 +202,20 @@ let metalSnare = (() => {
   let m2    = Ign.sine(Ign.freq().mul(1.59)).adsr(0.0005, 0.035, 0.0, 0.02).mul(0.8)
   let m3    = Ign.sine(Ign.freq().mul(2.14)).adsr(0.0005, 0.020, 0.0, 0.02).mul(0.8)
   let wires = Ign.whitenoise().times(Ign.sine().mul(0.8).plus(1.0))   // the buzz: noise that rises and falls with the head
-    .bandpass(6000, 0.6).adsr(0.004, 0.11, 0.0, 0.03).mul(1.2)
+    .bandpass(6000, 0.6).adsr(0.004, 0.11, 0.0, 0.03).mul(1.9)
 
-  let drum = head.plus(deep).plus(thud).plus(shell).plus(m2).plus(m3).plus(wires)
+  let metal = Ign.sine(x => x.fundamental(0)
+      .partial(5.33, 0.8)
+      .partial(6.43, 1.0, 0.5)
+      .partial(7.9, 1.0)
+      .partial(9.69, 0.9, 0.5)
+      .partial(11.58, 0.8)
+      .partial(14.21, 0.7, 0.5)
+      .partial(17.2, 0.55)
+      .partial(20.87, 0.4, 0.5)
+    ).adsr(0.0003, 0.06, 0.0, 0.03).mul(snareMetal)
+
+  let drum = head.plus(deep).plus(thud).plus(shell).plus(m2).plus(m3).plus(wires).plus(metal)
 
   // The preamp: every part peaks in the same millisecond, so the hit stood 25 dB over the snare's loudness and every
   // master limiter worked on the snare alone. A soft clip rounds that first peak and leaves the body as it was: 6 dB less
@@ -212,7 +223,7 @@ let metalSnare = (() => {
   return drum.plus(crack)
     .mul(0.3)
     .shape("soft")
-    .mul(1.4895)         // level: as loud as the snare before the clip, at the same gain
+    .mul(2.0578)         // level: by ear against the kick and the band (2026-12-29)
     .classic()
 })()
 
@@ -450,7 +461,7 @@ export bass = stack(bassStory, bassRush)
   .sound(bassCrack)
   .adsr(0.003, 5.00, 0.00, 0.015).clip(0.80).hpf(35)
   .gain(0.19).pan(0.5)
-  .cylinder(4).tag("bass")
+  .cylinder(4).duck(8, 0.3, 0.08).tag("bass")        // makes way for the kick (cylinder 8)
 
 // Drums  -----------------------------------------------------------------------------------------------------------------
 
@@ -462,14 +473,12 @@ export kick_pat  = `[bd bd bd ~  bd ~ bd ~] [bd bd ~  ~  bd ~ bd|~  ~]`
 export snare_pat = `[~  ~  ~  ~  ~  ~ ~  ~] [~  ~  sd ~  ~  ~ ~|sd ~]`
 
 export kick = sound(kick_pat).apply(drumTime)
-  // gain 0.85 with the kick this song had; Der Schmetterling's deep kick is 3.3 dB quieter on a1 at the same gain
-  // (2026-11-27)
-  .sound(metalKickDeep).adsrOff().note("a1").gain(1.24).velocity("0.98 0.94 0.96 0.94").pan(0.5)
+  .sound(metalKickPunch).adsrOff().note("a1").gain(kickLevel).velocity("0.98 0.94 0.96 0.94").pan(0.5)
   .degrade(0.01).hpf(35)
-  .cylinder(6).tag("kick")
+  .cylinder(8).tag("kick")                           // its own: the bass ducks under the kick alone
 
 export snare = sound(snare_pat).apply(drumTime)
-  .sound(metalSnare).adsrOff().freq(snareHz).gain(0.50).pan(0.55)
+  .sound(metalSnare).adsrOff().freq(snareHz).gain(0.45).pan(0.55)
   .degrade(0.01).hpf(135).lpf(13500)
   .cylinder(6).tag("snare")
 

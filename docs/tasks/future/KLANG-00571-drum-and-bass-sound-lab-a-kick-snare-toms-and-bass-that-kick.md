@@ -138,5 +138,8 @@ files are in the git-ignored `tmp/drumlab/round1` and up.
 
 ## History
 
+- 2026-12-30: ported to Kokon and Noch seltsamere Dinge at the maintainer's word (the kick, the snare, the bass's duck), Kokon
+  also with Der Schmetterling's newer guitar rig. Levels set by the numbers, in dB a kick hit adds to the mix at 45 to 100 Hz:
+  Der Schmetterling 8.4; Kokon -1.1 before, 7.5 after; Noch seltsamere Dinge 8.0 before, 8.4 after. The ear is still to judge.
 - 2026-12-29: created, with the first measurement and a rough new kick. The scripts and four WAV files are in the
   git-ignored `tmp/drumlab/`.
