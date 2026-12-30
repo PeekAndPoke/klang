@@ -124,11 +124,20 @@ class Mover(private val show: Show, private val seed: Double, val traits: Traits
      */
     fun apply(rig: Rig, t: Double, calm: Double = 0.0) {
         val c = traits
-        val alive = (0.5 + 0.5 * min(1.0, show.energy.slow / 0.6)) * (1 - calm)
+        val alive = alive(calm)
 
         rig.turn("head", Y_AXIS, c.look * alive * show.drift(t * 0.23, seed + 11))
         rig.turn("head", Z_AXIS, c.tilt * alive * show.drift(t * 0.31, seed + 12))
-        rig.turn("chest", Z_AXIS, c.lean * alive * show.drift(t * 0.13, seed + 13))
-        rig.turn("chest", X_AXIS, c.lean * 0.6 * alive * show.drift(t * 0.17, seed + 14))
+        rig.turn("chest", Z_AXIS, chestRoll(t = t, calm = calm))
+        rig.turn("chest", X_AXIS, chestLean(t = t, calm = calm))
     }
+
+    /** How far the wandering tilts the chest to a side at [t] (radians round the figure's Z), as [apply] turns it. */
+    fun chestRoll(t: Double, calm: Double): Double = traits.lean * alive(calm) * show.drift(t * 0.13, seed + 13)
+
+    /** How far it leans the chest forward at [t] (radians round the figure's X), as [apply] turns it. */
+    fun chestLean(t: Double, calm: Double): Double = traits.lean * 0.6 * alive(calm) * show.drift(t * 0.17, seed + 14)
+
+    /** How strong the wandering is: more while the music is loud, and less the more [calm] the member is. */
+    private fun alive(calm: Double): Double = (0.5 + 0.5 * min(1.0, show.energy.slow / 0.6)) * (1 - calm)
 }

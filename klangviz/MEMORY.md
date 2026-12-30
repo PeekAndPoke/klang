@@ -182,6 +182,7 @@ gates the band's shadows), `ref/style.md` (how it is meant to look: the rings, t
 
 ## History
 
+- 2026-12-30: an instrument in the lap of one who sits follows the trunk's sway and bend (`SIT_FOLLOWS`, `StringPlayer`).
 - 2026-12-30: the desert's blocks are solid broken stone (`HewnBlock`); the ruins' fireflies fewer, only in the dark.
 - 2026-12-30: a trial, on at 0.5 by default: muscle fibres in the lacquer (`?fibres=0` to 2, `Muscles`, KLANG-00574).
 - 2026-12-29: motion in the Ocean (gulls that dive, `SeaGulls`), the Dead Woods (every tree in the wind) and the

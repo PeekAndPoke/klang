@@ -526,9 +526,13 @@ class StringPlayer(
         val straight = min(lean, 0.0) - 0.05
 
         // (one who sits bends a little further over the instrument in the lap)
-        rig.turn("belly", X_AXIS, lean + (straight - lean) * up + 0.04 * body * parts.trunk + SIT_BEND * seated)
-        rig.turn("chest", X_AXIS, -0.06 * up)
-        rig.turn("chest", Z_AXIS, -0.05 * sway)
+        val bend = (straight - lean) * up + 0.04 * body * parts.trunk
+        val opens = -0.06 * up
+        val sways = -0.05 * sway
+
+        rig.turn("belly", X_AXIS, lean + bend + SIT_BEND * seated)
+        rig.turn("chest", X_AXIS, opens)
+        rig.turn("chest", Z_AXIS, sways)
         // the chest turned a little toward the neck
         rig.turn("chest", Y_AXIS, 0.18 * mirror)
 
@@ -582,7 +586,9 @@ class StringPlayer(
 
         // the wander fades out as the head takes a look and back in as it lets go, never switched at once (a switch
         // at half a look gave the head's way back a jolt)
-        mover.apply(rig = rig, t = t, calm = max(0.8 * calm, smooth((look - 0.3) / 0.4)))
+        val still = max(0.8 * calm, smooth((look - 0.3) / 0.4))
+
+        mover.apply(rig = rig, t = t, calm = still)
 
         rig.turn("head", Y_AXIS, yaw)
 
@@ -643,9 +649,16 @@ class StringPlayer(
             Lap.OnThigh -> SIT_TILT
             Lap.Between -> SIT_TILT_BETWEEN
         }
-        val tilt = k.tilt + (lapTilt - k.tilt) * seated
+        // and it rests against the trunk, so it goes along with it, turning where it rests (on the thigh at its waist,
+        // between the legs about its middle): the neck rocks with the chest's sway, the body leans with the bend of the
+        // back (the maintainer, 2026-12-30: "the guitars have to follow their upper body movements slightly"). What the
+        // trunk was turned by above, without where it rests
+        val trunkRoll = sways + mover.chestRoll(t = t, calm = still)
+        val trunkLean = bend + opens + SETTLE_SINK * settle + mover.chestLean(t = t, calm = still)
+        val follows = SIT_FOLLOWS * seated
+        val tilt = k.tilt + (lapTilt - k.tilt) * seated + trunkRoll * mirror * follows
         val axisX = rig.dir(cos(tilt) * mirror, sin(tilt), 0.16).normalize()
-        val face = rig.dir(0.0, 0.22, 1.0)
+        val face = rig.dir(0.0, 0.22 - trunkLean * follows, 1.0)
         val axisZ = face.addScaledVector(axisX, -face.dot(axisX)).normalize()
         val axisY = vec().crossVectors(axisZ, axisX)
         val at = waist.clone()
@@ -1102,6 +1115,9 @@ class StringPlayer(
         const val SIT_THIGH_OVER = 0.115
         const val SIT_THIGH_BEFORE = 0.06
         const val SIT_WAIST_WITHIN = 0.4
+
+        /** How much of the trunk's sway and bend an instrument in the lap goes along with, 0 to 1. */
+        const val SIT_FOLLOWS = 0.7
 
         /** How far up the neck of an instrument in the lap points, in radians (standing it is the design's own tilt). */
         const val SIT_TILT = 0.16
