@@ -29,6 +29,10 @@ builds it: "maybe you implement it guided by Trees". The brick is `AirLight` and
   scattering, the mist's banks and the shadow looked up are the brick's. `klangviz/ref/scenery.md` has how it works.
 - The shadow is one picture of the wood from the light (the brick's `DepthShadow`), drawn once: crowns keep the air under them.
 
+- 2026-12-30, tuned after the maintainer's first look ("the light rays do not mix well with the rest of the forrest"): the
+  light lower (`SLOPE` 0.20 to 0.08), the air about half as thick, the beams paler and partly in the mist's colour, the far
+  stems darker (`STEM_MIST`).
+
 ## Next
 
 - The maintainer's eye: how strong the beams are, how thick the mist, the hours; the frame rate on the Mac mini.

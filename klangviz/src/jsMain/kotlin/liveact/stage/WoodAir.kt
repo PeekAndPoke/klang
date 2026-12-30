@@ -216,8 +216,11 @@ internal class WoodAir(private val uniforms: Uniforms, private val casts: List<P
         const val TILE_WIDE = 200
         const val TILE_HIGH = 112
 
-        /** How steeply the light falls (its rise for each metre back): over the far stems, between the near ones. */
-        const val SLOPE = 0.20
+        /**
+         * How steeply the light falls (its rise for each metre back): low, so the beams spread from a place seen between
+         * the trees, near the land's own glow (0.20 until the maintainer, 2026-12-30: "the "sun" stands too high").
+         */
+        const val SLOPE = 0.08
         private val HIGH = atan(SLOPE)
 
         /** The air's box, in metres: this far to either side, up to [TOP], from [FRONT] at the fence back to [BACK]. */
@@ -231,11 +234,11 @@ internal class WoodAir(private val uniforms: Uniforms, private val casts: List<P
          * [SHADE_TOP]. All of the air's box (`WoodAirSpec`), so with another [SLOPE] other numbers.
          */
         const val SHADE_X = 100.0
-        const val SHADE_FOOT = -27.0
+        const val SHADE_FOOT = -13.0
         const val SHADE_TOP = 43.0
         private const val SHADE_FROM = 700.0
         private const val SHADE_WIDE = 2048
-        private const val SHADE_TALL = 716
+        private const val SHADE_TALL = 573
 
         /** The way toward the air's light, in GLSL; how far toward it a place lies is what the shadow's picture holds. */
         val TO_LIGHT = "vec3(0.0, ${sin(HIGH).toFixed(5)}, ${(-cos(HIGH)).toFixed(5)})"
@@ -346,7 +349,7 @@ float airThick(vec3 p) {
   float in_ = smoothstep(14.0, 26.0, length(p.xz)) * smoothstep(${WIDE.toFixed(1)}, ${(WIDE - 30.0).toFixed(1)}, abs(p.x));
   in_ *= smoothstep(${(-BACK).toFixed(1)}, ${(-BACK - 30.0).toFixed(1)}, -p.z);
   in_ *= smoothstep(${TOP.toFixed(1)}, ${(TOP - 14.0).toFixed(1)}, p.y);
-  return in_ * (0.0060 * exp(-p.y / 26.0) + 0.030 * bank);
+  return in_ * (0.0042 * exp(-p.y / 26.0) + 0.016 * bank);
 }
 
 void main() {
@@ -364,7 +367,11 @@ void main() {
   vec3 p = cameraPosition + dir * 0.5 * (ends.x + ends.y);
   float kept = exp(-airThick(p) * (ends.y - ends.x));
   float c = dot(dir, $TO_LIGHT);
-  vec3 light = (uLandGlow * vec3(4.7, 3.6, 2.4) + uSunGlow) * (0.62 * airPhase(c, 0.82) + 0.38 * airPhase(c, 0.35));
+  // (a part of it in the mist's own colour, as bright: all in the land's glow the beams lay on the wood and not in it)
+  vec3 light = uLandGlow * vec3(3.1, 3.1, 3.0) + uSunGlow;
+  const vec3 seen = vec3(0.3, 0.55, 0.15);
+  light = mix(light, vFog() * dot(light, seen) / max(dot(vFog(), seen), 1e-4), 0.28);
+  light *= 0.62 * airPhase(c, 0.72) + 0.38 * airPhase(c, 0.35);
   gl_FragColor = vec4((light * airLit(p) + vFog() * 0.22) * (1.0 - kept), kept);
 }"""
 

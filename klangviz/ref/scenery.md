@@ -162,8 +162,10 @@ Everything the band casts on the back: the ghosts, the band's shade, Sirene's ey
 - `stage/WoodAir.kt` (KLANG-00575): the light in the wood's air. Before each far picture (`FarLand.ahead`) the air behind
   the fence is worked out coarsely in 32 slices along the eye's rays, tiles of one picture; every tree and the ground read
   there the air before themselves (`airOver`, `airTo`), so see-through cards need no depth. The shadow is one picture of the
-  wood from the light, drawn once; the light has a fixed height (`SLOPE`). Its warmth comes from `uLandGlow`; the haze's own
-  glow is down to a third in the wood (`vGlowAt`), or the middle turns one brown.
+  wood from the light, drawn once; the light has a fixed height (`SLOPE`), low, so the beams spread from a
+  place in the picture. Its warmth comes from `uLandGlow`, a quarter of it in the mist's own colour, so the beams lie in the
+  wood and not on it; the haze's own glow is down to a third in the wood (`vGlowAt`), or the middle turns one brown. The
+  stems fade by a thinner mist of their own (`STEM_MIST`), since the air lies over them too: beams need dark trunks behind.
 - `stage/PlaceBand.kt`: the band of land round the audience, read from the far scene's picture so the two meet; every
   land is drawn all round (`VistaLook.LANDS`, the ruins too since step 4). It holds the land's own sky (`vSkyClouds`) all
   round, over the night's, with the night's moon in it, pale: one sky behind the fence and round the stadium, so the

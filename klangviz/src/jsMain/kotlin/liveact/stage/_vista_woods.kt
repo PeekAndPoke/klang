@@ -38,6 +38,11 @@ const vec3 WOOD_NEEDLES = vec3(0.72, 1.0, 0.84);
 // how thick the wood's mist is, in metres: what lies this far off is two thirds gone
 const float WOOD_MIST = 90.0;
 
+// the same for the stems themselves, thinner: the light in the air ([WoodAir]) lies over them too, and in both mists the
+// far ones were gone and the beams had nothing dark to stand against (the maintainer, 2026-12-30: "the trees further
+// back need to be drawn "stronger"")
+const float STEM_MIST = 190.0;
+
 // the wood's ground at [at], [t] m along the eye's ray, at the stage's level: out of the theatre's dark at the fence's foot
 // into [far_], the far mist the trees fade into too, over half the wood's mist (vFloorBeyond)
 vec3 vWoodGround(float t, vec2 at, vec3 far_) {
@@ -83,11 +88,11 @@ vec4 vStem(vec3 world, float x, float y, float px, float i, float r, vec2 size, 
   }
   vec3 dir = normalize(world - cameraPosition);
   vec3 far_ = vWoodFar(dir, vSun());
-  vec3 c = mix(uVistaMist * 0.05, far_, vMisty(r, WOOD_MIST));
+  vec3 c = mix(uVistaMist * 0.05, far_, vMisty(r, STEM_MIST));
   // a little colour (the maintainer, 2026-12-19: "just a little to get of that monochrome"): the bark warm, moss
   // green on a stem's lowest metres, higher here and lower there; less of both the farther it stands in the mist
   float mossy = smoothstep(5.5, 0.5, y - 3.0 * vNoise(vec2(round_ * 0.3, i * 7.0 + 3.0)));
-  c *= mix(mix(WOOD_BARK, WOOD_MOSS, mossy), vec3(1.0), 0.6 * vMisty(r, WOOD_MIST));
+  c *= mix(mix(WOOD_BARK, WOOD_MOSS, mossy), vec3(1.0), 0.6 * vMisty(r, STEM_MIST));
   // their feet go into the ground they stand on, its colour at their distance, not the far mist's (the maintainer,
   // 2026-12-12: the bright feet "should fade better into the ground"), the ground's mist counted from the eye as the
   // ground's own is; over their lowest few metres only (over 9 m they got "too faint too fast on their lower end"),
