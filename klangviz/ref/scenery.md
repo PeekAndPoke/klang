@@ -159,7 +159,7 @@ Everything the band casts on the back: the ghosts, the band's shade, Sirene's ey
   (`vStem`, `vFirCard` in the forest's piece, `_vista_woods.kt`); the eyes as cards among them at their own
   distance, placed from `uWoodEyes`. All in one draw, far to near, laid over each other in the picture (they write no
   depth, and are tested against what is solid). Pinned by `jsTest/.../WoodsSpec.kt`.
-- `stage/LandAir.kt` (KLANG-00575): the light in the air, of the Dead Woods and the Desert, each with its numbers and its
+- `stage/LandAir.kt` (KLANG-00575): the light in the air, of the Dead Woods, the Desert and the Ruins, each with its numbers and its
   pieces of code in `stage/AirPlace.kt` (a new land: a place there, and its things read `airOver`). Before each far picture (`FarLand.ahead`) the air behind
   the fence is worked out coarsely in 32 slices along the eye's rays, tiles of one picture; every tree and the ground read
   there the air before themselves (`airOver`, `airTo`), so see-through cards need no depth. The shadow is one picture of the
@@ -168,7 +168,8 @@ Everything the band casts on the back: the ghosts, the band's shade, Sirene's ey
   wood and not on it; the haze's own glow is down to a third in the wood (`vGlowAt`), or the middle turns one brown. The
   stems fade by a thinner mist of their own (`STEM_MIST`), since the air lies over them too: beams need dark trunks behind.
   The same in the Desert: a thin, wide dust, the statue's and the stones' own haze thinner; its shadows come from the
-  statue and the stones, not from the sand.
+  statue and the stones, not from the sand. In the Ruins the mist lies low (some 3 m) and little stands above it, so the
+  evening's sky and the aqueduct keep their colour; the columns, the seats and the tree throw shadows over the grass.
 - `stage/PlaceBand.kt`: the band of land round the audience, read from the far scene's picture so the two meet; every
   land is drawn all round (`VistaLook.LANDS`, the ruins too since step 4). It holds the land's own sky (`vSkyClouds`) all
   round, over the night's, with the night's moon in it, pale: one sky behind the fence and round the stadium, so the

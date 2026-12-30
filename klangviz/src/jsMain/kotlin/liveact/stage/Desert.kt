@@ -84,7 +84,7 @@ internal class Desert(uniforms: Uniforms) : FarLand {
         val stoneLook = farMaterial(
             uniforms = uniforms,
             look = look,
-            vertex = STONE_VERTEX,
+            vertex = FAR_VERTEX,
             fragment = STONE_FRAGMENT,
             draw = FarDraw.SOLID,
         )
@@ -135,7 +135,7 @@ internal class Desert(uniforms: Uniforms) : FarLand {
         uniforms = uniforms,
         place = AirPlace.DESERT,
         casts = (stone + figure).map { mesh ->
-            val vertex = if (mesh === figure) FIGURE_VERTEX else STONE_VERTEX
+            val vertex = if (mesh === figure) FIGURE_VERTEX else FAR_VERTEX
 
             mesh to farMaterial(uniforms = uniforms, look = look, vertex = vertex, fragment = LandAir.SHADE_FRAGMENT, draw = FarDraw.SOLID)
         },
@@ -817,15 +817,6 @@ void main() {
   float t = length(vWorld - cameraPosition);
   vec3 sand = vDesertGrade(vSandLit(vec3(0.89, 0.69, 0.48), vec3(0.0, 1.0, 0.0), t));
   gl_FragColor = vec4(mix(vDesertGrade(c), vFloorBeyond(t, vWorld.xz, sand, 10.0, 2.0), sandy), 1.0);
-}"""
-
-        private val STONE_VERTEX = """
-varying vec3 vWorld;
-varying vec3 vClipAt;
-void main() {
-  vWorld = (modelMatrix * vec4(position, 1.0)).xyz;
-  gl_Position = projectionMatrix * viewMatrix * vec4(vWorld, 1.0);
-  vClipAt = gl_Position.xyw;
 }"""
 
         val STONE_FRAGMENT = """

@@ -16,7 +16,9 @@ import io.peekandpoke.klang.workshop.threejs.frustumCulled
 import io.peekandpoke.klang.workshop.threejs.setAttribute
 import io.peekandpoke.klang.workshop.threejs.translate
 import io.peekandpoke.kraft.addons.threejs.js.BufferGeometry
+import io.peekandpoke.kraft.addons.threejs.js.Camera
 import io.peekandpoke.kraft.addons.threejs.js.Mesh
+import io.peekandpoke.kraft.addons.threejs.js.WebGLRenderer
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
@@ -41,7 +43,7 @@ import kotlin.math.sqrt
  *
  * Cost: seven meshes, some 3000 triangles; the hills' ring some 26 noises for a pixel, a pixel of the grass a dozen
  * hashes on each of four strips over each other, a pixel of the tree's card some dozen ellipses; the fireflies are
- * [FLY_COUNT] small cards, most of them dark and then not drawn at all. Nothing by the frame.
+ * [FLY_COUNT] small cards, most of them dark and then not drawn at all. The light in the mist is [LandAir]'s, its cost there.
  */
 internal class Ruins(uniforms: Uniforms) : FarLand {
 
@@ -115,7 +117,34 @@ internal class Ruins(uniforms: Uniforms) : FarLand {
         flies.renderOrder = 4
     }
 
+    /** The light in the meadow's mist, with the shadows the stones and the tree throw in it. */
+    private val air = LandAir(
+        uniforms = uniforms,
+        place = AirPlace.RUINS,
+        casts = (listOf(stones) + carved).map { mesh ->
+            mesh to farMaterial(
+                uniforms = uniforms, look = look, vertex = FAR_VERTEX, fragment = LandAir.SHADE_FRAGMENT, draw = FarDraw.SOLID,
+            )
+        } + (
+            tree to farMaterial(
+                uniforms = uniforms, look = look, vertex = FAR_OWN_VERTEX, fragment = TREE_FRAGMENT, draw = FarDraw.SOLID,
+            ).also { it.asDynamic().defines["AIR_SHADE"] = 1 }
+            ),
+    )
+
     override val things = listOf(hills, stones, tree, grass, flies) + carved
+
+    override fun prepare(renderer: WebGLRenderer) {
+        air.prepare(renderer)
+    }
+
+    override fun ahead(renderer: WebGLRenderer, camera: Camera) {
+        air.draw(renderer = renderer, camera = camera)
+    }
+
+    override fun dispose() {
+        air.dispose()
+    }
 
     companion object {
         /** How far out the hills stand, in metres, all round the stage's middle, and how high their card is. */
@@ -312,7 +341,9 @@ internal class Ruins(uniforms: Uniforms) : FarLand {
 ${Fence.SUN_GLOW}
 $VISTA_GLSL
 $LAND_LIT_GLSL
+${LandAir.AIR_GLSL}
 varying vec3 vWorld;
+varying vec3 vClipAt;
 varying vec3 vOwn;
 vec3 rFace() {
   vec3 n = normalize(cross(dFdx(vWorld), dFdy(vWorld)));
@@ -329,7 +360,7 @@ vec3 rStone(vec3 n) {
   return mix(stone, vec3(0.15, 0.19, 0.08), clamp(moss, 0.0, 1.0));
 }"""
 
-        private val STONE_FRAGMENT = """
+        val STONE_FRAGMENT = """
 $STONE_GLSL
 void main() {
   vec3 n = rFace();
@@ -342,11 +373,11 @@ void main() {
   if (vWorld.y < 0.0) {
     discard;
   }
-  gl_FragColor = vec4(c, 1.0);
+  gl_FragColor = airOver(vec4(c, 1.0), vClipAt, vWorld);
 }"""
 
         /** A carved block: a frame and a row of lozenges in each other on its long sides, gold in the grooves. */
-        private val CARVED_FRAGMENT = """
+        val CARVED_FRAGMENT = """
 $STONE_GLSL
 void main() {
   vec3 n = rFace();
@@ -367,7 +398,7 @@ void main() {
   if (vWorld.y < 0.0) {
     discard;
   }
-  gl_FragColor = vec4(c, 1.0);
+  gl_FragColor = airOver(vec4(c, 1.0), vClipAt, vWorld);
 }"""
 
         /** The tree's crown: masses of leaves, each its middle (x across from the trunk, y up) and its half width and height. */
@@ -385,11 +416,13 @@ void main() {
          * The tree on its card: a trunk that forks low, and a crown of masses laid over each other, each with one light
          * side toward the middle and one in shade, in three tones (the style's level 2: a large thing in few planes).
          */
-        private val TREE_FRAGMENT = """
+        val TREE_FRAGMENT = """
 ${Fence.SUN_GLOW}
 $VISTA_GLSL
 ${Around.WIND_GLSL}
+${LandAir.AIR_GLSL}
 varying vec3 vWorld;
+varying vec3 vClipAt;
 varying vec3 vOwn;
 // how far [p] lies from a limb from [a] to [b], [ra] thick at its foot and [rb] at its end
 float tLimb(vec2 p, vec2 a, vec2 b, float ra, float rb) {
@@ -428,20 +461,29 @@ $CROWN_GLSL
     c = mix(c, leaves, cover);
     k = max(k, cover);
   }
+#ifdef AIR_SHADE
+  if (k < 0.5) {
+    discard;
+  }
+  gl_FragColor = vec4(dot(vWorld, AIR_TO), 0.0, 0.0, 1.0);
+#else
   if (k <= 0.0) {
     discard;
   }
   vec3 way = vWorld - cameraPosition;
   float t = length(way);
   c = mix(c, vHaze(way, vSun(), t, 400.0), vMisty(t, 420.0));
-  gl_FragColor = vec4(c * k, k);
+  gl_FragColor = airOver(vec4(c * k, k), vClipAt, vWorld);
+#endif
 }"""
 
         /** The grass where the eye meets a strip: tufts of blades, dark, their tips in the light; swaying slowly. */
-        private val GRASS_FRAGMENT = """
+        val GRASS_FRAGMENT = """
 ${Fence.SUN_GLOW}
 $VISTA_GLSL
+${LandAir.AIR_GLSL}
 varying vec3 vWorld;
+varying vec3 vClipAt;
 // blades standing [wide] m apart at [x], [y] m up, [seed] their row's: how high they reach there over [y]
 float gBlades(float x, float y, float wide, float seed, float tall) {
   float cell = floor(x / wide);
@@ -469,9 +511,10 @@ void main() {
   vec3 cool = uSkyLow * 0.7 + uSkyHigh * 0.5 + uVistaMist * 0.2;
   float under = 0.4 + 0.6 * exp(-vWorld.x * vWorld.x / 700.0);
   vec3 c = vec3(0.13, 0.16, 0.10) * cool * (0.5 + 0.8 * up) + vec3(0.30, 0.24, 0.10) * uLandGlow * 0.55 * up * up * under;
+  c *= airGround(vWorld);
   float t = length(way);
   c = mix(c, vHaze(way, vSun(), t, 400.0), vMisty(t, 420.0));
-  gl_FragColor = vec4(c * k, k);
+  gl_FragColor = airOver(vec4(c * k, k), vClipAt, vWorld);
 }"""
 
         /**
@@ -585,7 +628,9 @@ void main() {
         val HILLS_FRAGMENT = """
 ${Fence.SUN_GLOW}
 $VISTA_GLSL
+${LandAir.AIR_GLSL}
 varying vec3 vWorld;
+varying vec3 vClipAt;
 varying vec3 vRing;
 const float RING = ${HILLS_R.toFixed(1)};
 const vec2 MOONWARD = vec2(${MOON_X.toFixed(4)}, ${MOON_Z.toFixed(4)});
@@ -663,7 +708,7 @@ void main() {
   c = mix(c, aTone(haze, 0.46, y, near - y, 5.0), kNear);
   c = mix(c, aTone(haze, 0.27, y, ${AQUEDUCT_DECK.toFixed(1)} - y, 9.0), kWater);
   c = mix(c, aTone(haze, 0.10, y, slope - y, 13.0), kSlope);
-  gl_FragColor = vec4(c * k, k);
+  gl_FragColor = airOver(vec4(c * k, k), vClipAt, vWorld);
 }"""
     }
 }

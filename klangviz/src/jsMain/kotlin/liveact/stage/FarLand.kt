@@ -134,14 +134,17 @@ internal fun farMaterial(uniforms: Uniforms, look: VistaLook, vertex: String, fr
 private const val MAX_EQUATION = 104
 
 /**
- * The vertex of a plain far thing: its place in the world (`vWorld`, for the fragment), drawn with the far camera
+ * The vertex of a plain far thing: its place in the world (`vWorld`, for the fragment) and in the picture (`vClipAt`, where it
+ * reads the air before it, [LandAir]), drawn with the far camera
  * ([FarScene]: the stage camera's lens, its own depth from 2 m to 50 km).
  */
 internal val FAR_VERTEX = """
 varying vec3 vWorld;
+varying vec3 vClipAt;
 void main() {
   vWorld = (modelMatrix * vec4(position, 1.0)).xyz;
   gl_Position = projectionMatrix * viewMatrix * vec4(vWorld, 1.0);
+  vClipAt = gl_Position.xyw;
 }"""
 
 /**
@@ -201,11 +204,13 @@ internal fun farRingCorners(rings: List<FarRing>, round: Int): Pair<List<Double>
 internal val FAR_RING_VERTEX = """
 attribute vec3 aRing;
 varying vec3 vWorld;
+varying vec3 vClipAt;
 varying vec3 vRing;
 void main() {
   vWorld = (modelMatrix * vec4(position, 1.0)).xyz;
   vRing = aRing;
   gl_Position = projectionMatrix * viewMatrix * vec4(vWorld, 1.0);
+  vClipAt = gl_Position.xyw;
 }"""
 
 /**
@@ -319,9 +324,11 @@ internal class Lies(val x: Double, val y: Double, val z: Double, val turn: Doubl
 /** A thing's vertex with its place in the world (`vWorld`) and in its own frame (`vOwn`: what is drawn on it, carvings). */
 internal const val FAR_OWN_VERTEX = """
 varying vec3 vWorld;
+varying vec3 vClipAt;
 varying vec3 vOwn;
 void main() {
   vOwn = position;
   vWorld = (modelMatrix * vec4(position, 1.0)).xyz;
   gl_Position = projectionMatrix * viewMatrix * vec4(vWorld, 1.0);
+  vClipAt = gl_Position.xyw;
 }"""

@@ -182,6 +182,7 @@ gates the band's shadows), `ref/style.md` (how it is meant to look: the rings, t
 
 ## History
 
+- 2026-12-31: the Ruins have light in their mist too, with long shadows on the meadow (`AirPlace.RUINS`, KLANG-00575).
 - 2026-12-30: the Desert has light in its dust too; the wood's air is now any land's (`LandAir`, `AirPlace`, KLANG-00575).
 - 2026-12-30: the Spaceship's far vessels jump now and then, a streak and a flash (`vJump`, `JUMP_*`).
 - 2026-12-30: the Dead Woods' light tuned by the maintainer: a lower light, thinner and paler beams, darker far stems

@@ -1,6 +1,6 @@
 # KLANG-00575: Live act: light in the air of the lands, from gfx-playground's GFX-00064
 
-> **Status (2026-12-30): IN PROGRESS.** Built for the Dead Woods and the Desert, always on; waits for the maintainer's eye and the Mac mini.
+> **Status (2026-12-30): IN PROGRESS.** Built for the Dead Woods, the Desert and the Ruins, always on; waits for the maintainer's eye and the Mac mini.
 >
 > **Part of:** KLANG-00447 (Live act: a band on a stage, played by the song)
 
@@ -37,10 +37,15 @@ builds it: "maybe you implement it guided by Trees". The brick is `AirLight` and
   out as the wood's had its trees: less dust, and the statue's own haze thinner. Gaps in the light finer than a slice is deep
   (some 50 m out there) come out as even stripes.
 
+- 2026-12-31, the Ruins ("continue with the sceneries where it is clear what the light would do"): low ground mist in
+  banks, little haze over it. The first try had the haze as high as the columns: it washed out the evening's orange and the
+  aqueduct, and a pillar of light stood up to the clouds. Rule: where the sky is the picture's colour, the air stays low.
+
 ## Next
 
 - The maintainer's eye: how strong the beams are, how thick the mist, the hours; the frame rate on the Mac mini.
-- Which land next, if any: the Ruins (columns and mist at the wood's scale) would fit best.
+- No further land for now: the Peaks' haze stays as it is (the maintainer), and it is not clear what the light would do in
+  the Ocean, the Shadow Theatre and the Spaceship. The Garden (its own ticket) brings its light with it.
 
 ## Traps (Trees-Main-Dev's guide, 2026-12-30)
 
@@ -66,3 +71,5 @@ builds it: "maybe you implement it guided by Trees". The brick is `AirLight` and
 - 2026-12-30: the Desert too. The development machine, 1600 x 900, a bench step each: 15.9 to 16.0 ms a frame with it, 16.9
   without, the same within the noise. Seen and left: faint even stripes left of the statue (3 of 255), its staff's shadow finer
   than a slice.
+- 2026-12-31: the Ruins too. The development machine, 1600 x 900, a bench step each: 15.6 to 16.4 ms a frame with it, 17.5 to
+  18.1 without, the same within the noise.

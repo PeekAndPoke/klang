@@ -15,6 +15,7 @@ import io.peekandpoke.klang.viz.liveact.stage.VISTA_GLSL
 import io.peekandpoke.klang.viz.liveact.stage.VISTA_SWITCH_GLSL
 import io.peekandpoke.klang.viz.liveact.stage.VistaLook
 import io.peekandpoke.klang.viz.liveact.stage.LandAir
+import io.peekandpoke.klang.viz.liveact.stage.Ruins
 import io.peekandpoke.klang.viz.liveact.stage.Woods
 
 /**
@@ -72,6 +73,7 @@ class VistaSourceSpec : StringSpec({
     "nor in the programs that read a land's air too" {
         listOf(
             FarScene.FRAGMENT, Woods.CARD_FRAGMENT, Woods.OLD_FRAGMENT, Desert.SAND_FRAGMENT, Desert.FIGURE_FRAGMENT, Desert.STONE_FRAGMENT,
+            Ruins.HILLS_FRAGMENT, Ruins.STONE_FRAGMENT, Ruins.CARVED_FRAGMENT, Ruins.TREE_FRAGMENT, Ruins.GRASS_FRAGMENT,
             LandAir.PARTS_FRAGMENT,
         ).forEach { source ->
             definitions(source).groupBy { it }.filter { it.value.size > 1 }.keys.shouldBeEmpty()
