@@ -38,7 +38,7 @@ const vec3 WOOD_NEEDLES = vec3(0.72, 1.0, 0.84);
 // how thick the wood's mist is, in metres: what lies this far off is two thirds gone
 const float WOOD_MIST = 90.0;
 
-// the same for the stems themselves, thinner: the light in the air ([WoodAir]) lies over them too, and in both mists the
+// the same for the stems themselves, thinner: the light in the air ([LandAir]) lies over them too, and in both mists the
 // far ones were gone and the beams had nothing dark to stand against (the maintainer, 2026-12-30: "the trees further
 // back need to be drawn "stronger"")
 const float STEM_MIST = 190.0;
@@ -188,7 +188,7 @@ vec4 vFirCard(vec3 world, float x, float y, float px, float id, float i, float r
 }
 
 // the wood's own pass draws only its ground, level with the stage, all the way into the fog; the trees
-// and the eyes between them are [Woods]'s, drawn over it far to near (KLANG-00516, step 2), the light in the air [WoodAir]'s
+// and the eyes between them are [Woods]'s, drawn over it far to near (KLANG-00516, step 2), the light in the air [LandAir]'s
 vec3 vWoodsLand(vec3 eye, vec3 dir, vec3 sun, out float cover) {
   cover = 0.0;
   if (dir.y < -0.0005) {

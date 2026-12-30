@@ -34,7 +34,7 @@ import kotlin.math.sin
  * [WoodEyes] has them each frame. All in one draw, far to near (a card is drawn over the ones before it, as the
  * painting laid its rings over each other), so the far scene's picture gets the light times the cover the painting
  * gave, and the eyes stay hidden behind the stems nearer than they are. The ground under them is the far scene's pass
- * (`vWoodsLand`); the light falling through the wood stands in its air, [WoodAir].
+ * (`vWoodsLand`); the light falling through the wood stands in its air, [LandAir].
  *
  * Until step 2 the painting worked all 22 rings out at every pixel, its program some 1,900 hashes long: on the Mac mini
  * 9 frames a second facing the fence. A card's program holds one tree.
@@ -123,8 +123,9 @@ internal class Woods(uniforms: Uniforms) : FarLand {
     }
 
     /** The light in the wood's air, with the shadows the trees throw in it. */
-    private val air = WoodAir(
+    private val air = LandAir(
         uniforms = uniforms,
+        place = AirPlace.WOODS,
         casts = listOf(
             old to shadowLook(uniforms = uniforms, vertex = OLD_VERTEX, fragment = OLD_FRAGMENT),
             cards to shadowLook(uniforms = uniforms, vertex = CARD_VERTEX, fragment = CARD_FRAGMENT),
@@ -145,7 +146,7 @@ internal class Woods(uniforms: Uniforms) : FarLand {
         air.dispose()
     }
 
-    /** A thing of the wood as the air's light sees it: how far toward the light it stands, where it covers ([WoodAir]). */
+    /** A thing of the wood as the air's light sees it: how far toward the light it stands, where it covers ([LandAir]). */
     private fun shadowLook(uniforms: Uniforms, vertex: String, fragment: String): ShaderMaterial =
         farMaterial(uniforms = uniforms, look = look, vertex = vertex, fragment = fragment, draw = FarDraw.SOLID).also {
             it.asDynamic().defines["AIR_SHADE"] = 1
@@ -515,7 +516,7 @@ void main() {
         val CARD_FRAGMENT = """
 ${Fence.SUN_GLOW}
 $VISTA_GLSL
-${WoodAir.AIR_GLSL}
+${LandAir.AIR_GLSL}
 varying vec3 vWorld;
 varying vec3 vClipAt;
 varying vec2 vCardOn;
@@ -554,11 +555,11 @@ void main() {
   if (c.a < 0.5) {
     discard;
   }
-  gl_FragColor = vec4(dot(vWorld, ${WoodAir.TO_LIGHT}), 0.0, 0.0, 1.0);
+  gl_FragColor = vec4(dot(vWorld, AIR_TO), 0.0, 0.0, 1.0);
 #else
   if (vCardTree.x < 0.5 && c.a > 0.0 && vCardOn.y < 2.5) {
     // (a stem's foot is the ground's colour: the light on the ground there falls on it too)
-    c.rgb *= mix(1.0, airGround(vWorld.xz), smoothstep(2.5, 0.0, vCardOn.y));
+    c.rgb *= mix(1.0, airGround(vec3(vWorld.x, 0.0, vWorld.z)), smoothstep(2.5, 0.0, vCardOn.y));
   }
   gl_FragColor = c.a > 0.0 || vCardTree.x > 1.5 ? airOver(c, vClipAt, vWorld) : c;
 #endif
@@ -587,7 +588,7 @@ void main() {
         val OLD_FRAGMENT = """
 ${Fence.SUN_GLOW}
 $VISTA_GLSL
-${WoodAir.AIR_GLSL}
+${LandAir.AIR_GLSL}
 $LAND_LIT_GLSL
 varying vec3 vWorld;
 varying vec3 vClipAt;
@@ -611,7 +612,7 @@ void main() {
     discard;
   }
 #ifdef AIR_SHADE
-  gl_FragColor = vec4(dot(vWorld, ${WoodAir.TO_LIGHT}), 0.0, 0.0, 1.0);
+  gl_FragColor = vec4(dot(vWorld, AIR_TO), 0.0, 0.0, 1.0);
 #else
   gl_FragColor = airOver(vec4(c, 1.0), vClipAt, vWorld);
 #endif

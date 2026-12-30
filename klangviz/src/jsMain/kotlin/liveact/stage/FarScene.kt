@@ -374,8 +374,8 @@ void main() {
         val FRAGMENT = """
 ${Fence.SUN_GLOW}
 $VISTA_GLSL
-#if VISTA == 3
-${WoodAir.AIR_GLSL}
+#if ${LandAir.HAS_AIR}
+${LandAir.AIR_GLSL}
 #endif
 uniform mat4 uFromClip;
 varying vec2 vClip;
@@ -386,11 +386,12 @@ void main() {
   float cover;
   vec3 land = vLand(cameraPosition, dir, vSun(), cover);
   gl_FragColor = vec4(land, cover);
-#if VISTA == 3
-  // the wood's air, before its ground and before the sky, which the readers paint behind it
+#if ${LandAir.HAS_AIR}
+  // the land's air, before its ground (the wood's; the desert's sand is a thing of its own) and before the sky, which the
+  // readers paint behind it
   float to = dir.y < -0.0005 ? -cameraPosition.y / dir.y : 1e5;
-  if (to < 1e5) {
-    gl_FragColor.rgb *= airGround(cameraPosition.xz + dir.xz * to);
+  if (cover > 0.0 && to < 1e5) {
+    gl_FragColor.rgb *= airGround(cameraPosition + dir * to);
   }
   vec4 air = airTo(vClip, cameraPosition, dir, to);
   gl_FragColor = vec4(gl_FragColor.rgb * air.a + air.rgb, 1.0 - (1.0 - cover) * air.a);

@@ -1,6 +1,6 @@
 # KLANG-00575: Live act: light in the air of the lands, from gfx-playground's GFX-00064
 
-> **Status (2026-12-30): IN PROGRESS.** Built for the Dead Woods, always on; waits for the maintainer's eye and the Mac mini.
+> **Status (2026-12-30): IN PROGRESS.** Built for the Dead Woods and the Desert, always on; waits for the maintainer's eye and the Mac mini.
 >
 > **Part of:** KLANG-00447 (Live act: a band on a stage, played by the song)
 
@@ -32,11 +32,15 @@ builds it: "maybe you implement it guided by Trees". The brick is `AirLight` and
 - 2026-12-30, tuned after the maintainer's first look ("the light rays do not mix well with the rest of the forrest"): the
   light lower (`SLOPE` 0.20 to 0.08), the air about half as thick, the beams paler and partly in the mist's colour, the far
   stems darker (`STEM_MIST`).
+- 2026-12-30, the Desert, with what the wood taught: the same slices over 1.4 km (`LandAir`, its numbers in `AirPlace`). The
+  statue, the temple, the obelisks and the pyramids throw the shadows; the sand throws none. The first try washed the statue
+  out as the wood's had its trees: less dust, and the statue's own haze thinner. Gaps in the light finer than a slice is deep
+  (some 50 m out there) come out as even stripes.
 
 ## Next
 
 - The maintainer's eye: how strong the beams are, how thick the mist, the hours; the frame rate on the Mac mini.
-- The Desert: its things are solid, so the slices would do there as well (its own box, density and shadow picture).
+- Which land next, if any: the Ruins (columns and mist at the wood's scale) would fit best.
 
 ## Traps (Trees-Main-Dev's guide, 2026-12-30)
 
@@ -59,3 +63,6 @@ builds it: "maybe you implement it guided by Trees". The brick is `AirLight` and
 - 2026-12-30: built for the Dead Woods. The development machine, 1600 x 900, a bench step each: 15.8 to 15.9 ms a frame
   with it, 16.4 to 16.7 without, the same within the noise.
 - 2026-12-30: IN PROGRESS. Built for the Dead Woods, always on; waits for the maintainer's eye and the Mac mini.
+- 2026-12-30: the Desert too. The development machine, 1600 x 900, a bench step each: 15.9 to 16.0 ms a frame with it, 16.9
+  without, the same within the noise. Seen and left: faint even stripes left of the statue (3 of 255), its staff's shadow finer
+  than a slice.

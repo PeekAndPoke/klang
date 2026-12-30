@@ -182,9 +182,11 @@ gates the band's shadows), `ref/style.md` (how it is meant to look: the rings, t
 
 ## History
 
+- 2026-12-30: the Desert has light in its dust too; the wood's air is now any land's (`LandAir`, `AirPlace`, KLANG-00575).
+- 2026-12-30: the Spaceship's far vessels jump now and then, a streak and a flash (`vJump`, `JUMP_*`).
 - 2026-12-30: the Dead Woods' light tuned by the maintainer: a lower light, thinner and paler beams, darker far stems
   (`STEM_MIST`). Wucht leans a little back from the drums (`Drummer.LEAN`), every hit still in reach.
-- 2026-12-30: light in the air of the Dead Woods, beams and the trees' shadows in drifting mist (`WoodAir`, KLANG-00575);
+- 2026-12-30: light in the air of the Dead Woods, beams and the trees' shadows in drifting mist (now `LandAir`, KLANG-00575);
   the painted shafts are gone.
 - 2026-12-30: an instrument in the lap of one who sits follows the trunk's sway and bend (`SIT_FOLLOWS`, `StringPlayer`).
 - 2026-12-30: the desert's blocks are solid broken stone (`HewnBlock`); the ruins' fireflies fewer, only in the dark.

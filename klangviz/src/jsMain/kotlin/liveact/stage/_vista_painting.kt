@@ -200,7 +200,7 @@ float vGlowAt(vec3 dir, vec3 sun) {
   float up = max(dir.y, 0.0);
   float glow = (0.70 * exp(-up * 20.0) + 0.30 * exp(-up * 8.0)) * mix(0.2, 1.0, pow(max(round_, 0.0), 9.0));
 #if VISTA == 3
-  // (the wood's warm light stands in its air, in beams ([WoodAir]): over all of the haze too, the middle was one brown)
+  // (the wood's warm light stands in its air, in beams ([LandAir]): over all of the haze too, the middle was one brown)
   glow *= 0.35;
 #endif
   return glow;

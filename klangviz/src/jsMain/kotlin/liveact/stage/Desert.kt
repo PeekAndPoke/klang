@@ -17,7 +17,9 @@ import io.peekandpoke.klang.workshop.threejs.frustumCulled
 import io.peekandpoke.klang.workshop.threejs.setAttribute
 import io.peekandpoke.klang.workshop.threejs.translate
 import io.peekandpoke.kraft.addons.threejs.js.BufferGeometry
+import io.peekandpoke.kraft.addons.threejs.js.Camera
 import io.peekandpoke.kraft.addons.threejs.js.Mesh
+import io.peekandpoke.kraft.addons.threejs.js.WebGLRenderer
 import kotlin.math.PI
 import kotlin.math.atan2
 import kotlin.math.cos
@@ -52,6 +54,7 @@ import kotlin.math.sqrt
  *   steps: a crest that runs askew to the mesh is lit in steps.
  * - 2026-12-29: the great dune and the carved blocks: up to 0.8 ms a frame more than without them (the development
  *   machine, 1600 by 900, from the front by day).
+ * - 2026-12-30: the light in the dust ([LandAir], its cost there).
  * - Not tried: the dunes baked into nested textures (way 1), the next step if the sand is still too dear.
  */
 internal class Desert(uniforms: Uniforms) : FarLand {
@@ -81,7 +84,7 @@ internal class Desert(uniforms: Uniforms) : FarLand {
         val stoneLook = farMaterial(
             uniforms = uniforms,
             look = look,
-            vertex = FAR_VERTEX,
+            vertex = STONE_VERTEX,
             fragment = STONE_FRAGMENT,
             draw = FarDraw.SOLID,
         )
@@ -126,6 +129,29 @@ internal class Desert(uniforms: Uniforms) : FarLand {
     }
 
     override val things = listOf(sand) + stone + listOf(figure) + carved
+
+    /** The light in the dust, with the shadows the statue and the stone throw in it. */
+    private val air = LandAir(
+        uniforms = uniforms,
+        place = AirPlace.DESERT,
+        casts = (stone + figure).map { mesh ->
+            val vertex = if (mesh === figure) FIGURE_VERTEX else STONE_VERTEX
+
+            mesh to farMaterial(uniforms = uniforms, look = look, vertex = vertex, fragment = LandAir.SHADE_FRAGMENT, draw = FarDraw.SOLID)
+        },
+    )
+
+    override fun prepare(renderer: WebGLRenderer) {
+        air.prepare(renderer)
+    }
+
+    override fun ahead(renderer: WebGLRenderer, camera: Camera) {
+        air.draw(renderer = renderer, camera = camera)
+    }
+
+    override fun dispose() {
+        air.dispose()
+    }
 
     /** Stands [part] where the statue stands, facing the stage's middle. */
     private fun place(part: Mesh) {
@@ -369,7 +395,7 @@ vec3 vSolidLitN(vec3 world, vec3 n, vec3 albedo) {
   vec3 light = albedo * (sky * 0.6 + uVistaMist * 0.25 + uSunGlow * 0.8 * max(dot(n, sun), 0.0));
   float rim = pow(1.0 - max(dot(n, toEye), 0.0), 3.0) * max(dot(-toEye, sun), 0.0);
   light += uSunGlow * 0.6 * rim;
-  return mix(light, uVistaMist * vec3(1.05, 0.97, 0.85) * 0.95, vMisty(length(world - cameraPosition), 1800.0));
+  return mix(light, uVistaMist * vec3(1.05, 0.97, 0.85) * 0.95, vMisty(length(world - cameraPosition), 3600.0));
 }
 
 vec3 vSolidLit(vec3 world, vec3 albedo) {
@@ -604,6 +630,7 @@ $PYRAMID_SIGHTS
 $NOISE_GLSL
 $DUNE_GLSL
 varying vec3 vWorld;
+varying vec3 vClipAt;
 varying vec3 vUp;
 void main() {
   vWorld = (modelMatrix * vec4(position, 1.0)).xyz;
@@ -612,6 +639,7 @@ void main() {
   vUp = normalize(vec3(h - vDune(vWorld.xz + vec2(e, 0.0)), e, h - vDune(vWorld.xz + vec2(0.0, e))));
   vWorld.y = h;
   gl_Position = projectionMatrix * viewMatrix * vec4(vWorld, 1.0);
+  vClipAt = gl_Position.xyw;
 }"""
 
         /** Sand of colour [albedo], its face along [n], [t] m from the eye: on the dunes, and blown over the blocks. */
@@ -643,7 +671,9 @@ $SOLID_GLSL
 $GRADE_GLSL
 $SAND_LIT_GLSL
 $DUNE_GLSL
+${LandAir.AIR_GLSL}
 varying vec3 vWorld;
+varying vec3 vClipAt;
 varying vec3 vUp;
 void main() {
   float t = length(vWorld - cameraPosition);
@@ -682,7 +712,8 @@ void main() {
   vec3 dust = uVistaMist * vec3(1.05, 0.97, 0.85);
   lit = mix(lit, dust * 1.05, drift * (1.0 - smoothstep(1500.0, 4000.0, t)));
   lit = mix(lit, dust * 0.95, vMisty(t, 3000.0));
-  gl_FragColor = vec4(vFloorBeyond(t, vWorld.xz, vDesertGrade(lit), 10.0, 2.0), 1.0);
+  vec3 c = vFloorBeyond(t, vWorld.xz, vDesertGrade(lit) * airGround(vWorld), 10.0, 2.0);
+  gl_FragColor = airOver(vec4(c, 1.0), vClipAt, vWorld);
 }"""
 
         /**
@@ -694,6 +725,7 @@ void main() {
 uniform float uVistaTime;
 attribute float aLit;
 varying vec3 vWorld;
+varying vec3 vClipAt;
 varying float vLit;
 void main() {
   vec3 p = position;
@@ -706,6 +738,7 @@ void main() {
   vLit = aLit;
   vWorld = (modelMatrix * vec4(p, 1.0)).xyz;
   gl_Position = projectionMatrix * viewMatrix * vec4(vWorld, 1.0);
+  vClipAt = gl_Position.xyw;
 }"""
 
         /**
@@ -713,26 +746,28 @@ void main() {
          * all in the haze, and the haze thicker toward the feet, so it stands out of the dust;
          * sand drifted against them.
          */
-        private val FIGURE_FRAGMENT = """
+        val FIGURE_FRAGMENT = """
 ${Fence.SUN_GLOW}
 $VISTA_GLSL
 $GRADE_GLSL
 $SAND_LIT_GLSL
+${LandAir.AIR_GLSL}
 varying vec3 vWorld;
+varying vec3 vClipAt;
 varying float vLit;
 void main() {
   vec3 stone = vec3(0.55, 0.47, 0.38);
   vec3 dark = stone * 0.30 * (uSkyLow * 0.6 + uVistaMist * 0.25);
   vec3 lit = stone * (uSkyLow * 0.7 + uVistaMist * 0.35 + uSunGlow * 0.35);
-  float haze = vMisty(length(vWorld - cameraPosition), 2600.0);
-  haze = mix(haze, 1.0, 0.55 * (1.0 - smoothstep(0.0, 60.0, vWorld.y)));
+  float haze = vMisty(length(vWorld - cameraPosition), 9000.0);
+  haze = mix(haze, 1.0, 0.30 * (1.0 - smoothstep(0.0, 60.0, vWorld.y)));
   vec3 c = mix(mix(dark, lit, vLit), uVistaMist * vec3(1.05, 0.97, 0.85) * 0.95, haze);
   // (sand blown up against its feet, here higher and there lower)
   float t = length(vWorld - cameraPosition);
   float drift = 1.0 + 5.0 * vNoise(vec2(vWorld.x * 0.09, 3.0));
   vec3 sand = mix(vSandLit(vec3(0.9, 0.71, 0.48), vec3(0.0, 1.0, 0.0), t), uVistaMist * vec3(1.05, 0.97, 0.85) * 0.95, vMisty(t, 3000.0));
   c = mix(sand, c, smoothstep(drift - 1.5, drift + 1.5, vWorld.y));
-  gl_FragColor = vec4(vDesertGrade(c), 1.0);
+  gl_FragColor = airOver(vec4(vDesertGrade(c), 1.0), vClipAt, vWorld);
 }"""
 
         /**
@@ -784,14 +819,25 @@ void main() {
   gl_FragColor = vec4(mix(vDesertGrade(c), vFloorBeyond(t, vWorld.xz, sand, 10.0, 2.0), sandy), 1.0);
 }"""
 
+        private val STONE_VERTEX = """
+varying vec3 vWorld;
+varying vec3 vClipAt;
+void main() {
+  vWorld = (modelMatrix * vec4(position, 1.0)).xyz;
+  gl_Position = projectionMatrix * viewMatrix * vec4(vWorld, 1.0);
+  vClipAt = gl_Position.xyw;
+}"""
+
         val STONE_FRAGMENT = """
 ${Fence.SUN_GLOW}
 $VISTA_GLSL
 $SOLID_GLSL
 $GRADE_GLSL
+${LandAir.AIR_GLSL}
 varying vec3 vWorld;
+varying vec3 vClipAt;
 void main() {
-  gl_FragColor = vec4(vDesertGrade(vSolidLit(vWorld, vec3(0.55, 0.47, 0.38))), 1.0);
+  gl_FragColor = airOver(vec4(vDesertGrade(vSolidLit(vWorld, vec3(0.55, 0.47, 0.38))), 1.0), vClipAt, vWorld);
 }"""
     }
 }

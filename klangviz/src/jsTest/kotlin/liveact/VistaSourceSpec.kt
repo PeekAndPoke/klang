@@ -9,11 +9,12 @@ import io.kotest.assertions.withClue
 import io.kotest.core.spec.style.StringSpec
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.shouldBe
+import io.peekandpoke.klang.viz.liveact.stage.Desert
 import io.peekandpoke.klang.viz.liveact.stage.FarScene
 import io.peekandpoke.klang.viz.liveact.stage.VISTA_GLSL
 import io.peekandpoke.klang.viz.liveact.stage.VISTA_SWITCH_GLSL
 import io.peekandpoke.klang.viz.liveact.stage.VistaLook
-import io.peekandpoke.klang.viz.liveact.stage.WoodAir
+import io.peekandpoke.klang.viz.liveact.stage.LandAir
 import io.peekandpoke.klang.viz.liveact.stage.Woods
 
 /**
@@ -68,8 +69,11 @@ class VistaSourceSpec : StringSpec({
         definitions(VISTA_GLSL).groupBy { it }.filter { it.value.size > 1 }.keys.shouldBeEmpty()
     }
 
-    "nor in the wood's programs, which read its air too" {
-        listOf(FarScene.FRAGMENT, Woods.CARD_FRAGMENT, Woods.OLD_FRAGMENT, WoodAir.PARTS_FRAGMENT).forEach { source ->
+    "nor in the programs that read a land's air too" {
+        listOf(
+            FarScene.FRAGMENT, Woods.CARD_FRAGMENT, Woods.OLD_FRAGMENT, Desert.SAND_FRAGMENT, Desert.FIGURE_FRAGMENT, Desert.STONE_FRAGMENT,
+            LandAir.PARTS_FRAGMENT,
+        ).forEach { source ->
             definitions(source).groupBy { it }.filter { it.value.size > 1 }.keys.shouldBeEmpty()
         }
     }

@@ -16,7 +16,7 @@ need a common naming of the vistas, i always forget what we already have"). In t
 | 4 | **the Ruins** | `ruins` | `Ruins` | fireflies, the great tree in the wind, the grass, clouds |
 | 5 | **the Desert** | `desert` | `Desert` | the statue's cloth in the wind, faint streaks of sand, clouds |
 | 6 | **the Shadow Theatre** | `shadow` | `ShadowTheatre` | cold flames, the crowd's lights, the firs |
-| 7 | **the Spaceship** | `ship` | `Spaceship` | a few vessels far off, very slow, shooting stars, drifting gas, the running lights, the other ship |
+| 7 | **the Spaceship** | `ship` | `Spaceship` | a few vessels far off, very slow, now and then one leaves in a jump (`vJump`), shooting stars, drifting gas, the running lights, the other ship |
 
 `?vista=wall` is the closed wall, `?vista=tour` shows each in turn. The old words (`sea`, `forest`, `abbey`, `twin`,
 `space`) still open their land, and older notes and comments use them. The horizon round the audience has names of its
@@ -96,7 +96,7 @@ Everything the band casts on the back: the ghosts, the band's shade, Sirene's ey
   that stood here before is gone (2026-12-29; it lives in git, KLANG-00529).
 - The forest (`stage/Woods.kt`): before the ranks of cards three old dead trees and a fallen trunk, solid meshes grown by
   `DeadTree` (commonMain, its spec beside it); the great one stands in a clearing no stem of the ranks enters.
-  The light behind the stage stands in the air in beams, and the trees throw their shadows through it (`stage/WoodAir.kt`,
+  The light behind the stage stands in the air in beams, and the trees throw their shadows through it (`stage/LandAir.kt`,
   KLANG-00575).
 - The spaceship (`_vista_spaceship.kt`): the frames are worn metal and belong to the stage; outside a planet of pale gold
   cloud with an indigo night side, lit by the white dwarf, another ship cut in a few dark planes, a small moon.
@@ -159,13 +159,16 @@ Everything the band casts on the back: the ghosts, the band's shade, Sirene's ey
   (`vStem`, `vFirCard` in the forest's piece, `_vista_woods.kt`); the eyes as cards among them at their own
   distance, placed from `uWoodEyes`. All in one draw, far to near, laid over each other in the picture (they write no
   depth, and are tested against what is solid). Pinned by `jsTest/.../WoodsSpec.kt`.
-- `stage/WoodAir.kt` (KLANG-00575): the light in the wood's air. Before each far picture (`FarLand.ahead`) the air behind
+- `stage/LandAir.kt` (KLANG-00575): the light in the air, of the Dead Woods and the Desert, each with its numbers and its
+  pieces of code in `stage/AirPlace.kt` (a new land: a place there, and its things read `airOver`). Before each far picture (`FarLand.ahead`) the air behind
   the fence is worked out coarsely in 32 slices along the eye's rays, tiles of one picture; every tree and the ground read
   there the air before themselves (`airOver`, `airTo`), so see-through cards need no depth. The shadow is one picture of the
-  wood from the light, drawn once; the light has a fixed height (`SLOPE`), low, so the beams spread from a
+  wood from the light, drawn once; the light has a fixed height (`AirPlace.slope`), low, so the beams spread from a
   place in the picture. Its warmth comes from `uLandGlow`, a quarter of it in the mist's own colour, so the beams lie in the
   wood and not on it; the haze's own glow is down to a third in the wood (`vGlowAt`), or the middle turns one brown. The
   stems fade by a thinner mist of their own (`STEM_MIST`), since the air lies over them too: beams need dark trunks behind.
+  The same in the Desert: a thin, wide dust, the statue's and the stones' own haze thinner; its shadows come from the
+  statue and the stones, not from the sand.
 - `stage/PlaceBand.kt`: the band of land round the audience, read from the far scene's picture so the two meet; every
   land is drawn all round (`VistaLook.LANDS`, the ruins too since step 4). It holds the land's own sky (`vSkyClouds`) all
   round, over the night's, with the night's moon in it, pale: one sky behind the fence and round the stadium, so the
