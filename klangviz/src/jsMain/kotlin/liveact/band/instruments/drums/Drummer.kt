@@ -206,8 +206,7 @@ class Drummer(
 
         rig.reset()
         rig.update()
-        // sitting: the pelvis onto the stool, the trunk about upright (leaning in 0.25 rad until the maintainer,
-        // 2026-12-16: "He is leaning forward too much"), nodding with the kick and the snare
+        // sitting: the pelvis onto the stool, the trunk a little back from upright (see LEAN), nodding with the kick and the snare
         val nod = mover.nod(show.beatAt(t))
         val body = nod + mover.burst()
         val parts = mover.parts
@@ -227,7 +226,7 @@ class Drummer(
         rig.turn("neck", X_AXIS, 0.06 * nod * parts.head)
         rig.turn("head", X_AXIS, -HEAD_BACK * (LEAN + LEAN_CHEST) + 0.24 * nod * parts.head + 0.02 * snare)
 
-        // at rest (a long silence in his part): the back comes up from the kit, and the head bows a little
+        // at rest (a long silence in his part): the head bows a little
         val (last, coming) = all.around(t)
         val rest = restShare(
             since = if (last != null) t - last.t else Double.POSITIVE_INFINITY,
@@ -235,7 +234,6 @@ class Drummer(
         )
 
         if (rest > 0) {
-            rig.turn("belly", X_AXIS, -min(REST_UPRIGHT, LEAN) * rest)
             rig.turn("head", X_AXIS, REST_BOW * rest)
         }
         mover.apply(rig, t)
@@ -485,11 +483,12 @@ class Drummer(
 
     internal companion object {
         /**
-         * How far his trunk leans in toward the drums from the belly and from the chest, radians (0.19 and 0.06 until
-         * 2026-12-16); at rest his back comes up by [REST_UPRIGHT], at most to upright.
+         * How far his trunk leans in toward the drums from the belly and from the chest, radians; below 0: back from
+         * them, a little, so the arms have room (the maintainer, 2026-12-30; 0.08 and 0.03 until then, 0.19 and 0.06
+         * until 2026-12-16).
          */
-        const val LEAN = 0.08
-        const val LEAN_CHEST = 0.03
+        const val LEAN = -0.045
+        const val LEAN_CHEST = -0.015
 
         /** How much of the trunk's lean the head takes back, so he looks ahead (0.12 for the 0.25 it was). */
         const val HEAD_BACK = 0.48
@@ -499,11 +498,10 @@ class Drummer(
         const val SWAY_HEAD_BACK = 0.5
 
         /**
-         * At rest (see `restShare`): how far the back comes up and the head bows (radians), and where a stick's tip
+         * At rest (see `restShare`): how far the head bows (radians), and where a stick's tip
          * lies, in the figure's sizes: out to the side, over the stool's height, and before the body (past the
          * knee, the stick along the thigh and the hand on it).
          */
-        const val REST_UPRIGHT = 0.12
         const val REST_BOW = 0.16
         const val REST_OUT = 0.17
         const val REST_HIGH = 0.07
