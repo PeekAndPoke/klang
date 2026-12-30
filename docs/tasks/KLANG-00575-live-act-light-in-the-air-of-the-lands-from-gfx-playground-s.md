@@ -25,6 +25,13 @@ builds it: "maybe you implement it guided by Trees". The brick is `AirLight` and
 - **Which land first.** Trees-Main-Dev advises the Desert (read in our code, not tried): sand, stones, statue and blocks are all
   solid and write depth, the sun stands behind the statue, `vDune` is a height function to bake. In the Peaks the ridges are
   cards without depth. The Dead Woods, where the maintainer wants it, need distances from the tree cards.
+- **The Dead Woods are back in** (the maintainer in Trees-Main-Dev's session, relayed 2026-12-30: "Maybe the woods are also a
+  good fit"); to be confirmed here. Trees-Main-Dev's reading of `Woods.kt`, not tried:
+  - The three old trees and the fallen trunk are solid and can cut beams at once.
+  - The ranks' shadow needs no depth: `plan()` knows each stem's place and width, so each goes into the height map as a small disc.
+  - The ranks' distance does. Cheapest try: a depth-only draw of the same cards after the colour, discarding where the cover is
+    under about 0.5. Measure it, the ranks are the expensive part. Without it far stems look too misty.
+  - The painted shafts (`FarDraw.ADD`) go when the real ones are on, or the light is there twice.
 
 ## Traps (Trees-Main-Dev's guide, 2026-12-30)
 
@@ -43,3 +50,4 @@ builds it: "maybe you implement it guided by Trees". The brick is `AirLight` and
 ## History
 
 - 2026-12-30: created.
+- 2026-12-30: the Dead Woods as a candidate for the first land, with notes on their stems.
