@@ -86,6 +86,18 @@ internal const val PLANET = 0.25
 /** How far round to either side of straight behind the stage the far vessels fly, in hundredths of a radian. */
 internal const val VESSEL_WAY = 130.0
 
+/**
+ * A far vessel's jump (the maintainer, 2026-12-30: "just like the birds over the ocean sometimes diving into the water,
+ * can we rarely have one of the far space ships do a "hyper jump""): its drive flares up for [JUMP_FLARE] seconds, in
+ * [JUMP_LEAP] seconds it is drawn out into a streak [JUMP_FAR] hundredths of a radian ahead, and it is gone; [JUMP_AWAY]
+ * seconds after it left, one drops out of a jump in its place, so there are always as many. The only quick thing about
+ * them: the vessels stay slow.
+ */
+internal const val JUMP_FLARE = 3.5
+internal const val JUMP_LEAP = 0.55
+internal const val JUMP_FAR = 34.0
+internal const val JUMP_AWAY = 26.0
+
 /** How often a shooting star may cross space ([VistaLook.Spaceship]): one span in two of so many seconds has one. */
 internal const val METEOR = 9.0
 
@@ -234,12 +246,13 @@ vec4 vOtherShip(vec3 dir) {
 }
 
 // a vessel far off on its way, [size] hundredths of a radian long, its bow toward +x: [p] from its middle, [px] a
-// pixel; a long wedge, its upper planes in the light, a tower far back, two lit windows and the drive's cold glow
-vec4 vVessel(vec2 p, float size, float px) {
+// pixel; a long wedge, its upper planes in the light, a tower far back, two lit windows and the drive's cold glow,
+// [burn] times as bright
+vec4 vVessel(vec2 p, float size, float px, float burn) {
   p /= size;
   px /= size;
   // (nothing of it so far out: most of the sky)
-  if (abs(p.x) > 1.1 || abs(p.y) > 0.4) {
+  if (p.x > 0.6 || p.x < -1.6 || abs(p.y) > 0.4) {
     return vec4(0.0);
   }
   float bow = clamp(0.5 - p.x, 0.0, 1.0);
@@ -253,13 +266,40 @@ vec4 vVessel(vec2 p, float size, float px) {
   c += vec3(1.0, 0.72, 0.38) * 0.5 * (exp(-dot(w1, w1) / soft) + exp(-dot(w2, w2) / soft)) * 0.0002 / soft;
   vec2 stern = p + vec2(0.53, 0.0);
   float trail = exp(-abs(stern.y) * 60.0) * exp(stern.x * 7.0) * step(stern.x, 0.0);
-  vec3 drive = vec3(0.45, 0.70, 1.0) * (0.5 * exp(-dot(stern, stern) * 700.0) + 0.16 * trail);
+  vec3 drive = vec3(0.45, 0.70, 1.0) * (0.5 * exp(-dot(stern, stern) * 700.0) + 0.16 * trail) * burn;
   return vec4(c * k + drive * (1.0 - k), k);
+}
+
+// the light of a vessel's jump: [p] from its middle, its bow toward +x, [px] a pixel, [s] seconds since it leapt. Leaving, its
+// streak runs ahead, faster and faster, its end after it, and closes in a small flash; coming, it runs in from astern and
+// slows down
+vec3 vJump(vec2 p, float px, float s) {
+  bool comes = s > ${(JUMP_AWAY / 2).toFixed(1)};
+  float t = comes ? s - ${(JUMP_AWAY - JUMP_LEAP).toFixed(2)} : s;
+  if (t < 0.0 || t > 2.0 || abs(p.y) > 6.0) {
+    return vec3(0.0);
+  }
+  float a = clamp(t / ${JUMP_LEAP.toFixed(2)}, 0.0, 1.0);
+  float b = clamp((t - 0.22) / ${JUMP_LEAP.toFixed(2)}, 0.0, 1.0);
+  float head = ${JUMP_FAR.toFixed(1)} * (comes ? -pow(1.0 - a, 3.0) : a * a * a);
+  float tail = ${JUMP_FAR.toFixed(1)} * (comes ? -pow(1.0 - b, 3.0) : b * b * b);
+  // (as bright all in all however wide a pixel is)
+  float wide = 0.045 + 0.8 * px;
+  float along = clamp((p.x - tail) / max(head - tail, 1e-3), 0.0, 1.0);
+  float off = length(vec2(p.x - mix(tail, head, along), p.y)) / wide;
+  float streak = exp(-off * off) * along * sqrt(along) * step(1e-3, head - tail) * 0.07 / wide;
+  // the flash: where it is gone, or where it is there again; a point with two thin rays
+  vec2 f = p - vec2(comes ? 0.0 : ${JUMP_FAR.toFixed(1)}, 0.0);
+  float since = t - ${JUMP_LEAP.toFixed(2)};
+  float flash = since < 0.0 ? 0.0 : exp(-since * 5.0) * (1.0 - smoothstep(1.0, 1.4, since));
+  float star = exp(-dot(f, f) * 5.0) + 0.5 * exp(-abs(f.x) * 1.1 - abs(f.y) / wide) + 0.3 * exp(-abs(f.y) * 1.8 - abs(f.x) / wide);
+  return vec3(0.62, 0.82, 1.0) * (2.2 * streak + (comes ? 0.8 : 1.6) * flash * star);
 }
 
 // the vessels on their ways across the sky behind the stage, a few and very slow (the maintainer, 2026-12-29: "it needs
 // to be pretty slow otherwise the scale might read as tiny"): each its height, its length and how fast, all on the
-// same slight slant
+// same slight slant. Each jumps now and then, one of them about once in a minute (JUMP_FLARE); the two that fly together
+// one after the other
 void vVessels(vec3 dir, inout vec3 c) {
   vec2 at = vec2(atan(dir.x, -dir.z), asin(clamp(dir.y, -1.0, 1.0))) * 100.0;
   float px = fwidth(at.y) + 1e-4;
@@ -269,7 +309,15 @@ void vVessels(vec3 dir, inout vec3 c) {
       : i == 2 ? vec4(9.0, 3.2, -0.19, 128.0) : vec4(27.0, 6.5, -0.32, 40.0);
     float x = mod(way.w + way.z * uVistaTime, ${(2 * VESSEL_WAY).toFixed(1)}) - ${VESSEL_WAY.toFixed(1)};
     vec2 p = at - vec2(x, way.x + 0.04 * x);
-    vec4 vessel = vVessel(vec2(p.x * sign(way.z) + 0.04 * p.y * sign(way.z), p.y - 0.04 * p.x), way.y, px);
+    p = vec2(p.x * sign(way.z) + 0.04 * p.y * sign(way.z), p.y - 0.04 * p.x);
+    // (it jumps every so many seconds, and how far into that it starts; the lowest, the one the total sees, the most often)
+    vec2 jumps = i == 0 ? vec2(167.0, 98.6) : i == 1 ? vec2(167.0, 97.5) : i == 2 ? vec2(139.0, 60.0) : vec2(211.0, 100.0);
+    float s = mod(uVistaTime + jumps.y, jumps.x) - ${JUMP_FLARE.toFixed(1)};
+    // its drive flares up before the leap and dies down after it came
+    float flare = s < ${JUMP_AWAY.toFixed(1)} ? smoothstep(${(-JUMP_FLARE).toFixed(1)}, 0.0, s) : exp(${JUMP_AWAY.toFixed(1)} - s);
+    float there = 1.0 - smoothstep(0.0, 0.12, s) * step(s, ${JUMP_AWAY.toFixed(1)});
+    vec4 vessel = vVessel(p, way.y, px, 1.0 + 5.0 * flare * flare) * there;
+    vessel.rgb += vJump(p, px, s);
     // (it comes out of the dark and goes into it, far round to the sides)
     float seen = 1.0 - smoothstep(${(VESSEL_WAY * 0.75).toFixed(1)}, ${(VESSEL_WAY * 0.97).toFixed(1)}, abs(x));
     c = c * (1.0 - vessel.a * seen) + vessel.rgb * seen;
