@@ -70,7 +70,7 @@ Everything the band casts on the back: the ghosts, the band's shade, Sirene's ey
   of their own), and solid meshes with depth and live light (`FarDraw.SOLID`: the peaks' ground, the desert's sand and
   the sea's shore, all `farGround`, a `farDisc` lifted in their vertex shader; the sea's rocks, built as crags in
   `SeaRocks` (KLANG-00528), and its lighthouse, whose beam is light in the air (`FarDraw.ADD`); the desert's stone,
-  two meshes by `farMerged` (the statue's plinth with its ruins, the pyramids), and the statue's figure, a paper
+  two meshes by `farMerged` (the statue's ruins, the pyramids), and the statue's figure, a paper
   cut in two flat tones (`StatueCut`, traced by `tools/cut/trace.py`)). Space has no things: its pass
   draws it
   whole. A new land: its kind in `VistaLook`; its pass in a piece of its own,

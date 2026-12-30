@@ -19,7 +19,6 @@ import kotlin.math.sqrt
 class DesertSpec : StringSpec({
 
     "the statue is the tallest thing there: the pyramids at most half of it, the temple and the avenue at most a third" {
-        // (the plinth's 10.5 m and the figure's 124.5 m)
         Desert.STATUE_HIGH shouldBe 135.0
         Desert.PYRAMIDS.forEach { it.high shouldBeLessThanOrEqual Desert.STATUE_HIGH / 2 }
         Desert.TEMPLE_TOP shouldBeLessThanOrEqual Desert.STATUE_HIGH / 3

@@ -45,6 +45,9 @@ to preserve anything of the current looks. These were all prototypes. Now we hav
 
 ## History
 
+- 2026-12-30: the Dead Woods by day, an even brown in the middle: nothing changed here, the maintainer waits for the
+  volumetric light being built in gfx-playground (its ticket GFX-00064: warm beams through real shade, cool air between).
+- 2026-12-30: the desert's statue without its plinth, its feet in the sand (the maintainer: "or make it less bulky").
 - 2026-12-30: the desert's blocks "look like damaged parcels" (the maintainer): solid broken stone now (`HewnBlock`),
   greyer, the sand drifted up their feet.
 - 2026-12-30: the ruins' fireflies "too close and too many" (the maintainer): 24 for 72, from 40 m back, smaller. And "only be lit up when it is dark":
