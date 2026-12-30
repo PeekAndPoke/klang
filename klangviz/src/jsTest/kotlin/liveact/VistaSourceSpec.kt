@@ -9,9 +9,12 @@ import io.kotest.assertions.withClue
 import io.kotest.core.spec.style.StringSpec
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.shouldBe
+import io.peekandpoke.klang.viz.liveact.stage.FarScene
 import io.peekandpoke.klang.viz.liveact.stage.VISTA_GLSL
 import io.peekandpoke.klang.viz.liveact.stage.VISTA_SWITCH_GLSL
 import io.peekandpoke.klang.viz.liveact.stage.VistaLook
+import io.peekandpoke.klang.viz.liveact.stage.WoodAir
+import io.peekandpoke.klang.viz.liveact.stage.Woods
 
 /**
  * The vista's shader source as it is put together from its pieces (KLANG-00550): no spec compiles a shader, and a slip
@@ -63,5 +66,11 @@ class VistaSourceSpec : StringSpec({
 
     "no function is defined twice in the assembled source" {
         definitions(VISTA_GLSL).groupBy { it }.filter { it.value.size > 1 }.keys.shouldBeEmpty()
+    }
+
+    "nor in the wood's programs, which read its air too" {
+        listOf(FarScene.FRAGMENT, Woods.CARD_FRAGMENT, Woods.OLD_FRAGMENT, WoodAir.PARTS_FRAGMENT).forEach { source ->
+            definitions(source).groupBy { it }.filter { it.value.size > 1 }.keys.shouldBeEmpty()
+        }
     }
 })

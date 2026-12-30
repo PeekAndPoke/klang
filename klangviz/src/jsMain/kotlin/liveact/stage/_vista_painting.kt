@@ -198,7 +198,12 @@ vec2 vHewn(vec2 p) {
 float vGlowAt(vec3 dir, vec3 sun) {
   float round_ = 0.5 + 0.5 * dot(normalize(dir.xz + 1e-5), normalize(sun.xz));
   float up = max(dir.y, 0.0);
-  return (0.70 * exp(-up * 20.0) + 0.30 * exp(-up * 8.0)) * mix(0.2, 1.0, pow(max(round_, 0.0), 9.0));
+  float glow = (0.70 * exp(-up * 20.0) + 0.30 * exp(-up * 8.0)) * mix(0.2, 1.0, pow(max(round_, 0.0), 9.0));
+#if VISTA == 3
+  // (the wood's warm light stands in its air, in beams ([WoodAir]): over all of the haze too, the middle was one brown)
+  glow *= 0.35;
+#endif
+  return glow;
 }
 
 // the haze [dist] m off in the direction [dir]: the land's mist near, and the farther the more of the horizon's light in

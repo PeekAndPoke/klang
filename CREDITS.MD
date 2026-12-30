@@ -207,6 +207,9 @@ Visuals and editor effects are powered by these libraries (integrated via Kraft 
   in it by script and exported as glTF
 - **[OKLab](https://bottosson.github.io/posts/oklab/)** by Björn Ottosson: the perceptual colour space a look's
   spectrum steps blend in, so Copper's blue fades into its copper through a warm grey, not a green one
+- **Volumetric fog in slices along the view**, after Bart Wronski, *"Volumetric Fog"* (SIGGRAPH 2014), and the scattering
+  of L. G. Henyey and J. L. Greenstein, *"Diffuse Radiation in the Galaxy"* (Astrophysical Journal, 1941): the light in
+  the air of the band's forest
 - **Dubins paths**, after L. E. Dubins, *"On Curves of Minimal Length with a Constraint on Average Curvature, and
   with Prescribed Initial and Terminal Positions and Tangents"* (American Journal of Mathematics, 1957): the
   frontwoman's strolls go from place to place by the shortest way of a bend, a straight and a bend, so she leaves

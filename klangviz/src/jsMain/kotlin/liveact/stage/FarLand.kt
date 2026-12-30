@@ -20,6 +20,7 @@ import io.peekandpoke.klang.workshop.threejs.frustumCulled
 import io.peekandpoke.klang.workshop.threejs.setAttribute
 import io.peekandpoke.klang.workshop.threejs.toneMapped
 import io.peekandpoke.kraft.addons.threejs.js.BufferGeometry
+import io.peekandpoke.kraft.addons.threejs.js.Camera
 import io.peekandpoke.kraft.addons.threejs.js.Material
 import io.peekandpoke.kraft.addons.threejs.js.MaterialSide
 import io.peekandpoke.kraft.addons.threejs.js.Mesh
@@ -64,6 +65,13 @@ internal interface FarLand {
     fun prepare(renderer: WebGLRenderer) {
     }
 
+    /**
+     * Draws what the land needs worked out anew for the picture about to be drawn as [camera] sees it (the far scene's,
+     * `uFromClip` its too); called before each picture of the land. It leaves the renderer drawing where it drew.
+     */
+    fun ahead(renderer: WebGLRenderer, camera: Camera) {
+    }
+
     /** Frees what [prepare] made; the land's [things] are freed with the far scene. */
     fun dispose() {
     }
@@ -74,7 +82,7 @@ internal interface FarLand {
  * its pixel whole and writes the depth (the ground, a statue; nothing solid may lie below the pass's ground, which
  * writes no depth, so it would show through); [OVER] is laid over what lies behind it, its light
  * premultiplied by its cover (a card's silhouette), tested against the depth, not writing it; [ADD] adds its light, its
- * cover the larger of the two (light in the air: the wood's shafts).
+ * cover the larger of the two (light in the air: the sea's lighthouse beam).
  */
 internal enum class FarDraw { SOLID, OVER, ADD }
 

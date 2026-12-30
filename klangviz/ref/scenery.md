@@ -12,7 +12,7 @@ need a common naming of the vistas, i always forget what we already have"). In t
 |---|---|---|---|---|
 | 1 | **the Ocean** | `ocean` | `Ocean` | gulls wheeling and diving for fish, waves, surf, the lighthouse's beam, clouds |
 | 2 | **the Peaks** | `peaks` | `Peaks` | snow blown off the summits, a small fire far down the valley with its smoke, glints on the river, clouds |
-| 3 | **the Dead Woods** | `woods` | `Woods` | the trees in the wind, eyes that blink and change place, shafts of light |
+| 3 | **the Dead Woods** | `woods` | `Woods` | the trees in the wind, eyes that blink and change place, light and shadow in the drifting mist |
 | 4 | **the Ruins** | `ruins` | `Ruins` | fireflies, the great tree in the wind, the grass, clouds |
 | 5 | **the Desert** | `desert` | `Desert` | the statue's cloth in the wind, faint streaks of sand, clouds |
 | 6 | **the Shadow Theatre** | `shadow` | `ShadowTheatre` | cold flames, the crowd's lights, the firs |
@@ -96,6 +96,8 @@ Everything the band casts on the back: the ghosts, the band's shade, Sirene's ey
   that stood here before is gone (2026-12-29; it lives in git, KLANG-00529).
 - The forest (`stage/Woods.kt`): before the ranks of cards three old dead trees and a fallen trunk, solid meshes grown by
   `DeadTree` (commonMain, its spec beside it); the great one stands in a clearing no stem of the ranks enters.
+  The light behind the stage stands in the air in beams, and the trees throw their shadows through it (`stage/WoodAir.kt`,
+  KLANG-00575).
 - The spaceship (`_vista_spaceship.kt`): the frames are worn metal and belong to the stage; outside a planet of pale gold
   cloud with an indigo night side, lit by the white dwarf, another ship cut in a few dark planes, a small moon.
 - The desert (`stage/Desert.kt`, KLANG-00519): the sand a `farGround` lifted by `vDune`: great dunes (`DUNE_GREAT`,
@@ -156,8 +158,12 @@ Everything the band casts on the back: the ghosts, the band's shade, Sirene's ey
   where the painting's rings stood them (`Woods.plan`), facing the stage's middle, its shader drawing that one tree
   (`vStem`, `vFirCard` in the forest's piece, `_vista_woods.kt`); the eyes as cards among them at their own
   distance, placed from `uWoodEyes`. All in one draw, far to near, laid over each other in the picture (they write no
-  depth, and are tested against what is solid); the shafts of light a ring segment drawn last. Pinned by
-  `jsTest/.../WoodsSpec.kt`.
+  depth, and are tested against what is solid). Pinned by `jsTest/.../WoodsSpec.kt`.
+- `stage/WoodAir.kt` (KLANG-00575): the light in the wood's air. Before each far picture (`FarLand.ahead`) the air behind
+  the fence is worked out coarsely in 32 slices along the eye's rays, tiles of one picture; every tree and the ground read
+  there the air before themselves (`airOver`, `airTo`), so see-through cards need no depth. The shadow is one picture of the
+  wood from the light, drawn once; the light has a fixed height (`SLOPE`). Its warmth comes from `uLandGlow`; the haze's own
+  glow is down to a third in the wood (`vGlowAt`), or the middle turns one brown.
 - `stage/PlaceBand.kt`: the band of land round the audience, read from the far scene's picture so the two meet; every
   land is drawn all round (`VistaLook.LANDS`, the ruins too since step 4). It holds the land's own sky (`vSkyClouds`) all
   round, over the night's, with the night's moon in it, pale: one sky behind the fence and round the stadium, so the

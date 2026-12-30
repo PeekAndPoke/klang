@@ -1,6 +1,6 @@
 # KLANG-00575: Live act: light in the air of the lands, from gfx-playground's GFX-00064
 
-> **Status (2026-12-30): NOT STARTED.** The maintainer: Klang-Research builds it, guided by Trees-Main-Dev; the first land is to be chosen.
+> **Status (2026-12-30): IN PROGRESS.** Built for the Dead Woods, always on; waits for the maintainer's eye and the Mac mini.
 >
 > **Part of:** KLANG-00447 (Live act: a band on a stage, played by the song)
 
@@ -20,18 +20,19 @@ builds it: "maybe you implement it guided by Trees". The brick is `AirLight` and
    16 steps need the mean of 14 frames.
 5. The averaged frames, a switch (`?air=0`), the quality steps; the floor's mirror goes without air at first.
 
-## Decide before implementing
+## Decided
 
-- **Which land first.** Trees-Main-Dev advises the Desert (read in our code, not tried): sand, stones, statue and blocks are all
-  solid and write depth, the sun stands behind the statue, `vDune` is a height function to bake. In the Peaks the ridges are
-  cards without depth. The Dead Woods, where the maintainer wants it, need distances from the tree cards.
-- **The Dead Woods are back in** (the maintainer in Trees-Main-Dev's session, relayed 2026-12-30: "Maybe the woods are also a
-  good fit"); to be confirmed here. Trees-Main-Dev's reading of `Woods.kt`, not tried:
-  - The three old trees and the fallen trunk are solid and can cut beams at once.
-  - The ranks' shadow needs no depth: `plan()` knows each stem's place and width, so each goes into the height map as a small disc.
-  - The ranks' distance does. Cheapest try: a depth-only draw of the same cards after the colour, discarding where the cover is
-    under about 0.5. Measure it, the ranks are the expensive part. Without it far stems look too misty.
-  - The painted shafts (`FarDraw.ADD`) go when the real ones are on, or the light is there twice.
+- **The Dead Woods first**, always on ("Please build it, no switch", the maintainer, 2026-12-30).
+- **Slices instead of one march for each pixel.** The steps above need the distance of what a pixel shows, and the wood's
+  cards are see-through and have none. So the air is worked out in 32 slices along the eye's rays (200 x 112 each), and each
+  tree reads the air before itself. No depth texture, no upsampling, no averaged frames; the mirror has the air too. The
+  scattering, the mist's banks and the shadow looked up are the brick's. `klangviz/ref/scenery.md` has how it works.
+- The shadow is one picture of the wood from the light (the brick's `DepthShadow`), drawn once: crowns keep the air under them.
+
+## Next
+
+- The maintainer's eye: how strong the beams are, how thick the mist, the hours; the frame rate on the Mac mini.
+- The Desert: its things are solid, so the slices would do there as well (its own box, density and shadow picture).
 
 ## Traps (Trees-Main-Dev's guide, 2026-12-30)
 
@@ -51,3 +52,6 @@ builds it: "maybe you implement it guided by Trees". The brick is `AirLight` and
 
 - 2026-12-30: created.
 - 2026-12-30: the Dead Woods as a candidate for the first land, with notes on their stems.
+- 2026-12-30: built for the Dead Woods. The development machine, 1600 x 900, a bench step each: 15.8 to 15.9 ms a frame
+  with it, 16.4 to 16.7 without, the same within the noise.
+- 2026-12-30: IN PROGRESS. Built for the Dead Woods, always on; waits for the maintainer's eye and the Mac mini.

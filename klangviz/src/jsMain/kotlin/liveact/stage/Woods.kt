@@ -8,13 +8,15 @@ package io.peekandpoke.klang.viz.liveact.stage
 import io.peekandpoke.klang.viz.liveact.Three
 import io.peekandpoke.klang.viz.liveact.theatre.TheatreTiers
 import io.peekandpoke.klang.viz.liveact.toFixed
+import io.peekandpoke.klang.workshop.threejs.ShaderMaterial
 import io.peekandpoke.klang.workshop.threejs.Uniforms
 import io.peekandpoke.klang.workshop.threejs.createBufferGeometry
-import io.peekandpoke.klang.workshop.threejs.createCylinderGeometry
 import io.peekandpoke.klang.workshop.threejs.createFloat32Attribute
 import io.peekandpoke.klang.workshop.threejs.frustumCulled
 import io.peekandpoke.klang.workshop.threejs.setAttribute
+import io.peekandpoke.kraft.addons.threejs.js.Camera
 import io.peekandpoke.kraft.addons.threejs.js.Mesh
+import io.peekandpoke.kraft.addons.threejs.js.WebGLRenderer
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.atan2
@@ -32,7 +34,7 @@ import kotlin.math.sin
  * [WoodEyes] has them each frame. All in one draw, far to near (a card is drawn over the ones before it, as the
  * painting laid its rings over each other), so the far scene's picture gets the light times the cover the painting
  * gave, and the eyes stay hidden behind the stems nearer than they are. The ground under them is the far scene's pass
- * (`vWoodsLand`); the shafts of light falling through the wood are [shafts], drawn last over everything, as before.
+ * (`vWoodsLand`); the light falling through the wood stands in its air, [WoodAir].
  *
  * Until step 2 the painting worked all 22 rings out at every pixel, its program some 1,900 hashes long: on the Mac mini
  * 9 frames a second facing the fence. A card's program holds one tree.
@@ -64,9 +66,6 @@ internal class Woods(uniforms: Uniforms) : FarLand {
 
     /** The cards, far to near. */
     val cards: Mesh
-
-    /** The shafts of light behind the drummer, slanting through the wood into the fog: the last thing drawn. */
-    val shafts: Mesh
 
     init {
         val all = plan()
@@ -107,26 +106,6 @@ internal class Woods(uniforms: Uniforms) : FarLand {
         cards = Three.addon.createMesh(geometry, cardLook)
         cards.frustumCulled = false
         cards.renderOrder = 1
-
-        // the part of the ring at SHAFT_R the shafts can fall in (three.js's turn starts toward +z, behind the drummer
-        // is -z), from a little below the ground up out of every camera's sight
-        val ring = Three.addon.createCylinderGeometry(
-            radiusTop = SHAFT_R,
-            radiusBottom = SHAFT_R,
-            height = SHAFT_TOP - SHAFT_FOOT,
-            radialSegments = 48,
-            heightSegments = 1,
-            openEnded = true,
-            thetaStart = PI - SHAFT_ROUND,
-            thetaLength = 2 * SHAFT_ROUND,
-        )
-
-        val shaftLook = farMaterial(uniforms = uniforms, look = look, vertex = SHAFT_VERTEX, fragment = SHAFT_FRAGMENT, draw = FarDraw.ADD)
-
-        shafts = Three.addon.createMesh(ring, shaftLook)
-        shafts.position.y = (SHAFT_TOP + SHAFT_FOOT) / 2
-        shafts.frustumCulled = false
-        shafts.renderOrder = 2
     }
 
     /** The old trees, solid: the great one in the clearing behind the stage, the giants at its sides, a fallen trunk. */
@@ -143,7 +122,34 @@ internal class Woods(uniforms: Uniforms) : FarLand {
         old.frustumCulled = false
     }
 
-    override val things = listOf(old, cards, shafts)
+    /** The light in the wood's air, with the shadows the trees throw in it. */
+    private val air = WoodAir(
+        uniforms = uniforms,
+        casts = listOf(
+            old to shadowLook(uniforms = uniforms, vertex = OLD_VERTEX, fragment = OLD_FRAGMENT),
+            cards to shadowLook(uniforms = uniforms, vertex = CARD_VERTEX, fragment = CARD_FRAGMENT),
+        ),
+    )
+
+    override val things = listOf(old, cards)
+
+    override fun prepare(renderer: WebGLRenderer) {
+        air.prepare(renderer)
+    }
+
+    override fun ahead(renderer: WebGLRenderer, camera: Camera) {
+        air.draw(renderer = renderer, camera = camera)
+    }
+
+    override fun dispose() {
+        air.dispose()
+    }
+
+    /** A thing of the wood as the air's light sees it: how far toward the light it stands, where it covers ([WoodAir]). */
+    private fun shadowLook(uniforms: Uniforms, vertex: String, fragment: String): ShaderMaterial =
+        farMaterial(uniforms = uniforms, look = look, vertex = vertex, fragment = fragment, draw = FarDraw.SOLID).also {
+            it.asDynamic().defines["AIR_SHADE"] = 1
+        }
 
     /**
      * One card: a tree of [kind] ([STEM], [FIR], or a pair of [EYES]), the [id]th of its [rank], whose ring lies [r]
@@ -253,12 +259,6 @@ internal class Woods(uniforms: Uniforms) : FarLand {
 
         /** How far round from straight behind the stage the stems stand, in radians: on the plateau, and beyond it. */
         const val STEMS_INSIDE = 1.1
-
-        /** The shafts' ring, how far round they fall either way (radians), from and to what height (metres). */
-        const val SHAFT_R = 60.0
-        const val SHAFT_ROUND = 0.7
-        const val SHAFT_FOOT = -2.0
-        const val SHAFT_TOP = 400.0
 
         /**
          * How much of the wood is conifers at [ang] radians round the stage's middle from straight behind the
@@ -407,6 +407,7 @@ attribute vec4 aFoot;
 attribute vec4 aTree;
 attribute vec2 aShape;
 varying vec3 vWorld;
+varying vec3 vClipAt;
 varying vec2 vCardOn;
 varying vec4 vCardTree;
 varying vec2 vCardShape;
@@ -508,12 +509,15 @@ void main() {
   vCardTree = aTree;
   vCardShape = aShape;
   gl_Position = projectionMatrix * viewMatrix * vec4(vWorld, 1.0);
+  vClipAt = gl_Position.xyw;
 }"""
 
         val CARD_FRAGMENT = """
 ${Fence.SUN_GLOW}
 $VISTA_GLSL
+${WoodAir.AIR_GLSL}
 varying vec3 vWorld;
+varying vec3 vClipAt;
 varying vec2 vCardOn;
 varying vec4 vCardTree;
 varying vec2 vCardShape;
@@ -546,13 +550,25 @@ void main() {
     // as a dot on the lit ground by day)
     c = vec4(vec3(0.9, 0.5 - 0.05 * fp, 0.1) * shine * 0.55 * glows, 0.0);
   }
-  gl_FragColor = c;
+#ifdef AIR_SHADE
+  if (c.a < 0.5) {
+    discard;
+  }
+  gl_FragColor = vec4(dot(vWorld, ${WoodAir.TO_LIGHT}), 0.0, 0.0, 1.0);
+#else
+  if (vCardTree.x < 0.5 && c.a > 0.0 && vCardOn.y < 2.5) {
+    // (a stem's foot is the ground's colour: the light on the ground there falls on it too)
+    c.rgb *= mix(1.0, airGround(vWorld.xz), smoothstep(2.5, 0.0, vCardOn.y));
+  }
+  gl_FragColor = c.a > 0.0 || vCardTree.x > 1.5 ? airOver(c, vClipAt, vWorld) : c;
+#endif
 }"""
 
         /** The old trees' corners: the crowns lean in the wind, the trunks and the roots stand. */
         private val OLD_VERTEX = """
 uniform float uVistaTime;
 varying vec3 vWorld;
+varying vec3 vClipAt;
 ${Around.WIND_GLSL}
 void main() {
   vec3 p = (modelMatrix * vec4(position, 1.0)).xyz;
@@ -561,17 +577,20 @@ void main() {
   p.y += ${(OLD_WIND * 0.35).toFixed(2)} * windSway(p.x * 2.0, up, uVistaTime, 2.9);
   vWorld = p;
   gl_Position = projectionMatrix * viewMatrix * vec4(vWorld, 1.0);
+  vClipAt = gl_Position.xyw;
 }"""
 
         /**
          * The old trees' wood: grey bark in long planes, moss where it looks up and on the roots; lit from behind the
          * stage as all solid things are, so they stand dark before the light with one bright side toward the middle.
          */
-        private val OLD_FRAGMENT = """
+        val OLD_FRAGMENT = """
 ${Fence.SUN_GLOW}
 $VISTA_GLSL
+${WoodAir.AIR_GLSL}
 $LAND_LIT_GLSL
 varying vec3 vWorld;
+varying vec3 vClipAt;
 void main() {
   vec3 n = normalize(cross(dFdx(vWorld), dFdy(vWorld)));
   if (dot(n, cameraPosition - vWorld) < 0.0) {
@@ -591,29 +610,11 @@ void main() {
   if (vWorld.y < 0.0) {
     discard;
   }
-  gl_FragColor = vec4(c, 1.0);
-}"""
-
-        val SHAFT_VERTEX = """
-varying vec3 vWorld;
-void main() {
-  vWorld = (modelMatrix * vec4(position, 1.0)).xyz;
-  gl_Position = projectionMatrix * viewMatrix * vec4(vWorld, 1.0);
-}"""
-
-        /**
-         * The shafts behind the drummer, slanting, drifting slowly, falling through the stems into the fog: light in
-         * the air, it covers as much as it shines, as the sea's lighthouse beam does, so the band and the wall agree.
-         */
-        val SHAFT_FRAGMENT = """
-${Fence.SUN_GLOW}
-$VISTA_GLSL
-varying vec3 vWorld;
-void main() {
-  vec2 round_ = vRound(vWorld, ${SHAFT_R.toFixed(1)});
-  float shaft = pow(vNoise(vec2((round_.x + vWorld.y * 0.35) * 0.3 + uVistaTime * 0.03, 0.5)), 4.0);
-  shaft *= smoothstep(0.6, 0.0, abs(round_.y)) * smoothstep(-2.0, 10.0, vWorld.y);
-  gl_FragColor = vec4((vFog() * 0.5 + uSunGlow * 0.35) * shaft, min(shaft, 1.0));
+#ifdef AIR_SHADE
+  gl_FragColor = vec4(dot(vWorld, ${WoodAir.TO_LIGHT}), 0.0, 0.0, 1.0);
+#else
+  gl_FragColor = airOver(vec4(c, 1.0), vClipAt, vWorld);
+#endif
 }"""
     }
 }
