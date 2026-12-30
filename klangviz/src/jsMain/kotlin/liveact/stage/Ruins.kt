@@ -33,8 +33,8 @@ import kotlin.math.sqrt
  *    of hills, each paler, the last one in the horizon's light.
  *
  * What moves (the maintainer, 2026-12-29: every land has "a few elements that 'move'"): fireflies over the meadow
- * ([flies]), seen at once by night and at dusk and pale by day; the grass, and the great tree, which leans a little in the
- * wind that moves the trees round the audience (`Around.WIND_GLSL`), found on a second look.
+ * ([flies]), lit only in the dark, none by day or twilight (the maintainer, 2026-12-30); the grass, and the great tree, which
+ * leans a little in the wind that moves the trees round the audience (`Around.WIND_GLSL`), found on a second look.
  *
  * The meadow itself is the pass's (`_vista_ruins.kt`). No arch hangs in the air (the maintainer: "I really do not like
  * the overhanging arches").
@@ -534,6 +534,7 @@ void main() {
         private val FLIES_VERTEX = """
 attribute vec3 aFly;
 uniform float uVistaTime;
+uniform vec3 uSkyLow;
 varying vec2 vAt;
 varying float vLight;
 void main() {
@@ -546,22 +547,22 @@ void main() {
   float period = 5.0 + 5.0 * fract(own * 0.77);
   float f = fract(t / period + fract(own * 0.31));
   vLight = smoothstep(0.0, 0.07, f) * (1.0 - smoothstep(0.11, 0.42, f));
+  // only in the dark: the sky over the horizon is 0.05 to 0.065 bright by night, at ember and as made, 0.11 at twilight
+  vLight *= 1.0 - smoothstep(0.065, 0.095, dot(uSkyLow, vec3(0.3, 0.55, 0.15)));
   vAt = aFly.xy;
   vec4 seen = viewMatrix * vec4(at, 1.0);
   seen.xy += aFly.xy * max(0.28, -seen.z * 0.0055) * step(0.002, vLight);
   gl_Position = projectionMatrix * seen;
 }"""
 
-        /** Its light: a small bright middle in a soft halo, yellow green; paler the brighter the sky is. */
+        /** Its light: a small bright middle in a soft halo, yellow green. */
         private val FLIES_FRAGMENT = """
-uniform vec3 uSkyLow;
 varying vec2 vAt;
 varying float vLight;
 void main() {
   float d = dot(vAt, vAt);
   float k = max(exp(-d * 26.0) + 0.16 * exp(-d * 5.0) - 0.0012, 0.0) * vLight;
-  float dusk = 1.0 - 0.75 * smoothstep(0.10, 0.45, dot(uSkyLow, vec3(0.3, 0.55, 0.15)));
-  gl_FragColor = vec4(vec3(0.95, 1.0, 0.32) * 1.5 * k * dusk, 0.0);
+  gl_FragColor = vec4(vec3(0.95, 1.0, 0.32) * 1.5 * k, 0.0);
 }"""
 
         /** The aqueduct on the hills' ring: how high its deck runs, how wide a bay is, from where to where along the ring; metres. */

@@ -45,7 +45,8 @@ to preserve anything of the current looks. These were all prototypes. Now we hav
 
 ## History
 
-- 2026-12-30: the ruins' fireflies "too close and too many" (the maintainer): 24 for 72, from 40 m back, smaller.
+- 2026-12-30: the ruins' fireflies "too close and too many" (the maintainer): 24 for 72, from 40 m back, smaller. And "only be lit up when it is dark":
+  by night and in the ember, not by day or at twilight.
 - 2026-12-29: created; the first five points built in one night. One review round, clean (8 minors fixed; its reviewer
   read the code, the fixes after it were checked by the tests and stills). Cost on the development machine, 1600 by 900,
   front view, by day: peaks and sea within 0.4 ms a frame of before; the stadium view is not measured.
