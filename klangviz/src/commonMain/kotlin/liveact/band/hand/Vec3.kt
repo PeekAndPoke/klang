@@ -8,8 +8,8 @@ package io.peekandpoke.klang.viz.liveact.band.hand
 import kotlin.math.sqrt
 
 /**
- * A point or a direction in a hand's frame, in metres: the hand's own small vector, so the bones and their specs run
- * on the JVM as well (klangviz's shared code has no vector type of its own; three.js's is JS only).
+ * A point or a direction, in metres: the shared code's own small vector (three.js's is JS only), so what is worked out
+ * with it and its specs run on the JVM as well: a hand's bones in the hand's frame, the desert's broken blocks.
  */
 data class Vec3(val x: Double, val y: Double, val z: Double) {
 

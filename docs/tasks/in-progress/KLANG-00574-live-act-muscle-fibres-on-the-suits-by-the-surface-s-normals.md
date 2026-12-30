@@ -24,4 +24,4 @@ anatomy exhibitions? Configurable by strength".
 ## History
 
 - 2026-12-30: created; the trial built; on by default for the maintainer's next deploy, at their
-  word. Three review rounds (the last clean); the kept machine tests are taken anew ( 10).
+  word. Three review rounds (the last clean); the kept machine tests are taken anew (`StoredTest` 10).

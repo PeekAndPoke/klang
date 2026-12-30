@@ -104,6 +104,8 @@ far ridges `#aea397`, near rock `#24211e`.
 18. **A landmark on the horizon is cut from paper**: one dark tone, one lit tone, straight cuts, its feet in the dust. It
     reads larger than a modelled one, and it costs a few triangles.
 19. **Living things are drawn larger than life** (the gulls four times): at true size they are specks.
+20. **Broken stone is solid.** A break is a face of its own; a hole in a thin wall reads as a cardboard box ("these stones
+    look like damaged parcels", the maintainer, 2026-12-30). And what lies in sand has the sand's own light at its foot.
 
 ## The stage's light
 

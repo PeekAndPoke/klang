@@ -115,8 +115,13 @@ internal class Desert(uniforms: Uniforms) : FarLand {
             draw = FarDraw.SOLID,
         )
 
-        carved = CARVED.map {
-            it.lay(Three.addon.createMesh(farBox(wide = BLOCK_WIDE, high = BLOCK_HIGH, deep = BLOCK_HIGH), carvedLook))
+        carved = CARVED.mapIndexed { i, lies ->
+            val block = HewnBlock(wide = BLOCK_WIDE, high = BLOCK_HIGH, deep = BLOCK_HIGH, seed = i + 1.0)
+            val shape = Three.addon.createBufferGeometry().also {
+                it.setAttribute("position", Three.addon.createFloat32Attribute(block.triangles(), 3))
+            }
+
+            lies.lay(Three.addon.createMesh(shape, carvedLook))
         } +
             FALLEN.map { it.lay(Three.addon.createMesh(farCylinder(top = 0.85, bottom = 0.95, high = 6.0, sides = 14), carvedLook)) }
     }
@@ -623,6 +628,19 @@ void main() {
   gl_Position = projectionMatrix * viewMatrix * vec4(vWorld, 1.0);
 }"""
 
+        /** Sand of colour [albedo], its face along [n], [t] m from the eye: on the dunes, and blown over the blocks. */
+        private val SAND_LIT_GLSL = """
+vec3 vSandLit(vec3 albedo, vec3 n, float t) {
+  vec3 key = normalize(vec3(${SAND_LIGHT.joinToString(", ") { it.toFixed(2) }}));
+  float direct = smoothstep(0.0, 0.55, dot(n, key));
+  vec3 sky = mix(uSkyLow, uSkyHigh, 0.5 + 0.5 * n.y);
+  vec3 shade = (sky * 0.6 + uVistaMist * 0.26) * vec3(1.0, 0.8, 0.8);
+  vec3 sunLight = (uSunGlow * 1.3 + uSkyLow * 1.0) * vec3(1.0, 0.9, 0.68);
+  // (near the fence the sand lies in the shade of the evening, so the stage stays the brightest thing; the light
+  // reaches the crests first)
+  return albedo * (shade + sunLight * direct) * mix(0.62 + 0.18 * direct, 1.0, smoothstep(60.0, 700.0, t));
+}"""
+
         /**
          * The sand's light, as the concept art has it (the maintainer, 2026-12-17): golden where a slope faces the
          * light, which comes from the left and a little behind, well above the land's low sun ([SAND_LIGHT]: by the sun
@@ -637,6 +655,7 @@ ${Fence.SUN_GLOW}
 $VISTA_GLSL
 $SOLID_GLSL
 $GRADE_GLSL
+$SAND_LIT_GLSL
 $DUNE_GLSL
 varying vec3 vWorld;
 varying vec3 vUp;
@@ -667,15 +686,7 @@ void main() {
   n = normalize(n + vec3(DUNE_WIND.x, 0.0, DUNE_WIND.y) * 0.09 * ripple);
   // (how far the slope faces the wind's lee: the slip faces)
   float lee = dot(n.xz, DUNE_WIND);
-  vec3 key = normalize(vec3(${SAND_LIGHT.joinToString(", ") { it.toFixed(2) }}));
-  float direct = smoothstep(0.0, 0.55, dot(n, key));
-  vec3 sky = mix(uSkyLow, uSkyHigh, 0.5 + 0.5 * n.y);
-  vec3 shade = (sky * 0.6 + uVistaMist * 0.26) * vec3(1.0, 0.8, 0.8);
-  vec3 sunLight = (uSunGlow * 1.3 + uSkyLow * 1.0) * vec3(1.0, 0.9, 0.68);
-  vec3 lit = albedo * (shade + sunLight * direct);
-  // (near the fence the sand lies in the shade of the evening, so the stage stays the brightest thing; the light
-  // reaches the crests first)
-  lit *= mix(0.62 + 0.18 * direct, 1.0, smoothstep(60.0, 700.0, t));
+  vec3 lit = vSandLit(albedo, n, t);
   // (sand in the air: streaks low over the ground, drifting along the wind, and a veil off the slip faces)
   float across = dot(xz, vec2(-DUNE_WIND.y, DUNE_WIND.x));
   float streak = vNoise(vec2(across * 0.05, along * 0.004 - uVistaTime * 0.25) + 2.0 * vNoise(xz * 0.002));
@@ -731,14 +742,16 @@ void main() {
 }"""
 
         /**
-         * The blocks' stone: worn in planes, a frame and a band of chevrons on the long sides, a trace of gold in the
-         * grooves as on the standing stones; blown sand on what looks up and at the foot.
+         * The blocks' stone ([HewnBlock]): grey against the sand, in layers, pitted, a frame and a band of chevrons on
+         * the long sides, a trace of gold in the grooves as on the standing stones; blown sand in patches on what looks
+         * up, and drifted against the foot.
          */
         private val CARVED_FRAGMENT = """
 ${Fence.SUN_GLOW}
 $VISTA_GLSL
 $LAND_LIT_GLSL
 $GRADE_GLSL
+$SAND_LIT_GLSL
 varying vec3 vWorld;
 varying vec3 vOwn;
 void main() {
@@ -748,9 +761,15 @@ void main() {
   }
   vec2 face = abs(n.y) > 0.7 ? vWorld.xz : vec2(vWorld.x - vWorld.z, vWorld.y);
   vec2 hewn = vHewn(face * vec2(0.8, 0.6)) + 0.5 * vHewn(face * 2.3 + 5.0);
-  vec3 stone = vec3(0.52, 0.40, 0.29) * (1.0 + 0.22 * hewn.y) * (0.72 + 0.5 * vNoise(face * 0.5));
-  float sandy = smoothstep(0.55, 0.95, n.y) * 0.8 + exp(-max(vWorld.y, 0.0) * 3.0);
-  stone = mix(stone, vec3(0.62, 0.42, 0.27), clamp(sandy, 0.0, 1.0));
+  // its layers, thicker and thinner, run level through the block, whichever way it was broken; pits in it
+  float layer = vNoise(vec2(vOwn.y * 4.5 + 0.35 * vNoise(vOwn.xz * 0.9), vWorld.x * 0.05));
+  float pits = smoothstep(0.62, 0.80, vNoise(face * 5.0)) * 0.30;
+  vec3 stone = vec3(0.31, 0.262, 0.25) * (1.0 + 0.22 * hewn.y) * (0.62 + 0.55 * layer) * (0.75 + 0.45 * vNoise(face * 0.6)) * (1.0 - pits);
+  // sand: in patches on top, and drifted up the foot, here higher and there lower
+  float drift = 0.65 * vNoise(vWorld.xz * 0.8);
+  float foot = 1.0 - smoothstep(drift, drift + 0.35, vWorld.y);
+  float dust = smoothstep(0.70, 0.95, n.y) * smoothstep(0.35, 0.70, vNoise(vWorld.xz * 1.3 + 4.0));
+  float sandy = max(foot, 0.75 * dust);
   vec3 c = vLandLit(vWorld, n, stone, 1.1, 400.0, 900.0);
   vec2 half_ = vec2(${(BLOCK_WIDE / 2).toFixed(2)}, ${(BLOCK_HIGH / 2).toFixed(2)});
   float frame = abs(max(abs(vOwn.x) - half_.x, abs(vOwn.y) - half_.y) + 0.26);
@@ -761,18 +780,14 @@ void main() {
   float line = min(frame, max(chevron, inside)) - 0.03;
   float groove = vCover(line - 0.03);
   float gold = vCover(line);
-  float worn = smoothstep(0.25, 0.55, vNoise(vOwn.xy * 1.9 + vWorld.x)) * step(${(BLOCK_HIGH / 2 - 0.02).toFixed(3)}, abs(vOwn.z));
+  float worn = (1.0 - sandy) * smoothstep(0.25, 0.55, vNoise(vOwn.xy * 1.9 + vWorld.x));
+  worn *= step(${(BLOCK_HIGH / 2 - 0.02).toFixed(3)}, abs(vOwn.z));
   c = mix(c, c * 0.35, groove * worn);
   c += vec3(0.85, 0.50, 0.17) * 0.22 * gold * worn;
-  // the corners broken off
-  vec2 out_ = abs(vOwn.xy) / half_;
-  float broken = out_.x + out_.y - 1.72 - 0.34 * vNoise(vOwn.xy * 2.6 + vec2(vWorld.z * 0.7, 3.0));
-  if (broken > 0.0 && abs(vOwn.x) > 1.0) {
-    discard;
-  }
-  // (through a broken corner the block's inside is seen: the break's own shade, not a lit wall)
-  c *= gl_FrontFacing ? 1.0 : 0.30;
-  gl_FragColor = vec4(vDesertGrade(c), 1.0);
+  // (the sand on it as the sand it lies in: out of the theatre's dark behind the fence)
+  float t = length(vWorld - cameraPosition);
+  vec3 sand = vDesertGrade(vSandLit(vec3(0.89, 0.69, 0.48), vec3(0.0, 1.0, 0.0), t));
+  gl_FragColor = vec4(mix(vDesertGrade(c), vFloorBeyond(t, vWorld.xz, sand, 10.0, 2.0), sandy), 1.0);
 }"""
 
         val STONE_FRAGMENT = """
