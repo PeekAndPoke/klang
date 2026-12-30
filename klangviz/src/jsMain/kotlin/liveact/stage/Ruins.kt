@@ -476,8 +476,9 @@ void main() {
 
         /**
          * The fireflies: how many, and between which places over the meadow they keep, in metres (across, up, behind the
-         * stage); how far each wanders from its own place at most, a little less up and down. Few, and far back among the ruins: 72 from 6 m behind the fence on were "too close
-         * and too many" (the maintainer, 2026-12-30).
+         * stage); how far each wanders from its own place at most, a little less up and down. Few,
+         * and far back among the ruins: 72 from 6 m behind the fence on were "too close and too many" (the maintainer,
+         * 2026-12-30).
          */
         const val FLY_COUNT = 24
         val FLY_ACROSS = -40.0..40.0
