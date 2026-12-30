@@ -11,13 +11,21 @@ import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
 import io.peekandpoke.klang.viz.liveact.band.dress.ClothPattern
+import io.peekandpoke.klang.viz.liveact.band.dress.DressedBody
 import io.peekandpoke.klang.viz.liveact.band.dress.HairPart
 import io.peekandpoke.klang.viz.liveact.band.dress.INLAY_GLSL
 import io.peekandpoke.klang.viz.liveact.band.dress.Lacquer
+import io.peekandpoke.klang.viz.liveact.band.dress.Muscles
 import io.peekandpoke.klang.viz.liveact.band.dress.pattern
+import io.peekandpoke.klang.workshop.threejs.SkinnedMesh
+import io.peekandpoke.klang.workshop.threejs.createBufferGeometry
+import io.peekandpoke.klang.workshop.threejs.createFloat32Attribute
 import io.peekandpoke.kraft.addons.threejs.ThreeJsAddon
 import io.peekandpoke.kraft.addons.threejs.js.Material
 import io.peekandpoke.kraft.addons.threejs.js.MaterialParameters
+import io.peekandpoke.kraft.addons.threejs.js.MeshStandardMaterial
+import io.peekandpoke.kraft.utils.jsObject
+import kotlin.math.abs
 
 /** The shader sources [material]'s change makes of three.js's own physical shader: (vertex, fragment). */
 private fun compiled(three: ThreeJsAddon, material: Material): Pair<String, String> {
@@ -99,6 +107,97 @@ class LacquerSpec : StringSpec({
             // (the colour, the roughness, the metalness, the coat and, since 2026-11-29, the glow)
             added.filter { it.contains("klGold") }.size shouldBe 6
             added.filter { it.contains("missive", ignoreCase = true) } shouldBe listOf("totalEmissiveRadiance += uKlGlow * klGold;")
+        }
+    }
+
+    "the muscles' fibres go into the shader where a body has them, and nothing of them where it has not" {
+        withThree { three ->
+            Three.addon = three
+
+            val muscles = Muscles(
+                from = Array(4 * Muscles.COUNT) { 0.1 },
+                to = Array(4 * Muscles.COUNT) { 0.2 },
+                ends = Muscles.Ends(neck = 1.4, wrist = 0.9, ankle = 0.1, wristOut = 0.25),
+                hair = -1 to -1,
+            )
+
+            fun lacquer(under: Muscles?) =
+                Lacquer.lacquerFor(name = "a_dark", cloth = ClothPattern.Spiral, hair = null, room = null, muscles = under, fibres = 1.0)
+
+            val plain = compiled(three, lacquer(under = null))
+            val (vertex, fragment) = compiled(three, lacquer(under = muscles))
+
+            // (else three.js would hand the one the other's program)
+            lacquer(under = null).asDynamic().customProgramCacheKey().unsafeCast<String>() shouldNotBe
+                lacquer(under = muscles).asDynamic().customProgramCacheKey().unsafeCast<String>()
+
+            plain.first shouldNotContain "vRestN"
+            plain.second shouldNotContain "klFibre"
+
+            // every place it is spliced in at, each by one line of its own: three.js may rename any of them
+            vertex shouldContain "varying vec3 vRestN;"
+            vertex shouldContain "vRestN = normal;"
+            vertex shouldContain "vKlSkin = 1.0;"
+            fragment shouldContain "vec4 klFibre(vec3 p, vec3 n, float px) {"
+            fragment shouldContain "normal = klBend(normal, "
+            fragment shouldContain "clearcoatNormal = klBend(clearcoatNormal, "
+            fragment shouldContain "material.clearcoatRoughness + klDull"
+        }
+    }
+
+    "the muscles are put by the body's joints and size, their ends on its skin; none at strength 0 and in the hair" {
+        withThree { three ->
+            Three.addon = three
+
+            // a body twice the stock one's size (the trunk 1.056 m from the hip to the neck), its skin a few points
+            val joints = listOf(
+                "kneeL" to Triple(0.2, 2.0, 0.0), "neck" to Triple(0.0, 3.056, 0.0), "elbowL" to Triple(0.4, 3.0, 0.0),
+                "wristL" to Triple(0.5, 2.4, 0.0), "handL" to Triple(0.6, 1.9, 0.0), "ankleL" to Triple(0.2, 1.1, 0.0),
+                "toeL" to Triple(0.2, 0.2, 0.0), "hair2" to Triple(0.0, 3.2, 0.0), "hair3" to Triple(0.0, 3.0, 0.0),
+            )
+            // (the last point is the hair's, just where the chest's first muscle begins: no skin)
+            val skin = arrayOf(0.02, 2.9, 0.3, -0.02, 2.9, 0.3, 0.4, 2.9, 0.1, 0.2, 0.3, 0.1, 0.024, 2.97, 0.26)
+            val bones = Array(4 * 5) { i -> if (i == 16) 7.0 else 0.0 }
+            val weights = Array(4 * 5) { i -> if (i % 4 == 0) 1.0 else 0.0 }
+            val geometry: dynamic = three.createBufferGeometry()
+            val mesh: dynamic = js("({ skeleton: {} })")
+
+            geometry.setAttribute("position", three.createFloat32Attribute(skin, 3))
+            geometry.setAttribute("skinIndex", three.createFloat32Attribute(bones, 4))
+            geometry.setAttribute("skinWeight", three.createFloat32Attribute(weights, 4))
+            mesh.geometry = geometry
+            mesh.skeleton.bones = joints.map { (name, _) -> jsObject<dynamic> { this.name = name } }.toTypedArray()
+            mesh.skeleton.boneInverses = joints.map { (_, at) ->
+                val matrix: dynamic = three.create<Any>("Matrix4")
+
+                matrix.makeTranslation(-at.first, -at.second, -at.third)
+            }.toTypedArray()
+
+            fun body(cloth: ClothPattern) =
+                DressedBody(
+                    mesh = mesh.unsafeCast<SkinnedMesh>(),
+                    material = js("({})").unsafeCast<MeshStandardMaterial>(),
+                    cloth = cloth,
+                    hair = null,
+                )
+
+            val muscles = Muscles.under(body = body(ClothPattern.Spiral), fibres = 0.5)!!
+
+            Muscles.under(body = body(ClothPattern.Spiral), fibres = 0.0) shouldBe null
+            Muscles.under(body = body(ClothPattern.Strands), fibres = 0.5) shouldBe null
+            muscles.from.size shouldBe 4 * Muscles.COUNT
+            muscles.to.size shouldBe 4 * Muscles.COUNT
+
+            // the chest's first: from the breastbone to the upper arm, on the left, its belly's half width 4 cm on the stock body
+            fun near(a: Double, b: Double) = (abs(a - b) < 1e-5) shouldBe true
+
+            listOf(0.02, 2.9, 0.3, 0.08).forEachIndexed { i, v -> near(muscles.from[i], v) }
+            listOf(0.4, 2.9, 0.1).forEachIndexed { i, v -> near(muscles.to[i], v) }
+            near(muscles.ends.neck, 3.056)
+            near(muscles.ends.wrist, 1.9)
+            near(muscles.ends.wristOut, 0.6)
+            near(muscles.ends.ankle, 0.2)
+            muscles.hair shouldBe (7 to 8)
         }
     }
 

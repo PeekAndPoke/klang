@@ -15,13 +15,15 @@ import io.peekandpoke.klang.viz.liveact.Switches
  * [warm]: everyone's eyes held at that warmth (`?warm=1`), 0 to 1, null where the playing decides (also for what is
  * no number, or no finite one). [snakes]: Medusa's snakes drawn as well (`?snakes`). [noSnakes]: none at all, not
  * even in her shadow (`?nosnakes`). [straight]: the string players held straightened up by that share
- * (`?straight=1`), 0 to 1, null where they straighten now and then (also for what is no number).
+ * (`?straight=1`), 0 to 1, null where they straighten now and then (also for what is no number). [fibres]: how strongly
+ * the muscles' fibres show in the lacquered suits (`?fibres=0.5`), 0 (none) to 2, 0.5 without it and for what is no number.
  */
 data class BandTrials(
     val warm: Double? = null,
     val snakes: Boolean = false,
     val noSnakes: Boolean = false,
     val straight: Double? = null,
+    val fibres: Double = 0.5,
 ) {
     companion object {
         /** The band's tools for trials the address's [switches] ask for. */
@@ -30,6 +32,7 @@ data class BandTrials(
             snakes = switches.has(Switch.Snakes),
             noSnakes = switches.has(Switch.NoSnakes),
             straight = switches.double(Switch.Straight)?.coerceIn(0.0, 1.0),
+            fibres = switches.double(Switch.Fibres)?.takeIf { it.isFinite() }?.coerceIn(0.0, 2.0) ?: 0.5,
         )
     }
 }

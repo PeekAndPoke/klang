@@ -182,6 +182,7 @@ gates the band's shadows), `ref/style.md` (how it is meant to look: the rings, t
 
 ## History
 
+- 2026-12-30: a trial, on at 0.5 by default: muscle fibres in the lacquer (`?fibres=0` to 2, `Muscles`, KLANG-00574).
 - 2026-12-29: motion in the Ocean (gulls that dive, `SeaGulls`), the Dead Woods (every tree in the wind) and the
   Spaceship (`vVessels`); the Desert's giant is a paper cut on the horizon (`StatueCut`), no file fetched for it any more
   (KLANG-00572).

@@ -70,8 +70,9 @@ data class StoredTest(
          * the pixels the show may settle at, not the screen's own (a retina screen kept low for a machine that plays
          * high). 9 since 2026-12-12: the haze behind the fence covers some three times the picture (KLANG-00509,
          * 40 by 14 m and 4.2 m deep), so a kept choice was made on a lighter stage than the show now draws.
+         * 10 since 2026-12-30: the muscle fibres in the suits (KLANG-00574), 1 to 3 ms a frame.
          */
-        const val TEST_VERSION = 9
+        const val TEST_VERSION = 10
 
         /** Where the browser keeps it. */
         const val STORAGE_KEY = "notstrom.machine-test"

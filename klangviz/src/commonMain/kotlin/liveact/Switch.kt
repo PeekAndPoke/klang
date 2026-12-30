@@ -179,6 +179,12 @@ enum class Switch(val key: String) {
      */
     Skin("skin"),
 
+    /**
+     * `?fibres=0.5`: how strongly the muscles' fibres show in the lacquered suits' surface, from 0 (none) over 1
+     * (as in an anatomy exhibition) to 2, 0.5 without it; read when the lacquer is made. A trial (2026-12-30).
+     */
+    Fibres("fibres"),
+
     // The lights
 
     /** `?rig=inner`: the back lamps' rig held all through: all, outer or inner; another name leaves it to the show. */

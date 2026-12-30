@@ -41,7 +41,13 @@ import kotlin.math.abs
  * ([cloth]) and, where the hair is worn as a pattern on the head, where that head is ([hair]). Kept by the band, so
  * the lacquer ([Lacquer]) can dress it anew and give it back.
  */
-class DressedBody(val mesh: SkinnedMesh, val material: MeshStandardMaterial, val cloth: ClothPattern, val hair: HairPart?)
+class DressedBody(val mesh: SkinnedMesh, val material: MeshStandardMaterial, val cloth: ClothPattern, val hair: HairPart?) {
+    /**
+     * The muscles under its suit; worked out once, when first asked for: the lacquer is made anew at every change of song,
+     * and finding their places on the skin takes a few frames' time for the six.
+     */
+    internal val muscles: Muscles? by lazy { Muscles.of(mesh) }
+}
 
 /**
  * The band in bronze lacquer with gold inlay (black until 2026-12-21; `?skin=lacquer`, KLANG-00478, to be judged by
@@ -78,12 +84,16 @@ class DressedBody(val mesh: SkinnedMesh, val material: MeshStandardMaterial, val
  *   instrument's body with gold of its own takes the lacquered finish from the shared one (`StrungInstrument`), its
  *   gold drawn over it. The marimba's bars and every light stay as they are.
  *
+ * - **The fibres:** a trial (`?fibres=0.5`): the muscles under the suit, drawn as fibres by bending the surface's normals
+ *   ([Muscles]); at 0 nothing of them is in the shader.
+ *
  * The eyes are not touched: they are meshes of their own.
  */
 class Lacquer private constructor(
     private val bodies: List<DressedBody>,
     private val polished: List<Polish>,
     private val room: Room,
+    fibres: Double,
 ) {
     /** The gold's colour, one for every body: it follows the time of day ([light]). */
     private val gold: Uniform<Vector3> = goldUniform()
@@ -96,7 +106,10 @@ class Lacquer private constructor(
 
     /** What each body wears now, in the order of [bodies]. */
     private val lacquered: List<MeshStandardMaterial> = bodies.map {
-        lacquerFor(name = it.material.name, cloth = it.cloth, hair = it.hair, room = room.texture, gold = gold, glow = glow)
+        lacquerFor(
+            name = it.material.name, cloth = it.cloth, hair = it.hair, room = room.texture, gold = gold, glow = glow,
+            muscles = Muscles.under(body = it, fibres = fibres), fibres = fibres,
+        )
     }
 
     /** Whether the band wears the lacquer now ([wear]). */
@@ -426,9 +439,10 @@ class Lacquer private constructor(
 
         /**
          * The band in lacquer: [bodies] (the band's dressed parts) and [brass] (the trumpet's) re-dressed, the
-         * instruments' shared materials polished, the room made with [renderer].
+         * instruments' shared materials polished, the room made with [renderer]; the muscles' fibres as strong as
+         * [fibres] says (0: none, see [Muscles]).
          */
-        fun of(renderer: WebGLRenderer, bodies: List<DressedBody>, brass: List<MeshStandardMaterial>): Lacquer {
+        fun of(renderer: WebGLRenderer, bodies: List<DressedBody>, brass: List<MeshStandardMaterial>, fibres: Double): Lacquer {
             val polished = listOf(
                 Polish(material = KitMaterials.shell, color = CASE, roughness = CASE_ROUGH, metalness = 0.0),
                 Polish(material = StringMaterials.lacquer, color = CASE, roughness = CASE_ROUGH, metalness = 0.0),
@@ -439,7 +453,7 @@ class Lacquer private constructor(
                 Polish(material = MarimbaMaterials.brass),
             ) + brass.map { Polish(material = it, color = BRASS, roughness = BRASS_ROUGH, metalness = 1.0) }
 
-            return Lacquer(bodies = bodies, polished = polished, room = Room(renderer))
+            return Lacquer(bodies = bodies, polished = polished, room = Room(renderer), fibres = fibres)
         }
 
         /**
@@ -447,11 +461,12 @@ class Lacquer private constructor(
          * the room made with [renderer]; no instrument's material is touched.
          */
         fun bodiesOnly(renderer: WebGLRenderer, bodies: List<DressedBody>): Lacquer =
-            Lacquer(bodies = bodies, polished = emptyList(), room = Room(renderer))
+            Lacquer(bodies = bodies, polished = emptyList(), room = Room(renderer), fibres = 0.0)
 
         /**
          * The lacquer a body wears whose suit was [name] (`sirene_dark`): its pattern [cloth] as gold in the colour
-         * [gold] holds, its hair combed back where [hair] says, mirroring [room] (none: nothing is mirrored).
+         * [gold] holds, its hair combed back where [hair] says, mirroring [room] (none: nothing is mirrored); the fibres of
+         * its [muscles] in its surface, as strong as [fibres] says, where there are any.
          */
         internal fun lacquerFor(
             name: String,
@@ -460,6 +475,8 @@ class Lacquer private constructor(
             room: Texture?,
             gold: Uniform<Vector3> = goldUniform(),
             glow: Uniform<Vector3> = uniform(vec(0.0, 0.0, 0.0)),
+            muscles: Muscles? = null,
+            fibres: Double = 0.0,
         ): MeshStandardMaterial {
             val material = Three.addon.create<MeshStandardMaterial>(
                 "MeshPhysicalMaterial",
@@ -480,7 +497,7 @@ class Lacquer private constructor(
 
             // Skalpell's hair, combed back: lacquered strands, glossier and duller by turns
             val combed = hair?.let { combedBack(hair = it, matt = "0.30", gloss = "0.06") } ?: ""
-            val cacheKey = "lacquer-" + cloth.key + (if (hair != null) "-hair" else "")
+            val cacheKey = "lacquer-" + cloth.key + (if (hair != null) "-hair" else "") + (if (muscles != null) "-fibres" else "")
 
             material.onBeforeCompile(cacheKey) { shader: CompiledShader ->
                 shader.uniforms["uKlGold"] = gold
@@ -523,6 +540,10 @@ class Lacquer private constructor(
                         "#include <lights_physical_fragment>\nmaterial.clearcoat *= mix(1.0, ${GOLD_COAT.toFixed(3)}, klGold);\n" +
                             "material.clearcoat *= klShoe;",
                     )
+
+                if (muscles != null) {
+                    muscles.into(shader = shader, strength = fibres)
+                }
             }
 
             return material

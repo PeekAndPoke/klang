@@ -25,7 +25,7 @@ class SwitchSpec : StringSpec({
             "seed", "t", "lead", "test", "meet", "clock",
             "bench", "nohud", "quality", "oversample", "sharp", "soft", "shadows", "reflections",
             "still", "move", "view", "cam", "at", "head", "from", "down", "far", "outline", "shadowsonly",
-            "warm", "snakes", "nosnakes", "straight", "eyes", "skin",
+            "warm", "snakes", "nosnakes", "straight", "eyes", "skin", "fibres",
             "rig", "fcolor", "front", "nostrobe",
             "nosky", "fog", "stage", "floor", "haze", "world", "ghosts", "drift", "opening",
             "underworld", "around", "theatre", "crowd", "vista",

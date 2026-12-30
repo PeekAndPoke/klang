@@ -46,7 +46,7 @@ The main ones:
 - Camera: `still` (wide view only), `move=` (force one kind of round), `view=side|stadium|reverse|<player>` (fixed camera),
   `cam=x,y,z` with `at=x,y,z` (camera held at a place), `head=<player>` with `from=`, `down=`, `far=`, `outline` (head inspection),
   `shadowsonly`.
-- Band: `warm=`, `snakes`, `nosnakes`, `straight=`, `eyes=shadow`, `skin=lacquer`.
+- Band: `warm=`, `snakes`, `nosnakes`, `straight=`, `eyes=shadow`, `skin=lacquer`, `fibres=0` (the muscle fibres in the lacquer: 0 none, 0.5 without it, up to 2).
 - Lights: `rig=all|outer|inner`, `front=`, `fcolor=`, `nostrobe`.
 - Stage and theatre: `nosky`, `stage=mesh` (fence instead of wall), `floor=mirror`, `haze=parts`,
   `world=day|twilight|night|ember|ghosts|drift`,

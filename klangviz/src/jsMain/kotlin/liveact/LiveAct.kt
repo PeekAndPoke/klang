@@ -1142,7 +1142,12 @@ class LiveAct(ctx: Ctx<Props>) : Component<LiveAct.Props>(ctx) {
         val drawer = renderer
 
         if (wanted && lacquer == null && band != null && drawer != null) {
-            lacquer = Lacquer.of(renderer = drawer, bodies = band.bodies, brass = listOfNotNull(band.frontwoman?.trumpet?.brass))
+            lacquer = Lacquer.of(
+                renderer = drawer,
+                bodies = band.bodies,
+                brass = listOfNotNull(band.frontwoman?.trumpet?.brass),
+                fibres = trials.band.fibres,
+            )
         }
 
         lacquer?.wear(wanted)

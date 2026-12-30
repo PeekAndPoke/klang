@@ -32,4 +32,10 @@ class BandTrialsSpec : StringSpec({
         BandTrials.of(Switches.parse("?warm=hot&straight=up")) shouldBe BandTrials()
         BandTrials.of(Switches.parse("?warm=Infinity")).warm shouldBe null
     }
+
+    "the fibres from 0 (none) to 2, half strong without a number" {
+        listOf("?fibres=0" to 0.0, "?fibres=1" to 1.0, "?fibres=9" to 2.0, "?fibres=-1" to 0.0,
+            "?fibres=x" to 0.5, "?fibres=NaN" to 0.5, "" to 0.5)
+            .forEach { (address, strength) -> BandTrials.of(Switches.parse(address)).fibres shouldBe strength }
+    }
 })
