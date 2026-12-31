@@ -3,7 +3,7 @@
 How what stands behind the band is decided and drawn. Code in `klangviz/src`; the rules are the maintainer's
 (2026-12-11 to 2026-12-13, KLANG-00509). If code and this page disagree, the code is right: fix the page.
 
-## The seven lands and their names
+## The eight lands and their names
 
 One name each, used everywhere: when talking, in the docs, in the code, in the address (the maintainer, 2026-12-29: "we
 need a common naming of the vistas, i always forget what we already have"). In the order the tour shows them:
@@ -15,8 +15,9 @@ need a common naming of the vistas, i always forget what we already have"). In t
 | 3 | **the Dead Woods** | `woods` | `Woods` | the trees in the wind, eyes that blink and change place, light and shadow in the drifting mist |
 | 4 | **the Ruins** | `ruins` | `Ruins` | fireflies, the great tree in the wind, the grass, clouds |
 | 5 | **the Desert** | `desert` | `Desert` | the statue's cloth in the wind, faint streaks of sand, clouds |
-| 6 | **the Shadow Theatre** | `shadow` | `ShadowTheatre` | cold flames, the crowd's lights, the firs |
-| 7 | **the Spaceship** | `ship` | `Spaceship` | a few vessels far off, very slow, now and then one leaves in a jump (`vJump`), shooting stars, drifting gas, the running lights, the other ship |
+| 6 | **the Garden** | `garden` | `Garden` | her dress and hair in the wind, petals, the flowers near by, the brook, clouds |
+| 7 | **the Shadow Theatre** | `shadow` | `ShadowTheatre` | cold flames, the crowd's lights, the firs |
+| 8 | **the Spaceship** | `ship` | `Spaceship` | a few vessels far off, very slow, now and then one leaves in a jump (`vJump`), shooting stars, drifting gas, the running lights, the other ship |
 
 `?vista=wall` is the closed wall, `?vista=tour` shows each in turn. The old words (`sea`, `forest`, `abbey`, `twin`,
 `space`) still open their land, and older notes and comments use them. The horizon round the audience has names of its
@@ -64,7 +65,7 @@ Everything the band casts on the back: the ghosts, the band's shade, Sirene's ey
   (`vistaSeen`) and the band round the eye read it at their pixel. Not drawn where no land shows (the wall closed).
 - **Every land in one shape** (`stage/FarLand.kt`, KLANG-00516 step 4): the far scene's pass draws what has no
   outline of its own (`vLand`: the sky, the ground, the water, the deck; one program per land), and each land's
-  `FarLand` (one file each: `Ocean.kt`, `Peaks.kt`, `Woods.kt`, `Ruins.kt`, `Desert.kt`, `ShadowTheatre.kt`) adds its things, drawn after the
+  `FarLand` (one file each: `Ocean.kt`, `Peaks.kt`, `Woods.kt`, `Ruins.kt`, `Desert.kt`, `Garden.kt`, `ShadowTheatre.kt`) adds its things, drawn after the
   pass: cards whose shader draws one outline, laid over each other far to near (`FarDraw.OVER`; most on rings round
   the stage, `FarRing`: the peaks' ridges and hills, the ruins' hills; the wood's trees and the ruins' great tree on cards
   of their own), and solid meshes with depth and live light (`FarDraw.SOLID`: the peaks' ground, the desert's sand and
@@ -106,13 +107,19 @@ Everything the band casts on the back: the ghosts, the band's shade, Sirene's ey
   curved crest (`vNearDune`), and carved blocks half sunk right outside the fence (`carved`). The statue, its ruins and the
   pyramids are two `farMerged` meshes; the statue is flat, its cloth blows in a wind of its own (till 2026-12-29 a
   carved figure from a file; its files went on 2026-12-30).
+- The garden (`stage/Garden.kt`, KLANG-00576), the desert's counterpart, built from the desert's own places so the two are
+  known as a pair: a woman where the warrior stands, as tall; his broken temple whole; his sunk blocks level, with
+  blossoms carved; blossoming trees where the pyramids are; a meadow for the dunes, petals for the sand. A mother with her child
+  or a young woman, by the show's seed (`Garden.isMother`; `&seed=3` the mother, `&seed=1` the young woman). The figure
+  (`GardenCut`, made in gfx-playground, GFX-00065) and the trees (`BlossomTree`) are flat cuts in one shader. Far off the
+  blossom is colour in the ground (`gDrifts`), near by single flowers (`PLANTS`); `BROOK` turns the brook off.
 - A land's palette (`stage/LandGrade.kt`, 2026-12-29; the rules in `ref/style.md`): the hour's sky is one warm grey for
   all lands. `LandGrade.of(look).of(sky)` makes the land's own of it (`LandSky`): the mist, the low and the high sky on
   the cool side, and the light along the horizon on the warm side (`uLandGlow`), as warm as the hour lets it be; a
   bright hour is held back (`calm`), and where the stage as made has no sky, the land has a dusk of its own (`dusk`).
   `Fence.vista` hands them to the shared uniforms. In the shaders `LAND_GLOW` is defined for the lands with a glow:
   `vSky` lays it low over the horizon (`vGlowAt`: all of it toward the sun, a fifth behind the audience), and `vHaze`
-  gives far things its colour. The sea, the peaks, the forest, the ruins and the desert have one; the shadow theatre's
+  gives far things its colour. The sea, the peaks, the forest, the ruins, the desert and the garden have one; the shadow theatre's
   is cold, a moon's (`vSky`); space and the closed wall take the hour as it is.
 - The shadow theatre (`stage/ShadowTheatre.kt`, KLANG-00565): the theatre's other half behind the fence, the same half ring
   mirrored along the line through the stage's middle (`scale.z = -1`), so the two close the circle. It is the
@@ -159,7 +166,7 @@ Everything the band casts on the back: the ghosts, the band's shade, Sirene's ey
   (`vStem`, `vFirCard` in the forest's piece, `_vista_woods.kt`); the eyes as cards among them at their own
   distance, placed from `uWoodEyes`. All in one draw, far to near, laid over each other in the picture (they write no
   depth, and are tested against what is solid). Pinned by `jsTest/.../WoodsSpec.kt`.
-- `stage/LandAir.kt` (KLANG-00575): the light in the air, of the Dead Woods, the Desert and the Ruins, each with its numbers and its
+- `stage/LandAir.kt` (KLANG-00575): the light in the air, of the Dead Woods, the Desert, the Ruins and the Garden, each with its numbers and its
   pieces of code in `stage/AirPlace.kt` (a new land: a place there, and its things read `airOver`). Before each far picture (`FarLand.ahead`) the air behind
   the fence is worked out coarsely in 32 slices along the eye's rays, tiles of one picture; every tree and the ground read
   there the air before themselves (`airOver`, `airTo`), so see-through cards need no depth. The shadow is one picture of the
@@ -170,6 +177,7 @@ Everything the band casts on the back: the ghosts, the band's shade, Sirene's ey
   The same in the Desert: a thin, wide dust, the statue's and the stones' own haze thinner; its shadows come from the
   statue and the stones, not from the sand. In the Ruins the mist lies low (some 3 m) and little stands above it, so the
   evening's sky and the aqueduct keep their colour; the columns, the seats and the tree throw shadows over the grass.
+  The Garden has the Desert's light and box, with a thin mist in the hollows.
 - `stage/PlaceBand.kt`: the band of land round the audience, read from the far scene's picture so the two meet; every
   land is drawn all round (`VistaLook.LANDS`, the ruins too since step 4). It holds the land's own sky (`vSkyClouds`) all
   round, over the night's, with the night's moon in it, pale: one sky behind the fence and round the stadium, so the
@@ -180,7 +188,7 @@ Everything the band casts on the back: the ghosts, the band's shade, Sirene's ey
 - `stage/_vista_painting.kt`: `VISTA_GLSL`, the lands' passes as functions, pure: no globals written. Put together
   (KLANG-00550) from the shared head (`VISTA_COMMON_GLSL`: the uniforms, the toolbox, the noise, `vistaOpen`, the
   floor's edge, the shore, the theatre's floor, `vSky`, `vShape`, `vSun`, `vRound`), each land's piece in today's
-  order (the peaks, the sea, the forest, space, the ruins, the desert; each in `_vista_<land>.kt` with the land's
+  order (the peaks, the sea, the forest, space, the ruins, the desert, the shadow theatre, the garden; each in `_vista_<land>.kt` with the land's
   measures) and the switch `vLand` (`VISTA_SWITCH_GLSL`). A function two lands use stays in the head; GLSL wants it
   before its use, and the source stayed the same to the byte, so the head keeps what stood in it (`vRound` and
   `uWoodEyes` too, which only the forest reads). The plateau's and the cliffs' measures, `FLOOR_EDGE_GLSL` and

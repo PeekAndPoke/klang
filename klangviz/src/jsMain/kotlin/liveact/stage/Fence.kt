@@ -73,7 +73,7 @@ import kotlin.math.sqrt
  * turn back costs no new materials). Everything it makes is in the scene and is freed with it. What the land behind
  * reads instead of working it out each frame comes from the stage's [toolbox], made before the show starts.
  */
-class Fence internal constructor(scene: Scene, toolbox: Toolbox) {
+class Fence internal constructor(scene: Scene, toolbox: Toolbox, seed: Int) {
     /** The wire mesh, the posts and the surface behind. */
     private val parts: List<Object3D>
 
@@ -413,7 +413,7 @@ class Fence internal constructor(scene: Scene, toolbox: Toolbox) {
             *toolbox.uniforms().toTypedArray(),
         )
         band = PlaceBand(scene = scene, uniforms = landUniforms)
-        far = FarScene(landUniforms)
+        far = FarScene(uniforms = landUniforms, seed = seed)
 
         // the land first, for each render of the stage (the mirror's inside the screen's), at its start
         scene.asDynamic().onBeforeRender = { renderer: WebGLRenderer, _: dynamic, camera: Camera, target: dynamic ->

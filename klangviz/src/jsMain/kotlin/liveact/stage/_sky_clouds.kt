@@ -99,6 +99,7 @@ private val CLOUDS_BY_LAND: Map<Int, Pair<Double, Double>> = mapOf(
     VistaLook.Woods.kind to (0.47 to 0.85),
     VistaLook.Ruins.kind to (0.47 to 0.85),
     VistaLook.Desert.kind to (0.53 to 0.6),
+    VistaLook.Garden.kind to (0.49 to 0.75),
 )
 
 private val CLOUDS_DEFINES: String = CLOUDS_BY_LAND.entries.mapIndexed { i, (kind, clouds) ->

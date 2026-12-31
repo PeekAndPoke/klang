@@ -188,8 +188,40 @@ const float AIR_NEAR = ${near.toFixed(1)};"""
   shade = mist * 0.22;""",
         )
 
+        /**
+         * The Garden: the Desert's light and box, since she stands where the warrior stands; a thin morning mist in the
+         * hollows of the meadow in place of the dust.
+         */
+        val GARDEN = AirPlace(
+            look = VistaLook.Garden,
+            slope = DESERT.slope,
+            wide = DESERT.wide,
+            top = DESERT.top,
+            front = DESERT.front,
+            back = DESERT.back,
+            shadeX = DESERT.shadeX,
+            shadeFoot = DESERT.shadeFoot,
+            shadeTop = DESERT.shadeTop,
+            texel = DESERT.texel,
+            from = DESERT.from,
+            near = DESERT.near,
+            gaps = DESERT.gaps,
+            ground = DESERT.ground,
+            thick = """
+  vec2 q = vec2(p.x - 1.4 * uVistaTime + 0.7 * p.y, p.z + 1.3 * p.y);
+  float bank = smoothstep(0.40, 0.72, 0.66 * vNoise(q / 170.0) + 0.34 * vNoise(q / 52.0 + 31.0)) * exp(-p.y / 16.0);
+  float in_ = smoothstep(60.0, 220.0, length(p.xz)) * smoothstep(AIR_HIGH.x, AIR_HIGH.x - 240.0, abs(p.x));
+  in_ *= smoothstep(AIR_LOW.z, AIR_LOW.z + 300.0, p.z) * smoothstep(AIR_HIGH.y, AIR_HIGH.y - 90.0, p.y);
+  thick = in_ * (0.00012 * exp(-p.y / 80.0) + 0.0008 * bank);""",
+            light = """
+  light = uLandGlow * vec3(2.9, 2.6, 2.3) + uSunGlow;
+  mist = uVistaMist;
+  mixed = 0.2;
+  shade = mist * 0.28;""",
+        )
+
         /** Every land that has such air. */
-        val ALL = listOf(WOODS, DESERT, RUINS)
+        val ALL = listOf(WOODS, DESERT, RUINS, GARDEN)
 
         /** [part] of each place, in GLSL, each for its own land's programs (`VISTA`). */
         fun each(part: (AirPlace) -> String): String =

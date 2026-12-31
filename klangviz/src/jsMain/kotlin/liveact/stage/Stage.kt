@@ -401,7 +401,7 @@ class Stage(
             }
 
             StageLook.Mesh -> if (fence == null) {
-                fence = Fence(scene = scene, toolbox = toolbox)
+                fence = Fence(scene = scene, toolbox = toolbox, seed = show.seed)
             }
         }
 

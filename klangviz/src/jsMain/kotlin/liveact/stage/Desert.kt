@@ -11,8 +11,6 @@ import io.peekandpoke.klang.workshop.threejs.Uniforms
 import io.peekandpoke.klang.workshop.threejs.createBufferGeometry
 import io.peekandpoke.klang.workshop.threejs.createConeGeometry
 import io.peekandpoke.klang.workshop.threejs.createFloat32Attribute
-import io.peekandpoke.klang.workshop.threejs.createShape
-import io.peekandpoke.klang.workshop.threejs.createShapeGeometry
 import io.peekandpoke.klang.workshop.threejs.frustumCulled
 import io.peekandpoke.klang.workshop.threejs.setAttribute
 import io.peekandpoke.klang.workshop.threejs.translate
@@ -162,7 +160,7 @@ internal class Desert(uniforms: Uniforms) : FarLand {
 
     companion object {
         /** How the carved blocks and the pieces of columns lie before the fence's back, their sizes in metres. */
-        private val CARVED = listOf(
+        val CARVED = listOf(
             Lies(x = -24.0, y = 0.45, z = -20.5, turn = 0.35, roll = -0.14),
             Lies(x = -15.0, y = 0.05, z = -25.0, turn = -0.25, tip = 0.12, roll = 0.10),
             Lies(x = 15.5, y = -0.10, z = -22.5, turn = 0.30, tip = -0.25, roll = 0.06),
@@ -262,25 +260,8 @@ internal class Desert(uniforms: Uniforms) : FarLand {
             val lit = ArrayList<Double>()
 
             fun lay(outline: String, light: Double) {
-                val shape = Three.addon.createShape()
-
-                StatueCut.corners(outline).forEachIndexed { i, (x, y) ->
-                    val across = x / 1000 * STATUE_HIGH
-                    val up = y / 1000 * STATUE_HIGH
-
-                    if (i == 0) {
-                        shape.moveTo(across, up)
-                    } else {
-                        shape.lineTo(across, up)
-                    }
-                }
-
-                val at = Three.addon.createShapeGeometry(shape).asDynamic().toNonIndexed().getAttribute("position")
-
-                for (i in 0 until at.count.unsafeCast<Int>()) {
-                    position.add(at.getX(i).unsafeCast<Double>())
-                    position.add(at.getY(i).unsafeCast<Double>())
-                    position.add(light * LIT_BEFORE)
+                for ((x, y) in cutTriangles(StatueCut.corners(outline))) {
+                    position.addAll(listOf(x / 1000 * STATUE_HIGH, y / 1000 * STATUE_HIGH, light * LIT_BEFORE))
                     lit.add(light)
                 }
             }

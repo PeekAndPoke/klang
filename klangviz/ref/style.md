@@ -59,6 +59,7 @@ far ridges `#aea397`, near rock `#24211e`.
 | Peaks | cold blue | copper |
 | Forest | blue green | a little rust |
 | Desert | dusty violet | ochre |
+| Garden | fresh blue green | rose gold; the blossom is the one land colour beside the two |
 | Ruins | night blue | late orange |
 | Spaceship | indigo | pale gold |
 | Shadow theatre | icy blue | none: the warm side is our own stage. The exception on purpose |

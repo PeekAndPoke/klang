@@ -15,6 +15,8 @@ import io.peekandpoke.klang.workshop.threejs.createBufferGeometry
 import io.peekandpoke.klang.workshop.threejs.createCylinderGeometry
 import io.peekandpoke.klang.workshop.threejs.createFloat32Attribute
 import io.peekandpoke.klang.workshop.threejs.createShaderMaterial
+import io.peekandpoke.klang.workshop.threejs.createShape
+import io.peekandpoke.klang.workshop.threejs.createShapeGeometry
 import io.peekandpoke.klang.workshop.threejs.forceSinglePass
 import io.peekandpoke.klang.workshop.threejs.frustumCulled
 import io.peekandpoke.klang.workshop.threejs.setAttribute
@@ -277,6 +279,27 @@ internal fun farCylinder(top: Double, bottom: Double, high: Double, sides: Int, 
         radiusTop = top, radiusBottom = bottom, height = high, radialSegments = sides, heightSegments = 1,
         openEnded = false, thetaStart = turned, thetaLength = 2 * PI,
     )
+
+/** The triangles of a flat piece cut along [corners], three places (x, y) each. */
+internal fun cutTriangles(corners: List<Pair<Double, Double>>): List<Pair<Double, Double>> {
+    val shape = Three.addon.createShape()
+
+    corners.forEachIndexed { i, (x, y) ->
+        if (i == 0) {
+            shape.moveTo(x, y)
+        } else {
+            shape.lineTo(x, y)
+        }
+    }
+
+    val cut = Three.addon.createShapeGeometry(shape)
+    val flat = cut.asDynamic().toNonIndexed()
+    val at = flat.getAttribute("position")
+
+    cut.dispose()
+
+    return List(at.count.unsafeCast<Int>()) { at.getX(it).unsafeCast<Double>() to at.getY(it).unsafeCast<Double>() }
+}
 
 /** A block of a far land round its own middle. */
 internal fun farBox(wide: Double, high: Double, deep: Double): BufferGeometry =

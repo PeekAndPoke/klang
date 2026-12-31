@@ -21,9 +21,9 @@ import io.peekandpoke.klang.viz.liveact.theatre.TheatreLights
  * trees for the forest, its ruined theatre for the ruins, standing stones on the cliffs and the heights; none for the wall,
  * the spaceship and the tour.
  *
- * The seven lands have one name each, used everywhere (the maintainer, 2026-12-29: "we need a common naming of the
- * vistas"): the Ocean, the Peaks, the Dead Woods, the Ruins, the Desert, the Shadow Theatre, the Spaceship; the table
- * is in `klangviz/ref/scenery.md`. Older notes say the sea, the forest, the abbey, the twin, space.
+ * The eight lands have one name each, used everywhere (the maintainer, 2026-12-29: "we need a common naming of the
+ * vistas"): the Ocean, the Peaks, the Dead Woods, the Ruins, the Desert, the Garden, the Shadow Theatre, the Spaceship; the
+ * table is in `klangviz/ref/scenery.md`. Older notes say the sea, the forest, the abbey, the twin, space.
  */
 enum class VistaLook(val word: String, val kind: Int, val around: Surrounding?) {
     /** The dark surface as made. */
@@ -77,6 +77,13 @@ enum class VistaLook(val word: String, val kind: Int, val around: Surrounding?) 
     ShadowTheatre("shadow", 7, null),
 
     /**
+     * The garden (KLANG-00576), the desert's counterpart (the maintainer, 2026-12-30: "the opposite is a blossoming garden where
+     * the heroine is a kind woman / mother statue"): she stands where the warrior stands, as tall, in a blossoming meadow, a
+     * brook from her feet, his broken temple whole; standing stones round the audience, as there. On the [Tour] right after the desert.
+     */
+    Garden("garden", 8, Surrounding.Stones),
+
+    /**
      * Each land in turn ([LANDS]), the next whenever the fog stood thick before one that was seen (the maintainer,
      * 2026-12-11: "Can we fade between them or swap them when the stage backdrop turn opaque?"); the change itself
      * passes through the closed wall (the maintainer, 2026-12-19: "Yes move through the default world").
@@ -93,7 +100,7 @@ enum class VistaLook(val word: String, val kind: Int, val around: Surrounding?) 
     val offers: SceneryOffers
         get() = when (this) {
             Spaceship -> SceneryOffers(screen = false, fence = false, surroundings = false)
-            Wall, Ocean, Peaks, Woods, Ruins, Desert, ShadowTheatre, Tour -> SceneryOffers.ALL
+            Wall, Ocean, Peaks, Woods, Ruins, Desert, ShadowTheatre, Garden, Tour -> SceneryOffers.ALL
         }
 
     /**
@@ -103,7 +110,7 @@ enum class VistaLook(val word: String, val kind: Int, val around: Surrounding?) 
     val lights: TheatreLights
         get() = when (this) {
             Spaceship -> TheatreLights.BlueCrystals
-            Wall, Ocean, Peaks, Woods, Ruins, Desert, ShadowTheatre, Tour -> TheatreLights.Fire
+            Wall, Ocean, Peaks, Woods, Ruins, Desert, ShadowTheatre, Garden, Tour -> TheatreLights.Fire
         }
 
     /**
@@ -114,7 +121,7 @@ enum class VistaLook(val word: String, val kind: Int, val around: Surrounding?) 
     val floorEdge: Double
         get() = when (this) {
             Ocean -> 1.0
-            Peaks, Woods, Ruins, Spaceship, Desert -> 2.0
+            Peaks, Woods, Ruins, Spaceship, Desert, Garden -> 2.0
             Wall, ShadowTheatre, Tour -> 0.0
         }
 
@@ -123,7 +130,7 @@ enum class VistaLook(val word: String, val kind: Int, val around: Surrounding?) 
          * The lands, in the order the [Tour] shows them; each drawn all round the theatre, by the far scene (KLANG-00516:
          * the ruins too since step 4, until then painted behind the fence only).
          */
-        val LANDS = listOf(Ocean, Peaks, Woods, Ruins, Desert, ShadowTheatre, Spaceship)
+        val LANDS = listOf(Ocean, Peaks, Woods, Ruins, Desert, Garden, ShadowTheatre, Spaceship)
 
         /** The words the lands had in the address until 2026-12-29: old links still open their land. */
         private val OLD_WORDS = mapOf("sea" to Ocean, "forest" to Woods, "abbey" to Ruins, "twin" to ShadowTheatre, "space" to Spaceship)

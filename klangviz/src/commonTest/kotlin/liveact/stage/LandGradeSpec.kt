@@ -64,7 +64,9 @@ class LandGradeSpec : StringSpec({
             horizon = Triple(0.38, 0.255, 0.165), zenith = Triple(0.04, 0.058, 0.105), stars = 0.0, toward = -1.0, made = 0.0,
         )
 
-        for (look in listOf(VistaLook.Ocean, VistaLook.Peaks, VistaLook.Woods, VistaLook.Ruins, VistaLook.Desert)) {
+        val warm = listOf(VistaLook.Ocean, VistaLook.Peaks, VistaLook.Woods, VistaLook.Ruins, VistaLook.Desert, VistaLook.Garden)
+
+        for (look in warm) {
             val sky = LandGrade.of(look).of(day)
 
             // blue leads up there, red in the light along the horizon

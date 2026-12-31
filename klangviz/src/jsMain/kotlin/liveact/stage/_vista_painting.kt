@@ -302,6 +302,8 @@ vec3 vLand(vec3 eye, vec3 dir, vec3 sun, out float cover) {
   return vDesertLand(eye, dir, cover);
 #elif VISTA == 7
   return vShadowTheatreLand(eye, dir, cover);
+#elif VISTA == 8
+  return vGardenLand(eye, dir, cover);
 #else
   cover = 0.0;
   return vec3(0.0);
@@ -324,5 +326,6 @@ $VISTA_SPACESHIP_GLSL
 $VISTA_RUINS_GLSL
 $VISTA_DESERT_GLSL
 $VISTA_SHADOW_THEATRE_GLSL
+$VISTA_GARDEN_GLSL
 $VISTA_SWITCH_GLSL
 """

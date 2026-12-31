@@ -41,9 +41,9 @@ import io.peekandpoke.kraft.utils.jsObject
  * readers the picture of the render around it again. Only while the land is seen at all ([need]).
  *
  * The land's light comes from [uniforms], the same the band reads; the picture to read and its size go back into
- * them (`uLandPicture`, `uLandSize`).
+ * them (`uLandPicture`, `uLandSize`). [seed]: the show's, for what a land leaves to chance ([Garden]).
  */
-internal class FarScene(uniforms: Uniforms) {
+internal class FarScene(uniforms: Uniforms, seed: Int) {
 
     /** The picture the readers read in the render being drawn, and its size in pixels. */
     private val picture: Uniform<dynamic> = uniform(null)
@@ -84,6 +84,7 @@ internal class FarScene(uniforms: Uniforms) {
             VistaLook.Ruins -> Ruins(uniforms)
             VistaLook.Desert -> Desert(uniforms)
             VistaLook.ShadowTheatre -> ShadowTheatre(uniforms)
+            VistaLook.Garden -> Garden(uniforms = uniforms, seed = seed)
             // (space's pass draws it whole; the wall and the tour are no land of their own)
             VistaLook.Spaceship, VistaLook.Wall, VistaLook.Tour -> null
         }

@@ -11,6 +11,7 @@ import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.shouldBe
 import io.peekandpoke.klang.viz.liveact.stage.Desert
 import io.peekandpoke.klang.viz.liveact.stage.FarScene
+import io.peekandpoke.klang.viz.liveact.stage.Garden
 import io.peekandpoke.klang.viz.liveact.stage.VISTA_GLSL
 import io.peekandpoke.klang.viz.liveact.stage.VISTA_SWITCH_GLSL
 import io.peekandpoke.klang.viz.liveact.stage.VistaLook
@@ -73,6 +74,8 @@ class VistaSourceSpec : StringSpec({
     "nor in the programs that read a land's air too" {
         listOf(
             FarScene.FRAGMENT, Woods.CARD_FRAGMENT, Woods.OLD_FRAGMENT, Desert.SAND_FRAGMENT, Desert.FIGURE_FRAGMENT, Desert.STONE_FRAGMENT,
+            Garden.GROUND_FRAGMENT, Garden.PAPER_FRAGMENT, Garden.TEMPLE_FRAGMENT, Garden.CARVED_FRAGMENT, Garden.PLANT_FRAGMENT,
+            Garden.PETAL_FRAGMENT,
             Ruins.HILLS_FRAGMENT, Ruins.STONE_FRAGMENT, Ruins.CARVED_FRAGMENT, Ruins.TREE_FRAGMENT, Ruins.GRASS_FRAGMENT,
             LandAir.PARTS_FRAGMENT,
         ).forEach { source ->

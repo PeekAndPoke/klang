@@ -176,6 +176,17 @@ data class LandGrade(
             glowBright = 1.5,
         )
 
+        /** The garden: a fresh blue green and a rose gold; the mist cool and light, so the meadow stays green in it. */
+        private val garden = LandGrade(
+            mist = Tone(red = 0.50, green = 1.02, blue = 0.86, share = 0.95),
+            low = Tone(red = 0.34, green = 0.98, blue = 0.98, share = 1.0),
+            high = Tone(red = 0.08, green = 0.72, blue = 1.15, share = 1.0),
+            glow = Tone(red = 2.25, green = 1.12, blue = 0.52, share = 1.0),
+            glowBright = 2.4,
+            dusk = 0.9,
+            calm = 1.7,
+        )
+
         /** The grade of the land [look]; the closed wall, the tour and space (no air, no haze) have none. */
         fun of(look: VistaLook): LandGrade = when (look) {
             VistaLook.Ocean -> ocean
@@ -184,6 +195,7 @@ data class LandGrade(
             VistaLook.Ruins -> ruins
             VistaLook.Desert -> desert
             VistaLook.ShadowTheatre -> shadowTheatre
+            VistaLook.Garden -> garden
             VistaLook.Wall, VistaLook.Spaceship, VistaLook.Tour -> none
         }
     }
