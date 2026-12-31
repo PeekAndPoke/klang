@@ -249,7 +249,7 @@ internal class Desert(uniforms: Uniforms) : FarLand {
          */
         const val CLOTH_HELD = 26.0
         const val CLOTH_FREE = 64.0
-        const val CLOTH_SWING = 5.5
+        const val CLOTH_SWING = 9.0
 
         /** How far the lit planes lie before the figure, in metres: enough for the depth to tell them apart. */
         private const val LIT_BEFORE = 1.5
