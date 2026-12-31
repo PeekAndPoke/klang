@@ -360,7 +360,7 @@ change the plan". Read from the code at `2323d4eb8`. Proposed, nothing here is d
 
 ### What the new lands and wishes showed
 
-The Garden (`63efd25da`) is the test of today's shape. Beside its own files it touched eight shared ones in the main code
+The Garden (`63efd25da`) is the test of today's shape. Beside its own files it touched nine shared ones in the main code
 for facts of its own: `Switch`, `VistaLook`, `LandGrade`, `AirPlace`, `FarScene`, `_sky_clouds`, `_vista_painting`, and `Fence`
 with `Stage` only to hand the seed down; and five specs. In December it was four places.
 
