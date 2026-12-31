@@ -87,25 +87,12 @@ private const val CLOUD_SOFT = 0.07
 private const val CLOUD_DRIFT = 0.0016
 private const val WISP_DRIFT = 0.0027
 
-/**
- * Each land's own clouds, by its kind ([VistaLook.kind]): from what thickness of the picture a cloud begins (the
- * higher, the fewer clouds) and how much of the sky a whole cloud hides. The sea's are the ones the maintainer
- * judged (2026-12-20: "Clouds are fine like this"); the peaks, the woods and the ruins have the same, the desert
- * fewer and thinner, so its sky stays hot. Space and the shadow theatre have none.
- */
-private val CLOUDS_BY_LAND: Map<Int, Pair<Double, Double>> = mapOf(
-    VistaLook.Ocean.kind to (0.47 to 0.85),
-    VistaLook.Peaks.kind to (0.47 to 0.85),
-    VistaLook.Woods.kind to (0.47 to 0.85),
-    VistaLook.Ruins.kind to (0.47 to 0.85),
-    VistaLook.Desert.kind to (0.53 to 0.6),
-    VistaLook.Garden.kind to (0.49 to 0.75),
-)
-
-private val CLOUDS_DEFINES: String = CLOUDS_BY_LAND.entries.mapIndexed { i, (kind, clouds) ->
-    "${if (i == 0) "#if" else "#elif"} VISTA == $kind\n" +
-        "#define CLOUD_FROM ${clouds.first.toFixed(2)}\n#define CLOUD_COVER ${clouds.second.toFixed(2)}"
-}.joinToString("\n") + "\n#endif"
+/** Each land's own clouds ([LandSheet.clouds]) as the shader takes them; a land without defines none. */
+private val CLOUDS_DEFINES: String = VistaLook.LANDS.mapNotNull { land -> land.sheet.clouds?.let { land.kind to it } }
+    .mapIndexed { i, (kind, clouds) ->
+        "${if (i == 0) "#if" else "#elif"} VISTA == $kind\n" +
+            "#define CLOUD_FROM ${clouds.from.toFixed(2)}\n#define CLOUD_COVER ${clouds.cover.toFixed(2)}"
+    }.joinToString("\n") + "\n#endif"
 
 /**
  * A land's sky with its clouds (`vSkyClouds(dir, sun)`; after `vSky`): the clouds lie on a flat ceiling high over the

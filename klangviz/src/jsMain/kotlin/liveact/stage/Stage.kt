@@ -122,7 +122,7 @@ class Stage(
     /** The floor, plain or (with [mirror]) polished. */
     private val floor: Mesh
 
-    /** Where the floor ends: the open land's edge ([VistaLook.floorEdge]), the plateau's (0) while none is open. */
+    /** Where the floor ends: the open land's edge ([LandSheet.floorEdge]), the plateau's (0) while none is open. */
     private val edge = uniform(0.0)
 
     /** The land's light on the floor behind the stage, as far as it comes through the fence ([GroundLight]). */
@@ -717,7 +717,7 @@ class Stage(
 
         // the theatre at the time of day, and the lamps: the theatre's floor ends where the open land has its edge
         // (floorEdge); with the wall, or none open, the plateau's
-        edge.value = if (fence != null && behind.open > 0.0) behind.shown.floorEdge else 0.0
+        edge.value = if (fence != null && behind.open > 0.0) behind.shown.sheet.floorEdge else 0.0
 
         wall?.light(front = front.level, level = glow)
         wall?.world(world)
@@ -870,7 +870,7 @@ class Stage(
         val dt = step.dt
         val settle = step.settle
         val course = AroundCourse.at(t = t, seed = show.seed, look = variants.around)
-        val land = behind.shown.around
+        val land = behind.shown.sheet.around
         // where the scenery has nothing round the audience (space) the surrounding goes as the wall opens onto it
         val standing = if (fenceStands) behind.surroundings else 1.0
 
@@ -927,7 +927,7 @@ class Stage(
             // what burns at the theatre's aisles: as the land behind the fence has it, fire where none is open (the
             // wall closed keeps the land it closed over as shown)
             burning = if (variants.stage == StageLook.Mesh && backdrop.frame.open > 0.0) {
-                backdrop.frame.shown.lights
+                backdrop.frame.shown.sheet.lights
             } else {
                 TheatreLights.Fire
             },

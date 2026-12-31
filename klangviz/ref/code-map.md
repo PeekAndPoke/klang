@@ -163,7 +163,7 @@ Pure: `LightPlan.kt` (back rigs, `Strobe`), `WorldLook.kt` (the worlds, `?world=
 `EyesLook`,
 `SkinLook`, `AroundLook`, `UnderworldLook`, `LookVariants.kt` incl. `NEW`, `LookFlip.kt`, `FogQuality`, `ReflectionQuality`),
 `AroundCourse.kt`, `Scenery.kt` (`SceneryManager`), `SceneryQueue.kt` (a song's scenery taken once no visit is seen),
-`VistaLook.kt`, `LandGrade.kt` (a land's palette), `GroundLight.kt`, `DeadTree.kt` (grows the wood's old trees), `WoodEyes.kt`,
+`VistaLook.kt`, `LandSheet.kt` (every fact about a land that others read), `LandGrade.kt` (a land's palette), `GroundLight.kt`, `DeadTree.kt` (grows the wood's old trees), `WoodEyes.kt`,
 `VistaNoise.kt`.
 Drawing: `Stage.kt` (`Stage`: builds and runs it all), `Wall.kt`, `Fence.kt`, `Riser.kt`, `GroundFog.kt`,
 `MirrorFloor.kt`, `Around.kt`, `PlaceBand.kt`, `PlaceShapes.kt`, `Toolbox.kt`, `FarScene.kt` (the land drawn once a

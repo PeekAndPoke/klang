@@ -9,7 +9,7 @@ import io.peekandpoke.klang.viz.liveact.Follower
 import io.peekandpoke.klang.viz.liveact.ShowStep
 
 /**
- * What a scenery behind the fence offers ([VistaLook.offers]), so that what asks for a look gets it only where the
+ * What a scenery behind the fence offers ([LandSheet.offers]), so that what asks for a look gets it only where the
  * scenery shown has room for it (the maintainer, 2026-12-13: "each scenery also needs to provide what it can do. F.e.
  * if it has the opaque wall for the shadows / ghosts available. The space scene would not and therefore we will not
  * have ghost / shadows there").
@@ -124,7 +124,7 @@ class SceneryManager : Follower {
 
         val kept = opening.shown
 
-        if (started && !fresh && chosen == VistaLook.Tour && kept in VistaLook.LANDS) {
+        if (started && !fresh && chosen == VistaLook.Tour && kept in VistaLook.TOUR) {
             // the tour's land kept, its motions at rest for it, at once (no wait: a wait would let the tour move on)
             opening.hold(kept)
 
@@ -157,8 +157,8 @@ class SceneryManager : Follower {
         }
         // the land shown offers what is on till the wall has shut over it: the next comes only after that
         val next = opening.waiting
-        val own = opening.shown.offers
-        val offers = if (open > 0.0) own else VistaLook.Wall.offers
+        val own = opening.shown.sheet.offers
+        val offers = if (open > 0.0) own else VistaLook.Wall.sheet.offers
         // the fog is only what the shadows ask where the scenery offers a screen: it does not come in for a change
         val wanted = if (offers.screen) asked else 0.0
         // behind the shut wall no fog is seen, so as the wall opens the fog stands at once where the land it opens onto

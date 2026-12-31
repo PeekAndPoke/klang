@@ -67,7 +67,7 @@ class LandGradeSpec : StringSpec({
         val warm = listOf(VistaLook.Ocean, VistaLook.Peaks, VistaLook.Woods, VistaLook.Ruins, VistaLook.Desert, VistaLook.Garden)
 
         for (look in warm) {
-            val sky = LandGrade.of(look).of(day)
+            val sky = look.sheet.grade.of(day)
 
             // blue leads up there, red in the light along the horizon
             sky.high.third shouldBeGreaterThan sky.high.first
@@ -78,14 +78,14 @@ class LandGradeSpec : StringSpec({
         }
 
         // the shadow theatre: blue leads in its mist too, and in the light along its horizon, a moon's
-        val twin = LandGrade.of(VistaLook.ShadowTheatre).of(day)
+        val twin = VistaLook.ShadowTheatre.sheet.grade.of(day)
 
         twin.mist.third shouldBeGreaterThan twin.mist.first
         twin.glow.third shouldBeGreaterThan 2 * twin.glow.first
 
         for (look in listOf(VistaLook.Wall, VistaLook.Spaceship, VistaLook.Tour)) {
-            LandGrade.of(look) shouldBe LandGrade.none
-            LandGrade.of(look).of(day).low shouldBe day.horizon
+            look.sheet.grade shouldBe LandGrade.none
+            look.sheet.grade.of(day).low shouldBe day.horizon
         }
     }
 
@@ -93,8 +93,8 @@ class LandGradeSpec : StringSpec({
         val hour = SkyColors(
             horizon = Triple(0.2, 0.2, 0.2), zenith = Triple(0.05, 0.05, 0.05), stars = 0.0, toward = -1.0, made = 0.0,
         )
-        val sun = LandGrade.of(VistaLook.Peaks).of(hour).glow
-        val moon = LandGrade.of(VistaLook.Peaks).of(hour.copy(toward = 0.7)).glow
+        val sun = VistaLook.Peaks.sheet.grade.of(hour).glow
+        val moon = VistaLook.Peaks.sheet.grade.of(hour.copy(toward = 0.7)).glow
 
         (moon.first / moon.third) shouldBeLessThan 0.5 * (sun.first / sun.third)
         moon.first shouldBeLessThan sun.first

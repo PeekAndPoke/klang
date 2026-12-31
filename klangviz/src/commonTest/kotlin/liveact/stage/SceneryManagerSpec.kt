@@ -60,10 +60,10 @@ private fun SceneryManager.change(
 class SceneryManagerSpec : StringSpec({
 
     "space offers no screen, no fence and nothing round the audience; every other scenery all of it" {
-        VistaLook.Spaceship.offers shouldBe SceneryOffers(screen = false, fence = false, surroundings = false)
+        VistaLook.Spaceship.sheet.offers shouldBe SceneryOffers(screen = false, fence = false, surroundings = false)
 
         for (look in VistaLook.entries.filter { it != VistaLook.Spaceship }) {
-            look.offers shouldBe SceneryOffers.ALL
+            look.sheet.offers shouldBe SceneryOffers.ALL
         }
     }
 

@@ -21,7 +21,7 @@ import io.peekandpoke.klang.viz.liveact.toFixed
 /**
  * How far the plateau the theatre stands on reaches from the stage's middle, in metres (KLANG-00509, round 1): the
  * floor's edge with the wall; the sea cuts it nearer (CLIFF_BEHIND), every other land ends it at the surface behind
- * the fence (`VistaLook.floorEdge`).
+ * the fence (`LandSheet.floorEdge`).
  */
 internal const val PLATEAU = 90.0
 
@@ -120,7 +120,7 @@ vec4 groundShine = vec4(vGroundLit($at, uFloorEdge), 1.0);
 gl_FragColor.rgb += linearToOutputTexel(groundShine).rgb;"""
 
 /** `LAND_GLOW`, defined for the lands whose palette has a light along the horizon ([LandGrade.glow]). */
-private val LANDS_WITH_GLOW: String = VistaLook.LANDS.filter { LandGrade.of(it).glowBright > 0.0 }
+private val LANDS_WITH_GLOW: String = VistaLook.LANDS.filter { it.sheet.grade.glowBright > 0.0 }
     .joinToString(separator = " || ", prefix = "#if ", postfix = "\n#define LAND_GLOW\n#endif") { "VISTA == ${it.kind}" }
 
 /**

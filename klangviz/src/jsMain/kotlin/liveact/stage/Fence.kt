@@ -681,7 +681,7 @@ class Fence internal constructor(scene: Scene, toolbox: Toolbox, seed: Int) {
         vistaTime.value = t
 
         // (each in the land's own colour, [LandGrade]: the hour's sky is one for all lands)
-        val own = LandGrade.of(look).of(made)
+        val own = look.sheet.grade.of(made)
 
         vistaMist.set(own.mist.first, own.mist.second, own.mist.third)
         skyLow.set(own.low.first, own.low.second, own.low.third)
@@ -689,9 +689,7 @@ class Fence internal constructor(scene: Scene, toolbox: Toolbox, seed: Int) {
         landGlow.set(own.glow.first, own.glow.second, own.glow.third)
 
         val through = GroundLight.through(open = open, veil = veil)
-        // (the spaceship's deck has its own lights, and no horizon to be lit by)
-        val lit = look in VistaLook.LANDS && look != VistaLook.Spaceship
-        val (gr, gg, gb) = if (lit) GroundLight.of(own) else Triple(0.0, 0.0, 0.0)
+        val (gr, gg, gb) = if (look.sheet.lightsGround) GroundLight.of(own) else Triple(0.0, 0.0, 0.0)
         // (in thick fog the floor before the fence is dark, so the ground seen past the fog's ends is too)
         val clear = 1.0 - veil.coerceIn(0.0, 1.0)
 

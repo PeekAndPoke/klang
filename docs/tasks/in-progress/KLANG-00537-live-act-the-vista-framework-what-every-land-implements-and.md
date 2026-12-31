@@ -1,6 +1,6 @@
 # KLANG-00537: Live act: the vista framework, what every land implements and may change
 
-> **Status (2026-12-16): IDEA.** Topic 4 of the architecture round (KLANG-00534); nothing is decided.
+> **Status (2026-12-31): IN PROGRESS.** way A chosen by the maintainer (2026-12-31), step 1 (the sheet) built, step 2 (the drawing) next
 >
 > **Part of:** KLANG-00447 (Live act: a band on a stage, played by the song)
 
@@ -348,7 +348,8 @@ then a land built when first needed.
 ## The plan checked against the code (2026-12-31)
 
 Asked for by the maintainer: "revisit the plan and check it against the current impl. I threw a lot of ideas at you that might
-change the plan". Read from the code at `2323d4eb8`. Proposed, nothing here is decided yet.
+change the plan". Read from the code at `2323d4eb8`. **Decided (the maintainer, 2026-12-31): "Yes please go with A"**, in the
+steps below.
 
 ### What is settled since the fact sheet
 
@@ -397,7 +398,9 @@ only, and a mistake in one land cannot break another.
 
 ### Steps for A, nothing seen on stage changing
 
-1. The sheet: palette, clouds, ground light and "on the tour" join what is there; the `when`s and maps go.
+1. The sheet: palette, clouds, ground light and "on the tour" join what is there; the `when`s and maps go. **Built 2026-12-31**: `LandSheet` (`commonMain`), read as
+   `VistaLook.sheet`; `VistaLook.TOUR` beside `LANDS`; `LandGrade.of(look)`, the clouds' map and the ground light's exception
+   for space are gone. The lands' shader source is the same text as before.
 2. The drawing: seed, uniforms and what is borrowed handed to every land alike; the air, the shapes at the fence, the wood's
    eyes given by the lands themselves.
 3. The shaders: each land's source in its own programs only, the special light of sea, wood and shadow theatre with it; space gets
@@ -448,3 +451,8 @@ customization (KLANG-00538) has its answer for lands already, the sheet; who els
   keep the fog only behind the fence, but need a way for a soft transition at the edges of the fence"). The fact
   sheet above is as of its date: `goneInThickFog` is gone since, the land is worked out in thick fog too.
 - 2026-12-31: the plan checked against the code and the ideas since; three ways and the steps proposed, waiting for the maintainer.
+- 2026-12-31: IN PROGRESS. way A chosen by the maintainer (2026-12-31), step 1 (the sheet) being built
+- 2026-12-31: step 1 built and reviewed (one round, clean; its small findings taken in: what differs from land to land has no
+  default, so a new land does not compile before it is decided; a land not on the tour that waits gives way to the tour's first).
+  Eight lands from the front and the stadium, before against after: 14 of 16 pictures the same to the pixel, two differ in the
+  audience's lights alone, less than two pictures of one build do.

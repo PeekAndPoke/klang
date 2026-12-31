@@ -74,7 +74,7 @@ Everything the band casts on the back: the ghosts, the band's shade, Sirene's ey
   two meshes by `farMerged` (the statue's ruins, the pyramids), and the statue's figure, a paper
   cut in two flat tones (`StatueCut`, traced by `tools/cut/trace.py`)). Space has no things: its pass
   draws it
-  whole. A new land: its kind in `VistaLook`; its pass in a piece of its own,
+  whole. A new land: its sheet (`stage/LandSheet.kt`: everything others read about it), its line in `VistaLook`; its pass in a piece of its own,
   `stage/_vista_<land>.kt` (`VISTA_<LAND>_GLSL`), put into `VISTA_GLSL` before the switch, and its branch in `vLand`
   (`VISTA_SWITCH_GLSL`); its file with its `FarLand`, listed in `FarScene`. `jsTest/.../VistaSourceSpec.kt` checks
   that every land has its branch, that the function it calls is defined before it, and that nothing is defined twice.
@@ -117,8 +117,8 @@ Everything the band casts on the back: the ghosts, the band's shade, Sirene's ey
   blossoms (`GRASS_FRAGMENT`, how many: `FLOWERS`), farther off tufts and flecks in the ground, laid out by angle and the
   logarithm of the distance so that they stand up instead of lying in stripes. The petals dance (`DANCE_GLSL`): a few whirls
   at a time that rise, wander and die down, all from the show's time. `BROOK` turns the brook off.
-- A land's palette (`stage/LandGrade.kt`, 2026-12-29; the rules in `ref/style.md`): the hour's sky is one warm grey for
-  all lands. `LandGrade.of(look).of(sky)` makes the land's own of it (`LandSky`): the mist, the low and the high sky on
+- A land's palette (`LandSheet.grade`, a `stage/LandGrade.kt`, 2026-12-29; the rules in `ref/style.md`): the hour's sky is one warm grey for
+  all lands. `look.sheet.grade.of(sky)` makes the land's own of it (`LandSky`): the mist, the low and the high sky on
   the cool side, and the light along the horizon on the warm side (`uLandGlow`), as warm as the hour lets it be; a
   bright hour is held back (`calm`), and where the stage as made has no sky, the land has a dusk of its own (`dusk`).
   `Fence.vista` hands them to the shared uniforms. In the shaders `LAND_GLOW` is defined for the lands with a glow:
@@ -144,7 +144,7 @@ Everything the band casts on the back: the ghosts, the band's shade, Sirene's ey
   air go into it). Its see-through things have an order: the shapes, then the lights (`renderOrder`).
 - The lands' skies have clouds (KLANG-00567, `_sky_clouds.kt`): one picture painted once (`SkyClouds`: billows, wisps,
   the sun's light on them), laid on a flat ceiling over the land and drifting by the show's time (`vSkyClouds`, two
-  reads a pixel above the horizon, the forest's far conifers too; `CLOUDS_BY_LAND` says how many each land has;
+  reads a pixel above the horizon, the forest's far conifers too; `LandSheet.clouds` says how many each land has;
   space and the shadow theatre none; the
   water mirrors the sky without them).
 - The forest's trees round the audience wave slightly in the wind (`Around.WIND_GLSL`: a lean that grows with the
@@ -208,7 +208,10 @@ Everything the band casts on the back: the ghosts, the band's shade, Sirene's ey
 - `stage/ShadowSilhouette.kt`: the band's shadow by the front lamp on the surface, made once a frame in the lamp's
   view before the surface draws (`Fence`'s `onBeforeRender`): crisp for the land's shade, softened
   (edge and aura) only while the ghosts show. The surface reads it with one look each.
-- `stage/VistaLook.kt`: the lands (`VistaLook`), what each offers, the fog (`VistaVeil`), the timings (`Vista`).
+- `stage/LandSheet.kt`: a land's sheet, every fact about it that others read (what it offers, its surroundings, the aisles'
+  lights, the floor's edge, palette, clouds, light on the ground, whether it is on the tour); shared code asks
+  `VistaLook.sheet` and names no land for them.
+- `stage/VistaLook.kt`: the lands (`VistaLook`), the fog (`VistaVeil`), the timings (`Vista`).
 
 ## What it costs
 

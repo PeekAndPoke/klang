@@ -62,8 +62,8 @@ class VistaSpec : StringSpec({
 
     "space is on the tour, last, and has no surrounding of its own" {
         VistaLook.of(Switches.parse("?vista=ship")) shouldBe VistaLook.Spaceship
-        VistaLook.LANDS.last() shouldBe VistaLook.Spaceship
-        VistaLook.Spaceship.around shouldBe null
+        VistaLook.TOUR.last() shouldBe VistaLook.Spaceship
+        VistaLook.Spaceship.sheet.around shouldBe null
     }
 
     "the wall opens evenly in six seconds and closes as evenly, never past open or closed" {
@@ -164,13 +164,40 @@ class VistaSpec : StringSpec({
         tour.shown shouldBe VistaLook.Peaks
         tour.changing shouldBe false
         // seen through thin fog, then hidden: the next, and after the last the first again
-        val nexts = VistaLook.LANDS.drop(2) + VistaLook.LANDS.first()
+        val nexts = VistaLook.TOUR.drop(2) + VistaLook.TOUR.first()
 
         for (next in nexts) {
             tour.passOn()
             tour.shown shouldBe next
             tour.open shouldBe 1.0
         }
+    }
+
+    "a land not on the tour is shown when it is chosen, and the tour goes from it to its own first land" {
+        val tour = VistaOpening(lands = listOf(VistaLook.Peaks, VistaLook.Desert))
+
+        tour.follow(chosen = VistaLook.Ocean, dt = 0.016) shouldBe 1.0
+        tour.shown shouldBe VistaLook.Ocean
+        // toured from there: the wall closes over the sea, whatever the fog, then opens onto the tour's first
+        tour.follow(chosen = VistaLook.Tour, dt = Vista.OPENING) shouldBe 0.0
+        tour.shown shouldBe VistaLook.Ocean
+        tour.follow(chosen = VistaLook.Tour, dt = Vista.OPENING) shouldBe 1.0
+        tour.shown shouldBe VistaLook.Peaks
+
+        // and from there only through the tour's own lands
+        for (next in listOf(VistaLook.Desert, VistaLook.Peaks)) {
+            tour.passOn()
+            tour.shown shouldBe next
+        }
+
+        // chosen and left for the tour again before the wall has shut: it never comes
+        tour.passOn()
+        tour.shown shouldBe VistaLook.Desert
+        tour.follow(chosen = VistaLook.Ocean, dt = 3.0)
+        tour.waiting shouldBe VistaLook.Ocean
+        tour.follow(chosen = VistaLook.Tour, dt = 3.0) shouldBe 0.0
+        tour.follow(chosen = VistaLook.Tour, dt = 3.0)
+        tour.shown shouldBe VistaLook.Peaks
     }
 
     "a land chosen while another is open: the wall closes over it, the land changes once it is shut, the wall opens" {
@@ -309,12 +336,12 @@ class VistaSpec : StringSpec({
     }
 
     "each land has the surrounding that belongs to it; the wall and the tour none" {
-        VistaLook.Woods.around shouldBe Surrounding.Forest
-        VistaLook.Ruins.around shouldBe Surrounding.Ruins
-        VistaLook.Ocean.around shouldBe Surrounding.Stones
-        VistaLook.Peaks.around shouldBe Surrounding.Stones
-        VistaLook.Wall.around shouldBe null
-        VistaLook.Tour.around shouldBe null
+        VistaLook.Woods.sheet.around shouldBe Surrounding.Forest
+        VistaLook.Ruins.sheet.around shouldBe Surrounding.Ruins
+        VistaLook.Ocean.sheet.around shouldBe Surrounding.Stones
+        VistaLook.Peaks.sheet.around shouldBe Surrounding.Stones
+        VistaLook.Wall.sheet.around shouldBe null
+        VistaLook.Tour.sheet.around shouldBe null
     }
 
     "the surrounding never changes in one frame: the one standing fades out, then the next fades in" {
@@ -351,12 +378,12 @@ class VistaSpec : StringSpec({
     }
 
     "on the space ship crystals glow at the aisles, in blue; every other land keeps its fire (KLANG-00526)" {
-        VistaLook.Spaceship.lights shouldBe TheatreLights.BlueCrystals
-        VistaLook.Spaceship.lights.crystals shouldBe Triple(0.35, 0.65, 1.0)
+        VistaLook.Spaceship.sheet.lights shouldBe TheatreLights.BlueCrystals
+        VistaLook.Spaceship.sheet.lights.crystals shouldBe Triple(0.35, 0.65, 1.0)
 
         for (look in VistaLook.entries.filter { it != VistaLook.Spaceship }) {
             withClue(look) {
-                look.lights shouldBe TheatreLights.Fire
+                look.sheet.lights shouldBe TheatreLights.Fire
             }
         }
 

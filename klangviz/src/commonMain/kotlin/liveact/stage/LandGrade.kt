@@ -19,7 +19,7 @@ data class LandSky(
 )
 
 /**
- * A land's palette (`klangviz/ref/style.md`, "Colour makes the depth"): two main colours, one cool and one warm, which
+ * A land's palette ([LandSheet.grade]; `klangviz/ref/style.md`, "Colour makes the depth"): two main colours, one cool and one warm, which
  * meet at the horizon. The hour's sky is one for all lands, a warm grey, and a land that takes it as it is looks black
  * and white; so [of] turns it into the land's own, each part about as bright as the hour made it:
  * - [mist], [low], [high]: the cool side, the haze between the things, the sky over the horizon and straight up;
@@ -107,96 +107,7 @@ data class LandGrade(
         const val DUSK_LOW = 0.085
         const val DUSK_HIGH = 0.022
 
-        /** A land that takes the hour's sky as it is. */
+        /** The hour's sky as it is: the closed wall, the tour and space (no air, no haze). */
         val none = LandGrade()
-
-        /** The sea: deep teal and amber. */
-        private val ocean = LandGrade(
-            mist = Tone(red = 0.42, green = 1.00, blue = 1.05, share = 0.75),
-            low = Tone(red = 0.36, green = 0.98, blue = 1.10, share = 0.9),
-            high = Tone(red = 0.10, green = 0.72, blue = 1.15, share = 1.0),
-            glow = Tone(red = 2.30, green = 1.02, blue = 0.26, share = 1.0),
-            glowBright = 2.6,
-            dusk = 1.0,
-            calm = 2.6,
-        )
-
-        /** The peaks: cold blue and copper. */
-        private val peaks = LandGrade(
-            mist = Tone(red = 0.55, green = 0.92, blue = 1.50, share = 0.75),
-            low = Tone(red = 0.50, green = 0.85, blue = 1.70, share = 0.85),
-            high = Tone(red = 0.16, green = 0.55, blue = 1.90, share = 1.0),
-            glow = Tone(red = 2.35, green = 0.98, blue = 0.27, share = 1.0),
-            glowBright = 3.0,
-            dusk = 1.0,
-            calm = 2.6,
-        )
-
-        /** The forest: blue green and rust; its glow low and weak, a fire behind the mist more than a sky. */
-        private val woods = LandGrade(
-            mist = Tone(red = 0.44, green = 1.02, blue = 1.10, share = 0.9),
-            low = Tone(red = 0.38, green = 1.00, blue = 1.10, share = 0.95),
-            high = Tone(red = 0.15, green = 0.80, blue = 1.15, share = 1.0),
-            glow = Tone(red = 1.75, green = 1.00, blue = 0.55, share = 0.75),
-            glowBright = 0.95,
-            dusk = 0.6,
-            calm = 2.6,
-        )
-
-        /** The ruins: night blue and a late orange. */
-        private val ruins = LandGrade(
-            mist = Tone(red = 0.55, green = 0.85, blue = 1.50, share = 0.75),
-            low = Tone(red = 0.45, green = 0.75, blue = 1.70, share = 0.9),
-            high = Tone(red = 0.14, green = 0.45, blue = 1.90, share = 1.0),
-            glow = Tone(red = 2.30, green = 0.92, blue = 0.30, share = 0.95),
-            glowBright = 2.4,
-            dusk = 0.9,
-            calm = 2.6,
-        )
-
-        /** The desert: dusty violet and ochre; its mist stays the hour's own warm dust, since its dunes fade into it. */
-        private val desert = LandGrade(
-            low = Tone(red = 0.90, green = 0.78, blue = 1.40, share = 0.75),
-            high = Tone(red = 0.34, green = 0.46, blue = 1.90, share = 1.0),
-            glow = Tone(red = 1.80, green = 1.05, blue = 0.45, share = 0.9),
-            glowBright = 2.2,
-            dusk = 0.8,
-            calm = 2.0,
-        )
-
-        /**
-         * The shadow theatre: cold at every hour ("Basically a mirror of the theater behind the fence, but with cold
-         * colors"). Its mist and its sky took the day's warm beige, and the cold was gone.
-         */
-        private val shadowTheatre = LandGrade(
-            mist = Tone(red = 0.50, green = 0.90, blue = 1.70, share = 0.85),
-            low = Tone(red = 0.42, green = 0.88, blue = 1.90, share = 0.9),
-            high = Tone(red = 0.62, green = 0.60, blue = 2.10, share = 1.0),
-            glow = Tone(red = 0.52, green = 1.00, blue = 1.45, share = 1.0),
-            glowBright = 1.5,
-        )
-
-        /** The garden: a deep blue green evening and a rose light, the blossom's own colour. */
-        private val garden = LandGrade(
-            mist = Tone(red = 0.60, green = 0.86, blue = 0.92, share = 0.95),
-            low = Tone(red = 0.42, green = 0.88, blue = 1.02, share = 1.0),
-            high = Tone(red = 0.06, green = 0.60, blue = 1.05, share = 1.0),
-            glow = Tone(red = 2.30, green = 1.08, blue = 0.70, share = 1.0),
-            glowBright = 2.2,
-            dusk = 0.9,
-            calm = 2.1,
-        )
-
-        /** The grade of the land [look]; the closed wall, the tour and space (no air, no haze) have none. */
-        fun of(look: VistaLook): LandGrade = when (look) {
-            VistaLook.Ocean -> ocean
-            VistaLook.Peaks -> peaks
-            VistaLook.Woods -> woods
-            VistaLook.Ruins -> ruins
-            VistaLook.Desert -> desert
-            VistaLook.ShadowTheatre -> shadowTheatre
-            VistaLook.Garden -> garden
-            VistaLook.Wall, VistaLook.Spaceship, VistaLook.Tour -> none
-        }
     }
 }

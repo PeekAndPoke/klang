@@ -66,8 +66,8 @@ gates the band's shadows), `ref/style.md` (how it is meant to look: the rings, t
   are triangles lit as bodies by the light over the horizon, in flat planes (`vPeakFace`, `vHewn`), the river on a flat valley floor; the
   desert's dunes a lifted mesh in sediment bands (`ref/scenery.md`). One program per land by a `VISTA` define, none
   for the closed wall, all compiled ahead (`Fence.warm`, KLANG-00515). They are the dearest thing on the screen. A new
-  land: its kind, its piece (`_vista_<land>.kt`) and its branch in `vLand`, its file, `FarScene`'s list.
-- **What burns at the aisles** (KLANG-00526): the land says it (`VistaLook.lights`, `TheatreLights`): fire, or on the
+  land: its sheet (`LandSheet`), its line in `VistaLook`, its piece (`_vista_<land>.kt`) and its branch in `vLand`, its file, `FarScene`'s list.
+- **What burns at the aisles** (KLANG-00526): the land says it (`LandSheet.lights`, `TheatreLights`): fire, or on the
   space ship blue crystals, whose light the stone, the walls and the water take on (`LIGHTS_GLSL`); the pond there is
   black glass over the ship's depth. The fires stand before the fence, where no fog hides a change, so it is eased
   over 2 s of the show's time (`TheatreLightsFade`); the wall closed has fire.
@@ -161,8 +161,8 @@ gates the band's shadows), `ref/style.md` (how it is meant to look: the rings, t
 ## Open threads
 
 - **The architecture round** (KLANG-00534, the agenda and where it stands): the foundation is built (but for the smooth
-  clock, KLANG-00542). The world is next, the lands' framework first (KLANG-00537): the plan is checked against the code of
-  2026-12-31, three ways wait for the maintainer's choice.
+  clock, KLANG-00542). The world is next, the lands' framework first (KLANG-00537): each land in two halves, its sheet
+  (built) and its drawing (step 2, next).
 - KLANG-00516: the far scene, the wood's cards and every land in one shape (steps 1, 2, 4) are built; the Mac mini's
   numbers next. Step 3 (the farthest trees in a skybox) waits for them. KLANG-00515's steps 2 and 3 are taken over by
   it. KLANG-00519, the desert: its dunes still read pale from the stage in the haze.
@@ -186,6 +186,8 @@ gates the band's shadows), `ref/style.md` (how it is meant to look: the rings, t
 
 ## History
 
+- 2026-12-31: a land's sheet (`LandSheet`, step 1 of the lands' framework, KLANG-00537): every fact about a land that others read
+  in one place; the `when`s and the clouds' map are gone.
 - 2026-12-31: the band moves with how much it plays: deeper nods, an accent where a passage begins, the guitarists hunch over and
   look at their hand (KLANG-00579); blossoms no longer cut at the brook (KLANG-00576).
 - 2026-12-31: the Dead Woods' old trees grown as one piece: boughs out of the trunk, roots out of the foot (KLANG-00577).

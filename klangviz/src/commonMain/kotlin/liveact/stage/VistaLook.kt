@@ -9,40 +9,38 @@ import io.peekandpoke.klang.viz.liveact.Follower
 import io.peekandpoke.klang.viz.liveact.Switch
 import io.peekandpoke.klang.viz.liveact.Switches
 import io.peekandpoke.klang.viz.liveact.lights.SkyColors
-import io.peekandpoke.klang.viz.liveact.theatre.TheatreLights
 
 /**
  * What lies behind the fence (`?vista=ocean`, [Switch.Vista], KLANG-00509): the dark surface behind the band as made
  * ([Wall]), or the surface opened into a land seen in depth, in mist ([Ocean], [Peaks], [Woods], [Ruins]; the
  * maintainer, 2026-12-11: "The 'wall' behind the fence could turn transparent to show the scenery"), or into [Spaceship],
  * or each land in turn ([Tour], the new look's). [word] is its name in the address, [kind] its number in the shader (0
- * the wall; the tour has none, it shows one land at a time). [around]: the surrounding round the audience that belongs
- * to the land (the maintainer, 2026-12-11: "the surroundings left and right needing to become one with the vista"): its
- * trees for the forest, its ruined theatre for the ruins, standing stones on the cliffs and the heights; none for the wall,
- * the spaceship and the tour.
+ * the wall; the tour has none, it shows one land at a time), [sheet] every other fact about it that others read, the
+ * surrounding round the audience that belongs to it among them (the maintainer, 2026-12-11: "the surroundings left and
+ * right needing to become one with the vista").
  *
  * The eight lands have one name each, used everywhere (the maintainer, 2026-12-29: "we need a common naming of the
  * vistas"): the Ocean, the Peaks, the Dead Woods, the Ruins, the Desert, the Garden, the Shadow Theatre, the Spaceship; the
  * table is in `klangviz/ref/scenery.md`. Older notes say the sea, the forest, the abbey, the twin, space.
  */
-enum class VistaLook(val word: String, val kind: Int, val around: Surrounding?) {
+enum class VistaLook(val word: String, val kind: Int, val sheet: LandSheet) {
     /** The dark surface as made. */
-    Wall("wall", 0, null),
+    Wall("wall", 0, LandSheet.none),
 
     /**
      * A sea all round beyond a little shore, a path of light on it under the moon, stacks, an arch and headlands of
      * layered stone worn by the sea, a lighthouse turning its beam on the left headland (KLANG-00528).
      */
-    Ocean("ocean", 1, Surrounding.Stones),
+    Ocean("ocean", 1, LandSheet.ocean),
 
     /** Ridge behind ridge of mountains, paler the farther, a sea of cloud in the valleys. */
-    Peaks("peaks", 2, Surrounding.Stones),
+    Peaks("peaks", 2, LandSheet.peaks),
 
     /** Tall bare trunks in a misty wood, rank behind rank, light falling in shafts. */
-    Woods("woods", 3, Surrounding.Forest),
+    Woods("woods", 3, LandSheet.woods),
 
     /** What is left of a very old Roman theatre, claimed back by the meadow. */
-    Ruins("ruins", 4, Surrounding.Ruins),
+    Ruins("ruins", 4, LandSheet.ruins),
 
     /**
      * Space all round, through the glass of a dome: indigo gas with a band of gold dust, stars, a white dwarf beside
@@ -55,7 +53,7 @@ enum class VistaLook(val word: String, val kind: Int, val around: Surrounding?) 
      * [Tour] last (the maintainer, 2026-12-14: "add the spaceship to the vistas by default"; until then it was left out
      * as another world, not a land on this one).
      */
-    Spaceship("ship", 5, null),
+    Spaceship("ship", 5, LandSheet.spaceship),
 
     /**
      * The desert (KLANG-00519, a first rough land): dunes behind each other, paler the farther, and far off behind the
@@ -63,7 +61,7 @@ enum class VistaLook(val word: String, val kind: Int, val around: Surrounding?) 
      * 2026-12-13: "the desert and giant statue vista would need a statue 1km far away or so which should also be
      * lit"); standing stones round the audience. On the [Tour] before space.
      */
-    Desert("desert", 6, Surrounding.Stones),
+    Desert("desert", 6, LandSheet.desert),
 
     /**
      * The shadow theatre (KLANG-00565; the maintainer, 2026-12-19: "a mirror of the theater behind the fence, but
@@ -74,63 +72,31 @@ enum class VistaLook(val word: String, val kind: Int, val around: Surrounding?) 
      * behind its rim dark firs, two hills in the mist and a cold moon. Nothing of its own round the
      * audience. On the [Tour] after the desert, before space.
      */
-    ShadowTheatre("shadow", 7, null),
+    ShadowTheatre("shadow", 7, LandSheet.shadowTheatre),
 
     /**
      * The garden (KLANG-00576), the desert's counterpart (the maintainer, 2026-12-30: "the opposite is a blossoming garden where
      * the heroine is a kind woman / mother statue"): she stands where the warrior stands, as tall, in a blossoming meadow, a
      * brook from her feet, his broken temple whole; standing stones round the audience, as there. On the [Tour] right after the desert.
      */
-    Garden("garden", 8, Surrounding.Stones),
+    Garden("garden", 8, LandSheet.garden),
 
     /**
-     * Each land in turn ([LANDS]), the next whenever the fog stood thick before one that was seen (the maintainer,
+     * Each land in turn ([TOUR]), the next whenever the fog stood thick before one that was seen (the maintainer,
      * 2026-12-11: "Can we fade between them or swap them when the stage backdrop turn opaque?"); the change itself
      * passes through the closed wall (the maintainer, 2026-12-19: "Yes move through the default world").
      */
-    Tour("tour", -1, null);
-
-    /**
-     * What this scenery offers ([SceneryOffers], the [SceneryManager] goes by it): space no screen for the band's
-     * shadows and the ghosts (nothing opaque stands in the void, and the fog never comes in over it), no fence (its
-     * fine lit wires looked like aliasing as the camera turned, the maintainer, 2026-12-13) and nothing round the
-     * audience; everything else all of it (a land's fog thickens into the screen; the tour is each of its lands in
-     * turn).
-     */
-    val offers: SceneryOffers
-        get() = when (this) {
-            Spaceship -> SceneryOffers(screen = false, fence = false, surroundings = false)
-            Wall, Ocean, Peaks, Woods, Ruins, Desert, ShadowTheatre, Garden, Tour -> SceneryOffers.ALL
-        }
-
-    /**
-     * What burns at the theatre's aisles while this land is shown ([TheatreLights], KLANG-00526): glowing crystals on
-     * the space ship (no open fire there), fire everywhere else.
-     */
-    val lights: TheatreLights
-        get() = when (this) {
-            Spaceship -> TheatreLights.BlueCrystals
-            Wall, Ocean, Peaks, Woods, Ruins, Desert, ShadowTheatre, Garden, Tour -> TheatreLights.Fire
-        }
-
-    /**
-     * Which edge the theatre's floor has while this land is open (the stage's `FLOOR_EDGE_GLSL` draws them): 0 the
-     * plateau as made (the shadow theatre stands on it), 1 the cliff over the sea, 2 the dark surface close behind
-     * the fence.
-     */
-    val floorEdge: Double
-        get() = when (this) {
-            Ocean -> 1.0
-            Peaks, Woods, Ruins, Spaceship, Desert, Garden -> 2.0
-            Wall, ShadowTheatre, Tour -> 0.0
-        }
+    Tour("tour", -1, LandSheet.none);
 
     companion object {
         /**
-         * The lands, in the order the [Tour] shows them; each drawn all round the theatre, by the far scene (KLANG-00516:
+         * The lands, each drawn all round the theatre, by the far scene (KLANG-00516:
          * the ruins too since step 4, until then painted behind the fence only).
          */
         val LANDS = listOf(Ocean, Peaks, Woods, Ruins, Desert, Garden, ShadowTheatre, Spaceship)
+
+        /** The lands the [Tour] shows ([LandSheet.onTour]), in the order it shows them, that of [LANDS]. */
+        val TOUR = LANDS.filter { it.sheet.onTour }
 
         /** The words the lands had in the address until 2026-12-29: old links still open their land. */
         private val OLD_WORDS = mapOf("sea" to Ocean, "forest" to Woods, "abbey" to Ruins, "twin" to ShadowTheatre, "space" to Spaceship)
@@ -154,8 +120,10 @@ enum class VistaLook(val word: String, val kind: Int, val around: Surrounding?) 
  *
  * A [Follower]: a settling frame forgets the way it came (the land shown, the tour's lands seen) and takes the first
  * frame's state anew, as a page opened at that moment does; so the tour begins with its first land again.
+ *
+ * @param lands the lands the tour shows, in its order
  */
-class VistaOpening : Follower {
+class VistaOpening(private val lands: List<VistaLook> = VistaLook.TOUR) : Follower {
     /** How far the wall is open, 0 (closed) to 1; below 0 before the first frame. */
     var open: Double = -1.0
         private set
@@ -268,17 +236,17 @@ class VistaOpening : Follower {
     private fun tour(veil: Double, first: Boolean, shadows: Double) {
         val waits = waiting
 
-        if (shown !in VistaLook.LANDS) {
-            // from the wall (the one land not on the tour): to its first, once the wall is closed where one is seen
-            toward(land = VistaLook.LANDS[0], first = first)
+        if (shown !in lands) {
+            // from the wall, or a land not on the tour: to its first, once the wall is closed where one is seen
+            toward(land = lands[0], first = first)
 
-            if (shown !in VistaLook.LANDS) {
+            if (shown !in lands) {
                 return
             }
         } else if (waits != null) {
             // the next land waiting (or a land chosen while one was seen, which the tour now goes on from): it comes
-            // once the wall is closed
-            toward(land = waits, first = first)
+            // once the wall is closed; one not on the tour gives way to the tour's first
+            toward(land = if (waits in lands) waits else lands[0], first = first)
 
             return
         }
@@ -296,9 +264,9 @@ class VistaOpening : Follower {
             calm = true
         }
 
-        val next = VistaLook.LANDS[(VistaLook.LANDS.indexOf(shown) + 1) % VistaLook.LANDS.size]
+        val next = lands[(lands.indexOf(shown) + 1) % lands.size]
 
-        if (calm && wished && !shown.offers.screen) {
+        if (calm && wished && !shown.sheet.offers.screen) {
             waiting = next
 
             return
@@ -432,7 +400,7 @@ object Vista {
 
 /**
  * Which surrounding stands round the audience, frame by frame, where the land behind the fence asks for its own
- * ([VistaLook.around]): a new one never comes in one frame. The one standing fades out over [Vista.SWAP_FADE] seconds,
+ * ([LandSheet.around]): a new one never comes in one frame. The one standing fades out over [Vista.SWAP_FADE] seconds,
  * then the wanted one fades in as long. [shown]: the one standing; [share]: how far it is there (0 to 1), to be
  * multiplied into its presence. A [Follower]: on its first frame, and on a settling one, the wanted one stands in
  * full at once.
