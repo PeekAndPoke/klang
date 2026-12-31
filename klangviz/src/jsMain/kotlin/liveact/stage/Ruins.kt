@@ -6,8 +6,8 @@
 package io.peekandpoke.klang.viz.liveact.stage
 
 import io.peekandpoke.klang.viz.liveact.Three
-import io.peekandpoke.klang.viz.liveact.theatre.Sky
 import io.peekandpoke.klang.viz.liveact.hash01
+import io.peekandpoke.klang.viz.liveact.theatre.Sky
 import io.peekandpoke.klang.viz.liveact.toFixed
 import io.peekandpoke.klang.workshop.threejs.Uniforms
 import io.peekandpoke.klang.workshop.threejs.createBufferGeometry
@@ -46,6 +46,8 @@ import kotlin.math.sqrt
 internal class Ruins(uniforms: Uniforms) : FarLand {
 
     override val look = VistaLook.Ruins
+
+    override val pass = VISTA_RUINS_GLSL
 
     /** The hills all round, [HILLS_R] m out. */
     val hills: Mesh
@@ -118,10 +120,11 @@ internal class Ruins(uniforms: Uniforms) : FarLand {
     /** The light in the meadow's mist, with the shadows the stones and the tree throw in it. */
     override val air = LandAir(
         uniforms = uniforms,
-        place = AirPlace.RUINS,
+        look = look,
+        place = AIR,
         casts = (listOf(stones) + carved).map { mesh ->
             mesh to farMaterial(
-                uniforms = uniforms, look = look, vertex = FAR_VERTEX, fragment = LandAir.SHADE_FRAGMENT, draw = FarDraw.SOLID,
+                uniforms = uniforms, look = look, vertex = FAR_VERTEX, fragment = LandAir.shadeFragment(AIR), draw = FarDraw.SOLID,
             )
         } + (
             tree to farMaterial(
@@ -133,6 +136,50 @@ internal class Ruins(uniforms: Uniforms) : FarLand {
     override val things = listOf(hills, stones, tree, grass, flies) + carved
 
     companion object {
+        /**
+         * The Ruins: the light stands low behind the hills, just over the old theatre's meadow, and the columns and the tree throw
+         * long shadows through the evening mist and over the grass.
+         */
+        val AIR = AirPlace(
+            slope = 0.10,
+            wide = 95.0,
+            top = 36.0,
+            front = -11.0,
+            back = -135.0,
+            shadeX = 100.0,
+            shadeFoot = -15.0,
+            shadeTop = 37.0,
+            texel = 0.09765625,
+            from = 700.0,
+            near = 0.7,
+            // the light comes past the pines and the hills behind the meadow, in a few wide beams
+            gaps = """
+  vec2 sway = across + vec2(0.08 * uVistaTime, 0.0);
+  float gap = 0.7 * vNoise(sway / vec2(5.5, 16.0) + 40.0) + 0.3 * vNoise(sway / vec2(2.2, 7.0) + 90.0);
+  gaps = mix(0.35, 1.0, smoothstep(0.34, 0.62, gap));""",
+            // the columns' and the tree's shadows on the meadow and its grass, none on the theatre's floor
+            ground = """
+    float near = smoothstep(90.0, 55.0, length(p.xz)) * smoothstep(1.0, 8.0, vPastFloor(p.xz, 2.0));
+    k = near > 0.0 ? mix(1.0, mix(0.55, 1.1, airPast(p)), near) : 1.0;""",
+            // ground mist, no higher than the steps in most places, drifting in banks; a thin haze up to the columns' heads
+            thick = """
+  vec2 q = vec2(p.x + 0.45 * uVistaTime + 0.7 * p.y, p.z + 1.3 * p.y);
+  float big = vNoise(q / 24.0);
+  float small = vNoise(vec2(q.x + 0.25 * uVistaTime, q.y - 0.1 * uVistaTime) / 8.0 + 31.0);
+  float bank = smoothstep(0.38, 0.70, 0.66 * big + 0.34 * small) * exp(-p.y / 3.5);
+  float in_ = smoothstep(16.0, 30.0, length(p.xz)) * smoothstep(AIR_HIGH.x, AIR_HIGH.x - 30.0, abs(p.x));
+  in_ *= smoothstep(AIR_LOW.z, AIR_LOW.z + 30.0, p.z) * smoothstep(AIR_HIGH.y, AIR_HIGH.y - 14.0, p.y);
+  thick = in_ * (0.0016 * exp(-p.y / 9.0) + 0.0085 * bank);""",
+            light = """
+  light = uLandGlow * vec3(3.4, 2.7, 2.2) + uSunGlow;
+  mist = uVistaMist;
+  mixed = 0.12;
+  shade = mist * 0.22;""",
+        )
+
+        /** What the ruins' things read the air with ([LandAir.glsl]). */
+        private val AIR_GLSL = LandAir.glsl(AIR)
+
         /** How far out the hills stand, in metres, all round the stage's middle, and how high their card is. */
         const val HILLS_R = 150.0
         private const val HILLS_TOP = 34.0
@@ -327,7 +374,7 @@ internal class Ruins(uniforms: Uniforms) : FarLand {
 ${Fence.SUN_GLOW}
 $VISTA_GLSL
 $LAND_LIT_GLSL
-${LandAir.AIR_GLSL}
+$AIR_GLSL
 varying vec3 vWorld;
 varying vec3 vClipAt;
 varying vec3 vOwn;
@@ -406,7 +453,7 @@ void main() {
 ${Fence.SUN_GLOW}
 $VISTA_GLSL
 ${Around.WIND_GLSL}
-${LandAir.AIR_GLSL}
+$AIR_GLSL
 varying vec3 vWorld;
 varying vec3 vClipAt;
 varying vec3 vOwn;
@@ -467,7 +514,7 @@ $CROWN_GLSL
         val GRASS_FRAGMENT = """
 ${Fence.SUN_GLOW}
 $VISTA_GLSL
-${LandAir.AIR_GLSL}
+$AIR_GLSL
 varying vec3 vWorld;
 varying vec3 vClipAt;
 // blades standing [wide] m apart at [x], [y] m up, [seed] their row's: how high they reach there over [y]
@@ -617,7 +664,7 @@ void main() {
         val HILLS_FRAGMENT = """
 ${Fence.SUN_GLOW}
 $VISTA_GLSL
-${LandAir.AIR_GLSL}
+$AIR_GLSL
 varying vec3 vWorld;
 varying vec3 vClipAt;
 varying vec3 vRing;

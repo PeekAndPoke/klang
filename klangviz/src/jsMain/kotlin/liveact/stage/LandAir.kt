@@ -33,7 +33,7 @@ import kotlin.math.sin
  * throw their shadows through the air. After gfx-playground's `AirLight` (GFX-00064): its scattering, its mist in banks, its
  * shadow looked up and not marched for.
  *
- * The air lies in a box behind the fence ([AIR_GLSL]'s `airWay`; never over the stage nor the audience). For each picture
+ * The air lies in a box behind the fence ([glsl]'s `airWay`; never over the stage nor the audience). For each picture
  * it is worked out ahead, coarsely, in [SLICES] slices along the eye's rays through the box, laid out as tiles of one
  * picture: first each slice's own light and how much it lets through ([parts]), then all of them added up from the eye
  * on ([sums]). Whatever stands in the land reads there the air between the eye and itself (`airOver`). So see-through
@@ -54,9 +54,17 @@ import kotlin.math.sin
  */
 internal class LandAir(
     private val uniforms: Uniforms,
-    private val place: AirPlace,
+    private val look: VistaLook,
+    val place: AirPlace,
     private val casts: List<Pair<Mesh, ShaderMaterial>>,
+    land: String = VISTA_GLSL,
 ) {
+
+    /** What the land's pass reads the air with ([Companion.glsl]). */
+    val glsl: String = glsl(place)
+
+    /** The program that works out each slice ([Companion.partsFragment]). */
+    val partsFragment: String = partsFragment(land = land, place = place)
 
     // (the lands' programs share one set of uniforms: every land's air the same three, holding its own pictures as it is drawn)
     private val shadeRead: Uniform<dynamic> = shared(name = "uAirShade", first = null)
@@ -70,7 +78,7 @@ internal class LandAir(
     private var parts: WebGLRenderTarget? = null
     private var sums: WebGLRenderTarget? = null
 
-    private val partsLook = pass(PARTS_FRAGMENT)
+    private val partsLook = pass(partsFragment)
     private val sumsLook = pass(SUMS_FRAGMENT)
     private val quad = Three.addon.createMesh(Three.addon.createPlaneGeometry(width = 2.0, height = 2.0), partsLook).also {
         it.frustumCulled = false
@@ -205,13 +213,13 @@ internal class LandAir(
 
     private fun pass(fragment: String): ShaderMaterial = Three.addon.createShaderMaterial(jsObject<ShaderMaterialParameters> {
         this.uniforms = this@LandAir.uniforms
-        this.asDynamic()["defines"] = jsObject<dynamic> { this["VISTA"] = place.look.kind }
         vertexShader = FarScene.VERTEX
         fragmentShader = fragment
         depthWrite = false
         depthTest = false
     }).also {
         it.asDynamic().toneMapped = false
+        it.holdLand(look)
     }
 
     private fun made(wide: Int, tall: Int, depth: Boolean): WebGLRenderTarget =
@@ -233,30 +241,25 @@ internal class LandAir(
         const val TILE_WIDE = 200
         const val TILE_HIGH = 112
 
-        /** For a program of any land: whether its land has air, a condition for the shader's `#if`. */
-        val HAS_AIR = AirPlace.ALL.joinToString(" || ") { "VISTA == ${it.look.kind}" }
-
-        /** The numbers of the land's [AirPlace], in GLSL: where its light comes from, its box, its shadow's picture. */
-        private val TOWARD_GLSL = AirPlace.each { it.numbers() }
-
         /** The look with which a solid thing throws its shadow: how far toward the light it stands. */
-        val SHADE_FRAGMENT = """
-$TOWARD_GLSL
+        fun shadeFragment(place: AirPlace): String = """
+${place.numbers()}
 varying vec3 vWorld;
 void main() {
   gl_FragColor = vec4(dot(vWorld, AIR_TO), 0.0, 0.0, 1.0);
 }"""
 
         /**
-         * What reads the air: `airWay` (from where to where the ray from [eye] along [dir] runs through the air, in
-         * metres), `airLit` (how much of the light reaches a place, 0 to 1), `airGround`, `airTo` (the light of the air up to [t] m
+         * What reads the air of [place], its numbers with it: `airWay` (from where to where the ray from
+         * [eye] along [dir] runs through the air, in metres), `airLit` (how much of the light reaches a place, 0 to 1),
+         * `airGround` (what the shadows leave of a ground's light), `airTo` (the light of the air up to [t] m
          * along a ray, and what it lets through), `airOver` (a thing's premultiplied light [c] with the air before it).
          * [clip]: where on the picture, -1 to 1; `airOver`'s is undivided, `gl_Position.xyw`.
          */
-        val AIR_GLSL = """
+        fun glsl(place: AirPlace): String = """
 uniform sampler2D uAirShade, uAirSums;
 uniform float uAirThere;
-$TOWARD_GLSL
+${place.numbers()}
 const float AIR_SPREAD = 1.35;
 
 vec2 airWay(vec3 eye, vec3 dir) {
@@ -288,7 +291,7 @@ float airPast(vec3 p) {
 float airLit(vec3 p) {
   float gaps = 1.0;
   vec2 across = vec2(-p.x, -p.y * AIR_TO.z + p.z * AIR_TO.y);
-${AirPlace.each { it.gaps }}
+${place.gaps.trim('\n')}
   return airPast(p) * gaps;
 }
 
@@ -296,7 +299,7 @@ ${AirPlace.each { it.gaps }}
 float airGround(vec3 p) {
   float k = 1.0;
   if (uAirThere > 0.5) {
-${AirPlace.each { it.ground }}
+${place.ground.trim('\n')}
   }
   return k;
 }
@@ -336,11 +339,11 @@ int airTile(out ivec2 inTile) {
   return tile.y * $COLUMNS + tile.x;
 }"""
 
-        /** Each slice alone: the light it scatters to the eye, and what it lets through. */
-        val PARTS_FRAGMENT = """
+        /** Each slice alone: the light it scatters to the eye, and what it lets through; [land]: the land's code [place]'s pieces use. */
+        fun partsFragment(land: String, place: AirPlace): String = """
 ${Fence.SUN_GLOW}
-$VISTA_GLSL
-$AIR_GLSL
+$land
+${glsl(place)}
 $TILE_GLSL
 
 // the mist sends most of the light on nearly straight ahead: the beams are bright toward the light
@@ -351,7 +354,7 @@ float airPhase(float c, float g) {
 // how thick the air is, for each metre: a thin haze, and banks that drift
 float airThick(vec3 p) {
   float thick = 0.0;
-${AirPlace.each { it.thick }}
+${place.thick.trim('\n')}
   return thick;
 }
 
@@ -374,7 +377,7 @@ void main() {
   vec3 mist = vec3(0.0);
   vec3 shade = vec3(0.0);
   float mixed = 0.0;
-${AirPlace.each { it.light }}
+${place.light.trim('\n')}
   // (a part of it in the mist's own colour, as bright: all in the land's glow the beams lay on the land and not in it)
   const vec3 seen = vec3(0.3, 0.55, 0.15);
   light = mix(light, mist * dot(light, seen) / max(dot(mist, seen), 1e-4), mixed);

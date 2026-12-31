@@ -55,8 +55,6 @@ internal class PlaceBand(scene: Scene, uniforms: Uniforms) {
 
         material = Three.addon.createShaderMaterial(jsObject<ShaderMaterialParameters> {
             this.uniforms = uniforms
-            // (the land the program holds, [program]; the bindings name no defines)
-            this.asDynamic()["defines"] = jsObject<dynamic> { this["VISTA"] = 0 }
             vertexShader = VERTEX
             fragmentShader = FRAGMENT
             transparent = true
@@ -79,10 +77,9 @@ internal class PlaceBand(scene: Scene, uniforms: Uniforms) {
         mesh.visible = share > 0.0
     }
 
-    /** Takes the program of the land of kind [kind] ([VistaLook.kind]; 0: none): only that land's code in it. */
-    fun program(kind: Int) {
-        material.asDynamic().defines["VISTA"] = kind
-        material.needsUpdate = true
+    /** Takes the program for the sky of the land [look] ([holdLand]). */
+    fun program(look: VistaLook) {
+        material.holdLand(look)
     }
 
     /**

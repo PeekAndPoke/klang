@@ -57,16 +57,15 @@ gates the band's shadows), `ref/style.md` (how it is meant to look: the rings, t
 - **The lands** (the vistas: the Ocean, the Peaks, the Dead Woods, the Ruins, the Desert, the Garden, the Shadow Theatre, the
   Spaceship; names in `ref/scenery.md`) are drawn once for each picture the stage is drawn into, by the far scene (`stage/FarScene.kt`, KLANG-00516), with a depth of its own (2 m to 50 km); the opened
   back wall (`stage/Fence.kt`) and the band round the audience (`stage/PlaceBand.kt`) read it. Every land in one shape
-  (step 4, `stage/FarLand.kt`): the pass draws what has no outline (sky, ground, water, deck: `vLand` in `VISTA_GLSL`,
-  put together in `stage/_vista_painting.kt` from the shared head, one piece per land beside it in
-  `_vista_<land>.kt`, and the switch; KLANG-00550), each land's `FarLand` (one file each: `Ocean`, `Peaks`, `Woods`, `Ruins`, `Desert`, `Garden`, `ShadowTheatre`; space
-  has none) adds its things: outline cards laid far to near (`FarDraw.OVER`, mostly on `FarRing`s round the stage) and
+  (step 4, `stage/FarLand.kt`): the pass draws what has no outline (ground, water, deck: `FarLand.pass`; the shared head
+  `VISTA_GLSL` in `stage/_vista_painting.kt` names no land, a land's own code stands in its own programs only, KLANG-00546), each land's
+  `FarLand` (one file each: `Ocean`, `Peaks`, `Woods`, `Ruins`, `Desert`, `Garden`, `ShadowTheatre`, `Spaceship`) adds its things: outline cards laid far to near (`FarDraw.OVER`, mostly on `FarRing`s round the stage) and
   solid meshes with depth and live light (`FarDraw.SOLID`: the peaks' ground, the desert's sand and statue, the sea's
   shore and its crags, `SeaRocks`, KLANG-00528). The peaks
   are triangles lit as bodies by the light over the horizon, in flat planes (`vPeakFace`, `vHewn`), the river on a flat valley floor; the
-  desert's dunes a lifted mesh in sediment bands (`ref/scenery.md`). One program per land by a `VISTA` define, none
-  for the closed wall, all compiled ahead (`Fence.warm`, KLANG-00515). They are the dearest thing on the screen. A new
-  land: its sheet (`LandSheet`), its line in `VistaLook`, its piece (`_vista_<land>.kt`) and its branch in `vLand`, its file, `FarScene`'s list.
+  desert's dunes a lifted mesh in sediment bands (`ref/scenery.md`). One program per land, what differs in the sky as
+  defines from its sheet (`holdLand`), all compiled ahead (`Fence.warm`, KLANG-00515). They are the dearest thing on the screen. A new
+  land: its sheet (`LandSheet`), its line in `VistaLook`, its file with its `FarLand`, `FarScene`'s list.
 - **What burns at the aisles** (KLANG-00526): the land says it (`LandSheet.lights`, `TheatreLights`): fire, or on the
   space ship blue crystals, whose light the stone, the walls and the water take on (`LIGHTS_GLSL`); the pond there is
   black glass over the ship's depth. The fires stand before the fence, where no fog hides a change, so it is eased
@@ -188,7 +187,7 @@ gates the band's shadows), `ref/style.md` (how it is meant to look: the rings, t
 
 - 2026-12-31: a land's sheet (`LandSheet`, step 1 of the lands' framework, KLANG-00537): every fact about a land that others read
   in one place; the `when`s and the clouds' map are gone. Step 2: a land gives its own air (`FarLand.air`), its crags (on the
-  sheet), the wood its eyes.
+  sheet), the wood its eyes. Step 3: a land's shader code in its own programs only, no land numbers, space a `FarLand` (KLANG-00546).
 - 2026-12-31: the band moves with how much it plays: deeper nods, an accent where a passage begins, the guitarists hunch over and
   look at their hand (KLANG-00579); blossoms no longer cut at the brook (KLANG-00576).
 - 2026-12-31: the Dead Woods' old trees grown as one piece: boughs out of the trunk, roots out of the foot (KLANG-00577).

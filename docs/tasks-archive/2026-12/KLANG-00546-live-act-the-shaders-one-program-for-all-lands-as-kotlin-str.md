@@ -1,6 +1,6 @@
 # KLANG-00546: Live act: the shaders, one program for all lands as Kotlin strings
 
-> **Status (2026-12-16): IDEA.** Topic 13 of the architecture round (KLANG-00534); nothing is decided.
+> **Status (2026-12-31): DONE.** built as step 3 of KLANG-00537 (2026-12-31)
 >
 > **Part of:** KLANG-00447 (Live act: a band on a stage, played by the song)
 
@@ -35,3 +35,11 @@ The source is split into one piece per land, unchanged when assembled, in KLANG-
 Noted by KLANG-00550 (2026-12-16): the GLSL comment in `vLand` (`stage/_vista_painting.kt`) still says each program
 holds only its land's code. Every program's source holds all the lands' functions, only the call is behind the
 `VISTA` define. The comment is part of the pinned source, so it was left; correct it with the first real edit there.
+
+## What became of it (2026-12-31)
+
+Built as step 3 of KLANG-00537: a land's code stands in its own programs only, after a shared head that names no land
+(`VISTA_GLSL`); what differs in the sky comes from the land's sheet as defines. A program for each land, compiled ahead as before.
+Without a browser `VistaSourceSpec` reads every program as text (all it uses stands before its use); a compile still needs the stills.
+The wrong comment went with the switch.
+- 2026-12-31: DONE. built as step 3 of KLANG-00537 (2026-12-31)

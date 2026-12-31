@@ -119,17 +119,14 @@ vec4 groundShine = vec4(vGroundLit($at, uFloorEdge), 1.0);
 #endif
 gl_FragColor.rgb += linearToOutputTexel(groundShine).rgb;"""
 
-/** `LAND_GLOW`, defined for the lands whose palette has a light along the horizon ([LandGrade.glow]). */
-private val LANDS_WITH_GLOW: String = VistaLook.LANDS.filter { it.sheet.grade.glowBright > 0.0 }
-    .joinToString(separator = " || ", prefix = "#if ", postfix = "\n#define LAND_GLOW\n#endif") { "VISTA == ${it.kind}" }
-
 /**
- * The head of [VISTA_GLSL] every land shares (KLANG-00550): its uniforms, the toolbox, the noise, how far the wall is
- * open (`vistaOpen`), the floor's edge and the shore, the theatre's floor and what lies beyond it, the sky, the
- * shapes in the mist, the sun.
+ * What every program that shows a land shares, the wall's and the band's round the eye too (after [Fence]'s `SUN_GLOW`,
+ * whose sun it uses): its uniforms, the toolbox, the noise, how far the wall is open at a place of the surface
+ * (`vistaOpen`, 0 to 1), the theatre's floor, its edge and what lies beyond it, the haze, the sky, the sun. It names no
+ * land: what differs from land to land comes as defines from the land's sheet ([holdLand]), and a land's own code stands
+ * in its own programs only (`_vista_<land>.kt`), so a mistake there breaks no other land (KLANG-00546).
  */
-internal val VISTA_COMMON_GLSL = """
-$LANDS_WITH_GLOW
+internal val VISTA_GLSL = """
 uniform float uVista, uOpen, uVistaTime;
 uniform vec3 uVistaMist, uSkyLow, uSkyHigh, uLandGlow;
 $TOOLBOX_GLSL
@@ -153,7 +150,6 @@ float vCover(float d) { return clamp(0.5 - d / (fwidth(d) + 1e-4), 0.0, 1.0); }
 // how deep in the mist a thing [dist] m off lies, for mist that hides all at some [thick] metres
 float vMisty(float dist, float thick) { return 1.0 - exp(-dist / thick); }
 ${FLOOR_EDGE_GLSL}
-$SHORE_GLSL
 $STAGE_EDGE_GLSL
 $GROUND_LIGHT_GLSL
 
@@ -197,9 +193,8 @@ float vGlowAt(vec3 dir, vec3 sun) {
   float round_ = 0.5 + 0.5 * dot(normalize(dir.xz + 1e-5), normalize(sun.xz));
   float up = max(dir.y, 0.0);
   float glow = (0.70 * exp(-up * 20.0) + 0.30 * exp(-up * 8.0)) * mix(0.2, 1.0, pow(max(round_, 0.0), 9.0));
-#if VISTA == 3
-  // (the wood's warm light stands in its air, in beams ([LandAir]): over all of the haze too, the middle was one brown)
-  glow *= 0.35;
+#ifdef GLOW_HELD
+  glow *= GLOW_HELD;
 #endif
   return glow;
 }
@@ -226,15 +221,15 @@ vec3 vSky(vec3 dir, vec3 sun) {
   c = mix(c, uLandGlow, vGlowAt(dir, sun));
 #endif
   float s = max(dot(dir, sun), 0.0);
-#if VISTA == 7
-  // (over the shadow theatre a cold moon behind thin cloud, whatever the hour's light is)
+#ifdef SKY_COLD_MOON
+  // (a cold moon behind thin cloud, whatever the hour's light is)
   vec3 moon = (dot(uSunGlow, vec3(0.45)) + dot(uSkyLow, vec3(0.6))) * vec3(0.55, 0.92, 1.12);
   c += moon * (0.9 * smoothstep(0.99945, 0.99965, s) + 0.55 * pow(s, 160.0) + 0.30 * pow(s, 22.0));
 #else
   c += uSunGlow * (2.5 * pow(s, 1800.0) + 0.5 * pow(s, 120.0) + 0.1 * pow(s, 18.0));
 #endif
-#if VISTA == 1
-  // over the sea the sun (or the moon) is a disc with an edge, about three degrees across, in a halo; it stands
+#ifdef SKY_DISC
+  // the sun (or the moon) is a disc with an edge, about three degrees across, in a halo; it stands
   // in the sky's own pale light too, so it is there while the show's lights have its glow turned down
   c += (uSunGlow * 3.0 + uSkyLow * 1.3) * smoothstep(0.99962, 0.99974, s) + uSkyLow * (0.35 * pow(s, 400.0) + 0.12 * pow(s, 40.0));
 #endif
@@ -245,18 +240,7 @@ $SKY_CLOUDS_GLSL
 
 // the sun (or the moon), where it glows on the surface behind the drummer, as far off as the sky; the wall and the band
 // round the eye take the same one
-vec3 vSun() { return normalize(vec3(0.0, (uSunAt.y - 1.0) / 20.0 + 0.03, -1.0)); }
-
-// a silhouette [dist] m off in the mist, seen along [dir]
-vec3 vShape(vec3 dir, float dist, float thick) {
-  return mix(uVistaMist * 0.05, vHaze(dir, vSun(), dist, 260.0), vMisty(dist, thick));
-}
-
-// where along a ring the point [at] is, in metres from straight behind the drummer, and its angle from there
-vec2 vRound(vec3 at, float r) {
-  float ang = atan(at.x, -at.z);
-  return vec2(ang * r, ang);
-}"""
+vec3 vSun() { return normalize(vec3(0.0, (uSunAt.y - 1.0) / 20.0 + 0.03, -1.0)); }"""
 
 /**
  * `vLandLit`: the land's light on a solid thing, a stone of colour [albedo] at [world], its face looking along [n]. As on
@@ -279,51 +263,13 @@ vec3 vLandLit(vec3 world, vec3 n, vec3 albedo, float behind, float far, float th
   return mix(light, vHaze(way, vSun(), t, far), vMisty(t, thick));
 }"""
 
-/** The end of [VISTA_GLSL] (KLANG-00550): `vLand`, the switch to the land a program is made for (`VISTA`). */
-internal val VISTA_SWITCH_GLSL = """
-// a land drawn all round the theatre (every land), seen from [eye] along [dir]: its light,
-// already times how much of the pixel it covers, and that cover ([cover]); where it covers nothing, the sky
-// (every program is made for one land, `VISTA` its kind ([VistaLook.kind]), and holds only that land's code,
-// KLANG-00515; the closed wall and the tour none; a land's things are its [FarLand]'s, the forest's trees [Woods]'s cards)
+/**
+ * The far scene's pass of a land that is all things under its sky: it draws nothing. A land's pass ([FarLand.pass]) defines
+ * `vLand(eye, dir, sun, cover)`: the land seen from the eye along a direction, its light, already times how much of the
+ * pixel it covers, and that cover; where it covers nothing, the sky.
+ */
+internal val SKY_ONLY_GLSL = """$VISTA_GLSL
 vec3 vLand(vec3 eye, vec3 dir, vec3 sun, out float cover) {
-#if VISTA == 1
-  return vOceanLand(eye, dir, sun, cover);
-#elif VISTA == 2
-  return vPeaksLand(eye, dir, cover);
-#elif VISTA == 3
-  return vWoodsLand(eye, dir, sun, cover);
-#elif VISTA == 4
-  return vRuinsLand(eye, dir, sun, cover);
-#elif VISTA == 5
-  return vSpaceshipLand(eye, dir, cover);
-#elif VISTA == 6
-  return vDesertLand(eye, dir, cover);
-#elif VISTA == 7
-  return vShadowTheatreLand(eye, dir, cover);
-#elif VISTA == 8
-  return vGardenLand(eye, dir, cover);
-#else
   cover = 0.0;
   return vec3(0.0);
-#endif
 }"""
-
-/**
- * The shader's part (after [Fence]'s `SUN_GLOW`, whose sun it uses): `vistaOpen(world)`, how far the wall is open at a
- * place of the surface (0 to 1), and `vLand(eye, dir, sun, cover)`, the far scene's pass of the land its program is
- * made for (`VISTA`).
- *
- * Put together from its pieces (KLANG-00550): the common head, each land's own beside its land (`_vista_<land>.kt`),
- * the switch last; GLSL wants a function before its use, so a piece may use only what comes before it.
- */
-internal val VISTA_GLSL = """$VISTA_COMMON_GLSL
-$VISTA_PEAKS_GLSL
-$VISTA_OCEAN_GLSL
-$VISTA_WOODS_GLSL
-$VISTA_SPACESHIP_GLSL
-$VISTA_RUINS_GLSL
-$VISTA_DESERT_GLSL
-$VISTA_SHADOW_THEATRE_GLSL
-$VISTA_GARDEN_GLSL
-$VISTA_SWITCH_GLSL
-"""

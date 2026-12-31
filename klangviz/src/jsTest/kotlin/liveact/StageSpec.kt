@@ -27,21 +27,25 @@ import io.peekandpoke.klang.viz.liveact.stage.AroundLook
 import io.peekandpoke.klang.viz.liveact.stage.BackWall
 import io.peekandpoke.klang.viz.liveact.stage.FarScene
 import io.peekandpoke.klang.viz.liveact.stage.Fence
-import io.peekandpoke.klang.viz.liveact.stage.PLATEAU
 import io.peekandpoke.klang.viz.liveact.stage.FloorLook
 import io.peekandpoke.klang.viz.liveact.stage.FogQuality
 import io.peekandpoke.klang.viz.liveact.stage.HazeLook
+import io.peekandpoke.klang.viz.liveact.stage.LAND_DEFINES
 import io.peekandpoke.klang.viz.liveact.stage.LookVariants
+import io.peekandpoke.klang.viz.liveact.stage.PLATEAU
 import io.peekandpoke.klang.viz.liveact.stage.ReflectionQuality
 import io.peekandpoke.klang.viz.liveact.stage.Stage
 import io.peekandpoke.klang.viz.liveact.stage.StageLook
 import io.peekandpoke.klang.viz.liveact.stage.Toolbox
 import io.peekandpoke.klang.viz.liveact.stage.UnderworldLook
 import io.peekandpoke.klang.viz.liveact.stage.VistaLook
+import io.peekandpoke.klang.viz.liveact.stage.landDefines
 import io.peekandpoke.klang.viz.liveact.theatre.CrowdPlaces
 import io.peekandpoke.klang.workshop.threejs.createWebGLRenderTarget
 import io.peekandpoke.klang.workshop.threejs.fog
 import io.peekandpoke.klang.workshop.threejs.isLight
+import io.peekandpoke.klang.workshop.threejs.uniform
+import io.peekandpoke.klang.workshop.threejs.uniformsOf
 import io.peekandpoke.kraft.addons.threejs.js.Object3D
 import io.peekandpoke.kraft.addons.threejs.js.PerspectiveCamera
 import io.peekandpoke.kraft.addons.threejs.js.Scene
@@ -449,9 +453,22 @@ class StageSpec : StringSpec({
             val camera = three.createPerspectiveCamera(fov = 75.0, aspect = 1.5, near = 1.0, far = 1000.0)
             val renderer = standInRenderer()
             val noted: dynamic = renderer
-            // each compile: the land held, whether in the scene's lamps (the scene given, and seen: hidden, three.js
+
+            // what a material's program is told of its land, and what a land has told to it
+            fun held(material: dynamic): String = LAND_DEFINES
+                .filter { material.defines[it] != undefined }
+                .joinToString(" ") { "$it=${material.defines[it]}" }
+
+            fun told(look: VistaLook): String = landDefines(look).entries.joinToString(" ") { (name, value) -> "$name=$value" }
+
+            // each compile: what is told of the land, whether in the scene's lamps (the scene given, and seen: hidden, three.js
             // gathers none), and whether into a picture (as the mirror draws)
             val compiled = mutableListOf<String>()
+            // and the pass the far scene compiled, by its text; each land's as it should be (the desert's and the garden's
+            // are one text: they share their air's box)
+            val passes = mutableListOf<String>()
+            val passOf = FarScene.landsOf(uniforms = uniformsOf("uVistaTime" to uniform(0.0)), seed = 7)
+                .associate { it.look to FarScene.passFragment(it) }
 
             // (the toolbox compiles its own scene this way too, and waits for the card's promise)
             noted.compileAsync = { what: dynamic, _: dynamic, lit: dynamic ->
@@ -464,7 +481,11 @@ class StageSpec : StringSpec({
                 } else if (what.material != undefined) {
                     val which = if (what.material.type == "ShaderMaterial") "band" else "back"
 
-                    compiled.add("$which ${what.material.defines.VISTA}$unlit$into")
+                    compiled.add("$which ${held(what.material)}$unlit$into")
+                } else if (what.isScene == true) {
+                    what.children.unsafeCast<Array<dynamic>>().forEach { child ->
+                        child.material?.fragmentShader.unsafeCast<String?>()?.takeIf { "uFromClip" in it }?.let { passes.add(it) }
+                    }
                 }
 
                 Promise.resolve(Unit)
@@ -476,12 +497,16 @@ class StageSpec : StringSpec({
                 m != null && jsTypeOf(m.customProgramCacheKey) == "function" &&
                     m.customProgramCacheKey().unsafeCast<String>() == "fence-back-stains-sun-ghosts"
             }
-            val band: dynamic = materials.single { m -> m != null && m.type == "ShaderMaterial" && m.defines?.VISTA != undefined }
+            val band: dynamic = materials.single { m -> m != null && m.type == "ShaderMaterial" && m.uniforms?.uBandShow != undefined }
 
-            fun held(): Pair<Int, Int> = back.defines.VISTA.unsafeCast<Int>() to band.defines.VISTA.unsafeCast<Int>()
+            fun held(): Pair<String, String> = held(back) to held(band)
 
             // closed: no land in either
-            held() shouldBe (0 to 0)
+            held() shouldBe ("" to "")
+            told(VistaLook.Ocean) shouldBe "LAND_GLOW=1 SKY_DISC=1 CLOUD_FROM=0.47 CLOUD_COVER=0.85"
+            told(VistaLook.Woods) shouldBe "LAND_GLOW=1 GLOW_HELD=0.35 CLOUD_FROM=0.47 CLOUD_COVER=0.85"
+            told(VistaLook.ShadowTheatre) shouldBe "LAND_GLOW=1 SKY_COLD_MOON=1"
+            told(VistaLook.Spaceship) shouldBe ""
 
             // ahead, one land a frame: none, then each land, the surface's and the band's, in the scene's lamps
             // though it is hidden while the show gets ready, and again into a picture for the mirror; then back to
@@ -490,9 +515,9 @@ class StageSpec : StringSpec({
             scene.visible = false
             noted.target = "the screen"
 
-            val kinds = listOf(0, 1, 2, 3, 4, 5, 6, 7, 8)
+            val looks = listOf(VistaLook.Wall) + VistaLook.LANDS
 
-            kinds.forEach { _ ->
+            looks.forEach { _ ->
                 fence.warm(renderer = renderer, camera = camera, scene = scene, mirrored = true) shouldBe false
             }
 
@@ -501,13 +526,17 @@ class StageSpec : StringSpec({
             val shapes = List(2) { "shapes" }
             val shapesInto = List(2) { "shapes into a picture" }
 
-            compiled shouldBe kinds.flatMap {
-                val first = it == kinds.first()
+            compiled shouldBe looks.flatMap {
+                val first = it == looks.first()
+                val land = told(it)
 
-                (if (first) shapes else emptyList()) + listOf("back $it", "band $it") +
-                    (if (first) shapesInto else emptyList()) + listOf("back $it into a picture", "band $it into a picture")
+                (if (first) shapes else emptyList()) + listOf("back $land", "band $land") +
+                    (if (first) shapesInto else emptyList()) + listOf("back $land into a picture", "band $land into a picture")
             }
-            held() shouldBe (1 to 1)
+            // the far scene's pass is each land's own, for the screen and for the mirror (the closed wall's is any: it is not drawn)
+            passes.drop(2).map { text -> passOf.filterValues { it == text }.keys } shouldBe
+                VistaLook.LANDS.flatMap { look -> List(2) { passOf.filterValues { it == passOf[look] }.keys } }
+            held() shouldBe (told(VistaLook.Ocean) to told(VistaLook.Ocean))
             scene.visible shouldBe false
             (noted.target === "the screen") shouldBe true
 
@@ -516,15 +545,15 @@ class StageSpec : StringSpec({
             fence.warm(renderer = renderer, camera = camera, scene = scene) shouldBe false
             delay(10)
             fence.warm(renderer = renderer, camera = camera, scene = scene) shouldBe true
-            compiled.size shouldBe 4 * kinds.size + 4
+            compiled.size shouldBe 4 * looks.size + 4
 
             // the land shown is the land held; the wall closed, none
             fence.vista(look = VistaLook.Woods, open = 0.5, shade = 0.0, t = 0.0, sky = null, veil = 0.0)
-            held() shouldBe (3 to 3)
+            held() shouldBe (told(VistaLook.Woods) to told(VistaLook.Woods))
             fence.vista(look = VistaLook.Ruins, open = 1.0, shade = 0.0, t = 0.0, sky = null, veil = 0.0)
-            held() shouldBe (4 to 4)
+            held() shouldBe (told(VistaLook.Ruins) to told(VistaLook.Ruins))
             fence.vista(look = VistaLook.Wall, open = 0.0, shade = 0.0, t = 0.0, sky = null, veil = 0.0)
-            held() shouldBe (0 to 0)
+            held() shouldBe ("" to "")
         }
     }
 

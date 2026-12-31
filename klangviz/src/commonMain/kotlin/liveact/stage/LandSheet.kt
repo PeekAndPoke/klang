@@ -18,6 +18,7 @@ import io.peekandpoke.klang.viz.liveact.theatre.TheatreLights
  * @property grade the land's palette
  * @property clouds the clouds in its sky; null: none
  * @property lightsGround whether its horizon lights the ground at the fence ([GroundLight])
+ * @property light the sun or the moon in its sky
  * @property crag the large near shape at each end of the fence (`PlaceShapes`); null: none
  * @property offers what the land offers the band's shadows, the fence and the surroundings ([SceneryManager] goes by it)
  * @property lights what burns at the theatre's aisles while the land is shown (KLANG-00526)
@@ -30,6 +31,7 @@ data class LandSheet(
     val grade: LandGrade,
     val clouds: Clouds?,
     val lightsGround: Boolean,
+    val light: SkyLight = SkyLight.Sun,
     val crag: Crag? = null,
     val offers: SceneryOffers = SceneryOffers.ALL,
     val lights: TheatreLights = TheatreLights.Fire,
@@ -47,6 +49,18 @@ data class LandSheet(
      * 1), how far its top leans ([lean]).
      */
     data class Crag(val high: Double, val wide: Double, val narrow: Double, val lean: Double)
+
+    /** What stands in a land's sky over the horizon behind the stage. */
+    enum class SkyLight {
+        /** The hour's sun or moon, a glow with no edge. */
+        Sun,
+
+        /** The same as a disc with an edge in a halo, as it stands over the open sea. */
+        Disc,
+
+        /** A cold moon behind thin cloud, whatever the hour's light is. */
+        ColdMoon,
+    }
 
     /** The sheets, one for each land. */
     companion object {
@@ -68,6 +82,7 @@ data class LandSheet(
             ),
             clouds = Clouds(from = 0.47, cover = 0.85),
             lightsGround = true,
+            light = SkyLight.Disc,
             crag = Crag(high = 26.0, wide = 7.5, narrow = 0.35, lean = 0.8),
         )
 
@@ -99,6 +114,8 @@ data class LandSheet(
                 high = LandGrade.Tone(red = 0.15, green = 0.80, blue = 1.15, share = 1.0),
                 glow = LandGrade.Tone(red = 1.75, green = 1.00, blue = 0.55, share = 0.75),
                 glowBright = 0.95,
+                // (the wood's warm light stands in its air, in beams (`LandAir`): over all of the haze too, the middle was one brown)
+                glowHeld = 0.35,
                 dusk = 0.6,
                 calm = 2.6,
             ),
@@ -175,6 +192,7 @@ data class LandSheet(
             ),
             clouds = null,
             lightsGround = true,
+            light = SkyLight.ColdMoon,
         )
 
         /**

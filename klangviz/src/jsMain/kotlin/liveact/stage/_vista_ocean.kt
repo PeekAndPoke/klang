@@ -140,11 +140,12 @@ internal const val SHORE_WATERLINE = (-Ocean.LEVEL - SHORE_BANK_DROP + SHORE_BEA
 internal const val SHORE_FARTHEST = PLATEAU + SHORE_WATERLINE + 12.0 + SHORE_WANDER
 
 /**
- * The sea's piece of [VISTA_GLSL] (KLANG-00550): the open water all round the plateau, `vWater`, `vSeaSurf` and
- * `vOceanLand`.
+ * The sea's own code after [VISTA_GLSL], for its programs only: the open water all round the plateau,
+ * `vWater`, `vSeaSurf` and `vLand`.
  */
-internal val VISTA_OCEAN_GLSL = """
-// 1: the sea all round the plateau, below its shore: open water to a flat horizon, the moon's path on it behind the
+internal val VISTA_OCEAN_GLSL = """$VISTA_GLSL
+$SHORE_GLSL
+// the sea all round the plateau, below its shore: open water to a flat horizon, the moon's path on it behind the
 // drummer (the shore, the rocks and the lighthouse are [Ocean]'s things)
 const float SEA = ${Ocean.LEVEL.toFixed(1)};
 
@@ -221,7 +222,7 @@ vec3 vWater(vec3 eye, vec3 dir, vec3 sun, out float t) {
   return mix(water, vHaze(dir, sun, t, 1100.0), vMisty(t, 1500.0));
 }
 
-vec3 vOceanLand(vec3 eye, vec3 dir, vec3 sun, out float cover) {
+vec3 vLand(vec3 eye, vec3 dir, vec3 sun, out float cover) {
   vec3 land = vec3(0.0);
   float a = 0.0;
   if (dir.y < -0.0005) {

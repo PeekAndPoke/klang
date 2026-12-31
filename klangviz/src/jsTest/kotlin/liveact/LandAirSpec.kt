@@ -8,7 +8,9 @@ package io.peekandpoke.klang.viz.liveact
 import io.kotest.assertions.withClue
 import io.kotest.core.spec.style.StringSpec
 import io.kotest.matchers.shouldBe
-import io.peekandpoke.klang.viz.liveact.stage.AirPlace
+import io.peekandpoke.klang.viz.liveact.stage.FarScene
+import io.peekandpoke.klang.workshop.threejs.uniform
+import io.peekandpoke.klang.workshop.threejs.uniformsOf
 import kotlin.math.cos
 import kotlin.math.sin
 
@@ -16,16 +18,26 @@ import kotlin.math.sin
 class LandAirSpec : StringSpec({
 
     "the shadow's picture holds all of the air: outside of it its edge would be smeared into false streaks" {
-        for (place in AirPlace.ALL) {
-            for (x in listOf(-place.wide, place.wide)) {
-                for (y in listOf(0.0, place.top)) {
-                    for (z in listOf(place.front, place.back)) {
-                        // how high the corner lies as the light sees it
-                        val up = y * cos(place.high) + z * sin(place.high)
+        withThree { three ->
+            Three.addon = three
 
-                        withClue("${place.look}, corner $x, $y, $z: $x across, $up up") {
-                            (x > -place.shadeX && x < place.shadeX) shouldBe true
-                            (up > place.shadeFoot && up < place.shadeTop) shouldBe true
+            val airs = FarScene.landsOf(uniforms = uniformsOf("uVistaTime" to uniform(0.0)), seed = 7).filter { it.air != null }
+
+            airs.isEmpty() shouldBe false
+
+            for (land in airs) {
+                val place = land.air!!.place
+
+                for (x in listOf(-place.wide, place.wide)) {
+                    for (y in listOf(0.0, place.top)) {
+                        for (z in listOf(place.front, place.back)) {
+                            // how high the corner lies as the light sees it
+                            val up = y * cos(place.high) + z * sin(place.high)
+
+                            withClue("${land.look}, corner $x, $y, $z: $x across, $up up") {
+                                (x > -place.shadeX && x < place.shadeX) shouldBe true
+                                (up > place.shadeFoot && up < place.shadeTop) shouldBe true
+                            }
                         }
                     }
                 }

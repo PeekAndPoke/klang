@@ -10,6 +10,7 @@ import io.peekandpoke.klang.viz.liveact.disposeTree
 import io.peekandpoke.klang.viz.liveact.mat4
 import io.peekandpoke.klang.workshop.threejs.Matrix4
 import io.peekandpoke.klang.workshop.threejs.RenderTargetOptions
+import io.peekandpoke.klang.workshop.threejs.ShaderMaterial
 import io.peekandpoke.klang.workshop.threejs.ShaderMaterialParameters
 import io.peekandpoke.klang.workshop.threejs.TextureDataType
 import io.peekandpoke.klang.workshop.threejs.Uniform
@@ -27,7 +28,7 @@ import io.peekandpoke.kraft.utils.jsObject
 
 /**
  * The land behind the fence and all round the theatre, drawn once for each picture the stage is drawn into, before
- * the stage (KLANG-00516, step 1): a scene of its own, its pass working out the land ([VISTA_GLSL]'s `vLand`) along
+ * the stage (KLANG-00516, step 1): a scene of its own, its pass working out the land ([FarLand.pass]) along
  * the eye's ray through every pixel, into a picture of the same size. The surface behind the fence and the band round
  * the eye ([PlaceBand]) read it at their own pixel ([READ_GLSL]) instead of each working the land out again; the
  * mirror's picture gets its own, from its own camera, as large as the mirror draws.
@@ -52,45 +53,22 @@ internal class FarScene(uniforms: Uniforms, seed: Int) {
     /** From the screen's corners (-1 to 1) to the world, for the camera being drawn from. */
     private val fromClip: Uniform<Matrix4> = uniform(mat4())
 
-    private val material = Three.addon.createShaderMaterial(jsObject<ShaderMaterialParameters> {
-        this.uniforms = uniforms
-        // (the land the program holds, [program]; the bindings name no defines)
-        this.asDynamic()["defines"] = jsObject<dynamic> { this["VISTA"] = 0 }
-        vertexShader = VERTEX
-        fragmentShader = FRAGMENT
-        depthWrite = false
-        depthTest = false
-    }).also {
-        // the numbers as worked out: no tone mapping (into a picture three.js adds no colour space either)
-        it.asDynamic().toneMapped = false
-    }
-
     private val scene = Three.addon.createScene()
 
     /** The camera the pass is drawn with: placed where the stage's camera is, for `cameraPosition`. */
     private val camera: Camera = Three.addon.createPerspectiveCamera(fov = 50.0, aspect = 1.0, near = 0.1, far = 10.0)
 
-    private val quad = Three.addon.createMesh(Three.addon.createPlaneGeometry(width = 2.0, height = 2.0), material)
+    /** The lands, each with what stands in it, drawn over its pass while it is the land ([program]). */
+    private val lands: List<FarLand> = landsOf(uniforms = uniforms, seed = seed)
 
-    /**
-     * The lands, each with what stands in it ([FarLand]), drawn over the pass while it is the land ([program]); one for
-     * every look that has things (the `when` names each look, so a new land cannot be left out by accident).
-     */
-    private val lands: List<FarLand> = VistaLook.entries.mapNotNull { look ->
-        when (look) {
-            VistaLook.Ocean -> Ocean(uniforms)
-            VistaLook.Peaks -> Peaks(uniforms)
-            VistaLook.Woods -> Woods(uniforms)
-            VistaLook.Ruins -> Ruins(uniforms)
-            VistaLook.Desert -> Desert(uniforms)
-            VistaLook.ShadowTheatre -> ShadowTheatre(uniforms)
-            VistaLook.Garden -> Garden(uniforms = uniforms, seed = seed)
-            // (space's pass draws it whole; the wall and the tour are no land of their own)
-            VistaLook.Spaceship, VistaLook.Wall, VistaLook.Tour -> null
-        }
-    }
+    /** Each land's pass, a program of its own. */
+    private val passes: Map<FarLand, ShaderMaterial> = lands.associateWith { passOf(uniforms = uniforms, land = it) }
 
-    /** The land the pass is made for now ([program]); null: none, or one drawn whole by the pass. */
+    private val quad = Three.addon.createMesh(
+        Three.addon.createPlaneGeometry(width = 2.0, height = 2.0), passes.getValue(lands.first()),
+    )
+
+    /** The land drawn now ([program]); null: none (the wall closed). */
     private var shown: FarLand? = null
 
     /** The pictures, one for each picture the stage is drawn into (the screen, the mirror's), the last used last. */
@@ -134,11 +112,10 @@ internal class FarScene(uniforms: Uniforms, seed: Int) {
         needed = seen
     }
 
-    /** Takes the program of the land of kind [kind] ([VistaLook.kind]; 0: none): only that land's code in it. */
-    fun program(kind: Int) {
-        material.asDynamic().defines["VISTA"] = kind
-        material.needsUpdate = true
-        shown = lands.firstOrNull { it.look.kind == kind }
+    /** Takes the land [look] as the one to draw: its pass, and what stands in it; none for the wall. */
+    fun program(look: VistaLook) {
+        shown = lands.firstOrNull { it.look == look }
+        shown?.let { quad.asDynamic().material = passes.getValue(it) }
         lands.forEach { it.show(it === shown) }
     }
 
@@ -152,13 +129,15 @@ internal class FarScene(uniforms: Uniforms, seed: Int) {
             letGo()
         }
 
-        if (!needed) {
+        val land = shown
+
+        if (!needed || land == null) {
             drawing.add(null)
 
             return
         }
 
-        shown?.prepare(renderer)
+        land.prepare(renderer)
 
         val drawn = pictureFor(renderer = renderer, target = target)
         val from: dynamic = eye
@@ -173,7 +152,7 @@ internal class FarScene(uniforms: Uniforms, seed: Int) {
         to.projectionMatrixInverse.copy(to.projectionMatrix).invert()
         fromClip.value.asDynamic().multiplyMatrices(from.matrixWorld, from.projectionMatrixInverse)
 
-        shown?.ahead(renderer = renderer, camera = camera)
+        land.ahead(renderer = renderer, camera = camera)
 
         val r: dynamic = renderer
         val drawnTo = renderer.getRenderTarget()
@@ -221,7 +200,7 @@ internal class FarScene(uniforms: Uniforms, seed: Int) {
         // (what stands in the lands with it)
         scene.disposeTree()
         lands.forEach { it.dispose() }
-        material.dispose()
+        passes.values.forEach { it.dispose() }
         pictures.forEach { it.picture.dispose() }
         pictures.clear()
     }
@@ -327,6 +306,35 @@ internal class FarScene(uniforms: Uniforms, seed: Int) {
     }
 
     companion object {
+        /** Every land, made (the `when` names each look, so a new land cannot be left out by accident). */
+        fun landsOf(uniforms: Uniforms, seed: Int): List<FarLand> = VistaLook.entries.mapNotNull { look ->
+            when (look) {
+                VistaLook.Ocean -> Ocean(uniforms)
+                VistaLook.Peaks -> Peaks(uniforms)
+                VistaLook.Woods -> Woods(uniforms)
+                VistaLook.Ruins -> Ruins(uniforms)
+                VistaLook.Desert -> Desert(uniforms)
+                VistaLook.ShadowTheatre -> ShadowTheatre(uniforms)
+                VistaLook.Garden -> Garden(uniforms = uniforms, seed = seed)
+                VistaLook.Spaceship -> Spaceship()
+                // (the wall and the tour are no land of their own)
+                VistaLook.Wall, VistaLook.Tour -> null
+            }
+        }
+
+        private fun passOf(uniforms: Uniforms, land: FarLand): ShaderMaterial =
+            Three.addon.createShaderMaterial(jsObject<ShaderMaterialParameters> {
+                this.uniforms = uniforms
+                vertexShader = VERTEX
+                fragmentShader = passFragment(land)
+                depthWrite = false
+                depthTest = false
+            }).also {
+                // the numbers as worked out: no tone mapping (into a picture three.js adds no colour space either)
+                it.asDynamic().toneMapped = false
+                it.holdLand(land.look)
+            }
+
         /** How many pictures are kept at most: the screen's and the mirror's, and one more besides. */
         private const val MOST = 3
 
@@ -368,12 +376,14 @@ void main() {
   gl_Position = vec4(position.xy, 0.0, 1.0);
 }"""
 
-        val FRAGMENT = """
+        /** The program of [land]'s pass: the land along the eye's ray through each pixel, with the air before it. */
+        fun passFragment(land: FarLand): String {
+            val air = land.air
+
+            return """
 ${Fence.SUN_GLOW}
-$VISTA_GLSL
-#if ${LandAir.HAS_AIR}
-${LandAir.AIR_GLSL}
-#endif
+${land.pass}
+${air?.glsl.orEmpty()}
 uniform mat4 uFromClip;
 varying vec2 vClip;
 void main() {
@@ -383,16 +393,20 @@ void main() {
   float cover;
   vec3 land = vLand(cameraPosition, dir, vSun(), cover);
   gl_FragColor = vec4(land, cover);
-#if ${LandAir.HAS_AIR}
-  // the land's air, before its ground (the wood's; the desert's sand is a thing of its own) and before the sky, which the
-  // readers paint behind it
+${if (air != null) THROUGH_AIR else ""}
+}"""
+        }
+
+        /**
+         * The land's air, before its ground (the wood's; the desert's sand is a thing of its own) and before the sky, which
+         * the readers paint behind it.
+         */
+        private const val THROUGH_AIR = """
   float to = dir.y < -0.0005 ? -cameraPosition.y / dir.y : 1e5;
   if (cover > 0.0 && to < 1e5) {
     gl_FragColor.rgb *= airGround(cameraPosition + dir * to);
   }
   vec4 air = airTo(vClip, cameraPosition, dir, to);
-  gl_FragColor = vec4(gl_FragColor.rgb * air.a + air.rgb, 1.0 - (1.0 - cover) * air.a);
-#endif
-}"""
+  gl_FragColor = vec4(gl_FragColor.rgb * air.a + air.rgb, 1.0 - (1.0 - cover) * air.a);"""
     }
 }

@@ -30,6 +30,8 @@ internal class Ocean(uniforms: Uniforms) : FarLand {
 
     override val look = VistaLook.Ocean
 
+    override val pass = VISTA_OCEAN_GLSL
+
     /** The rocks, all in one draw. */
     val rocks: Mesh
 
@@ -333,7 +335,7 @@ void main() {
          */
         private val ROCK_FRAGMENT = """
 ${Fence.SUN_GLOW}
-$VISTA_GLSL
+$VISTA_OCEAN_GLSL
 $SEA_LIT_GLSL
 varying vec3 vWorld;
 varying float vTone;
@@ -450,7 +452,7 @@ void main() {
          */
         private val SHORE_FRAGMENT = """
 ${Fence.SUN_GLOW}
-$VISTA_GLSL
+$VISTA_OCEAN_GLSL
 $SEA_LIT_GLSL
 varying vec3 vWorld;
 varying vec3 vUp;

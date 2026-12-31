@@ -14,14 +14,13 @@ import io.peekandpoke.klang.viz.liveact.lights.WorldTime
 import io.peekandpoke.klang.viz.liveact.mat4
 import io.peekandpoke.klang.viz.liveact.measures.FENCE_ORDER
 import io.peekandpoke.klang.viz.liveact.quat
+import io.peekandpoke.klang.viz.liveact.theatre.TheatreTiers
 import io.peekandpoke.klang.viz.liveact.toFixed
 import io.peekandpoke.klang.viz.liveact.vec
-import io.peekandpoke.klang.viz.liveact.theatre.TheatreTiers
 import io.peekandpoke.klang.workshop.threejs.CompiledShader
 import io.peekandpoke.klang.workshop.threejs.RenderTargetOptions
 import io.peekandpoke.klang.workshop.threejs.Uniform
 import io.peekandpoke.klang.workshop.threejs.Uniforms
-import io.peekandpoke.klang.workshop.threejs.WebGLRenderTarget
 import io.peekandpoke.klang.workshop.threejs.createCylinderGeometry
 import io.peekandpoke.klang.workshop.threejs.createInstancedMesh
 import io.peekandpoke.klang.workshop.threejs.createWebGLRenderTarget
@@ -116,11 +115,11 @@ class Fence internal constructor(scene: Scene, toolbox: Toolbox, seed: Int) {
     private val back: Mesh
 
     /**
-     * Which land the surface behind's program holds now ([VistaLook.kind]; 0: none, the wall closed): each land its own
-     * program with only its code in it: a program with every land in it is the working reading of why Apple's cards ran
-     * slowly even where the wall stood closed, until the Mac mini measures (KLANG-00515).
+     * Which land the programs are made for now (the wall: none): the far scene's pass with that land's code only, the surface
+     * behind's and the band's with what its sky is. Every land in one program was the working reading of why Apple's cards
+     * ran slowly even where the wall stood closed, until the Mac mini measures (KLANG-00515).
      */
-    private var program = 0
+    private var program = VistaLook.Wall
 
     /** How many of the lands' programs are compiled ahead ([warm]). */
     private var warmed = 0
@@ -144,10 +143,10 @@ class Fence internal constructor(scene: Scene, toolbox: Toolbox, seed: Int) {
     /** Where that lamp stands in the world, as its map's camera takes it. */
     private val lampAt = vec()
 
-    // What lies behind where the wall opens ([vista]): which land, how far the wall is open, the time its water and
+    // What lies behind where the wall opens ([vista]): whether a land (1) or none, how far the wall is open, the time its water and
     // mist move by, the mist's colour, the sky's own colours low and high, and whether the front lamp's map is there
     // to read the band's shadows from
-    private val vistaKind = uniform(0.0)
+    private val vistaLand = uniform(0.0)
     private val vistaOpen = uniform(0.0)
     private val vistaTime = uniform(0.0)
     private val vistaMist = vec()
@@ -288,7 +287,6 @@ class Fence internal constructor(scene: Scene, toolbox: Toolbox, seed: Int) {
 
         // the surface behind: dark, stained, the sun glowing on it low behind the drummer
         backMaterial = surfaceMaterial()
-        backMaterial.asDynamic().defines["VISTA"] = program
         backMaterial.onBeforeCompile("fence-back-stains-sun-ghosts") { shader: CompiledShader ->
             shader.uniforms["uSunGlow"] = glowUniform
             shader.uniforms["uSunAt"] = sunAtUniform
@@ -300,7 +298,7 @@ class Fence internal constructor(scene: Scene, toolbox: Toolbox, seed: Int) {
             shader.uniforms["uGhost"] = ghostShare
             shader.uniforms["uGhostPale"] = uniform(ghostPale)
             shader.uniforms["uGhostDepth"] = uniform(ghostDepth)
-            shader.uniforms["uVista"] = vistaKind
+            shader.uniforms["uVista"] = vistaLand
             shader.uniforms["uOpen"] = vistaOpen
             shader.uniforms["uVistaTime"] = vistaTime
             toolbox.uniforms().forEach { (name, value) -> shader.uniforms[name] = value }
@@ -392,7 +390,7 @@ class Fence internal constructor(scene: Scene, toolbox: Toolbox, seed: Int) {
             "uSunGlow" to glowUniform,
             "uSunAt" to sunAtUniform,
             "uSunSize" to sunSize,
-            "uVista" to vistaKind,
+            "uVista" to vistaLand,
             "uOpen" to vistaOpen,
             "uVistaTime" to vistaTime,
             "uVistaMist" to uniform(vistaMist),
@@ -492,17 +490,16 @@ class Fence internal constructor(scene: Scene, toolbox: Toolbox, seed: Int) {
         promises.forEach { it.then(done, done) }
     }
 
-    /** The surface behind and the band round the eye take the program of the land of kind [kind] (0: none). */
-    private fun programFor(kind: Int) {
-        if (kind == program) {
+    /** The surface behind, the band round the eye and the far scene take their programs for the land [look]. */
+    private fun programFor(look: VistaLook) {
+        if (look == program) {
             return
         }
 
-        program = kind
-        backMaterial.asDynamic().defines["VISTA"] = kind
-        backMaterial.needsUpdate = true
-        band.program(kind)
-        far.program(kind)
+        program = look
+        backMaterial.holdLand(look)
+        band.program(look)
+        far.program(look)
     }
 
     /** Shows the fence ([visible]) or hides it, with all it holds kept: hidden, it is neither drawn nor casts. */
@@ -605,7 +602,7 @@ class Fence internal constructor(scene: Scene, toolbox: Toolbox, seed: Int) {
      */
     private fun makeSilhouette(renderer: WebGLRenderer) {
         val front = silhouetteFrom ?: return
-        val shades = vistaOpen.value > 0.0 && vistaKind.value > 0.5 && vistaShade.value > 0.0
+        val shades = vistaOpen.value > 0.0 && vistaLand.value > 0.5 && vistaShade.value > 0.0
 
         silhouetteFrom = null
 
@@ -667,8 +664,8 @@ class Fence internal constructor(scene: Scene, toolbox: Toolbox, seed: Int) {
         // and the surface's ends still show it
         far.need(shown && open > 0.0 && look in VistaLook.LANDS)
         shapes.show(look = if (shown && open > 0.5) look else VistaLook.Wall)
-        vistaKind.value = look.kind.toDouble()
-        programFor(look.kind.coerceAtLeast(0))
+        vistaLand.value = if (look in VistaLook.LANDS) 1.0 else 0.0
+        programFor(look)
         vistaOpen.value = open
         vistaTime.value = t
 
@@ -693,8 +690,8 @@ class Fence internal constructor(scene: Scene, toolbox: Toolbox, seed: Int) {
     }
 
     companion object {
-        /** The lands' programs [warm] compiles ahead: none (the wall closed) and each land's kind ([VistaLook.kind]). */
-        private val PROGRAMS = VistaLook.entries.map { it.kind }.filter { it >= 0 }.distinct().sorted()
+        /** What [warm] compiles the programs ahead for: the closed wall and each land. */
+        private val PROGRAMS = listOf(VistaLook.Wall) + VistaLook.LANDS
 
         /** The night sky as made: no light of its own. */
         private val AS_MADE = SkyColors(

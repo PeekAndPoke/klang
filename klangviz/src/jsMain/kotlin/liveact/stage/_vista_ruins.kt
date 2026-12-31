@@ -5,13 +5,14 @@
 
 package io.peekandpoke.klang.viz.liveact.stage
 
-/** The ruins' piece of [VISTA_GLSL] (KLANG-00550): the misty meadow (`vRuinsLand`); the hills and the stones are [Ruins]'s. */
-internal val VISTA_RUINS_GLSL = """
-// 4: the ruins' land: the plateau running out into a misty meadow (the hills and the stones are [Ruins]'s things)
+/** The ruins' own code after [VISTA_GLSL], for its programs only: the misty meadow (`vLand`); the hills and the stones are [Ruins]'s. */
+internal val VISTA_RUINS_GLSL = """$VISTA_GLSL
+
+// the ruins' land: the plateau running out into a misty meadow (the hills and the stones are [Ruins]'s things)
 // how thick the mist lies low over the meadow toward the horizon, all round
 float vRuinsMist(vec3 dir) { return 0.30 * exp(-abs(dir.y) * 40.0); }
 
-vec3 vRuinsLand(vec3 eye, vec3 dir, vec3 sun, out float cover) {
+vec3 vLand(vec3 eye, vec3 dir, vec3 sun, out float cover) {
   cover = 0.0;
   if (dir.y < -0.0005) {
     cover = 1.0;

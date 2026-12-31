@@ -87,17 +87,11 @@ private const val CLOUD_SOFT = 0.07
 private const val CLOUD_DRIFT = 0.0016
 private const val WISP_DRIFT = 0.0027
 
-/** Each land's own clouds ([LandSheet.clouds]) as the shader takes them; a land without defines none. */
-private val CLOUDS_DEFINES: String = VistaLook.LANDS.mapNotNull { land -> land.sheet.clouds?.let { land.kind to it } }
-    .mapIndexed { i, (kind, clouds) ->
-        "${if (i == 0) "#if" else "#elif"} VISTA == $kind\n" +
-            "#define CLOUD_FROM ${clouds.from.toFixed(2)}\n#define CLOUD_COVER ${clouds.cover.toFixed(2)}"
-    }.joinToString("\n") + "\n#endif"
-
 /**
  * A land's sky with its clouds (`vSkyClouds(dir, sun)`; after `vSky`): the clouds lie on a flat ceiling high over the
  * land, so they grow small and crowd together toward the horizon, which is what makes a sky wide; they drift by the
- * show's time. Lands without clouds get `vSky` back.
+ * show's time. How many and how thick, each land says itself
+ * ([LandSheet.clouds], through [holdLand]); lands without clouds get `vSky` back.
  *
  * Cost: two reads of one picture ([paintClouds]) for a pixel whose reader looks above the horizon (the wall's
  * surface while it is open, the band round the eye; land in front of the sky pays them too, the reader knows only
@@ -107,7 +101,6 @@ private val CLOUDS_DEFINES: String = VistaLook.LANDS.mapNotNull { land -> land.s
  */
 internal val SKY_CLOUDS_GLSL = """
 uniform sampler2D $CLOUDS_UNIFORM;
-$CLOUDS_DEFINES
 
 vec3 vSkyClouds(vec3 dir, vec3 sun) {
   vec3 sky = vSky(dir, sun);

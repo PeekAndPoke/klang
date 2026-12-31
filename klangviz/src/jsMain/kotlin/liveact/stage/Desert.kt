@@ -129,11 +129,14 @@ internal class Desert(uniforms: Uniforms) : FarLand {
     /** The light in the dust, with the shadows the statue and the stone throw in it. */
     override val air = LandAir(
         uniforms = uniforms,
-        place = AirPlace.DESERT,
+        look = look,
+        place = AIR,
         casts = (stone + figure).map { mesh ->
             val vertex = if (mesh === figure) FIGURE_VERTEX else FAR_VERTEX
 
-            mesh to farMaterial(uniforms = uniforms, look = look, vertex = vertex, fragment = LandAir.SHADE_FRAGMENT, draw = FarDraw.SOLID)
+            mesh to farMaterial(
+                uniforms = uniforms, look = look, vertex = vertex, fragment = LandAir.shadeFragment(AIR), draw = FarDraw.SOLID,
+            )
         },
     )
 
@@ -145,6 +148,51 @@ internal class Desert(uniforms: Uniforms) : FarLand {
     }
 
     companion object {
+        /**
+         * The Desert: dust in the evening's light, which stands over the ridge behind the stage; the statue, the temple's
+         * columns, the obelisks and the pyramids throw their shadows through it toward the stage, a kilometre long. The sand
+         * throws none: so flat a light on dunes would lay all of them in shade, and the maintainer likes them golden.
+         */
+        val AIR = AirPlace(
+            slope = 0.10,
+            wide = 800.0,
+            top = 240.0,
+            front = -45.0,
+            back = -1450.0,
+            shadeX = 820.0,
+            shadeFoot = -148.0,
+            shadeTop = 242.0,
+            texel = 0.8,
+            from = 3000.0,
+            near = 4.0,
+            // the light comes over the ridges and through the dust beyond them, here more and there less (no finer: a slice
+            // is some 50 m deep out there, and finer gaps came out as even stripes over the hills)
+            gaps = """
+  vec2 sway = across + vec2(0.8 * uVistaTime, 0.0);
+  gaps = mix(0.42, 1.0, smoothstep(0.30, 0.66, vNoise(sway / vec2(34.0, 110.0) + 40.0)));""",
+            // the shadows lie on the sand too, less and less of them toward the fence
+            ground = """
+    float near = smoothstep(4.0, 60.0, vPastFloor(p.xz, 2.0)) * smoothstep(AIR_HIGH.x, AIR_HIGH.x - 200.0, abs(p.x)) * step(AIR_LOW.z, p.z);
+    k = near > 0.0 ? mix(1.0, mix(0.62, 1.0, airPast(p)), near) : 1.0;""",
+            // dust as high as the statue's knees, drifting along the ground's wind
+            thick = """
+  vec2 q = vec2(p.x - 1.6 * uVistaTime + 0.7 * p.y, p.z - 3.4 * uVistaTime + 1.3 * p.y);
+  float big = vNoise(q / 170.0);
+  float small = vNoise(q / 52.0 + vec2(31.0, 0.02 * uVistaTime));
+  float bank = smoothstep(0.38, 0.72, 0.66 * big + 0.34 * small) * exp(-p.y / 34.0);
+  float in_ = smoothstep(60.0, 220.0, length(p.xz)) * smoothstep(AIR_HIGH.x, AIR_HIGH.x - 240.0, abs(p.x));
+  in_ *= smoothstep(AIR_LOW.z, AIR_LOW.z + 300.0, p.z) * smoothstep(AIR_HIGH.y, AIR_HIGH.y - 90.0, p.y);
+  thick = in_ * (0.00020 * exp(-p.y / 95.0) + 0.0005 * bank);""",
+            light = """
+  light = uLandGlow * vec3(2.9, 2.5, 3.1) + uSunGlow;
+  mist = uVistaMist * vec3(1.05, 0.97, 0.85);
+  mixed = 0.28;
+  shade = mist * 0.3;""",
+        )
+
+        /** What the desert's things read the air with ([LandAir.glsl]). */
+        private val AIR_GLSL = LandAir.glsl(AIR)
+
         /** How the carved blocks and the pieces of columns lie before the fence's back, their sizes in metres. */
         val CARVED = listOf(
             Lies(x = -24.0, y = 0.45, z = -20.5, turn = 0.35, roll = -0.14),
@@ -638,7 +686,7 @@ $SOLID_GLSL
 $GRADE_GLSL
 $SAND_LIT_GLSL
 $DUNE_GLSL
-${LandAir.AIR_GLSL}
+$AIR_GLSL
 varying vec3 vWorld;
 varying vec3 vClipAt;
 varying vec3 vUp;
@@ -718,7 +766,7 @@ ${Fence.SUN_GLOW}
 $VISTA_GLSL
 $GRADE_GLSL
 $SAND_LIT_GLSL
-${LandAir.AIR_GLSL}
+$AIR_GLSL
 varying vec3 vWorld;
 varying vec3 vClipAt;
 varying float vLit;
@@ -791,7 +839,7 @@ ${Fence.SUN_GLOW}
 $VISTA_GLSL
 $SOLID_GLSL
 $GRADE_GLSL
-${LandAir.AIR_GLSL}
+$AIR_GLSL
 varying vec3 vWorld;
 varying vec3 vClipAt;
 void main() {

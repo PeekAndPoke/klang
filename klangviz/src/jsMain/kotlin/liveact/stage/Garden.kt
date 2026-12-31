@@ -120,9 +120,12 @@ internal class Garden(uniforms: Uniforms, seed: Int) : FarLand {
     /** The light in the garden's air, with the shadows the statue, the trees and the temple throw in it. */
     override val air = LandAir(
         uniforms = uniforms,
-        place = AirPlace.GARDEN,
+        look = look,
+        place = AIR,
         casts = listOf(statue to PAPER_VERTEX, temple to FAR_VERTEX).map { (mesh, vertex) ->
-            mesh to farMaterial(uniforms = uniforms, look = look, vertex = vertex, fragment = LandAir.SHADE_FRAGMENT, draw = FarDraw.SOLID)
+            mesh to farMaterial(
+                uniforms = uniforms, look = look, vertex = vertex, fragment = LandAir.shadeFragment(AIR), draw = FarDraw.SOLID,
+            )
         } + (
             trees to farMaterial(uniforms = uniforms, look = look, vertex = TREE_VERTEX, fragment = TREE_FRAGMENT, draw = FarDraw.SOLID)
                 .also { it.asDynamic().defines["AIR_SHADE"] = 1 }
@@ -161,6 +164,40 @@ internal class Garden(uniforms: Uniforms, seed: Int) : FarLand {
     }
 
     companion object {
+        /**
+         * The Garden: the Desert's light and box, since she stands where the warrior stands; a thin morning mist in the
+         * hollows of the meadow in place of the dust.
+         */
+        val AIR = AirPlace(
+            slope = Desert.AIR.slope,
+            wide = Desert.AIR.wide,
+            top = Desert.AIR.top,
+            front = Desert.AIR.front,
+            back = Desert.AIR.back,
+            shadeX = Desert.AIR.shadeX,
+            shadeFoot = Desert.AIR.shadeFoot,
+            shadeTop = Desert.AIR.shadeTop,
+            texel = Desert.AIR.texel,
+            from = Desert.AIR.from,
+            near = Desert.AIR.near,
+            gaps = Desert.AIR.gaps,
+            ground = Desert.AIR.ground,
+            thick = """
+  vec2 q = vec2(p.x - 1.4 * uVistaTime + 0.7 * p.y, p.z + 1.3 * p.y);
+  float bank = smoothstep(0.40, 0.72, 0.66 * vNoise(q / 170.0) + 0.34 * vNoise(q / 52.0 + 31.0)) * exp(-p.y / 16.0);
+  float in_ = smoothstep(60.0, 220.0, length(p.xz)) * smoothstep(AIR_HIGH.x, AIR_HIGH.x - 240.0, abs(p.x));
+  in_ *= smoothstep(AIR_LOW.z, AIR_LOW.z + 300.0, p.z) * smoothstep(AIR_HIGH.y, AIR_HIGH.y - 90.0, p.y);
+  thick = in_ * (0.00012 * exp(-p.y / 80.0) + 0.0008 * bank);""",
+            light = """
+  light = uLandGlow * vec3(2.9, 2.6, 2.3) + uSunGlow;
+  mist = uVistaMist;
+  mixed = 0.2;
+  shade = mist * 0.28;""",
+        )
+
+        /** What the garden's things read the air with ([LandAir.glsl]). */
+        private val AIR_GLSL = LandAir.glsl(AIR)
+
         /** Whether the show of [seed] has the mother (else the young woman). */
         fun isMother(seed: Int): Boolean = hash01(seed * 12.9 + 4.7) < 0.5
 
@@ -387,7 +424,7 @@ ${Fence.SUN_GLOW}
 $VISTA_GLSL
 $LAND_GLSL
 $LIT_GLSL
-${LandAir.AIR_GLSL}
+$AIR_GLSL
 varying vec3 vWorld;
 varying vec3 vClipAt;
 varying vec3 vUp;
@@ -459,7 +496,7 @@ void main() {
 ${Fence.SUN_GLOW}
 $VISTA_GLSL
 $LIT_GLSL
-${LandAir.AIR_GLSL}
+$AIR_GLSL
 varying vec3 vWorld;
 varying vec3 vClipAt;
 varying vec4 vTone;
@@ -480,7 +517,7 @@ void main() {
 ${Fence.SUN_GLOW}
 $VISTA_GLSL
 $LIT_GLSL
-${LandAir.AIR_GLSL}
+$AIR_GLSL
 varying vec3 vWorld;
 varying vec3 vClipAt;
 void main() {
@@ -550,7 +587,7 @@ void main() {
 ${Fence.SUN_GLOW}
 $VISTA_GLSL
 $LIT_GLSL
-${LandAir.AIR_GLSL}
+$AIR_GLSL
 varying vec3 vWorld;
 varying vec3 vClipAt;
 varying vec2 vOwn;
@@ -650,7 +687,7 @@ $VISTA_GLSL
 $LAND_GLSL
 $STRIP_GLSL
 $LIT_GLSL
-${LandAir.AIR_GLSL}
+$AIR_GLSL
 varying vec3 vWorld;
 varying vec3 vClipAt;
 varying vec2 vStrip;
@@ -843,7 +880,7 @@ void main() {
 ${Fence.SUN_GLOW}
 $VISTA_GLSL
 $LIT_GLSL
-${LandAir.AIR_GLSL}
+$AIR_GLSL
 varying vec3 vWorld;
 varying vec3 vClipAt;
 varying vec2 vAt;

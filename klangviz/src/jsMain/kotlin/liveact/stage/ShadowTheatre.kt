@@ -42,7 +42,7 @@ import kotlin.math.PI
  * and 3."): the horizon that stands round the audience, once more behind the twin's rim, dark and flat
  * ([Around.shadow] hands its pictures over; nothing is painted twice), and a cold mist that thickens with the distance
  * from the stage (`SHADOW_THEATRE_MIST_GLSL`): the upper rows, the rim, the lights and those shapes go into it, the ground and
- * the low air too (`vShadowTheatreLand`). Cost: one more card, two picture reads a pixel.
+ * the low air too (`vLand`). Cost: one more card, two picture reads a pixel.
  *
  * Near by, between the fence and its first row, a low wall of old blocks with two bowls of cold fire ([Balustrade]), and
  * behind the horizon's shapes two hills and a cold moon (`vShadowTheatreHill` and `vSky`; 2026-12-29, `ref/style.md`).
@@ -54,6 +54,8 @@ import kotlin.math.PI
 internal class ShadowTheatre(uniforms: Uniforms) : FarLand {
 
     override val look = VistaLook.ShadowTheatre
+
+    override val pass = VISTA_SHADOW_THEATRE_GLSL
 
     override val things: List<Mesh>
 
@@ -192,7 +194,7 @@ void main() {
          */
         private val HORIZON_FRAGMENT = """
 ${Fence.SUN_GLOW}
-$VISTA_GLSL
+$VISTA_SHADOW_THEATRE_GLSL
 uniform sampler2D ${Around.LAND_NEAR}, ${Around.LAND_DEEP};
 uniform vec3 ${Around.LAND_PICK};
 uniform float ${Around.LAND_SHOWN};

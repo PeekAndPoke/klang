@@ -64,8 +64,8 @@ Everything the band casts on the back: the ghosts, the band's shade, Sirene's ey
   cover, and the cover), with a depth of its own (its camera the stage's lens, its depth 2 m to 50 km). The wall
   (`vistaSeen`) and the band round the eye read it at their pixel. Not drawn where no land shows (the wall closed).
 - **Every land in one shape** (`stage/FarLand.kt`, KLANG-00516 step 4): the far scene's pass draws what has no
-  outline of its own (`vLand`: the sky, the ground, the water, the deck; one program per land), and each land's
-  `FarLand` (one file each: `Ocean.kt`, `Peaks.kt`, `Woods.kt`, `Ruins.kt`, `Desert.kt`, `Garden.kt`, `ShadowTheatre.kt`) adds its things, drawn after the
+  outline of its own (`FarLand.pass`, which defines `vLand`: the ground, the water, the deck; one program per land), and each land's
+  `FarLand` (one file each: `Ocean.kt`, `Peaks.kt`, `Woods.kt`, `Ruins.kt`, `Desert.kt`, `Garden.kt`, `ShadowTheatre.kt`, `Spaceship.kt`) adds its things, drawn after the
   pass: cards whose shader draws one outline, laid over each other far to near (`FarDraw.OVER`; most on rings round
   the stage, `FarRing`: the peaks' ridges and hills, the ruins' hills; the wood's trees and the ruins' great tree on cards
   of their own), and solid meshes with depth and live light (`FarDraw.SOLID`: the peaks' ground, the desert's sand and
@@ -73,11 +73,10 @@ Everything the band casts on the back: the ghosts, the band's shade, Sirene's ey
   `SeaRocks` (KLANG-00528), and its lighthouse, whose beam is light in the air (`FarDraw.ADD`); the desert's stone,
   two meshes by `farMerged` (the statue's ruins, the pyramids), and the statue's figure, a paper
   cut in two flat tones (`StatueCut`, traced by `tools/cut/trace.py`)). Space has no things: its pass
-  draws it
-  whole. A new land: its sheet (`stage/LandSheet.kt`: everything others read about it), its line in `VistaLook`; its pass in a piece of its own,
-  `stage/_vista_<land>.kt` (`VISTA_<LAND>_GLSL`), put into `VISTA_GLSL` before the switch, and its branch in `vLand`
-  (`VISTA_SWITCH_GLSL`); its file with its `FarLand`, listed in `FarScene`. `jsTest/.../VistaSourceSpec.kt` checks
-  that every land has its branch, that the function it calls is defined before it, and that nothing is defined twice.
+  draws it whole; the peaks, the desert and the garden are all things, their pass draws nothing (`SKY_ONLY_GLSL`).
+  A new land: its sheet (`stage/LandSheet.kt`: everything others read about it), its line in `VistaLook`, and its file with its
+  `FarLand` (its things, their shader code, its pass where it has one), listed in `FarScene.landsOf`.
+  `jsTest/.../VistaSourceSpec.kt` reads every program of every land as text: every function and constant used stands before its use, no function twice.
 - The peaks (`stage/Peaks.kt`): rows of single triangular peaks (`vRidge`, one in each of `RIDGE_CELLS` cells round a
   ring), each lit as a body (`vPeakFace`): a pyramid with its summit, its foot's corners on the ring and a front corner
   set to one side, so the arete leans; the point's face gives the normal, tilted by flat planes in three sizes that fan
@@ -171,7 +170,7 @@ Everything the band casts on the back: the ghosts, the band's shade, Sirene's ey
   distance, placed from `uWoodEyes`. All in one draw, far to near, laid over each other in the picture (they write no
   depth, and are tested against what is solid). Pinned by `jsTest/.../WoodsSpec.kt`.
 - `stage/LandAir.kt` (KLANG-00575): the light in the air, of the Dead Woods, the Desert, the Ruins and the Garden, each with its numbers and its
-  pieces of code in `stage/AirPlace.kt` (a new land: a place there, a `LandAir` with it as its `FarLand.air`, and its things read `airOver`). Before each far picture (`FarLand.ahead`) the air behind
+  pieces of code in its own file (`AIR`, an `AirPlace`; a new land: its own `AIR`, a `LandAir` with it as its `FarLand.air`, and its things read `airOver` from `LandAir.glsl(AIR)`). Before each far picture (`FarLand.ahead`) the air behind
   the fence is worked out coarsely in 32 slices along the eye's rays, tiles of one picture; every tree and the ground read
   there the air before themselves (`airOver`, `airTo`), so see-through cards need no depth. The shadow is one picture of the
   wood from the light, drawn once; the light has a fixed height (`AirPlace.slope`), low, so the beams spread from a
@@ -189,21 +188,17 @@ Everything the band casts on the back: the ghosts, the band's shade, Sirene's ey
 - **The fog stands behind the fence only**, never on the band: on the surface it thins out over the last 12 m to
   either end and from 24 m up to the top (`Fence.FOG_EDGE`), so it meets the land all round softly. The land is
   therefore worked out in thick fog too (the wood as well: its cost while the shadows show is the wood's own).
-- `stage/_vista_painting.kt`: `VISTA_GLSL`, the lands' passes as functions, pure: no globals written. Put together
-  (KLANG-00550) from the shared head (`VISTA_COMMON_GLSL`: the uniforms, the toolbox, the noise, `vistaOpen`, the
-  floor's edge, the shore, the theatre's floor, `vSky`, `vShape`, `vSun`, `vRound`), each land's piece in today's
-  order (the peaks, the sea, the forest, space, the ruins, the desert, the shadow theatre, the garden; each in `_vista_<land>.kt` with the land's
-  measures) and the switch `vLand` (`VISTA_SWITCH_GLSL`). A function two lands use stays in the head; GLSL wants it
-  before its use, and the source stayed the same to the byte, so the head keeps what stood in it (`vRound`
-  too, which only the forest reads). The plateau's and the cliffs' measures, `FLOOR_EDGE_GLSL` and
-  `NOISE_GLSL` stay shared there; `SHORE_GLSL` lives with the sea and is read by the head. `stage/_around_painting.kt`
+- `stage/_vista_painting.kt`: `VISTA_GLSL`, what every program that shows a land shares, the wall's and the band's too: the uniforms,
+  the toolbox, the noise, `vistaOpen`, the floor's edge, the theatre's floor, the haze, `vSky`, the clouds, `vSun`. It names no land
+  (KLANG-00546): what differs comes from the land's sheet as defines (`landDefines`, set by `Material.holdLand`: `LAND_GLOW`,
+  `GLOW_HELD`, `SKY_DISC`, `SKY_COLD_MOON`, `CLOUD_FROM`, `CLOUD_COVER`). A land's own code (`_vista_<land>.kt` or its file) begins with
+  the head and stands in its own programs only, so a mistake there breaks no other land. A function two lands use goes into the
+  head; GLSL wants it before its use. `stage/_around_painting.kt`
   paints the shapes round the audience; `stage/_around_carvings.kt` cuts the standing stones' carvings (KLANG-00563:
   26 patterns, each stone its own draw; a picture of their own, gold in the grooves).
-- One program per land: `vLand()` picks the land by the `VISTA` define (its `VistaLook.kind`; 0 the
-  closed wall, which calls no land), so each program runs only its land's code (every program's source holds all
-  the lands' functions; the others are never called); a land's things are made with
-  `farMaterial` for the same define. `Fence.programFor` switches the
-  wall's and the band's material when the land shown changes; `Fence.warm` compiles all of them ahead, one a frame,
+- One program per land for the far scene's pass, each a material of its own (`FarScene.passFragment`); a land's things are made with
+  `farMaterial`. `Fence.programFor` tells the wall's and the band's material the sky of the land shown (lands alike in it share a
+  program); `Fence.warm` compiles all of them ahead, one land a frame,
   from `Stage.prepare`, in the scene's lamps and fog and, with a mirror, into a picture as the mirror draws.
 - `stage/ShadowSilhouette.kt`: the band's shadow by the front lamp on the surface, made once a frame in the lamp's
   view before the surface draws (`Fence`'s `onBeforeRender`): crisp for the land's shade, softened

@@ -1,6 +1,6 @@
 # KLANG-00537: Live act: the vista framework, what every land implements and may change
 
-> **Status (2026-12-31): IN PROGRESS.** way A chosen by the maintainer (2026-12-31), the sheet and the drawing built (steps 1, 2), the shaders next (step 3)
+> **Status (2026-12-31): IN PROGRESS.** way A chosen by the maintainer (2026-12-31), the sheet, the drawing and the shaders built (steps 1 to 3); next what Desert and Garden share (step 4)
 >
 > **Part of:** KLANG-00447 (Live act: a band on a stage, played by the song)
 
@@ -408,7 +408,10 @@ only, and a mistake in one land cannot break another.
    when a land is made), under names that stand with `Around`; the wood fills its eyes before its picture (`ahead`), so no
    new call was needed. The air's places (`AirPlace.ALL`) go with the shaders, step 3.
 3. The shaders: each land's source in its own programs only, the special light of sea, wood and shadow theatre with it; space gets
-   a drawing of its own. This takes KLANG-00546 along.
+   a drawing of its own. This takes KLANG-00546 along. **Built 2026-12-31**: the shared head names no land; what differs in the
+   sky (the sun's disc, the cold moon, how much glow the haze holds, the clouds) stands on the sheet and reaches the programs as
+   defines; the lands' numbers for the shader (`VistaLook.kind`) are gone; each land's air stands in its own file. The Garden still
+   reads the Desert's air numbers (step 4).
 4. What Desert and Garden share in a file of their own.
 5. Measured first, built only if it pays: a land made when it is next instead of all at the start, and one set of air pictures
    for the four lands instead of four (some 34 MB of the card's memory, reckoned, not measured).
@@ -463,3 +466,5 @@ customization (KLANG-00538) has its answer for lands already, the sheet; who els
 - 2026-12-31: step 2 built and reviewed (one round, clean; its small findings taken in, a test that the wood's eyes reach its
   shader among them). 20 pictures before against after, the wood's open eyes among them: 19 the same to the pixel, one differs by
   three pixels at its edge, as two pictures of one build do there.
+- 2026-12-31: step 3 built and reviewed (one round, clean; its small findings taken in: the source spec also finds a missing
+  constant, a spec that the far scene takes each land's own pass, the lands with air found by themselves). KLANG-00546 went with it.

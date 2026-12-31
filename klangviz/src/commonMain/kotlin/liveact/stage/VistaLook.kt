@@ -14,33 +14,32 @@ import io.peekandpoke.klang.viz.liveact.lights.SkyColors
  * What lies behind the fence (`?vista=ocean`, [Switch.Vista], KLANG-00509): the dark surface behind the band as made
  * ([Wall]), or the surface opened into a land seen in depth, in mist ([Ocean], [Peaks], [Woods], [Ruins]; the
  * maintainer, 2026-12-11: "The 'wall' behind the fence could turn transparent to show the scenery"), or into [Spaceship],
- * or each land in turn ([Tour], the new look's). [word] is its name in the address, [kind] its number in the shader (0
- * the wall; the tour has none, it shows one land at a time), [sheet] every other fact about it that others read, the
- * surrounding round the audience that belongs to it among them (the maintainer, 2026-12-11: "the surroundings left and
- * right needing to become one with the vista").
+ * or each land in turn ([Tour], the new look's). [word] is its name in the address, [sheet]
+ * every other fact about it that others read, the surrounding round the audience that belongs to it among them (the
+ * maintainer, 2026-12-11: "the surroundings left and right needing to become one with the vista").
  *
  * The eight lands have one name each, used everywhere (the maintainer, 2026-12-29: "we need a common naming of the
  * vistas"): the Ocean, the Peaks, the Dead Woods, the Ruins, the Desert, the Garden, the Shadow Theatre, the Spaceship; the
  * table is in `klangviz/ref/scenery.md`. Older notes say the sea, the forest, the abbey, the twin, space.
  */
-enum class VistaLook(val word: String, val kind: Int, val sheet: LandSheet) {
+enum class VistaLook(val word: String, val sheet: LandSheet) {
     /** The dark surface as made. */
-    Wall("wall", 0, LandSheet.none),
+    Wall("wall", LandSheet.none),
 
     /**
      * A sea all round beyond a little shore, a path of light on it under the moon, stacks, an arch and headlands of
      * layered stone worn by the sea, a lighthouse turning its beam on the left headland (KLANG-00528).
      */
-    Ocean("ocean", 1, LandSheet.ocean),
+    Ocean("ocean", LandSheet.ocean),
 
     /** Ridge behind ridge of mountains, paler the farther, a sea of cloud in the valleys. */
-    Peaks("peaks", 2, LandSheet.peaks),
+    Peaks("peaks", LandSheet.peaks),
 
     /** Tall bare trunks in a misty wood, rank behind rank, light falling in shafts. */
-    Woods("woods", 3, LandSheet.woods),
+    Woods("woods", LandSheet.woods),
 
     /** What is left of a very old Roman theatre, claimed back by the meadow. */
-    Ruins("ruins", 4, LandSheet.ruins),
+    Ruins("ruins", LandSheet.ruins),
 
     /**
      * Space all round, through the glass of a dome: indigo gas with a band of gold dust, stars, a white dwarf beside
@@ -53,7 +52,7 @@ enum class VistaLook(val word: String, val kind: Int, val sheet: LandSheet) {
      * [Tour] last (the maintainer, 2026-12-14: "add the spaceship to the vistas by default"; until then it was left out
      * as another world, not a land on this one).
      */
-    Spaceship("ship", 5, LandSheet.spaceship),
+    Spaceship("ship", LandSheet.spaceship),
 
     /**
      * The desert (KLANG-00519, a first rough land): dunes behind each other, paler the farther, and far off behind the
@@ -61,7 +60,7 @@ enum class VistaLook(val word: String, val kind: Int, val sheet: LandSheet) {
      * 2026-12-13: "the desert and giant statue vista would need a statue 1km far away or so which should also be
      * lit"); standing stones round the audience. On the [Tour] before space.
      */
-    Desert("desert", 6, LandSheet.desert),
+    Desert("desert", LandSheet.desert),
 
     /**
      * The shadow theatre (KLANG-00565; the maintainer, 2026-12-19: "a mirror of the theater behind the fence, but
@@ -72,21 +71,21 @@ enum class VistaLook(val word: String, val kind: Int, val sheet: LandSheet) {
      * behind its rim dark firs, two hills in the mist and a cold moon. Nothing of its own round the
      * audience. On the [Tour] after the desert, before space.
      */
-    ShadowTheatre("shadow", 7, LandSheet.shadowTheatre),
+    ShadowTheatre("shadow", LandSheet.shadowTheatre),
 
     /**
      * The garden (KLANG-00576), the desert's counterpart (the maintainer, 2026-12-30: "the opposite is a blossoming garden where
      * the heroine is a kind woman / mother statue"): she stands where the warrior stands, as tall, in a blossoming meadow, a
      * brook from her feet, his broken temple whole; standing stones round the audience, as there. On the [Tour] right after the desert.
      */
-    Garden("garden", 8, LandSheet.garden),
+    Garden("garden", LandSheet.garden),
 
     /**
      * Each land in turn ([TOUR]), the next whenever the fog stood thick before one that was seen (the maintainer,
      * 2026-12-11: "Can we fade between them or swap them when the stage backdrop turn opaque?"); the change itself
      * passes through the closed wall (the maintainer, 2026-12-19: "Yes move through the default world").
      */
-    Tour("tour", -1, LandSheet.none);
+    Tour("tour", LandSheet.none);
 
     companion object {
         /**

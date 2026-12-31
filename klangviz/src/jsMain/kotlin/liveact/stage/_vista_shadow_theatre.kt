@@ -8,12 +8,13 @@ package io.peekandpoke.klang.viz.liveact.stage
 import io.peekandpoke.klang.viz.liveact.theatre.StoneTheatre
 
 /**
- * The shadow theatre's piece of [VISTA_GLSL] (KLANG-00565): the ground it stands on and the mist over it
- * (`vShadowTheatreLand`); the two hills far behind it; its stone, its lights and the
+ * The shadow theatre's own code after [VISTA_GLSL], for its programs only (KLANG-00565): the ground it stands
+ * on and the mist over it (`vLand`); the two hills far behind it; its stone, its lights and the
  * shapes behind its rim are [ShadowTheatre]'s.
  */
-internal val VISTA_SHADOW_THEATRE_GLSL = """
-// 7: the shadow theatre's land: the theatre's own dark floor running on behind the fence, level, going into a cold
+internal val VISTA_SHADOW_THEATRE_GLSL = """$VISTA_GLSL
+
+// the shadow theatre's land: the theatre's own dark floor running on behind the fence, level, going into a cold
 // mist the further from the stage (the theatre's stone goes into the same, StoneTheatre's SHADOW_THEATRE_MIST_GLSL), and that
 // mist low in the air on the shadow theatre's side, so its rim and what stands behind it have no hard line against
 // the sky; the stands that close the circle, their lights and the horizon's shadow are [ShadowTheatre]'s things
@@ -33,7 +34,7 @@ vec2 vShadowTheatreHill(vec3 eye, vec3 dir, float r, float high, float seed) {
   return vec2(vCover(y - top) * step(0.0, y), clamp(y / max(top, 1.0), 0.0, 1.0));
 }
 
-vec3 vShadowTheatreLand(vec3 eye, vec3 dir, out float cover) {
+vec3 vLand(vec3 eye, vec3 dir, vec3 sun, out float cover) {
   // two hills behind the rim's firs, flat as cut paper, each paler than the one before it, their feet in the mist
   vec2 far_ = vShadowTheatreHill(eye, dir, 620.0, 50.0, 2.7);
   vec2 near_ = vShadowTheatreHill(eye, dir, 330.0, 23.0, 9.4);

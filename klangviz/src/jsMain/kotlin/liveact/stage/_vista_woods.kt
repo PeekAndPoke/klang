@@ -6,11 +6,12 @@
 package io.peekandpoke.klang.viz.liveact.stage
 
 /**
- * The forest's piece of [VISTA_GLSL] (KLANG-00550): its ground (`vWoodsLand`) and the trees [Woods]'s cards draw
+ * The forest's own code after [VISTA_GLSL], for its programs only: its ground (`vLand`) and the trees [Woods]'s cards draw
  * (`vStem`, `vFir`, `vFirCard`), with the mist they fade into.
  */
-internal val VISTA_WOODS_GLSL = """
-// 3: the forest all round, a dead wood on flat ground (the maintainer, 2026-12-12: no cliff, "a flat surface where
+internal val VISTA_WOODS_GLSL = """$VISTA_GLSL
+
+// the forest all round, a dead wood on flat ground (the maintainer, 2026-12-12: no cliff, "a flat surface where
 // the trees stand on far into the distance ... fainter and fainter ... undurchdringlich"): the plateau runs on level
 // into it, rank behind rank of bare stems from just behind the fence, each paler, until only the fog is left; their
 // tops broken off under an open sky; light falling in beams through the mist behind the drummer, eyes low on the right
@@ -189,7 +190,7 @@ vec4 vFirCard(vec3 world, float x, float y, float px, float id, float i, float r
 
 // the wood's own pass draws only its ground, level with the stage, all the way into the fog; the trees
 // and the eyes between them are [Woods]'s, drawn over it far to near (KLANG-00516, step 2), the light in the air [LandAir]'s
-vec3 vWoodsLand(vec3 eye, vec3 dir, vec3 sun, out float cover) {
+vec3 vLand(vec3 eye, vec3 dir, vec3 sun, out float cover) {
   cover = 0.0;
   if (dir.y < -0.0005) {
     cover = 1.0;

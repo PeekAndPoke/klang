@@ -50,14 +50,8 @@ class VistaSpec : StringSpec({
         old.forEach { (word, land) -> VistaLook.of(Switches.parse("?vista=$word")) shouldBe land }
     }
 
-    "the shader's numbers: the wall 0, the lands 1 to 8, each its own; the tour none (-1)" {
-        VistaLook.entries.map { it.kind } shouldBe listOf(0, 1, 2, 3, 4, 5, 6, 7, 8, -1)
-        VistaLook.Wall.kind shouldBe 0
-    }
-
-    "the lands are the shader's 1 to 8, every one of them; neither the wall nor the tour is one" {
-        VistaLook.LANDS.map { it.kind }.sorted() shouldBe listOf(1, 2, 3, 4, 5, 6, 7, 8)
-        VistaLook.entries.filter { it.kind > 0 && it !in VistaLook.LANDS } shouldBe emptyList()
+    "every look but the wall and the tour is a land" {
+        VistaLook.LANDS.toSet() shouldBe (VistaLook.entries - VistaLook.Wall - VistaLook.Tour).toSet()
     }
 
     "space is on the tour, last, and has no surrounding of its own" {

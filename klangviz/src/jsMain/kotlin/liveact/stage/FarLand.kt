@@ -6,6 +6,7 @@
 package io.peekandpoke.klang.viz.liveact.stage
 
 import io.peekandpoke.klang.viz.liveact.Three
+import io.peekandpoke.klang.viz.liveact.toFixed
 import io.peekandpoke.klang.workshop.threejs.BlendFactor
 import io.peekandpoke.klang.workshop.threejs.Blending
 import io.peekandpoke.klang.workshop.threejs.ShaderMaterial
@@ -35,22 +36,25 @@ import kotlin.math.sin
 
 /**
  * One land in the far scene ([FarScene], KLANG-00516 step 4), every land in the same shape: the far scene's pass draws
- * what has no outline of its own (the land's sky, its ground, water or deck: `vLand` in the program made for [look]'s
- * kind), and [things] stand in it, meshes drawn after the pass with the far picture's depth (three.js draws every
- * [FarDraw.SOLID] thing before every card, whatever their [Mesh.renderOrder], which orders the cards among
- * themselves): cards whose shader draws one silhouette (a tree, a ridge, a rock), laid over each other far to near
+ * what has no outline of its own (the land's sky, its ground, water or deck: [pass]), and [things] stand in it, meshes
+ * drawn after the pass with the far picture's depth (three.js draws every [FarDraw.SOLID] thing before every card,
+ * whatever their [Mesh.renderOrder], which orders the cards among themselves): cards whose shader draws one
+ * silhouette (a tree, a ridge, a rock), laid over each other far to near
  * ([FarDraw.OVER]), and solid meshes where a thing needs volume and light ([FarDraw.SOLID]). A land with nothing
  * standing in it needs none (space: the pass draws it whole, all of it at the sky's distance or the dome's simple
  * shape). The things are the far scene's: it shows those of the land shown and frees them with itself.
  *
- * A new land: its sheet ([LandSheet]) and its line in [VistaLook], its pass in a piece of [VISTA_GLSL] beside it
- * (`_vista_<land>.kt`) with its branch in `vLand`, and a file of its own with its [FarLand] (its constants, its things'
- * shader code), listed in [FarScene].
+ * A new land: its sheet ([LandSheet]), its line in [VistaLook], and a file of its own with its [FarLand] (its constants,
+ * its things and their shader code, its pass where it has one), listed in [FarScene].
  */
 internal interface FarLand {
 
     /** The land this is. */
     val look: VistaLook
+
+    /** The code of the land's pass: `vLand` after what it needs ([SKY_ONLY_GLSL] says what it gives). */
+    val pass: String
+        get() = SKY_ONLY_GLSL
 
     /** What stands in the land, added to the far scene once. */
     val things: List<Mesh>
@@ -96,15 +100,14 @@ internal interface FarLand {
 internal enum class FarDraw { SOLID, OVER, ADD }
 
 /**
- * A material for a thing of the land [look] in the far scene: its program made for that land (`VISTA` its kind, so
- * [fragment] may use the land's code in `VISTA_GLSL`), lit by the land's [uniforms], drawn as [draw] says, both faces
- * in one pass (three.js draws a two-sided see-through thing as two, backs then fronts, which would break the order far
- * to near and make two programs of each). No tone mapping: the far picture holds the light as worked out.
+ * A material for a thing of the land [look] in the far scene: its program made for that land ([holdLand]), lit by the
+ * land's [uniforms], drawn as [draw] says, both faces in one pass (three.js draws a two-sided see-through thing as two,
+ * backs then fronts, which would break the order far to near and make two programs of each). No tone mapping: the far
+ * picture holds the light as worked out.
  */
 internal fun farMaterial(uniforms: Uniforms, look: VistaLook, vertex: String, fragment: String, draw: FarDraw): ShaderMaterial =
     Three.addon.createShaderMaterial(jsObject<ShaderMaterialParameters> {
         this.uniforms = uniforms
-        this.asDynamic()["defines"] = jsObject<dynamic> { this["VISTA"] = look.kind }
         vertexShader = vertex
         fragmentShader = fragment
         side = MaterialSide.DoubleSide
@@ -137,7 +140,53 @@ internal fun farMaterial(uniforms: Uniforms, look: VistaLook, vertex: String, fr
     }).also {
         it.toneMapped = false
         it.forceSinglePass = true
+        it.holdLand(look)
     }
+
+/** The names of the defines [holdLand] sets. */
+internal val LAND_DEFINES = listOf("LAND_GLOW", "GLOW_HELD", "SKY_DISC", "SKY_COLD_MOON", "CLOUD_FROM", "CLOUD_COVER")
+
+/**
+ * What the shaders ([VISTA_GLSL]) must know of the land [look] before they are compiled, from its sheet, as defines: whether a
+ * light lies along its horizon and how much of it the haze holds, what stands in its sky, its clouds. Lands alike in all of
+ * it share a program where the source is one (the wall's, the band's round the eye).
+ */
+internal fun landDefines(look: VistaLook): Map<String, String> = buildMap {
+    val sheet = look.sheet
+
+    if (sheet.grade.glowBright > 0.0) {
+        put("LAND_GLOW", "1")
+    }
+
+    if (sheet.grade.glowHeld != 1.0) {
+        put("GLOW_HELD", sheet.grade.glowHeld.toFixed(2))
+    }
+
+    when (sheet.light) {
+        LandSheet.SkyLight.Sun -> Unit
+        LandSheet.SkyLight.Disc -> put("SKY_DISC", "1")
+        LandSheet.SkyLight.ColdMoon -> put("SKY_COLD_MOON", "1")
+    }
+
+    if (sheet.clouds != null) {
+        put("CLOUD_FROM", sheet.clouds.from.toFixed(2))
+        put("CLOUD_COVER", sheet.clouds.cover.toFixed(2))
+    }
+}
+
+/** Has this material's program made for the land [look] ([landDefines]), its other defines kept. */
+internal fun Material.holdLand(look: VistaLook) {
+    val defines: dynamic = this.asDynamic().defines
+    val own = landDefines(look)
+
+    for (name in LAND_DEFINES) {
+        // (undefined: three.js would write it out as one; so it goes)
+        js("delete defines[name]")
+        own[name]?.let { defines[name] = it }
+    }
+
+    asDynamic().needsUpdate = true
+}
 
 /** three.js's `MaxEquation`. */
 private const val MAX_EQUATION = 104

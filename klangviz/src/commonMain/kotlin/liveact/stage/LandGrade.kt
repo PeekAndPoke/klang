@@ -25,6 +25,7 @@ data class LandSky(
  * - [mist], [low], [high]: the cool side, the haze between the things, the sky over the horizon and straight up;
  * - [glow]: the warm side, the light low over the horizon, which the farthest things take on; as warm as the hour lets it
  *   be (by night little, the moon is cold), [glowBright] times as bright as the mist;
+ * - [glowHeld]: how much of the glow the sky and the haze show (1: all of it);
  * - [calm]: how strongly a bright hour is held back, so the land stays darker than the stage at every hour.
  * - [dusk]: how much light of its own the land's sky has where the stage as made has none (black): a late dusk.
  *
@@ -37,6 +38,7 @@ data class LandGrade(
     val high: Tone = Tone.none,
     val glow: Tone = Tone.none,
     val glowBright: Double = 0.0,
+    val glowHeld: Double = 1.0,
     val dusk: Double = 0.0,
     val calm: Double = 0.0,
 ) {
