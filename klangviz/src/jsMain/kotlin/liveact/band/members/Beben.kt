@@ -33,7 +33,7 @@ val BEBEN: Member = Member(
         gait = Gait(hips = 0.25, sneak = 0.25, elbows = 0.15),
         traits = Traits(
             steady = 0.9, depth = 0.9, beats = listOf(1.0, 0.2, 0.7, 0.2), lag = 0.07, soft = 0.18, chance = 0.12,
-            skip = 0.0, look = 0.22, tilt = 0.06, lean = 0.02,
+            faint = 0.0, look = 0.22, tilt = 0.06, lean = 0.02,
             // from the knees and hips, the head hardly
             parts = Traits.Parts(head = 0.6, trunk = 0.8, knees = 1.0, sway = 1.3),
         ),
@@ -86,11 +86,11 @@ val BEBEN: Member = Member(
             ),
         ),
         // with a lot to play he looks at his fretting hand now and then (a chance every 13 s,
-        // a little under half of them taken), a second or two
+        // three in ten taken), a second or two
         FretGlance(
             ChanceInSlots(
                 every = 13.0,
-                chance = 0.45,
+                chance = 0.3,
                 cooldown = 0.0,
                 least = 2.0,
                 most = 3.6,

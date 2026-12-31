@@ -84,8 +84,8 @@ class Playing(plays: List<Timed>, private val beat: Double, private val from: Do
         }
     }
 
-    /** How much deeper the nods go at [t] since a passage began, 0 to 1: all through its first bar, fading over the next. */
-    fun fresh(t: Double): Double = min(1.0, nearStarts(t) { x -> smooth((x + DROP) / DROP) * (1 - smooth((x - 4) / 4)) })
+    /** How much deeper the nods go at [t] since a passage began, 0 to 1: all through its first bar, fading over the next three. */
+    fun fresh(t: Double): Double = min(1.0, nearStarts(t) { x -> smooth((x + DROP) / DROP) * (1 - smooth((x - 4) / 12)) })
 
     /** The sum of [shape] (of the beats since a start) over the starts near [t], each by its size. */
     private fun nearStarts(t: Double, shape: (Double) -> Double): Double {
@@ -97,7 +97,7 @@ class Playing(plays: List<Timed>, private val beat: Double, private val from: Do
         var sum = 0.0
         var i = starts.lastIndexAt(t + LIFT * beat)
 
-        while (i >= 0 && starts[i].t > t - 8 * beat) {
+        while (i >= 0 && starts[i].t > t - 16 * beat) {
             sum += starts[i].size * shape((t - starts[i].t) / beat)
             i--
         }

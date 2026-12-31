@@ -33,8 +33,8 @@ data class Traits(
     val soft: Double = 0.10,
     /** How much a nod's depth and timing vary. */
     val chance: Double = 0.3,
-    /** How often a nod is left out, 0 to 1. */
-    val skip: Double = 0.0,
+    /** How often a nod is a faint one, 0 to 1: none is left out, or two in a row look as if they had stopped. */
+    val faint: Double = 0.0,
     /** How far the head turns, the head tilts and the trunk leans as they wander, in radians. */
     val look: Double = 0.10,
     val tilt: Double = 0.05,
@@ -71,15 +71,12 @@ class Mover(private val show: Show, private val seed: Double, val traits: Traits
         val c = traits
         val mine = show.own(index, seed)
 
-        if (show.own(index, seed + 7) < c.skip) {
-            return 0.0
-        }
-
+        val full = if (show.own(index, seed + 7) < c.faint) FAINT else 1.0
         val counts = c.beats[((index % 4) + 4) % 4]
         val weight = (counts + (1 - counts) * EVERY_BEAT * livelier) * (1 - c.chance * 0.6 + c.chance * 1.2 * mine)
         val phase = beat - index - c.lag - (show.own(index, seed + 3) - 0.5) * 0.12 * c.chance
 
-        return weight * exp(-(phase * phase) / (if (phase < 0) 0.030 else 0.110))
+        return full * weight * exp(-(phase * phase) / (if (phase < 0) 0.030 else 0.110))
     }
 
     /**
@@ -153,7 +150,10 @@ class Mover(private val show: Show, private val seed: Double, val traits: Traits
         /** How deep the nod is of one who hardly plays, how much a fast run adds, and how much a passage's beginning (see [nod]). */
         const val NOD_LEAST = 0.65
         const val NOD_LIVELY = 0.85
-        const val NOD_FRESH = 0.45
+        const val NOD_FRESH = 0.3
+
+        /** How deep a faint nod is beside a full one. */
+        const val FAINT = 0.6
 
         /** How far a fast run lifts the bar's lesser beats to its strongest, 0 to 1. */
         const val EVERY_BEAT = 0.7

@@ -33,6 +33,7 @@ import org.khronos.webgl.Float32Array
 import org.khronos.webgl.Uint32Array
 import kotlin.math.PI
 import kotlin.math.cos
+import kotlin.math.hypot
 import kotlin.math.pow
 import kotlin.math.sin
 
@@ -365,6 +366,42 @@ internal fun cutTriangles(corners: List<Pair<Double, Double>>): List<Pair<Double
     cut.dispose()
 
     return List(at.count.unsafeCast<Int>()) { at.getX(it).unsafeCast<Double>() to at.getY(it).unsafeCast<Double>() }
+}
+
+/**
+ * [triangles] cut on until no edge is longer than [longest]: for a flat piece that bends. An edge is halved for its own
+ * length only, so two triangles that share it halve it alike and no gap opens between them.
+ */
+internal fun finer(triangles: List<Pair<Double, Double>>, longest: Double): List<Pair<Double, Double>> {
+    val done = ArrayList<Pair<Double, Double>>()
+
+    fun cut(a: Pair<Double, Double>, b: Pair<Double, Double>, c: Pair<Double, Double>) {
+        val ab = hypot(b.first - a.first, b.second - a.second)
+        val bc = hypot(c.first - b.first, c.second - b.second)
+        val ca = hypot(a.first - c.first, a.second - c.second)
+        val most = maxOf(ab, bc, ca)
+
+        when {
+            // (written so that a length that is no number ends it too)
+            !(most > longest) -> done.addAll(listOf(a, b, c))
+            // (its first edge asked first: of two edges equally long, one after the other would be turned to for ever)
+            most > ab && most == bc -> cut(b, c, a)
+            most > ab -> cut(c, a, b)
+
+            else -> {
+                val middle = (a.first + b.first) / 2 to (a.second + b.second) / 2
+
+                cut(a, middle, c)
+                cut(middle, b, c)
+            }
+        }
+    }
+
+    for ((a, b, c) in triangles.chunked(3)) {
+        cut(a, b, c)
+    }
+
+    return done
 }
 
 /** A block of a far land round its own middle. */

@@ -35,7 +35,7 @@ val KLAUE: Member = Member(
         // how his hips move as he walks: his swagger is in the shoulders, chest out, not in the hips
         gait = Gait(hips = 0.3, sneak = 0.18, elbows = 0.3),
         traits = Traits(
-            fits = Traits.Fits(every = 12.0, share = 0.22, calm = 0.30),
+            fits = Traits.Fits(every = 12.0, share = 0.22, calm = 0.70),
             depth = 0.85, beats = listOf(1.0, 0.85, 1.0, 0.85), lag = -0.03, soft = 0.11, chance = 0.25,
             look = 0.08, tilt = 0.05, lean = 0.02,
             // all head
@@ -107,11 +107,11 @@ val KLAUE: Member = Member(
             ),
         ),
         // with a lot to play he looks at his fretting hand now and then (a chance every 9 s,
-        // half of them taken), a second or two
+        // about one in three taken), a second or two
         FretGlance(
             ChanceInSlots(
                 every = 9.0,
-                chance = 0.5,
+                chance = 0.35,
                 cooldown = 0.0,
                 least = 2.0,
                 most = 3.6,

@@ -67,11 +67,11 @@ val RUNE: Member = Member(
             ),
         ),
         // with a lot to play she looks at her fretting hand now and then (a chance every 11 s,
-        // half of them taken), a second or two
+        // about one in three taken), a second or two
         FretGlance(
             ChanceInSlots(
                 every = 11.0,
-                chance = 0.5,
+                chance = 0.35,
                 cooldown = 0.0,
                 least = 2.0,
                 most = 3.6,

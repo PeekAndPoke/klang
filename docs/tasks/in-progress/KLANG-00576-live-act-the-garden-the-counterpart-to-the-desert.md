@@ -57,3 +57,10 @@ distance they stand up.
   where the wandering strip really runs, and a blossom may lean out over the water; the Ruins' grass covers its pixels as the
   Garden's does, no hairs. With it, eight powers of numbers that rounding could push below 0 are guarded (undefined in GLSL; found by
   Trees-Main-Dev; never seen here).
+- 2026-12-31: the maintainer: the cape "is now fine", but "The hair and the dress of the woman is still too static." Only the drawing's
+  few corners moved, in a wave longer than the dress is wide, so all of it rose and sank as a board. Her cut is made finer (`finer`, edges
+  of 5 m at most) and shorter waves run outward along dress, hair and shawl, 12, 10 and 4 m at the ends (the last the mother's hair knot),
+  about twice as fast as the cape's. Arms, feet, step and child stand still.
+- 2026-12-31: the maintainer: "The hair is somehow too horizontal", then: "the wind blows the hair fully horizontally all the time... It
+  never falls". The wind comes and goes now, some 13 s from gust to gust: at a lull her hair, the shawl and the hair knot sink in a bow
+  from where they are held and hang, a gust lifts them; the dress slackens with it (`Garden.Streams`, `BENT_*`, `HANGS`).

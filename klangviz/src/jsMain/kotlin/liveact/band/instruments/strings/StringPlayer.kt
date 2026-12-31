@@ -1145,14 +1145,14 @@ class StringPlayer(
          */
         const val HUNCH_FROM = 0.5
         const val HUNCH_ALL = 0.8
-        const val HUNCH_BELLY = 0.08
-        const val HUNCH_CHEST = 0.16
-        const val HUNCH_NECK = 0.10
+        const val HUNCH_BELLY = 0.05
+        const val HUNCH_CHEST = 0.10
+        const val HUNCH_NECK = 0.06
         const val HUNCH_PACE = 0.12
 
         /** The look at the fretting hand: from how lively a playing on, and how far the head goes there. */
         const val GLANCE_FROM = 0.2
-        const val GLANCE = 0.9
+        const val GLANCE = 0.65
 
         /** The hand's way is evened out over two of these steps either side, in seconds. */
         const val GLANCE_STEP = 0.15

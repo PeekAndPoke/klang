@@ -32,6 +32,7 @@ gates the band's shadows), `ref/style.md` (how it is meant to look: the rings, t
   (`lively`, notes a second) and where a denser passage begins (`starts`; `accent` up before it and down on its first
   note, `fresh` for the nods after). `Mover.nod` takes both; each player adds the accent to trunk, head and knees. With a lot
   to play the string players hunch (`Bearing.hunch`, Sirene's 0.3) and look at the fretting hand (`FretGlance`).
+  Nods are continuous: none is left out, and between a headbanger's fits he nods on (`MoverSpec`).
 - **The packages and which way they point** (KLANG-00549): the world (`WorldLook`, `GhostLight`, its time, course
   and visits) lives in `lights`; `SceneryQueue` beside `SceneryManager` in `stage`; `TheatreLights` in `theatre`.
   The parts stand in layers, each reading only what stands before it (KLANG-00541; `LayersSpec` holds the list): the
@@ -185,6 +186,8 @@ gates the band's shadows), `ref/style.md` (how it is meant to look: the rings, t
 
 ## History
 
+- 2026-12-31: her dress and hair blow as cloth and sink when the wind drops (KLANG-00576); the nods no longer break off, the hunch and the
+  look at the hand milder (KLANG-00579); no caravan for now.
 - 2026-12-31: everything before the show in small pieces with one progress bar (KLANG-00580): `GettingReady`, `Breath`, `Rehearsal`;
   the lands are made one a frame. The longest freeze of the page, the processor slowed six times: 4.5 s before, 1.0 s now.
 - 2026-12-31: a land's sheet (`LandSheet`, step 1 of the lands' framework, KLANG-00537): every fact about a land that others read

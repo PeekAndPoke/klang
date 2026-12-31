@@ -24,7 +24,7 @@ import io.peekandpoke.klang.viz.liveact.triggers.ChanceInSlots
 val SKALPELL: Member = Member(
     player = Player.Skalpell,
     dress = Dress(cloth = ClothPattern.Spiral, glitter = 0.14, combedBack = true),
-    // loose and restless: uneven, looks round a lot, skips nods
+    // loose and restless: uneven, looks round a lot, some nods faint
     character = Character(
         seed = 37.0,
         // how wild: a mix of both
@@ -33,7 +33,7 @@ val SKALPELL: Member = Member(
         // knees), a little hip
         gait = Gait(hips = 0.35, sneak = 0.15, elbows = 0.15),
         traits = Traits(
-            depth = 0.8, beats = listOf(0.9, 0.55, 0.9, 0.55), lag = 0.02, soft = 0.13, chance = 0.6, skip = 0.18,
+            depth = 0.8, beats = listOf(0.9, 0.55, 0.9, 0.55), lag = 0.02, soft = 0.13, chance = 0.35, faint = 0.18,
             look = 0.30, tilt = 0.10, lean = 0.03,
             // leans his whole trunk into it
             parts = Traits.Parts(head = 0.9, trunk = 1.5, knees = 0.7, sway = 1.2),
@@ -86,11 +86,11 @@ val SKALPELL: Member = Member(
             ),
         ),
         // with a lot to play he looks at his fretting hand now and then (a chance every 7 s,
-        // three in five taken), a second or two
+        // two in five taken), a second or two
         FretGlance(
             ChanceInSlots(
                 every = 7.0,
-                chance = 0.6,
+                chance = 0.4,
                 cooldown = 0.0,
                 least = 2.0,
                 most = 3.6,

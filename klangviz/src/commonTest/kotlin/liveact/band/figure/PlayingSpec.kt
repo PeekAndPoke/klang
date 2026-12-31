@@ -91,13 +91,14 @@ class PlayingSpec : StringSpec({
         }
     }
 
-    "the nods stay deeper through the passage's first bar and are as ever two bars in" {
+    "the nods stay deeper through the passage's first bar, wear off slowly and are as ever four bars in" {
         val part = playing(row(each = 0.25, from = 32.0, until = 80.0))
 
         part.fresh(30.0 * BEAT) shouldBe 0.0
         part.fresh(33.0 * BEAT) shouldBe (1.0 plusOrMinus 1e-9)
         part.fresh(36.0 * BEAT) shouldBe (1.0 plusOrMinus 1e-9)
-        part.fresh(40.5 * BEAT) shouldBe 0.0
+        part.fresh(42.0 * BEAT) shouldBe (0.5 plusOrMinus 1e-9)
+        part.fresh(48.5 * BEAT) shouldBe 0.0
     }
 
     "a part known only from a while ago on moves the body as the whole one does" {

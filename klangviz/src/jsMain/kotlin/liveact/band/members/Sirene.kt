@@ -41,7 +41,7 @@ val SIRENE: Member = Member(
         // she walks a little like a duck: the hips back, the back hollow (the maintainer, 2026-12-16)
         gait = Gait(hips = 1.0, sneak = 0.3, elbows = 0.25, hollow = 1.0),
         traits = Traits(
-            depth = 0.9, beats = listOf(1.0, 0.5, 0.8, 0.5), lag = 0.0, soft = 0.13, chance = 0.2, skip = 0.0,
+            depth = 0.9, beats = listOf(1.0, 0.5, 0.8, 0.5), lag = 0.0, soft = 0.13, chance = 0.2, faint = 0.0,
             look = 0.14, tilt = 0.04, lean = 0.02,
             parts = Traits.Parts(head = 1.0, trunk = 1.0, knees = 1.0, sway = 1.0),
         ),
@@ -138,11 +138,11 @@ val SIRENE: Member = Member(
         // maintainer, 2026-11-27): only where she has a string seat, stands, and the song does not rest it
         GuitarStroll,
         // with a lot to play she looks at her fretting hand now and then (a chance every 17 s,
-        // two in five taken), a second or two
+        // three in ten taken), a second or two
         FretGlance(
             ChanceInSlots(
                 every = 17.0,
-                chance = 0.4,
+                chance = 0.3,
                 cooldown = 0.0,
                 least = 2.4,
                 most = 3.6,

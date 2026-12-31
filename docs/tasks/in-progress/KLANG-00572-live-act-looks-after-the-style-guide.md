@@ -34,7 +34,7 @@ to preserve anything of the current looks. These were all prototypes. Now we hav
   through the Dead Woods; no will-o'-the-wisps.
 - [x] The Desert's statue as a flat silhouette far on the horizon, as in the concept picture, in place of the model.
 - [x] The maintainer's word on that silhouette (2026-12-30: "the old statue can go"); the old statue's files are gone. A
-  caravan only once the maintainer is sure.
+  caravan: not for now (the maintainer, 2026-12-31).
 - [ ] The stage up close (rim, scratches, contact shadows).
 - [ ] The relations "against" and "broken" between the stage's light and the land.
 

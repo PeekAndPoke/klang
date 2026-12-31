@@ -46,3 +46,9 @@ neck; Wucht's bow at rest comes in at once; the heads' slow wander may halve at 
 - 2026-12-31: review round 2 clean; its MINORs applied as one batch: the nod and the sway of who keeps the instrument go over at a
   change of song too (`PlayingNow.Carried`; an older snap the deeper nods made larger), a spec that truly has equals in it, the look
   at the hand asks for the wrist only.
+- 2026-12-31: the maintainer: "the nods sometimes set in and the almost stop. There should be more continuity. The hunch over and look
+  at the fretting hand is a little too much." Every nod of Der Schmetterling worked out from its recording: in 23 (Skalpell) and 35
+  (Klaue) of some 280 bars each the nod fell to under half of a bar just before, though both played on. Causes: Skalpell's nods left
+  out (18 in a hundred, often two in a row) and Klaue's fits (0.3 between them). Now none is left out, a faint one is 0.6
+  (`Traits.faint`), Klaue's calm is 0.7, a passage's deeper nods wear off over three bars: no such bar left. The hunch is 0.6 of
+  what it was, the look at the hand goes 0.65 of the way (it was 0.9) and comes about a third less often.
