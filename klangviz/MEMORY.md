@@ -160,9 +160,9 @@ gates the band's shadows), `ref/style.md` (how it is meant to look: the rings, t
 
 ## Open threads
 
-- **The architecture round** (KLANG-00534, the agenda and where it stands): not started, held with the maintainer,
-  time first (KLANG-00542, with its fact sheet). The five cleanups before it are done. Scenery and feature work
-  waits until after it (the list is in the agenda).
+- **The architecture round** (KLANG-00534, the agenda and where it stands): the foundation is built (but for the smooth
+  clock, KLANG-00542). The world is next, the lands' framework first (KLANG-00537): the plan is checked against the code of
+  2026-12-31, three ways wait for the maintainer's choice.
 - KLANG-00516: the far scene, the wood's cards and every land in one shape (steps 1, 2, 4) are built; the Mac mini's
   numbers next. Step 3 (the farthest trees in a skybox) waits for them. KLANG-00515's steps 2 and 3 are taken over by
   it. KLANG-00519, the desert: its dunes still read pale from the stage in the haze.

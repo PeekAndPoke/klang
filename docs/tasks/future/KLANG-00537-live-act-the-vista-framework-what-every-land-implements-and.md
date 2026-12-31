@@ -345,6 +345,75 @@ the end of the fence".
 Proposed order, not yet confirmed: who owns a frame's passes first (the Mac mini's overlap), then one file per land,
 then a land built when first needed.
 
+## The plan checked against the code (2026-12-31)
+
+Asked for by the maintainer: "revisit the plan and check it against the current impl. I threw a lot of ideas at you that might
+change the plan". Read from the code at `2323d4eb8`. Proposed, nothing here is decided yet.
+
+### What is settled since the fact sheet
+
+- Who owns a change of land: two lands never stand at once, the change passes through the closed wall. So the question of one
+  owner for a frame's passes is mostly gone. What can still be paid in one frame: a land behind thick fog together with the
+  band's shadows or ghosts. Never measured on the Mac mini; until it is, nothing is built for it.
+- How a land says something to the theatre: as values on its line of `VistaLook`, read by the stage (KLANG-00539).
+- Every land lies all round, the edge of its sky is gone (KLANG-00562), the statue's file and `goneInThickFog` are gone.
+
+### What the new lands and wishes showed
+
+The Garden (`63efd25da`) is the test of today's shape. Beside its own files it touched eight shared ones in the main code
+for facts of its own: `Switch`, `VistaLook`, `LandGrade`, `AirPlace`, `FarScene`, `_sky_clouds`, `_vista_painting`, and `Fence`
+with `Stage` only to hand the seed down; and five specs. In December it was four places.
+
+| What came | Where it lives now | What it asks of the framework |
+|---|---|---|
+| A palette for each land | `LandGrade`, a `when` of its own | on the land's sheet |
+| Clouds | a map in `_sky_clouds.kt`, by kind | on the land's sheet |
+| Light on the ground, none in space | `look != Spaceship` in `Fence.vista` | on the land's sheet |
+| Light in the air, four lands | a list in `AirPlace`, each land makes its own `LandAir` | a part a land may have, given by the land |
+| Every land moves | each in its own way; the wood's eyes are worked out by `Fence`, every frame, for every land | one call a frame for the land shown |
+| Chance (mother or young woman) | the seed handed to the Garden alone | the seed for every land |
+| The Shadow Theatre borrows the horizon round the audience | `Around.shadow`, through `Stage` and `Fence` | handed to the land when it is made |
+| Shapes at the fence's ends | `PlaceShapes`, by land | given by the land |
+| Special light of one land | `#if VISTA == 1, 3, 7` in the shared head | values of the land, or its own code |
+| Counterparts (Garden and Desert), later the land of both | the Garden reads the Desert's places | what two lands share stands beside them; a land may be put together from parts |
+| Prototypes (palace, abbey) | none possible: every land is on the tour | a land says whether it is on the tour |
+| More lands to come | all eight made at the start | see step 5 |
+
+Shaders (KLANG-00546): `vLand` is called by one program only, the far scene's pass; the wall and the band round the eye read the
+picture and need the sky alone. Still every program carries every land's source. So a land's pass can go into its own programs
+only, and a mistake in one land cannot break another.
+
+### Three ways
+
+- **A. Two halves for each land (recommended).** Its sheet, plain values in `commonMain` (name, tour, what it offers, the
+  surroundings, the aisles' lights, the floor's edge, palette, clouds, light on the ground), and its drawing in `jsMain`, the
+  `FarLand` grown a little: its pass, its things, and what it may have (air, shapes at the fence, work for each frame). The
+  enum stays the list of lands, so the compiler still finds a forgotten one. Shared code names no land. A new land: its sheet,
+  its line in the enum, its drawing, its line in `FarScene`.
+- **B. No enum, lands registered.** Lands could come from anywhere, as a concert of its own might want (KLANG-00535). More moves,
+  and the compiler no longer finds what is missing. Nothing needs it today; A does not stand in its way.
+- **C. Only the stragglers moved.** Palette, clouds and ground light onto the sheet, the rest as it is. A day's cleaning, and
+  the next kind of thing scatters again.
+
+### Steps for A, nothing seen on stage changing
+
+1. The sheet: palette, clouds, ground light and "on the tour" join what is there; the `when`s and maps go.
+2. The drawing: seed, uniforms and what is borrowed handed to every land alike; the air, the shapes at the fence, the wood's
+   eyes given by the lands themselves.
+3. The shaders: each land's source in its own programs only, the special light of sea, wood and shadow theatre with it; space gets
+   a drawing of its own. This takes KLANG-00546 along.
+4. What Desert and Garden share in a file of their own.
+5. Measured first, built only if it pays: a land made when it is next instead of all at the start, and one set of air pictures
+   for the four lands instead of four (some 34 MB of the card's memory, reckoned, not measured).
+
+The check of each step: `klangviz/tools/shots/same.py`, and each land from the front and from the stadium, before against after.
+
+### Said out loud: not for now
+
+A land does not reach into the band, own the camera, play sound or change the song. It does not hear the music either: the land of
+both will need that (its border moves with the music) and gets it when it is built, as one more value for each frame. The theatre's
+customization (KLANG-00538) has its answer for lands already, the sheet; who else may ask waits for the concert's DSL.
+
 ## Questions for the round
 
 - The contract: what a land must give (its pass, its things, its offers, its surrounding, its look in the theatre),
@@ -378,3 +447,4 @@ then a land built when first needed.
   the fog stands behind the fence only, thinning out to the surface's ends and top (the maintainer: "in the wood
   keep the fog only behind the fence, but need a way for a soft transition at the edges of the fence"). The fact
   sheet above is as of its date: `goneInThickFog` is gone since, the land is worked out in thick fog too.
+- 2026-12-31: the plan checked against the code and the ideas since; three ways and the steps proposed, waiting for the maintainer.
