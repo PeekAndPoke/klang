@@ -17,16 +17,13 @@ import io.peekandpoke.klang.workshop.threejs.setAttribute
 import io.peekandpoke.klang.workshop.threejs.translate
 import io.peekandpoke.kraft.addons.threejs.js.BufferGeometry
 import io.peekandpoke.kraft.addons.threejs.js.Mesh
-import kotlin.math.atan2
-import kotlin.math.cos
-import kotlin.math.sin
 
 /**
  * The garden (`?vista=garden`, KLANG-00576) in the far scene, a [FarLand]: the [Desert]'s counterpart. The maintainer,
  * 2026-12-30: "In the desert the warrior destroys everything and leaves a desert behind. The opposite is a blossoming
  * garden where the heroine is a kind woman / mother statue". After gfx-playground's `/garden` (GFX-00065).
  *
- * The same picture, answered, so the two are known as a pair: she stands where he stands and is as tall ([statue]), his
+ * The same picture, answered, so the two are known as a pair: she stands where he stands and is as tall ([statue], [TwinPlace]), his
  * broken temple is whole ([temple]), his half sunk blocks lie level ([carved]), blossoming trees stand where his
  * pyramids are ([TREES]), his dunes are meadow ([meadow]) and his blown sand is petals ([petals]). Life comes from her: a brook
  * from her feet to the stage, the blossom thickest along it.
@@ -76,9 +73,7 @@ internal class Garden(uniforms: Uniforms, seed: Int) : FarLand {
         farMerged(temple()),
         farMaterial(uniforms = uniforms, look = look, vertex = FAR_VERTEX, fragment = TEMPLE_FRAGMENT, draw = FarDraw.SOLID),
     ).also {
-        it.position.set(Desert.STATUE_X, 0.0, Desert.STATUE_Z)
-        it.rotation.y = atan2(-Desert.STATUE_X, -Desert.STATUE_Z)
-        it.frustumCulled = false
+        TwinPlace.stand(it)
     }
 
     /** The carved blocks right outside the fence, whole and level. */
@@ -89,9 +84,9 @@ internal class Garden(uniforms: Uniforms, seed: Int) : FarLand {
             uniforms = uniforms, look = look, vertex = FAR_OWN_VERTEX, fragment = CARVED_FRAGMENT, draw = FarDraw.SOLID,
         )
 
-        carved = Desert.CARVED.map { lies ->
+        carved = TwinPlace.BLOCKS.map { lies ->
             Lies(x = lies.x, y = CARVED_HIGH * 0.42, z = lies.z, turn = lies.turn)
-                .lay(Three.addon.createMesh(farBox(wide = CARVED_WIDE, high = CARVED_HIGH, deep = CARVED_HIGH), carvedLook))
+                .lay(Three.addon.createMesh(farBox(wide = TwinPlace.BLOCK_WIDE, high = CARVED_HIGH, deep = CARVED_HIGH), carvedLook))
         }
     }
 
@@ -157,36 +152,15 @@ internal class Garden(uniforms: Uniforms, seed: Int) : FarLand {
         }
     }
 
-    /** A tree: how far off and round (radians, to the right of straight behind the stage), how high, which way its crown leans. */
-    class Stands(val r: Double, val round: Double, val high: Double, val mirrored: Boolean = false) {
-        val x: Double get() = r * sin(round)
-        val z: Double get() = -r * cos(round)
-    }
+    /** A tree and which way its crown leans. */
+    class Stands(r: Double, round: Double, high: Double, val mirrored: Boolean = false) : TwinPlace.Spot(r = r, round = round, high = high)
 
     companion object {
-        /**
-         * The Garden: the Desert's light and box, since she stands where the warrior stands; a thin morning mist in the
-         * hollows of the meadow in place of the dust.
-         */
-        val AIR = AirPlace(
-            slope = Desert.AIR.slope,
-            wide = Desert.AIR.wide,
-            top = Desert.AIR.top,
-            front = Desert.AIR.front,
-            back = Desert.AIR.back,
-            shadeX = Desert.AIR.shadeX,
-            shadeFoot = Desert.AIR.shadeFoot,
-            shadeTop = Desert.AIR.shadeTop,
-            texel = Desert.AIR.texel,
-            from = Desert.AIR.from,
-            near = Desert.AIR.near,
-            gaps = Desert.AIR.gaps,
-            ground = Desert.AIR.ground,
+        /** The Garden: a thin morning mist in the hollows of the meadow in place of the Desert's dust ([TwinPlace.air]). */
+        val AIR = TwinPlace.air(
             thick = """
   vec2 q = vec2(p.x - 1.4 * uVistaTime + 0.7 * p.y, p.z + 1.3 * p.y);
   float bank = smoothstep(0.40, 0.72, 0.66 * vNoise(q / 170.0) + 0.34 * vNoise(q / 52.0 + 31.0)) * exp(-p.y / 16.0);
-  float in_ = smoothstep(60.0, 220.0, length(p.xz)) * smoothstep(AIR_HIGH.x, AIR_HIGH.x - 240.0, abs(p.x));
-  in_ *= smoothstep(AIR_LOW.z, AIR_LOW.z + 300.0, p.z) * smoothstep(AIR_HIGH.y, AIR_HIGH.y - 90.0, p.y);
   thick = in_ * (0.00012 * exp(-p.y / 80.0) + 0.0008 * bank);""",
             light = """
   light = uLandGlow * vec3(2.9, 2.6, 2.3) + uSunGlow;
@@ -225,8 +199,8 @@ internal class Garden(uniforms: Uniforms, seed: Int) : FarLand {
          * where the pyramids stand in the desert, as tall as they.
          */
         val TREES = listOf(
-            Stands(r = Desert.PYRAMIDS[1].r, round = Desert.PYRAMIDS[1].round, high = Desert.PYRAMIDS[1].high, mirrored = true),
-            Stands(r = Desert.PYRAMIDS[0].r, round = Desert.PYRAMIDS[0].round, high = Desert.PYRAMIDS[0].high),
+            Stands(r = TwinPlace.FARTHER.r, round = TwinPlace.FARTHER.round, high = TwinPlace.FARTHER.high, mirrored = true),
+            Stands(r = TwinPlace.NEARER.r, round = TwinPlace.NEARER.round, high = TwinPlace.NEARER.high),
             Stands(r = 1040.0, round = -0.40, high = 46.0, mirrored = true),
             Stands(r = 900.0, round = -0.13, high = 30.0),
             Stands(r = 320.0, round = 0.62, high = 26.0, mirrored = true),
@@ -267,7 +241,7 @@ internal class Garden(uniforms: Uniforms, seed: Int) : FarLand {
             val color = ArrayList<Double>()
             val whole = if (mother) GardenCut.MOTHER else GardenCut.YOUNG
             val lit = if (mother) GardenCut.MOTHER_LIT else GardenCut.YOUNG_LIT
-            val metres = Desert.STATUE_HIGH / 1000
+            val metres = TwinPlace.STATUE_HIGH / 1000
 
             // her cloth and her hair are in the wind, her hands are not
             fun wind(x: Double, y: Double): Double = when {
@@ -282,7 +256,7 @@ internal class Garden(uniforms: Uniforms, seed: Int) : FarLand {
                 for (outline in outlines) {
                     for ((x, y) in cutTriangles(StatueCut.corners(outline))) {
                         position.addAll(listOf(x * metres, y * metres, before))
-                        stands.addAll(listOf(Desert.STATUE_X, Desert.STATUE_Z, wind(x = x, y = y)))
+                        stands.addAll(listOf(TwinPlace.STATUE_X, TwinPlace.STATUE_Z, wind(x = x, y = y)))
                         color.addAll(tone)
                     }
                 }
@@ -313,42 +287,37 @@ internal class Garden(uniforms: Uniforms, seed: Int) : FarLand {
             }
         }
 
-        /** The temple as the desert's was ([Desert.COLUMNS]), each column whole, its beams and a flat roof on them. */
+        /** The temple as the desert's was before it broke, each column whole, its beams and a flat roof on them. */
         private fun temple(): List<BufferGeometry> {
-            val parts = mutableListOf<BufferGeometry>()
-            val middle = Desert.COLUMN_FIRST + Desert.COLUMN_STEP * 3
+            val parts = mutableListOf(TwinPlace.templeFloor())
 
-            fun put(part: BufferGeometry, x: Double, y: Double, z: Double) {
-                part.translate(x = x, y = y, z = z)
-                parts.add(part)
-            }
-
-            put(farBox(wide = Desert.TEMPLE_WIDE, high = 3.0, deep = Desert.TEMPLE_DEEP), x = middle, y = 1.5, z = Desert.TEMPLE_Z)
-
-            for ((z, highs) in Desert.COLUMNS) {
-                highs.indices.forEach { i ->
-                    val x = Desert.COLUMN_FIRST + Desert.COLUMN_STEP * i
-
-                    put(farCylinder(top = 2.0, bottom = 2.4, high = 38.0, sides = 10), x = x, y = 22.0, z = z)
+            for (z in TwinPlace.ROWS) {
+                for (i in 0 until TwinPlace.COLUMNS) {
+                    parts.add(TwinPlace.templeColumn(i = i, z = z, high = TwinPlace.COLUMN_HIGH))
                 }
 
-                put(farBox(wide = Desert.COLUMN_STEP * 6 + 7.0, high = 4.0, deep = 5.0), x = middle, y = Desert.TEMPLE_TOP - 2.0, z = z)
+                parts.add(
+                    farBox(wide = TwinPlace.COLUMN_STEP * 6 + 7.0, high = 4.0, deep = 5.0).also {
+                        it.translate(x = TwinPlace.TEMPLE_X, y = TwinPlace.TEMPLE_TOP - 2.0, z = z)
+                    },
+                )
             }
 
-            put(
-                farBox(wide = Desert.TEMPLE_WIDE, high = 2.5, deep = Desert.TEMPLE_DEEP - 6.0),
-                x = middle, y = Desert.TEMPLE_TOP + 1.25, z = Desert.TEMPLE_Z,
+            parts.add(
+                farBox(wide = TwinPlace.TEMPLE_WIDE, high = 2.5, deep = TwinPlace.TEMPLE_DEEP - 6.0).also {
+                    it.translate(x = TwinPlace.TEMPLE_X, y = TwinPlace.TEMPLE_TOP + 1.25, z = TwinPlace.TEMPLE_Z)
+                },
             )
 
             return parts
         }
 
-        private const val CARVED_WIDE = 4.2
+        /** A carved block's height, in metres. */
         private const val CARVED_HIGH = 2.1
 
         /** The ground's height (`gGround`), where the brook runs (`gBrook`) and where it blooms (`gBloom`), at [xz]. */
         private val LAND_GLSL = """
-const vec2 HER = vec2(${Desert.STATUE_X.toFixed(1)}, ${Desert.STATUE_Z.toFixed(1)});
+const vec2 HER = vec2(${TwinPlace.STATUE_X.toFixed(1)}, ${TwinPlace.STATUE_Z.toFixed(1)});
 const vec2 KNOLL = vec2(${KNOLL.x.toFixed(1)}, ${KNOLL.z.toFixed(1)});
 float gPast(vec2 xz) { return length(xz - vec2(0.0, ${Fence.CURVE_MIDDLE_Z.toFixed(1)})) - ${BACK_R.toFixed(1)}; }
 
@@ -546,7 +515,7 @@ void main() {
   float t = length(vWorld - cameraPosition);
   vec3 c = gHazed(gLit(stone, n, t), vWorld - cameraPosition, t, 2600.0);
   vec2 p = vOwn.xy;
-  float frame = abs(max(abs(p.x) - ${(CARVED_WIDE / 2).toFixed(2)}, abs(p.y) - ${(CARVED_HIGH / 2).toFixed(2)}) + 0.24);
+  float frame = abs(max(abs(p.x) - ${(TwinPlace.BLOCK_WIDE / 2).toFixed(2)}, abs(p.y) - ${(CARVED_HIGH / 2).toFixed(2)}) + 0.24);
   vec2 q = vec2(mod(p.x + 0.55, 1.1) - 0.55, p.y);
   float a = atan(q.y, q.x);
   float blossom = abs(length(q) - 0.42 * (0.55 + 0.45 * abs(cos(a * 2.5 + 0.8))));

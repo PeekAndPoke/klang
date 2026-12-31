@@ -107,8 +107,8 @@ Everything the band casts on the back: the ghosts, the band's shade, Sirene's ey
   curved crest (`vNearDune`), and carved blocks half sunk right outside the fence (`carved`). The statue, its ruins and the
   pyramids are two `farMerged` meshes; the statue is flat, its cloth blows in a wind of its own (till 2026-12-29 a
   carved figure from a file; its files went on 2026-12-30).
-- The garden (`stage/Garden.kt`, KLANG-00576), the desert's counterpart, built from the desert's own places so the two are
-  known as a pair: a woman where the warrior stands, as tall; his broken temple whole; his sunk blocks level, with
+- The garden (`stage/Garden.kt`, KLANG-00576), the desert's counterpart, built on the same places (`stage/TwinPlace.kt`: what
+  the two lands share) so the two are known as a pair: a woman where the warrior stands, as tall; his broken temple whole; his sunk blocks level, with
   blossoms carved; blossoming trees where the pyramids are; a meadow for the dunes, petals for the sand. A mother with her child
   or a young woman, by the show's seed (`Garden.isMother`; `&seed=3` the mother, `&seed=1` the young woman). The figure
   (`GardenCut`, made in gfx-playground, GFX-00065) is a flat cut in two tones; the land round it has form, made as the
@@ -170,7 +170,8 @@ Everything the band casts on the back: the ghosts, the band's shade, Sirene's ey
   distance, placed from `uWoodEyes`. All in one draw, far to near, laid over each other in the picture (they write no
   depth, and are tested against what is solid). Pinned by `jsTest/.../WoodsSpec.kt`.
 - `stage/LandAir.kt` (KLANG-00575): the light in the air, of the Dead Woods, the Desert, the Ruins and the Garden, each with its numbers and its
-  pieces of code in its own file (`AIR`, an `AirPlace`; a new land: its own `AIR`, a `LandAir` with it as its `FarLand.air`, and its things read `airOver` from `LandAir.glsl(AIR)`). Before each far picture (`FarLand.ahead`) the air behind
+  pieces of code in its own file (`AIR`, an `AirPlace`; a new land: its own `AIR`, a `LandAir` with it as its `FarLand.air`, and its things read `airOver` from `LandAir.glsl(AIR)`;
+  the Desert's and the Garden's box, light's way and shadow are one, in `TwinPlace.air`). Before each far picture (`FarLand.ahead`) the air behind
   the fence is worked out coarsely in 32 slices along the eye's rays, tiles of one picture; every tree and the ground read
   there the air before themselves (`airOver`, `airTo`), so see-through cards need no depth. The shadow is one picture of the
   wood from the light, drawn once; the light has a fixed height (`AirPlace.slope`), low, so the beams spread from a

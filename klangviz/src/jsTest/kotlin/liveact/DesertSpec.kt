@@ -12,6 +12,7 @@ import io.kotest.matchers.doubles.shouldBeLessThan
 import io.kotest.matchers.doubles.shouldBeLessThanOrEqual
 import io.kotest.matchers.shouldBe
 import io.peekandpoke.klang.viz.liveact.stage.Desert
+import io.peekandpoke.klang.viz.liveact.stage.TwinPlace
 import kotlin.math.hypot
 import kotlin.math.sqrt
 
@@ -19,20 +20,20 @@ import kotlin.math.sqrt
 class DesertSpec : StringSpec({
 
     "the statue is the tallest thing there: the pyramids at most half of it, the temple and the avenue at most a third" {
-        Desert.STATUE_HIGH shouldBe 135.0
-        Desert.PYRAMIDS.forEach { it.high shouldBeLessThanOrEqual Desert.STATUE_HIGH / 2 }
-        Desert.TEMPLE_TOP shouldBeLessThanOrEqual Desert.STATUE_HIGH / 3
-        Desert.COLUMNS.flatMap { it.second }.forEach { (3.0 + it) shouldBeLessThanOrEqual Desert.TEMPLE_TOP - 4.0 }
-        Desert.AVENUE.forEach { it.third shouldBeLessThanOrEqual Desert.STATUE_HIGH / 3 }
+        TwinPlace.STATUE_HIGH shouldBe 135.0
+        Desert.PYRAMIDS.forEach { it.high shouldBeLessThanOrEqual TwinPlace.STATUE_HIGH / 2 }
+        TwinPlace.TEMPLE_TOP shouldBeLessThanOrEqual TwinPlace.STATUE_HIGH / 3
+        Desert.COLUMNS.flatten().forEach { (3.0 + it) shouldBeLessThanOrEqual TwinPlace.TEMPLE_TOP - 4.0 }
+        Desert.AVENUE.forEach { it.third shouldBeLessThanOrEqual TwinPlace.STATUE_HIGH / 3 }
     }
 
     "the ruins stand on the level ground round the statue, and each pyramid on its own" {
         Desert.AVENUE.forEach { (x, z, _) -> hypot(x, z) shouldBeLessThan Desert.BASIN_FLAT }
-        Desert.COLUMNS.forEach { (z, highs) ->
-            highs.indices.forEach { i -> hypot(Desert.COLUMN_FIRST + Desert.COLUMN_STEP * i, z) shouldBeLessThan Desert.BASIN_FLAT }
+        TwinPlace.ROWS.zip(Desert.COLUMNS).forEach { (z, highs) ->
+            highs.indices.forEach { i -> hypot(TwinPlace.COLUMN_FIRST + TwinPlace.COLUMN_STEP * i, z) shouldBeLessThan Desert.BASIN_FLAT }
         }
         // (the temple's floor, to its far corner)
-        val corner = hypot(Desert.COLUMN_FIRST + Desert.COLUMN_STEP * 3 + Desert.TEMPLE_WIDE / 2, Desert.TEMPLE_Z + Desert.TEMPLE_DEEP / 2)
+        val corner = hypot(TwinPlace.TEMPLE_X + TwinPlace.TEMPLE_WIDE / 2, TwinPlace.TEMPLE_Z + TwinPlace.TEMPLE_DEEP / 2)
         corner shouldBeLessThan Desert.BASIN_FLAT
         // (a pyramid's corners lie its half width times the root of two out)
         Desert.PYRAMID_FLAT shouldBeGreaterThan sqrt(2.0)
@@ -40,7 +41,7 @@ class DesertSpec : StringSpec({
 
     "the pyramids stand farther off than the statue, to the right of straight behind the stage" {
         Desert.PYRAMIDS.forEach {
-            it.r shouldBeGreaterThan Desert.STATUE_R
+            it.r shouldBeGreaterThan TwinPlace.STATUE_R
             it.round shouldBeGreaterThan 0.0
         }
     }

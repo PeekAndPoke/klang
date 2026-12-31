@@ -17,9 +17,6 @@ import io.peekandpoke.klang.workshop.threejs.translate
 import io.peekandpoke.kraft.addons.threejs.js.BufferGeometry
 import io.peekandpoke.kraft.addons.threejs.js.Mesh
 import kotlin.math.PI
-import kotlin.math.atan2
-import kotlin.math.cos
-import kotlin.math.sin
 import kotlin.math.sqrt
 
 /**
@@ -29,10 +26,10 @@ import kotlin.math.sqrt
  * the crests running in arcs; low before the statue and the pyramids, level near the fence and round the ruins.
  * A kilometre away behind the stage, a little to the left, a giant statue with a staff, 135 m high, its feet in the sand,
  * the tallest thing there: a paper cut in two tones ([figure], [StatueCut]); an avenue of obelisks leading
- * to it and a broken temple colonnade at its side; two pyramids farther off ([stone]: two meshes, the ruins and the pyramids; no part higher than half the statue, the
- * maintainer, 2026-12-15); a
- * cloth from its shoulders blows in the wind, slowly, the one thing that moves at that distance (the
- * maintainer, 2026-12-13). Lit live by the land's light, the sun behind it as it is behind the drummer, so it stands
+ * to it and a broken temple colonnade at its side; two pyramids farther off ([stone]: two meshes, the ruins and the
+ * pyramids; no part higher than half the statue, the maintainer, 2026-12-15). Where the statue, the temple and the
+ * pyramids stand: [TwinPlace]. A cloth from the statue's shoulders blows in the wind, slowly, the one thing that moves at that
+ * distance (the maintainer, 2026-12-13). Lit live by the land's light, the sun behind it as it is behind the drummer, so it stands
  * mostly as a dark shape in the haze. Near by, one great dune comes in from the side with a long curved crest
  * (`vNearDune`), and right outside the fence lie carved blocks and pieces of a column, half sunk ([carved]; 2026-12-29).
  *
@@ -84,7 +81,7 @@ internal class Desert(uniforms: Uniforms) : FarLand {
             fragment = STONE_FRAGMENT,
             draw = FarDraw.SOLID,
         )
-        val ruins = Three.addon.createMesh(farMerged(avenue() + temple()), stoneLook).also { place(it) }
+        val ruins = Three.addon.createMesh(farMerged(avenue() + temple()), stoneLook).also { TwinPlace.stand(it) }
         val pyramids = Three.addon.createMesh(farMerged(pyramids()), stoneLook).also { it.frustumCulled = false }
 
         stone = listOf(ruins, pyramids)
@@ -98,7 +95,7 @@ internal class Desert(uniforms: Uniforms) : FarLand {
         )
 
         figure = Three.addon.createMesh(figureCut(), figureLook)
-        place(figure)
+        TwinPlace.stand(figure)
     }
 
     /** Half sunk in the sand right outside the fence: carved blocks and a piece of a column, older than the ruins. */
@@ -113,8 +110,8 @@ internal class Desert(uniforms: Uniforms) : FarLand {
             draw = FarDraw.SOLID,
         )
 
-        carved = CARVED.mapIndexed { i, lies ->
-            val block = HewnBlock(wide = BLOCK_WIDE, high = BLOCK_HIGH, deep = BLOCK_HIGH, seed = i + 1.0)
+        carved = TwinPlace.BLOCKS.mapIndexed { i, lies ->
+            val block = HewnBlock(wide = TwinPlace.BLOCK_WIDE, high = BLOCK_HIGH, deep = BLOCK_HIGH, seed = i + 1.0)
             val shape = Three.addon.createBufferGeometry().also {
                 it.setAttribute("position", Three.addon.createFloat32Attribute(block.triangles(), 3))
             }
@@ -140,48 +137,19 @@ internal class Desert(uniforms: Uniforms) : FarLand {
         },
     )
 
-    /** Stands [part] where the statue stands, facing the stage's middle. */
-    private fun place(part: Mesh) {
-        part.position.set(STATUE_X, 0.0, STATUE_Z)
-        part.rotation.y = atan2(-STATUE_X, -STATUE_Z)
-        part.frustumCulled = false
-    }
-
     companion object {
         /**
-         * The Desert: dust in the evening's light, which stands over the ridge behind the stage; the statue, the temple's
-         * columns, the obelisks and the pyramids throw their shadows through it toward the stage, a kilometre long. The sand
-         * throws none: so flat a light on dunes would lay all of them in shade, and the maintainer likes them golden.
+         * The Desert: dust in the evening's light ([TwinPlace.air]); the statue, the temple's columns, the obelisks and the
+         * pyramids throw their shadows through it toward the stage, a kilometre long. The sand throws none: so flat a light on
+         * dunes would lay all of them in shade, and the maintainer likes them golden.
          */
-        val AIR = AirPlace(
-            slope = 0.10,
-            wide = 800.0,
-            top = 240.0,
-            front = -45.0,
-            back = -1450.0,
-            shadeX = 820.0,
-            shadeFoot = -148.0,
-            shadeTop = 242.0,
-            texel = 0.8,
-            from = 3000.0,
-            near = 4.0,
-            // the light comes over the ridges and through the dust beyond them, here more and there less (no finer: a slice
-            // is some 50 m deep out there, and finer gaps came out as even stripes over the hills)
-            gaps = """
-  vec2 sway = across + vec2(0.8 * uVistaTime, 0.0);
-  gaps = mix(0.42, 1.0, smoothstep(0.30, 0.66, vNoise(sway / vec2(34.0, 110.0) + 40.0)));""",
-            // the shadows lie on the sand too, less and less of them toward the fence
-            ground = """
-    float near = smoothstep(4.0, 60.0, vPastFloor(p.xz, 2.0)) * smoothstep(AIR_HIGH.x, AIR_HIGH.x - 200.0, abs(p.x)) * step(AIR_LOW.z, p.z);
-    k = near > 0.0 ? mix(1.0, mix(0.62, 1.0, airPast(p)), near) : 1.0;""",
+        val AIR = TwinPlace.air(
             // dust as high as the statue's knees, drifting along the ground's wind
             thick = """
   vec2 q = vec2(p.x - 1.6 * uVistaTime + 0.7 * p.y, p.z - 3.4 * uVistaTime + 1.3 * p.y);
   float big = vNoise(q / 170.0);
   float small = vNoise(q / 52.0 + vec2(31.0, 0.02 * uVistaTime));
   float bank = smoothstep(0.38, 0.72, 0.66 * big + 0.34 * small) * exp(-p.y / 34.0);
-  float in_ = smoothstep(60.0, 220.0, length(p.xz)) * smoothstep(AIR_HIGH.x, AIR_HIGH.x - 240.0, abs(p.x));
-  in_ *= smoothstep(AIR_LOW.z, AIR_LOW.z + 300.0, p.z) * smoothstep(AIR_HIGH.y, AIR_HIGH.y - 90.0, p.y);
   thick = in_ * (0.00020 * exp(-p.y / 95.0) + 0.0005 * bank);""",
             light = """
   light = uLandGlow * vec3(2.9, 2.5, 3.1) + uSunGlow;
@@ -193,35 +161,14 @@ internal class Desert(uniforms: Uniforms) : FarLand {
         /** What the desert's things read the air with ([LandAir.glsl]). */
         private val AIR_GLSL = LandAir.glsl(AIR)
 
-        /** How the carved blocks and the pieces of columns lie before the fence's back, their sizes in metres. */
-        val CARVED = listOf(
-            Lies(x = -24.0, y = 0.45, z = -20.5, turn = 0.35, roll = -0.14),
-            Lies(x = -15.0, y = 0.05, z = -25.0, turn = -0.25, tip = 0.12, roll = 0.10),
-            Lies(x = 15.5, y = -0.10, z = -22.5, turn = 0.30, tip = -0.25, roll = 0.06),
-            Lies(x = 24.5, y = 0.50, z = -21.0, turn = -0.40, roll = 0.16),
-            Lies(x = 35.0, y = 0.20, z = -26.0, turn = 0.20, roll = -0.10),
-        )
+        /** How the pieces of columns lie among the blocks ([TwinPlace.BLOCKS]). */
         private val FALLEN = listOf(
             Lies(x = -34.0, y = 0.35, z = -27.0, turn = 0.40, roll = 1.66),
             Lies(x = 7.5, y = 0.05, z = -33.0, turn = -0.55, roll = 1.50),
         )
-        private const val BLOCK_WIDE = 4.2
+
+        /** A carved block's height, in metres. */
         private const val BLOCK_HIGH = 2.4
-
-        /** How far off the statue stands, in metres, and how far round to the left of straight behind the stage (radians). */
-        const val STATUE_R = 1000.0
-        const val STATUE_ROUND = -0.28
-
-        /** Where the statue stands. */
-        val STATUE_X = STATUE_R * sin(STATUE_ROUND)
-        val STATUE_Z = -STATUE_R * cos(STATUE_ROUND)
-
-        /**
-         * How tall the statue stands, from its feet to the top of its head, in metres: nothing else there reaches half of
-         * it. It stands in the sand itself; until 2026-12-30 on a plinth, 21 m high, then 10.5 (the maintainer: "remove
-         * the foot under the statue ... or make it less bulky").
-         */
-        const val STATUE_HIGH = 135.0
 
         /**
          * The dunes ([DUNE_GLSL]), three sizes on each other, each crest to crest and how high, in metres: the small
@@ -261,20 +208,13 @@ internal class Desert(uniforms: Uniforms) : FarLand {
         const val BASIN_FLAT = 230.0
         const val BASIN_FULL = 380.0
 
-        /** A pyramid: how far off and round (radians, as [STATUE_ROUND]), how high and how wide at its foot (half). */
-        data class Pyramid(val r: Double, val round: Double, val high: Double, val half: Double) {
-            val x: Double get() = r * sin(round)
-            val z: Double get() = -r * cos(round)
-        }
+        /** A pyramid at [spot]: how wide at its foot (half). */
+        class Pyramid(spot: TwinPlace.Spot, val half: Double) : TwinPlace.Spot(r = spot.r, round = spot.round, high = spot.high)
 
-        /**
-         * The two pyramids, to the right of straight behind the stage, a little farther off than the statue, each in
-         * a gap between the dunes (`vSight`). They stood at 1700 and 2400 m until 2026-12-17, when the dunes grew
-         * and hid them (the maintainer: "the pyramid in the dessert needs a new home").
-         */
+        /** The two pyramids, each in a gap between the dunes (`vSight`). */
         val PYRAMIDS = listOf(
-            Pyramid(r = 1150.0, round = 0.3, high = 67.0, half = 59.5),
-            Pyramid(r = 1550.0, round = 0.5, high = 52.0, half = 46.0),
+            Pyramid(spot = TwinPlace.NEARER, half = 59.5),
+            Pyramid(spot = TwinPlace.FARTHER, half = 46.0),
         )
 
         /**
@@ -295,7 +235,7 @@ internal class Desert(uniforms: Uniforms) : FarLand {
 
             fun lay(outline: String, light: Double) {
                 for ((x, y) in cutTriangles(StatueCut.corners(outline))) {
-                    position.addAll(listOf(x / 1000 * STATUE_HIGH, y / 1000 * STATUE_HIGH, light * LIT_BEFORE))
+                    position.addAll(listOf(x / 1000 * TwinPlace.STATUE_HIGH, y / 1000 * TwinPlace.STATUE_HIGH, light * LIT_BEFORE))
                     lit.add(light)
                 }
             }
@@ -319,21 +259,11 @@ internal class Desert(uniforms: Uniforms) : FarLand {
             farCylinder(top = 0.8, bottom = 2.0, high = high, sides = 4, turned = PI / 4).also { it.translate(x = x, y = high / 2, z = z) }
         }
 
-        /** The temple's columns: two rows (z) of seven (x from its first), how high each still stands (the full 38 m). */
+        /** How high each of the temple's columns still stands, by its row ([TwinPlace.ROWS]). */
         val COLUMNS = listOf(
-            -5.0 to listOf(38.0, 38.0, 38.0, 24.0, 38.0, 15.0, 31.0),
-            25.0 to listOf(38.0, 29.0, 38.0, 38.0, 11.0, 38.0, 20.0),
+            listOf(38.0, 38.0, 38.0, 24.0, 38.0, 15.0, 31.0),
+            listOf(38.0, 29.0, 38.0, 38.0, 11.0, 38.0, 20.0),
         )
-        const val COLUMN_FIRST = 72.0
-        const val COLUMN_STEP = 13.0
-
-        /** The temple's floor: how wide (along its rows) and deep, and where its middle lies toward the stage. */
-        const val TEMPLE_WIDE = COLUMN_STEP * 7 + 12.0
-        const val TEMPLE_DEEP = 46.0
-        const val TEMPLE_Z = 10.0
-
-        /** The temple's top: its floor (3 m), a whole column (38 m), a beam (4 m) on it. */
-        const val TEMPLE_TOP = 3.0 + 38.0 + 4.0
 
         /** How far out from a pyramid's middle the ground round it lies level, over its half width at the foot. */
         const val PYRAMID_FLAT = 1.8
@@ -343,25 +273,18 @@ internal class Desert(uniforms: Uniforms) : FarLand {
          * the beams still lying on the few that stand whole side by side; at most a third of the statue's height.
          */
         private fun temple(): List<BufferGeometry> {
-            val parts = mutableListOf<BufferGeometry>()
-            val middle = COLUMN_FIRST + COLUMN_STEP * 3
+            val parts = mutableListOf(TwinPlace.templeFloor())
 
-            parts.add(farBox(wide = TEMPLE_WIDE, high = 3.0, deep = TEMPLE_DEEP).also { it.translate(x = middle, y = 1.5, z = TEMPLE_Z) })
-
-            for ((z, highs) in COLUMNS) {
+            for ((z, highs) in TwinPlace.ROWS.zip(COLUMNS)) {
                 highs.forEachIndexed { i, high ->
-                    val x = COLUMN_FIRST + COLUMN_STEP * i
-
-                    val column = farCylinder(top = 2.0, bottom = 2.4, high = high, sides = 10)
-
-                    column.translate(x = x, y = 3.0 + high / 2, z = z)
-                    parts.add(column)
+                    parts.add(TwinPlace.templeColumn(i = i, z = z, high = high))
 
                     // (a beam on two whole columns side by side)
-                    if (i > 0 && high >= 38.0 && highs[i - 1] >= 38.0) {
-                        val beam = farBox(wide = COLUMN_STEP + 4.0, high = 4.0, deep = 5.0)
+                    if (i > 0 && high >= TwinPlace.COLUMN_HIGH && highs[i - 1] >= TwinPlace.COLUMN_HIGH) {
+                        val beam = farBox(wide = TwinPlace.COLUMN_STEP + 4.0, high = 4.0, deep = 5.0)
+                        val x = TwinPlace.COLUMN_FIRST + TwinPlace.COLUMN_STEP * (i - 0.5)
 
-                        beam.translate(x = x - COLUMN_STEP / 2, y = TEMPLE_TOP - 2.0, z = z)
+                        beam.translate(x = x, y = TwinPlace.TEMPLE_TOP - 2.0, z = z)
                         parts.add(beam)
                     }
                 }
@@ -517,7 +440,7 @@ vec3 vNearDune(vec2 xz) {
 float vDune(vec2 xz) {
   float r = length(xz);
   float past = length(xz - vec2(0.0, ${Fence.CURVE_MIDDLE_Z.toFixed(1)})) - ${BACK_R.toFixed(1)};
-  vec2 statue = vec2(${STATUE_X.toFixed(1)}, ${STATUE_Z.toFixed(1)});
+  vec2 statue = vec2(${TwinPlace.STATUE_X.toFixed(1)}, ${TwinPlace.STATUE_Z.toFixed(1)});
   float keep = smoothstep(5.0, 60.0, past);
   keep *= vBasin(xz, statue, ${BASIN_FLAT.toFixed(1)}, ${BASIN_FULL.toFixed(1)});
 $PYRAMID_BASINS
@@ -601,7 +524,7 @@ vec3 vCrestsSlope(vec2 xz, vec2 wind, float spacing, float seed, float soft) {
 vec2 vDuneSlope(vec2 xz, float soft) {
   float r = length(xz);
   float past = length(xz - vec2(0.0, ${Fence.CURVE_MIDDLE_Z.toFixed(1)})) - ${BACK_R.toFixed(1)};
-  vec2 statue = vec2(${STATUE_X.toFixed(1)}, ${STATUE_Z.toFixed(1)});
+  vec2 statue = vec2(${TwinPlace.STATUE_X.toFixed(1)}, ${TwinPlace.STATUE_Z.toFixed(1)});
   float keep = smoothstep(5.0, 60.0, past);
   keep *= vBasin(xz, statue, ${BASIN_FLAT.toFixed(1)}, ${BASIN_FULL.toFixed(1)});
 $PYRAMID_BASINS
@@ -815,7 +738,7 @@ void main() {
   float dust = smoothstep(0.70, 0.95, n.y) * smoothstep(0.35, 0.70, vNoise(vWorld.xz * 1.3 + 4.0));
   float sandy = max(foot, 0.75 * dust);
   vec3 c = vLandLit(vWorld, n, stone, 1.1, 400.0, 900.0);
-  vec2 half_ = vec2(${(BLOCK_WIDE / 2).toFixed(2)}, ${(BLOCK_HIGH / 2).toFixed(2)});
+  vec2 half_ = vec2(${(TwinPlace.BLOCK_WIDE / 2).toFixed(2)}, ${(BLOCK_HIGH / 2).toFixed(2)});
   float frame = abs(max(abs(vOwn.x) - half_.x, abs(vOwn.y) - half_.y) + 0.26);
   float zig = abs(fract(vOwn.x / 1.05) - 0.5) * 1.05;
   float up = vOwn.y + 0.26 - zig;

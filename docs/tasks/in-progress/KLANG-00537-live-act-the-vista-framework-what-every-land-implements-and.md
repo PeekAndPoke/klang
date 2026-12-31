@@ -1,6 +1,6 @@
 # KLANG-00537: Live act: the vista framework, what every land implements and may change
 
-> **Status (2026-12-31): IN PROGRESS.** way A chosen by the maintainer (2026-12-31), the sheet, the drawing and the shaders built (steps 1 to 3); next what Desert and Garden share (step 4)
+> **Status (2026-12-31): IN PROGRESS.** way A chosen by the maintainer (2026-12-31), steps 1 to 4 built (the sheet, the drawing, the shaders, what Desert and Garden share); next step 5, measured first
 >
 > **Part of:** KLANG-00447 (Live act: a band on a stage, played by the song)
 
@@ -410,9 +410,10 @@ only, and a mistake in one land cannot break another.
 3. The shaders: each land's source in its own programs only, the special light of sea, wood and shadow theatre with it; space gets
    a drawing of its own. This takes KLANG-00546 along. **Built 2026-12-31**: the shared head names no land; what differs in the
    sky (the sun's disc, the cold moon, how much glow the haze holds, the clouds) stands on the sheet and reaches the programs as
-   defines; the lands' numbers for the shader (`VistaLook.kind`) are gone; each land's air stands in its own file. The Garden still
-   reads the Desert's air numbers (step 4).
-4. What Desert and Garden share in a file of their own.
+   defines; the lands' numbers for the shader (`VistaLook.kind`) are gone; each land's air stands in its own file.
+4. What Desert and Garden share in a file of their own. **Built 2026-12-31**: `TwinPlace`: where the statue stands and how tall,
+   the temple's measures, the two spots farther off, the blocks at the fence, the box and the way of the light in the air. What
+   is broken, sunk, blown or in blossom stays with its land; neither land reads the other.
 5. Measured first, built only if it pays: a land made when it is next instead of all at the start, and one set of air pictures
    for the four lands instead of four (some 34 MB of the card's memory, reckoned, not measured).
 

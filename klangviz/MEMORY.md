@@ -188,6 +188,7 @@ gates the band's shadows), `ref/style.md` (how it is meant to look: the rings, t
 - 2026-12-31: a land's sheet (`LandSheet`, step 1 of the lands' framework, KLANG-00537): every fact about a land that others read
   in one place; the `when`s and the clouds' map are gone. Step 2: a land gives its own air (`FarLand.air`), its crags (on the
   sheet), the wood its eyes. Step 3: a land's shader code in its own programs only, no land numbers, space a `FarLand` (KLANG-00546).
+  Step 4: what the Desert and the Garden share in `stage/TwinPlace.kt`.
 - 2026-12-31: the band moves with how much it plays: deeper nods, an accent where a passage begins, the guitarists hunch over and
   look at their hand (KLANG-00579); blossoms no longer cut at the brook (KLANG-00576).
 - 2026-12-31: the Dead Woods' old trees grown as one piece: boughs out of the trunk, roots out of the foot (KLANG-00577).
