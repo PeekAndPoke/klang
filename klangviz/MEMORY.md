@@ -28,6 +28,10 @@ gates the band's shadows), `ref/style.md` (how it is meant to look: the rings, t
   all four (`MarimbaPlan`, the bars laid out by `MarimbaLayout`, shared with the three.js marimba). Every strung
   instrument has a fretboard (frets by `Neck.fretAt`, the board's wood and inlays per design, `Fretboard`); Sirene
   plays E-Guitar B, Rune E-Guitar D (the same body, other details).
+- **The body follows the part** (KLANG-00579): `Playing` (`band/figure`) reads from a part's notes how busily a player plays
+  (`lively`, notes a second) and where a denser passage begins (`starts`; `accent` up before it and down on its first
+  note, `fresh` for the nods after). `Mover.nod` takes both; each player adds the accent to trunk, head and knees. With a lot
+  to play the string players hunch (`Bearing.hunch`, Sirene's 0.3) and look at the fretting hand (`FretGlance`).
 - **The packages and which way they point** (KLANG-00549): the world (`WorldLook`, `GhostLight`, its time, course
   and visits) lives in `lights`; `SceneryQueue` beside `SceneryManager` in `stage`; `TheatreLights` in `theatre`.
   The parts stand in layers, each reading only what stands before it (KLANG-00541; `LayersSpec` holds the list): the
@@ -182,6 +186,8 @@ gates the band's shadows), `ref/style.md` (how it is meant to look: the rings, t
 
 ## History
 
+- 2026-12-31: the band moves with how much it plays: deeper nods, an accent where a passage begins, the guitarists hunch over and
+  look at their hand (KLANG-00579); blossoms no longer cut at the brook (KLANG-00576).
 - 2026-12-31: the Dead Woods' old trees grown as one piece: boughs out of the trunk, roots out of the foot (KLANG-00577).
 - 2026-12-31: the Garden made as real as the Ruins (trees, grass, meadow), its petals dance in whirls (KLANG-00576).
 - 2026-12-31: the Garden, the eighth land, the Desert's counterpart (`stage/Garden.kt`, KLANG-00576).

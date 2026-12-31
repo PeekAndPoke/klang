@@ -12,6 +12,7 @@ import io.peekandpoke.klang.viz.liveact.band.figure.Traits
 import io.peekandpoke.klang.viz.liveact.band.skills.CountIn
 import io.peekandpoke.klang.viz.liveact.band.skills.CrossedMallets
 import io.peekandpoke.klang.viz.liveact.band.skills.EyeContact
+import io.peekandpoke.klang.viz.liveact.band.skills.FretGlance
 import io.peekandpoke.klang.viz.liveact.band.skills.NeckStretch
 import io.peekandpoke.klang.viz.liveact.triggers.BeforePhrase
 import io.peekandpoke.klang.viz.liveact.triggers.ChanceInSlots
@@ -63,6 +64,21 @@ val RUNE: Member = Member(
                 reserve = 5.5,
                 rise = 0.7,
                 fall = 0.8,
+            ),
+        ),
+        // with a lot to play she looks at her fretting hand now and then (a chance every 11 s,
+        // half of them taken), a second or two
+        FretGlance(
+            ChanceInSlots(
+                every = 11.0,
+                chance = 0.5,
+                cooldown = 0.0,
+                least = 2.0,
+                most = 3.6,
+                earliest = 0.5,
+                reserve = 4.7,
+                rise = 0.5,
+                fall = 0.9,
             ),
         ),
     ),

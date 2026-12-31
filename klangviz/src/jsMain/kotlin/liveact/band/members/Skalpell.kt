@@ -10,6 +10,7 @@ import io.peekandpoke.klang.viz.liveact.band.dress.ClothPattern
 import io.peekandpoke.klang.viz.liveact.band.figure.Gait
 import io.peekandpoke.klang.viz.liveact.band.figure.Traits
 import io.peekandpoke.klang.viz.liveact.band.skills.EyeContact
+import io.peekandpoke.klang.viz.liveact.band.skills.FretGlance
 import io.peekandpoke.klang.viz.liveact.band.skills.ShakeOut
 import io.peekandpoke.klang.viz.liveact.band.skills.Straighten
 import io.peekandpoke.klang.viz.liveact.band.skills.TuneUp
@@ -82,6 +83,21 @@ val SKALPELL: Member = Member(
                 reserve = 13.9,
                 rise = 1.8,
                 fall = 2.6,
+            ),
+        ),
+        // with a lot to play he looks at his fretting hand now and then (a chance every 7 s,
+        // three in five taken), a second or two
+        FretGlance(
+            ChanceInSlots(
+                every = 7.0,
+                chance = 0.6,
+                cooldown = 0.0,
+                least = 2.0,
+                most = 3.6,
+                earliest = 0.5,
+                reserve = 4.7,
+                rise = 0.5,
+                fall = 0.9,
             ),
         ),
     ),

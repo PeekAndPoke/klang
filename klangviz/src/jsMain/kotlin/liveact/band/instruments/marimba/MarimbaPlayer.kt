@@ -15,6 +15,7 @@ import io.peekandpoke.klang.viz.liveact.band.Place
 import io.peekandpoke.klang.viz.liveact.band.figure.FigureHands
 import io.peekandpoke.klang.viz.liveact.band.figure.HipMotion
 import io.peekandpoke.klang.viz.liveact.band.figure.Mover
+import io.peekandpoke.klang.viz.liveact.band.figure.Playing
 import io.peekandpoke.klang.viz.liveact.band.figure.Rig
 import io.peekandpoke.klang.viz.liveact.band.figure.Side
 import io.peekandpoke.klang.viz.liveact.band.figure.Traits
@@ -132,6 +133,9 @@ class MarimbaPlayer(
     /** Her notes, sorted by time, as far as the song is known. */
     private var notes: List<Note> = emptyList()
 
+    /** How much she plays, for the body (see [Playing]), made anew with each plan. */
+    private var playing: Playing = Playing(plays = emptyList(), beat = 60 / show.bpm, from = show.songStart)
+
     /** Which hand plays which note. */
     private var byHand: Map<Side, List<MalletHit>> = emptyMap()
 
@@ -180,6 +184,7 @@ class MarimbaPlayer(
     /** Which hand plays which note, from the notes as far as they are known. */
     private fun plan() {
         notes = part.events
+        playing = Playing(plays = notes, beat = 60 / show.bpm, from = show.songStart)
 
         // what the song has forgotten since the last plan: the hands go on from the last of it
         val before = planned?.carryOn(from = notes.firstOrNull()?.t ?: Double.POSITIVE_INFINITY) ?: HandsBefore()
@@ -328,8 +333,10 @@ class MarimbaPlayer(
         val shift = max(-1.0, min(1.0, beyond / reach)) * reach
         // -1 on the right leg, 1 on the left
         val weight = shift / (stance + rig.ankle.getValue(Side.L).x)
-        val nod = mover.nod(show.beatAt(t))
+        val nod = mover.nod(beat = show.beatAt(t), lively = playing.lively(t), fresh = playing.fresh(t))
         val body = nod + mover.burst()
+        // (behind the crossed mallets she stays still)
+        val accent = playing.accent(t) * (1 - bones)
         // she sways from side to side with the rest of the band, once in four beats as the string players do (the
         // maintainer, 2026-12-29: standing still she "breaks the flow"): less while she does not play, not at all once
         // her weight is a little over one leg (the other could not reach the floor) or behind the crossed mallets. The hands
@@ -347,11 +354,11 @@ class MarimbaPlayer(
         )
         rig.turn("hips", Z_AXIS, -0.05 * weight)
         walkHips(rig = rig, motion = hips)
-        rig.turn("belly", X_AXIS, 0.02 + 0.11 * up + 0.02 * body * mover.parts.trunk)
+        rig.turn("belly", X_AXIS, 0.02 + 0.11 * up + 0.02 * body * mover.parts.trunk + ACCENT * accent)
         rig.turn("belly", Z_AXIS, 0.04 * weight)
         rig.turn("chest", Y_AXIS, 0.22 * (middle - shift) / s)
         rig.turn("chest", Z_AXIS, -SWAY_CHEST * sway)
-        rig.turn("head", X_AXIS, 0.04 + 0.18 * up + 0.08 * nod * mover.parts.head)
+        rig.turn("head", X_AXIS, 0.04 + 0.18 * up + 0.08 * nod * mover.parts.head + ACCENT_HEAD * accent)
         mover.apply(rig, t)
         rig.turn("head", Y_AXIS, 0.5 * (middle - shift) / s)
 
@@ -557,6 +564,10 @@ class MarimbaPlayer(
     }
 
     companion object {
+        /** How far the trunk and the head go down where she begins to play more (radians, see [Playing.accent]). */
+        private const val ACCENT = 0.08
+        private const val ACCENT_HEAD = 0.16
+
         /** The crossed mallets of [skills] (a member's), where they have them; null where not. */
         private fun crossingOf(skills: List<Skill>): CrossedMallets? = skills.filterIsInstance<CrossedMallets>().firstOrNull()
 

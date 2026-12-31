@@ -1,0 +1,48 @@
+# KLANG-00579: Live act: the band moves with how much it plays
+
+> **Status (2026-12-31): IN PROGRESS.** Built; waits for the maintainer's look in the show.
+>
+> **Part of:** KLANG-00447 (Live act: a band on a stage, played by the song)
+
+## Why this exists
+
+The maintainer (2026-12-31): "to make the movements of the band more "vivid" and closer to the music... I would like the players
+to nod more when they play more, and when they start a passage with more notes, there should be more emphasis on the starting that
+part. And maybe the guitar player should hunch over the guitar a little when playing a lot and looking a the fretting hand
+sometimes."
+
+## Decided
+
+- "More" is measured in the player's own part (`Playing`): notes a second over 2.4 s either side, by doublings. The sound's energy
+  still scales the nod as before.
+- A passage begins at a note with clearly more notes in the bar after it than in the bar before (0.45 doublings), the clearest within a
+  bar; of equals the first, one on the beat before one off it. Counted in the recording of Der Schmetterling: drums 9, marimba 10,
+  trumpet 2, bass 36, lead guitar 14, rhythm guitar 41 starts in nine minutes; the drums' and the lead guitar's all on a bar line.
+- The accent goes into trunk, knees and head: up over the beat before, down on the first note, out of it over three beats. One
+  who stays upright over the instrument bows less into it.
+- The hunch is part of a member's bearing (`Bearing.hunch`): the three men fully, Rune 0.6, Sirene 0.3, since she is to stay upright.
+  It wanes and waxes, and gives way where a member straightens up.
+- The look at the hand is a skill (`FretGlance`) on the five sheets of those who can play a strung instrument; every other look goes
+  first.
+
+## The work
+
+One step: `Playing`, `Mover.nod`, the four players, `FretGlance`, `Bearing.hunch`, the sheets. Done.
+
+To tune: `Mover.NOD_*` and `EVERY_BEAT` (the nods), `ACCENT*` in each player, `HUNCH_*` and `GLANCE*` in `StringPlayer`.
+
+Known limits at a change of song, all rare or old: a look at the hand under way turns the head at once to where the new part begins on the
+neck; Wucht's bow at rest comes in at once; the heads' slow wander may halve at once.
+
+## Acceptance
+
+- The maintainer has seen it in the show and finds the nods, the accents, the hunch and the looks right.
+
+## History
+
+- 2026-12-31: created.
+- 2026-12-31: built. Review round 1: two MAJOR (the hunch gone in one frame at a change of song: `PlayingNow` eases over 1.6 s;
+  accents a beat late where a recording's notes lie a hair off the grid: a dead zone), the MINORs fixed with them.
+- 2026-12-31: review round 2 clean; its MINORs applied as one batch: the nod and the sway of who keeps the instrument go over at a
+  change of song too (`PlayingNow.Carried`; an older snap the deeper nods made larger), a spec that truly has equals in it, the look
+  at the hand asks for the wrist only.

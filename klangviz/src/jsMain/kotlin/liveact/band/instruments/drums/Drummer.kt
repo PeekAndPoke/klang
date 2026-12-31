@@ -13,6 +13,8 @@ import io.peekandpoke.klang.viz.liveact.Z_AXIS
 import io.peekandpoke.klang.viz.liveact.around
 import io.peekandpoke.klang.viz.liveact.band.figure.FigureHands
 import io.peekandpoke.klang.viz.liveact.band.figure.Mover
+import io.peekandpoke.klang.viz.liveact.band.figure.Playing
+import io.peekandpoke.klang.viz.liveact.band.figure.PlayingNow
 import io.peekandpoke.klang.viz.liveact.band.figure.Rig
 import io.peekandpoke.klang.viz.liveact.band.figure.Side
 import io.peekandpoke.klang.viz.liveact.band.figure.Traits
@@ -115,6 +117,12 @@ class Drummer(
     private val white: Color = Three.addon.createColor(0xffffff)
     private var all: List<DrumHit> = emptyList()
 
+    /** How much he plays, for the body (see [Playing]), made anew with each plan. */
+    private val playing = PlayingNow()
+    private val nods = playing.Carried()
+    private val headNods = playing.Carried()
+    private val swaying = playing.Carried()
+
     /** The kit he plays, and the sticks he plays it with (see [Kit]). */
     val kit: Kit = Kit(rig = rig, name = name)
 
@@ -137,9 +145,11 @@ class Drummer(
 
     /**
      * Goes on with other [hits] and their [idles]: the next song's, at the same kit (KLANG-00481: the drummer keeps
-     * his kit at a change of song). Nothing of the hits before is kept: the limbs begin anew.
+     * his kit at a change of song). Nothing of the hits before is kept, the limbs
+     * begin anew; only the body goes over from them from [t] on (see [PlayingNow]).
      */
-    fun take(hits: Part<DrumHit>, idles: (Double) -> List<IdleInUse>) {
+    fun take(hits: Part<DrumHit>, idles: (Double) -> List<IdleInUse>, t: Double) {
+        playing.changes(at = t)
         this.hits = hits
         this.idles = idles
         planned = null
@@ -158,6 +168,7 @@ class Drummer(
         val next = planDrums(hits = hits.events, before = planned?.carryOn(from = from) ?: emptyMap())
 
         all = hits.events
+        playing.plan(Playing(plays = all, beat = 60 / show.bpm, from = show.songStart))
         planned = next
         byLimb = next.byLimb.mapValues { (_, list) -> list.map { h -> KitHit(t = h.t, at = kit.at(h.drum), v = h.v) } }
     }
@@ -207,24 +218,27 @@ class Drummer(
         rig.reset()
         rig.update()
         // sitting: the pelvis onto the stool, the trunk a little back from upright (see LEAN), nodding with the kick and the snare
-        val nod = mover.nod(show.beatAt(t))
+        val nodded = mover.nod(beat = show.beatAt(t), lively = playing.lively(t), fresh = playing.fresh(t))
+        val nod = nods.at(t = t, value = nodded)
         val body = nod + mover.burst()
+        val accent = playing.accent(t)
         val parts = mover.parts
+        val headNod = headNods.at(t = t, value = nodded * parts.head)
         val bob = 0.012 * s * body * parts.knees + 0.004 * s * snare
 
         rig.moveHips(vec(0.0, kit.seat + 0.085 * s - rig.pelvis.y - bob, kit.seatFore))
-        rig.turn("belly", X_AXIS, LEAN + 0.05 * body * parts.trunk + 0.015 * snare)
+        rig.turn("belly", X_AXIS, LEAN + 0.05 * body * parts.trunk + 0.015 * snare + ACCENT * accent)
         rig.turn("chest", Y_AXIS, 0.35 * (left.aim.x + right.aim.x) / s)
         rig.turn("chest", X_AXIS, LEAN_CHEST)
         // he sways to the left and the right on the stool, very little (the maintainer, 2026-11-29): the trunk leans
         // from the belly, once in four beats as the string players sway, and the neck takes part of it back so the
         // head stays about upright
-        val sway = SWAY * sin(PI * show.beatAt(t) / 2) * parts.sway
+        val sway = swaying.at(t = t, value = SWAY * sin(PI * show.beatAt(t) / 2) * parts.sway)
 
         rig.turn("belly", Z_AXIS, sway)
         rig.turn("neck", Z_AXIS, -SWAY_HEAD_BACK * sway)
-        rig.turn("neck", X_AXIS, 0.06 * nod * parts.head)
-        rig.turn("head", X_AXIS, -HEAD_BACK * (LEAN + LEAN_CHEST) + 0.24 * nod * parts.head + 0.02 * snare)
+        rig.turn("neck", X_AXIS, 0.06 * headNod)
+        rig.turn("head", X_AXIS, -HEAD_BACK * (LEAN + LEAN_CHEST) + 0.24 * headNod + 0.02 * snare + ACCENT_HEAD * accent)
 
         // at rest (a long silence in his part): the head bows a little
         val (last, coming) = all.around(t)
@@ -482,6 +496,10 @@ class Drummer(
     }
 
     internal companion object {
+        /** How far the trunk and the head go down where he begins to play more (radians, see [Playing.accent]). */
+        private const val ACCENT = 0.11
+        private const val ACCENT_HEAD = 0.16
+
         /**
          * How far his trunk leans in toward the drums from the belly and from the chest, radians; below 0: back from
          * them, a little, so the arms have room (the maintainer, 2026-12-30; 0.08 and 0.03 until then, 0.19 and 0.06

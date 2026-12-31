@@ -17,6 +17,7 @@ import io.peekandpoke.klang.viz.liveact.band.figure.FigureHands
 import io.peekandpoke.klang.viz.liveact.band.figure.Gait
 import io.peekandpoke.klang.viz.liveact.band.figure.HipMotion
 import io.peekandpoke.klang.viz.liveact.band.figure.Mover
+import io.peekandpoke.klang.viz.liveact.band.figure.Playing
 import io.peekandpoke.klang.viz.liveact.band.figure.Rig
 import io.peekandpoke.klang.viz.liveact.band.figure.Side
 import io.peekandpoke.klang.viz.liveact.band.figure.Traits
@@ -89,6 +90,13 @@ import kotlin.math.sin
 
 /** How far from the middle line each foot is set when she walks, in her own measure. */
 private const val NARROW = 0.045
+
+/**
+ * How far her trunk goes forward where she begins to play more (radians, see [Playing.accent]), and her hips down (a share of
+ * their height).
+ */
+private const val ACCENT = 0.08
+private const val ACCENT_KNEES = 0.022
 
 /** The hands with fingers on the trumpet (KLANG-00495): the poses and the places they go by. */
 internal object TrumpetHands {
@@ -211,6 +219,9 @@ class TrumpetPlayer(
 
     /** The beats that lie before her song began, on the show's clock at her song's tempo: her beat counts from there. */
     private val beatsBefore: Double = show.songStart * bpm / 60
+
+    /** When her song began, on the show's clock. */
+    private val songFrom: Double = show.songStart
     private val s: Double = rig.s
 
     /**
@@ -218,6 +229,9 @@ class TrumpetPlayer(
      * she played and from her last note of it.
      */
     private var planned: TrumpetPlan = TrumpetPlan()
+
+    /** How much she plays, for the body (see [Playing]), made anew with each plan. */
+    private var playing: Playing = Playing(plays = emptyList(), beat = 60 / bpm, from = songFrom)
 
     /** Her notes, as far as the song is known: the plan's. */
     private val notes: List<Note> get() = planned.notes
@@ -282,6 +296,7 @@ class TrumpetPlayer(
      */
     private fun plan(now: Double) {
         planned = planTrumpet(notes = part.events, now = now, before = planned)
+        playing = Playing(plays = planned.notes, beat = 60 / bpm, from = songFrom)
         // the same stroll as before keeps what was worked out for it; one whose end changed goes on from where the
         // one it replaces had her (see [StrollHome])
         stroller.plan(times = planned.strolls, now = now)
@@ -429,8 +444,10 @@ class TrumpetPlayer(
         val calm = turns.filter { it.look.still }.maxOfOrNull { it.share } ?: 0.0
 
         val beat = t * bpm / 60 - beatsBefore
-        val nod = mover.nod(beat) * (1 - 0.7 * up) * (1 - 0.7 * calm)
+        val nod = mover.nod(beat = beat, lively = playing.lively(t), fresh = playing.fresh(t)) * (1 - 0.7 * up) * (1 - 0.7 * calm)
         val body = nod + mover.burst()
+        // (into the knees and the trunk: the trumpet stays at the lips)
+        val accent = playing.accent(t)
         val parts = mover.parts
         val sway = sin(PI * beat / 2) * parts.sway
         val back = up * (0.08 + 0.16 * high) + 0.04 * breath
@@ -453,13 +470,14 @@ class TrumpetPlayer(
         rig.moveHips(
             vec(
                 0.025 * sway * s * (1 - going),
-                -(0.010 + 0.014 * body * parts.knees * (1 - 0.6 * going) + 0.008 * breath) * rig.pelvis.y - 0.010 * s * dip,
+                -(0.010 + 0.014 * body * parts.knees * (1 - 0.6 * going) + 0.008 * breath + ACCENT_KNEES * accent) * rig.pelvis.y -
+                    0.010 * s * dip,
                 -0.02 * back * s,
             )
         )
         walkHips(rig = rig, motion = motion, shoulders = -HipMotion.SHOULDERS * going * swing)
         // the frontman stands tall: chest out, head up, hardly a bend in the knees
-        rig.turn("belly", X_AXIS, -0.03 - 0.5 * back + 0.025 * body * parts.trunk)
+        rig.turn("belly", X_AXIS, -0.03 - 0.5 * back + 0.025 * body * parts.trunk + ACCENT * accent)
         rig.turn("chest", X_AXIS, -0.35 * back)
         rig.turn("chest", Z_AXIS, -0.04 * sway)
         // she plays across the stage, not at the audience: the bell is beside her face, never before it

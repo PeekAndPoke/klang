@@ -269,6 +269,9 @@ class FrettingHand(
         return FretWiggle.at(wobble = pluck.strum.wobble, since = t - pluck.t, left = until - t)
     }
 
+    /** The wrist's place at [t] without its vibrato: where the hand is, for who looks at it (far cheaper than [at]). */
+    fun wristWhen(t: Double): Vec3 = wristAt(positionAt(t = t, i = lastBefore(t)))
+
     /** The wrist's place for the hand at [position] (a fret, between two while it moves). */
     fun wristAt(position: Double): Vec3 {
         val middle = (neck.stopAt(position.toInt()) + neck.stopAt(position.toInt() + Tuning.SPAN)) / 2

@@ -14,6 +14,7 @@ import io.peekandpoke.klang.viz.liveact.band.skills.BrowWipe
 import io.peekandpoke.klang.viz.liveact.band.skills.CameraGlance
 import io.peekandpoke.klang.viz.liveact.band.skills.CapTug
 import io.peekandpoke.klang.viz.liveact.band.skills.EyeContact
+import io.peekandpoke.klang.viz.liveact.band.skills.FretGlance
 import io.peekandpoke.klang.viz.liveact.band.skills.Straighten
 import io.peekandpoke.klang.viz.liveact.triggers.ChanceInSlots
 
@@ -103,6 +104,21 @@ val KLAUE: Member = Member(
                 reserve = 13.9,
                 rise = 1.8,
                 fall = 2.6,
+            ),
+        ),
+        // with a lot to play he looks at his fretting hand now and then (a chance every 9 s,
+        // half of them taken), a second or two
+        FretGlance(
+            ChanceInSlots(
+                every = 9.0,
+                chance = 0.5,
+                cooldown = 0.0,
+                least = 2.0,
+                most = 3.6,
+                earliest = 0.5,
+                reserve = 4.7,
+                rise = 0.5,
+                fall = 0.9,
             ),
         ),
     ),

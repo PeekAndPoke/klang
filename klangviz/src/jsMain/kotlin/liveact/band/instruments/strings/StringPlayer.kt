@@ -14,6 +14,8 @@ import io.peekandpoke.klang.viz.liveact.around
 import io.peekandpoke.klang.viz.liveact.band.figure.FigureHands
 import io.peekandpoke.klang.viz.liveact.band.figure.HipMotion
 import io.peekandpoke.klang.viz.liveact.band.figure.Mover
+import io.peekandpoke.klang.viz.liveact.band.figure.Playing
+import io.peekandpoke.klang.viz.liveact.band.figure.PlayingNow
 import io.peekandpoke.klang.viz.liveact.band.figure.Rig
 import io.peekandpoke.klang.viz.liveact.band.figure.Side
 import io.peekandpoke.klang.viz.liveact.band.figure.Traits
@@ -29,6 +31,7 @@ import io.peekandpoke.klang.viz.liveact.band.members.Bearing
 import io.peekandpoke.klang.viz.liveact.band.members.Lap
 import io.peekandpoke.klang.viz.liveact.band.skills.BrowWipe
 import io.peekandpoke.klang.viz.liveact.band.skills.CapTug
+import io.peekandpoke.klang.viz.liveact.band.skills.FretGlance
 import io.peekandpoke.klang.viz.liveact.band.skills.HandGoal
 import io.peekandpoke.klang.viz.liveact.band.skills.HeadScratch
 import io.peekandpoke.klang.viz.liveact.band.skills.IdleInUse
@@ -140,7 +143,8 @@ private class IdleHand(
  * the fretting hand leaves the neck (a shake out, a peg to tune), each hand's over the ones after it; a slouch
  * settles the body, the head leans in to tune, and dips into a wipe of the brow or with a tug at the cap;
  * [skills]: the member's skills, as their sheet equips them (none unless given): of them the pose itself acts the
- * straightening up from the instrument ([Straighten]; `?straight=1` holds everyone straight, to look at the pose);
+ * look at the fretting hand ([FretGlance]) and the straightening up from the instrument ([Straighten]; `?straight=1`
+ * holds everyone straight, to look at the pose);
  * [hand]: the hand that strums, the member's own (`Member.hand`; the right unless given), the other frets. A
  * left-handed player is the right-handed one's mirror: the instrument is built mirrored (see [StrungInstrument]), and
  * the pose goes by [mirror].
@@ -213,9 +217,13 @@ class StringPlayer(
     private val bounce: Double = bearing?.bounce ?: 0.03
     private val step: Double = bearing?.step ?: 0.0
     private val ahead: Double = bearing?.ahead ?: Bearing.AHEAD
+    private val hunch: Double = bearing?.hunch ?: 0.6
 
     /** When the player straightens up from the instrument, where their sheet has it; never without. */
     private val straighten: Straighten? = skills.filterIsInstance<Straighten>().firstOrNull()
+
+    /** When the player looks at their fretting hand, where their sheet has it; never without. */
+    private val fretGlance: FretGlance? = skills.filterIsInstance<FretGlance>().firstOrNull()
 
     private val s = rig.s
 
@@ -253,9 +261,17 @@ class StringPlayer(
     /** The fretting arm's forearm, from the elbow to the wrist. */
     private val forearm: Double = rig.restStart("hand$fretting").distanceTo(rig.restStart("wrist$fretting"))
 
+    /** How much is played, for the body (see [Playing]), made anew with each plan. */
+    private val playing = PlayingNow()
+    private val nods = playing.Carried()
+    private val headNods = playing.Carried()
+    private val swaying = playing.Carried()
+    private val stepping = playing.Carried()
+
     private var notes: List<Pluck> = emptyList()
         set(value) {
             field = value
+            playing.plan(Playing(plays = value, beat = 60 / show.bpm, from = show.songStart))
             frettingHand = FrettingHand(plucks = planned.plucks, neck = neck)
             reach = NoteLight.reach(
                 starts = DoubleArray(value.size) { value[it].t },
@@ -291,10 +307,11 @@ class StringPlayer(
 
     /**
      * Goes on with another [part] and its [idles]: the next song's, on the same instrument (KLANG-00481: who keeps
-     * their instrument at a change of song keeps this very player). Nothing of the part before is kept: the hands
-     * begin anew.
+     * their instrument at a change of song keeps this very player). Nothing of the part before is kept, the hands
+     * begin anew; only the body goes over from it from [t] on (see [PlayingNow]).
      */
-    fun take(part: Part<Strum>, idles: (Double) -> List<IdleInUse>) {
+    fun take(part: Part<Strum>, idles: (Double) -> List<IdleInUse>, t: Double) {
+        playing.changes(at = t)
         this.part = part
         this.idles = idles
         planned = StringPlan()
@@ -446,7 +463,10 @@ class StringPlayer(
 
         // how busy the player is, for the body: by the notes of the last and the next moments, never by a single
         // stroke (see busyAt); the strings' light and the eyes go by each note as ever (energy)
-        val playing = notes.busyAt(t) { it.v }
+        val busy = notes.busyAt(t) { it.v }
+        val lively = playing.lively(t)
+        // (one who stays upright over the instrument bows less into it)
+        val accent = playing.accent(t) * (0.5 + 0.5 * hunch)
         // what the member does with the hands, the body and the head while the part pauses (see [strummingGoal],
         // [frettingGoal]), and how far a slouch settles the body
         val idle = idles(t)
@@ -457,14 +477,16 @@ class StringPlayer(
         // the body: knees giving on the beat, the trunk leaning, the head going with the beat
         val beat = show.beatAt(t)
         // how much he is playing drives the body, less so for a steady player
-        val live = 0.35 + 0.65 * playing
+        val live = 0.35 + 0.65 * busy
         val drive = live + (1 - live) * mover.traits.steady
-        val nod = mover.nod(beat) * drive
+        val nodded = mover.nod(beat = beat, lively = lively, fresh = playing.fresh(t)) * drive
+        val nod = nods.at(t = t, value = nodded)
         // (of a sudden burst of sound the body takes only a little: on a slow song the burst is the player's own
         // stroke, and the body would jerk with the strumming hand)
         val body = nod + BURST_SHARE * mover.burst()
         val parts = mover.parts
-        val sway = sin(PI * beat / 2) * drive * parts.sway
+        val headNod = headNods.at(t = t, value = nodded * parts.head)
+        val sway = swaying.at(t = t, value = sin(PI * beat / 2) * drive * parts.sway)
 
         // one who stands and plays wanders a little about their place and turns a little (see [Wander]): the whole
         // figure goes, with the instrument and the hands, and the feet stay on the floor and step after it. The
@@ -472,7 +494,7 @@ class StringPlayer(
         // NaN-guard: a share of no number is standing still
         val roams = (if (wanders != wanders) 0.0 else wanders.coerceIn(0.0, 1.0)) * upright
         // (only while they play: one who pauses makes the step under way and stands, see [WanderClock])
-        val roamBeat = wanderClock.at(beat = beat, busy = playing > WANDER_BUSY)
+        val roamBeat = wanderClock.at(beat = beat, busy = busy > WANDER_BUSY)
         val roam = wander.at(roamBeat)
 
         if (roams > 0) {
@@ -487,13 +509,13 @@ class StringPlayer(
         // one who dances from leg to leg: the weight goes over one leg, then the other, two beats on each; it dwells
         // on a leg and crosses over quickly, the hips tilt with it, and the free leg comes up onto its toes
         val over = sin(PI * beat / 2)
-        val weight = step * drive * over / (0.35 + 0.65 * abs(over))
+        val weight = stepping.at(t = t, value = step * drive * over / (0.35 + 0.65 * abs(over)))
 
         // (one who sits does not go from leg to leg, and no knee gives: what is left is the trunk's)
         rig.moveHips(
             vec(
                 (0.03 * sway + 0.065 * weight) * s * upright,
-                -(0.04 + bounce * body * parts.knees) * rig.pelvis.y * upright,
+                -(0.04 + bounce * body * parts.knees + ACCENT_KNEES * accent) * rig.pelvis.y * upright,
                 0.0,
             )
         )
@@ -526,8 +548,12 @@ class StringPlayer(
         val straight = min(lean, 0.0) - 0.05
 
         // (one who sits bends a little further over the instrument in the lap)
-        val bend = (straight - lean) * up + 0.04 * body * parts.trunk
-        val opens = -0.06 * up
+        // and with a lot to play they hunch over the instrument, now more, now less (the maintainer, 2026-12-31: "maybe the
+        // guitar player should hunch over the guitar a little when playing a lot"), not while they are straightened up
+        val hunched = hunch * smooth((lively - HUNCH_FROM) / (HUNCH_ALL - HUNCH_FROM)) *
+            (0.7 + 0.3 * show.drift(t * HUNCH_PACE, seed + 31)) * (1 - up)
+        val bend = (straight - lean) * up + 0.04 * body * parts.trunk + HUNCH_BELLY * hunched + ACCENT * accent
+        val opens = -0.06 * up + HUNCH_CHEST * hunched
         val sways = -0.05 * sway
 
         rig.turn("belly", X_AXIS, lean + bend + SIT_BEND * seated)
@@ -579,10 +605,16 @@ class StringPlayer(
             }
         }
 
-        val held = nod * (1 - 0.7 * calm)
+        val held = headNod * (1 - 0.7 * calm)
 
-        rig.turn("neck", X_AXIS, bang * 0.4 * held * parts.head * (1 - 0.7 * look))
-        rig.turn("head", X_AXIS, (0.12 - 0.18 * up + bang * held * parts.head) * (1 - 0.8 * look) - pitch)
+        rig.turn("neck", X_AXIS, (bang * 0.4 * held + HUNCH_NECK * hunched) * (1 - 0.7 * look))
+
+        val down = bang * held + ACCENT_HEAD * accent * (1 - calm)
+
+        // (a look goes where it is asked however the trunk is bent below it)
+        val bowed = (HUNCH_BELLY + HUNCH_CHEST) * hunched + ACCENT * accent
+
+        rig.turn("head", X_AXIS, (0.12 - 0.18 * up + down) * (1 - 0.8 * look) - pitch - bowed * look)
 
         // the wander fades out as the head takes a look and back in as it lets go, never switched at once (a switch
         // at half a look gave the head's way back a jolt)
@@ -755,6 +787,21 @@ class StringPlayer(
         val fretPalm = neckDirToWorld(fingered.basis.z)
         val inLine = wristFret.clone().addScaledVector(fretAlong, -forearm).sub(rig.at("elbow$fretting")).normalize()
         val fretPole = rig.dir(0.4 * mirror, -1.0, -0.3).lerp(inLine, IN_LINE)
+
+        // now and then, with a lot to play, a look at that hand: only as far as no other look has the head
+        val glance = (fretGlance?.timing?.inUse(t = t, roll = fretGlance.own { index -> show.own(index, seed) }) ?: 0.0) *
+            smooth((lively - GLANCE_FROM) / 0.2) * (1 - look) * (1 - up)
+
+        if (glance > 0) {
+            // (where the hand is over a moment, not at each instant: the head does not whip along as it shifts)
+            var wrist = Vec3(x = 0.0, y = 0.0, z = 0.0)
+
+            for (i in -2..2) {
+                wrist += frettingHand.wristWhen(t + i * GLANCE_STEP) * ((3 - abs(i)) / 9.0)
+            }
+
+            rig.faceTo(target = neckToWorld(wrist), w = GLANCE * glance)
+        }
 
         // the idle skills that take the fretting hand off the neck, each with how far
         val fretGoals = if (idle.isEmpty()) {
@@ -1086,6 +1133,29 @@ class StringPlayer(
 
         /** How much of a sudden burst of sound goes into the body (the trunk and the knees), 0 to 1. */
         const val BURST_SHARE = 0.25
+
+        /** How far the trunk and the head go down where a passage begins (radians), and the hips (a share of their height). */
+        const val ACCENT = 0.17
+        const val ACCENT_HEAD = 0.18
+        const val ACCENT_KNEES = 0.036
+
+        /**
+         * Hunching over the instrument: how lively the playing is where it begins and where it is all there (see [Playing.lively]),
+         * how far the belly, the chest and the neck bend (radians), and how fast it goes up and down in between.
+         */
+        const val HUNCH_FROM = 0.5
+        const val HUNCH_ALL = 0.8
+        const val HUNCH_BELLY = 0.08
+        const val HUNCH_CHEST = 0.16
+        const val HUNCH_NECK = 0.10
+        const val HUNCH_PACE = 0.12
+
+        /** The look at the fretting hand: from how lively a playing on, and how far the head goes there. */
+        const val GLANCE_FROM = 0.2
+        const val GLANCE = 0.9
+
+        /** The hand's way is evened out over two of these steps either side, in seconds. */
+        const val GLANCE_STEP = 0.15
 
         /**
          * Sitting cross-legged on the floor (KLANG-00481; the maintainer, 2026-11-23: "ok cross-legged"), in the

@@ -119,7 +119,8 @@ audio as a Transport).
   `Arrangement.kt` (what follows from a stage plot: the eye contact's pairs, the visits of the one who strolls, the
   camera's arcs; `SCHMETTERLING_ARRANGEMENT`, carried by `StagePlot.arrangement`). Shared code names no member: it is
   handed these.
-- `figure/`: skeleton motion as pure math: `Walker.kt`, `Wander.kt`, `HipMotion.kt`, `WalkArms.kt`, `Gait.kt`, `HangingTail.kt`.
+- `figure/`: skeleton motion as pure math: `Walker.kt`, `Wander.kt`, `HipMotion.kt`, `WalkArms.kt`, `Gait.kt`, `HangingTail.kt`;
+  `Playing.kt`: how much a player plays and where a passage begins, for the body.
 - `hand/`: hand skeleton, poses, grips, finger reach, presets (`HandSkeleton.kt`, `HandPose.kt`, `HandShape.kt`, `HandPreset.kt`, ...).
 - `dress/`: `Eyes.kt`, `EyesInShadow.kt`, `Medusa.kt` (snake logic).
 - `instruments/<name>/`: one folder each for `drums`, `marimba`, `guitar`, `bass`, `trumpet`, plus `strings/` shared by guitar and bass.
@@ -128,7 +129,7 @@ audio as a Transport).
   `Equipment.kt` says what a player holds.
 - `skills/`: `Skill.kt` (sealed: `ChanceSkill`, `TimedSkill`, `CameraGlance`, `CameraStare`, `BandGlance`, `usesAt`), `IdleSkill.kt`,
   `CrowdGaze.kt`, `CrowdScan.kt` (one slow pass over the audience),
-  `CountIn.kt`, `GuitarStroll.kt`, `_eye_contact.kt`.
+  `CountIn.kt`, `FretGlance.kt`, `GuitarStroll.kt`, `_eye_contact.kt`.
 
 `jsMain/.../band/`:
 - `Cast.kt` (`Cast`, `DrumSeat`, `NoteSeat`, `StringSeat`), `StagePlot.kt` (`StagePlot` with its `arrangement`, `Place`,

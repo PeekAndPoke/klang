@@ -14,6 +14,7 @@ import io.peekandpoke.klang.viz.liveact.band.skills.CameraStare
 import io.peekandpoke.klang.viz.liveact.band.skills.CrowdGaze
 import io.peekandpoke.klang.viz.liveact.band.skills.CrowdScan
 import io.peekandpoke.klang.viz.liveact.band.skills.EyeContact
+import io.peekandpoke.klang.viz.liveact.band.skills.FretGlance
 import io.peekandpoke.klang.viz.liveact.band.skills.GhostEyes
 import io.peekandpoke.klang.viz.liveact.band.skills.GuitarStroll
 import io.peekandpoke.klang.viz.liveact.band.skills.InwardStare
@@ -48,7 +49,7 @@ val SIRENE: Member = Member(
     // upright and proud over the guitar, a little back from it, and the guitar close to her (the maintainer,
     // 2026-12-19: "She needs to be more upright... proud", "the guitar a bit closer to her body"); the head and the
     // hips go as they do for one without a bearing of their own
-    bearing = Bearing(lean = -0.05, bang = 0.2, bounce = 0.03, ahead = 0.13),
+    bearing = Bearing(lean = -0.05, bang = 0.2, bounce = 0.03, ahead = 0.13, hunch = 0.3),
     // in the order of rank: she answers a look; she stares at the camera seldom and long (a chance every 23 s, a third
     // of them taken, held four to six seconds, and then not again for 30 s); she glances at one of the band (a chance
     // every 14 s, half of them taken, there a second or two); she looks at nothing (a chance every 19 s, half of them
@@ -136,6 +137,21 @@ val SIRENE: Member = Member(
         // with a guitar she walks about the front of the stage as she plays, slowly, on her trumpet's route (the
         // maintainer, 2026-11-27): only where she has a string seat, stands, and the song does not rest it
         GuitarStroll,
+        // with a lot to play she looks at her fretting hand now and then (a chance every 17 s,
+        // two in five taken), a second or two
+        FretGlance(
+            ChanceInSlots(
+                every = 17.0,
+                chance = 0.4,
+                cooldown = 0.0,
+                least = 2.4,
+                most = 3.6,
+                earliest = 0.5,
+                reserve = 4.7,
+                rise = 0.5,
+                fall = 1.6,
+            ),
+        ),
     ),
     lap = Lap.Between,
 )

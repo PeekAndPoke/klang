@@ -553,13 +553,14 @@ class Notstrom private constructor(
                 part = drumPart(),
                 arrives = this.plot.entrances.getValue(cast.drums.player).end + SIT,
             ),
+            t = t,
         )
 
         strings = cast.strings.map { seat ->
             val kept = beforeStrings.firstOrNull { it.first == seat.player }?.second?.takeIf { seat.player in keeps }
 
             if (kept != null) {
-                kept.take(part = stringPart(seat), idles = idlesOf(player = seat.player, part = stringPart(seat)))
+                kept.take(part = stringPart(seat), idles = idlesOf(player = seat.player, part = stringPart(seat)), t = t)
 
                 seat.player to kept
             } else {

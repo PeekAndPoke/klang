@@ -9,6 +9,7 @@ import io.peekandpoke.klang.viz.liveact.Show
 import io.peekandpoke.klang.viz.liveact.X_AXIS
 import io.peekandpoke.klang.viz.liveact.Y_AXIS
 import io.peekandpoke.klang.viz.liveact.Z_AXIS
+import io.peekandpoke.klang.viz.liveact.smooth
 import kotlin.math.abs
 import kotlin.math.exp
 import kotlin.math.floor
@@ -62,8 +63,11 @@ class Mover(private val show: Show, private val seed: Double, val traits: Traits
     var parts: Traits.Parts = traits.parts
         private set
 
-    /** One beat's nod at [beat]: round on both sides, down a little faster than up. */
-    private fun one(index: Int, beat: Double): Double {
+    /**
+     * One beat's nod at [beat]: round on both sides, down a little faster than up. The [livelier] the playing, the more the
+     * lesser beats count too, so a fast run is nodded on every beat.
+     */
+    private fun one(index: Int, beat: Double, livelier: Double): Double {
         val c = traits
         val mine = show.own(index, seed)
 
@@ -71,23 +75,27 @@ class Mover(private val show: Show, private val seed: Double, val traits: Traits
             return 0.0
         }
 
-        val weight = c.beats[((index % 4) + 4) % 4] * (1 - c.chance * 0.6 + c.chance * 1.2 * mine)
+        val counts = c.beats[((index % 4) + 4) % 4]
+        val weight = (counts + (1 - counts) * EVERY_BEAT * livelier) * (1 - c.chance * 0.6 + c.chance * 1.2 * mine)
         val phase = beat - index - c.lag - (show.own(index, seed + 3) - 0.5) * 0.12 * c.chance
 
         return weight * exp(-(phase * phase) / (if (phase < 0) 0.030 else 0.110))
     }
 
     /**
-     * The nod at [beat] (in beats), 0 to about 1, as strong as the sound's energy over the last second and a half:
-     * it never follows a single loud moment.
+     * The nod at [beat] (in beats), from 0 to about 1, in a fast run played loud well above it: as strong as the sound's energy
+     * over the last second and a half, so it never follows a single loud moment. And as deep as the player plays much
+     * ([lively], see [Playing.lively]), deeper still where a passage has just begun ([fresh], see [Playing.fresh]).
      */
-    fun nod(beat: Double): Double {
+    fun nod(beat: Double, lively: Double, fresh: Double): Double {
         val c = traits
+        val livelier = lively * lively
 
         c.fits?.let { fits ->
             // a slow mood, wandering between -1 and 1: above its threshold it is a fit, eased in and out
             val mood = show.drift(beat / fits.every, seed + 21)
-            val fit = min(1.0, max(0.0, (mood - (1 - 2 * fits.share)) / 0.3))
+            // (a fast run is one too)
+            val fit = max(min(1.0, max(0.0, (mood - (1 - 2 * fits.share)) / 0.3)), smooth((lively - 0.7) / 0.3))
 
             parts = parts.copy(head = traits.parts.head * (fits.calm + (1 - fits.calm) * fit * fit * (3 - 2 * fit)))
         }
@@ -99,10 +107,10 @@ class Mover(private val show: Show, private val seed: Double, val traits: Traits
             val b = beat + k * c.soft / 2
             val index = floor(b).toInt()
 
-            sum += (3 - abs(k)) * max(one(index - 1, b), max(one(index, b), one(index + 1, b)))
+            sum += (3 - abs(k)) * max(one(index - 1, b, livelier), max(one(index, b, livelier), one(index + 1, b, livelier)))
         }
 
-        return c.depth * (sum / 9) * (0.12 + 1.05 * strength())
+        return c.depth * (sum / 9) * (0.12 + 1.05 * strength()) * (NOD_LEAST + NOD_LIVELY * lively + NOD_FRESH * fresh)
     }
 
     /** How strong the movement is right now: the sound's energy, or for a steady player mostly a fixed amount. */
@@ -140,4 +148,14 @@ class Mover(private val show: Show, private val seed: Double, val traits: Traits
 
     /** How strong the wandering is: more while the music is loud, and less the more [calm] the member is. */
     private fun alive(calm: Double): Double = (0.5 + 0.5 * min(1.0, show.energy.slow / 0.6)) * (1 - calm)
+
+    private companion object {
+        /** How deep the nod is of one who hardly plays, how much a fast run adds, and how much a passage's beginning (see [nod]). */
+        const val NOD_LEAST = 0.65
+        const val NOD_LIVELY = 0.85
+        const val NOD_FRESH = 0.45
+
+        /** How far a fast run lifts the bar's lesser beats to its strongest, 0 to 1. */
+        const val EVERY_BEAT = 0.7
+    }
 }
