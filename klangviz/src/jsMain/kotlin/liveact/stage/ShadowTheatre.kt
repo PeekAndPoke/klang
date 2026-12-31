@@ -126,10 +126,10 @@ internal class ShadowTheatre(uniforms: Uniforms) : FarLand {
         crowd.frustumCulled = false
 
         // the horizon round the audience once more, behind the twin's rim: nothing until [Around] hands it over
-        shared[AROUND_NEAR] = uniform<Any?>(null)
-        shared[AROUND_DEEP] = uniform<Any?>(null)
-        shared[AROUND_PICK] = uniform(vec(0.0, 0.0, 0.0))
-        shared[AROUND_SHOWN] = uniform(0.0)
+        shared[Around.LAND_NEAR] = uniform<Any?>(null)
+        shared[Around.LAND_DEEP] = uniform<Any?>(null)
+        shared[Around.LAND_PICK] = uniform(vec(0.0, 0.0, 0.0))
+        shared[Around.LAND_SHOWN] = uniform(0.0)
 
         val horizon = Three.addon.createMesh(
             Three.addon.createCylinderGeometry(
@@ -166,15 +166,6 @@ internal class ShadowTheatre(uniforms: Uniforms) : FarLand {
         /** The colour of the shadow theatre's light on its stone: a cold blue. */
         private val COLD_LIGHT = Triple(0.25, 0.55, 1.0)
 
-        /**
-         * The names under which [Around] hands its horizon over ([Around.shadow]): its near and its deep picture,
-         * which surrounding is shown (a channel of the pictures) and how far.
-         */
-        const val AROUND_NEAR = "uAroundNear"
-        const val AROUND_DEEP = "uAroundDeep"
-        const val AROUND_PICK = "uAroundPick"
-        const val AROUND_SHOWN = "uAroundShown"
-
         /** The order of the far scene's see-through things here: the horizon's shapes, then the lights over them. */
         const val HORIZON_ORDER = 1
         const val LIGHTS_ORDER = 2
@@ -202,14 +193,14 @@ void main() {
         private val HORIZON_FRAGMENT = """
 ${Fence.SUN_GLOW}
 $VISTA_GLSL
-uniform sampler2D $AROUND_NEAR, $AROUND_DEEP;
-uniform vec3 $AROUND_PICK;
-uniform float $AROUND_SHOWN;
+uniform sampler2D ${Around.LAND_NEAR}, ${Around.LAND_DEEP};
+uniform vec3 ${Around.LAND_PICK};
+uniform float ${Around.LAND_SHOWN};
 varying vec2 vUv;
 varying vec3 vWorld;
 ${Around.WIND_GLSL}
 void main() {
-  if ($AROUND_SHOWN <= 0.0) {
+  if (${Around.LAND_SHOWN} <= 0.0) {
     discard;
   }
   // the card is a shorter stretch of the ring than the pictures are painted for: the middle of them, at their own
@@ -217,11 +208,11 @@ void main() {
   vec2 uv = vec2(0.5 + (vUv.x - 0.5) * ${(HORIZON_HALF / Around.FAR_WRAP).toFixed(5)}, vUv.y);
   // (the trees wave as the forest's own do, [Around.WIND_GLSL])
   float along = uv.x * ${(2 * Around.FAR_WRAP * Around.FAR_RADIUS).toFixed(1)};
-  float wide = $AROUND_PICK.r / ${(2 * Around.FAR_WRAP * Around.FAR_RADIUS).toFixed(1)};
-  float near_ = dot(texture2D($AROUND_NEAR, uv + vec2(wide * windSway(along, uv.y, uVistaTime, 0.0), 0.0)).rgb, $AROUND_PICK);
-  float deep = dot(texture2D($AROUND_DEEP, uv + vec2(wide * windSway(along, uv.y, uVistaTime, 31.7), 0.0)).rgb, $AROUND_PICK)
+  float wide = ${Around.LAND_PICK}.r / ${(2 * Around.FAR_WRAP * Around.FAR_RADIUS).toFixed(1)};
+  float near_ = dot(texture2D(${Around.LAND_NEAR}, uv + vec2(wide * windSway(along, uv.y, uVistaTime, 0.0), 0.0)).rgb, ${Around.LAND_PICK});
+  float deep = dot(texture2D(${Around.LAND_DEEP}, uv + vec2(wide * windSway(along, uv.y, uVistaTime, 31.7), 0.0)).rgb, ${Around.LAND_PICK})
     * (1.0 - near_);
-  float k = clamp((near_ + deep) * $AROUND_SHOWN, 0.0, 1.0);
+  float k = clamp((near_ + deep) * ${Around.LAND_SHOWN}, 0.0, 1.0);
   if (k < 0.003) {
     discard;
   }

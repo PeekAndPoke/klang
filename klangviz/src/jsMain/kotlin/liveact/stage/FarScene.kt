@@ -90,6 +90,9 @@ internal class FarScene(uniforms: Uniforms, seed: Int) {
         }
     }
 
+    /** The land the pass is made for now ([program]); null: none, or one drawn whole by the pass. */
+    private var shown: FarLand? = null
+
     /** The pictures, one for each picture the stage is drawn into (the screen, the mirror's), the last used last. */
     private val pictures = mutableListOf<Drawn>()
 
@@ -135,7 +138,8 @@ internal class FarScene(uniforms: Uniforms, seed: Int) {
     fun program(kind: Int) {
         material.asDynamic().defines["VISTA"] = kind
         material.needsUpdate = true
-        lands.forEach { it.show(it.look.kind == kind) }
+        shown = lands.firstOrNull { it.look.kind == kind }
+        lands.forEach { it.show(it === shown) }
     }
 
     /**
@@ -154,11 +158,7 @@ internal class FarScene(uniforms: Uniforms, seed: Int) {
             return
         }
 
-        lands.forEach { land ->
-            if (land.things.any { it.visible }) {
-                land.prepare(renderer)
-            }
-        }
+        shown?.prepare(renderer)
 
         val drawn = pictureFor(renderer = renderer, target = target)
         val from: dynamic = eye
@@ -173,11 +173,7 @@ internal class FarScene(uniforms: Uniforms, seed: Int) {
         to.projectionMatrixInverse.copy(to.projectionMatrix).invert()
         fromClip.value.asDynamic().multiplyMatrices(from.matrixWorld, from.projectionMatrixInverse)
 
-        lands.forEach { land ->
-            if (land.things.any { it.visible }) {
-                land.ahead(renderer = renderer, camera = camera)
-            }
-        }
+        shown?.ahead(renderer = renderer, camera = camera)
 
         val r: dynamic = renderer
         val drawnTo = renderer.getRenderTarget()

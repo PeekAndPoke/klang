@@ -43,9 +43,9 @@ import kotlin.math.sin
  * standing in it needs none (space: the pass draws it whole, all of it at the sky's distance or the dome's simple
  * shape). The things are the far scene's: it shows those of the land shown and frees them with itself.
  *
- * A new land: its kind in [VistaLook], its pass in a piece of [VISTA_GLSL] beside it (`_vista_<land>.kt`) with its
- * branch in `vLand`, and a file of its own with its [FarLand] (its constants, its things' shader code), listed in
- * [FarScene].
+ * A new land: its sheet ([LandSheet]) and its line in [VistaLook], its pass in a piece of [VISTA_GLSL] beside it
+ * (`_vista_<land>.kt`) with its branch in `vLand`, and a file of its own with its [FarLand] (its constants, its things'
+ * shader code), listed in [FarScene].
  */
 internal interface FarLand {
 
@@ -54,6 +54,10 @@ internal interface FarLand {
 
     /** What stands in the land, added to the far scene once. */
     val things: List<Mesh>
+
+    /** The light in the land's air, for a land that has it; made, drawn before each picture and freed with the land. */
+    val air: LandAir?
+        get() = null
 
     /** Whether the land is the one drawn: its things are seen only then. */
     fun show(shown: Boolean) {
@@ -65,6 +69,7 @@ internal interface FarLand {
      * has such; called while the stage warms up and before the land is drawn, so it must do its work once only.
      */
     fun prepare(renderer: WebGLRenderer) {
+        air?.prepare(renderer)
     }
 
     /**
@@ -72,10 +77,12 @@ internal interface FarLand {
      * `uFromClip` its too); called before each picture of the land. It leaves the renderer drawing where it drew.
      */
     fun ahead(renderer: WebGLRenderer, camera: Camera) {
+        air?.draw(renderer = renderer, camera = camera)
     }
 
     /** Frees what [prepare] made; the land's [things] are freed with the far scene. */
     fun dispose() {
+        air?.dispose()
     }
 }
 

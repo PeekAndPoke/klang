@@ -116,6 +116,8 @@ internal class Peaks(uniforms: Uniforms) : FarLand {
     override val things = listOf(ground, farRidges, fire, ridges)
 
     override fun prepare(renderer: WebGLRenderer) {
+        super.prepare(renderer)
+
         if (prepared) {
             return
         }
@@ -133,6 +135,7 @@ internal class Peaks(uniforms: Uniforms) : FarLand {
     }
 
     override fun dispose() {
+        super.dispose()
         outlines?.dispose()
         outlines = null
     }

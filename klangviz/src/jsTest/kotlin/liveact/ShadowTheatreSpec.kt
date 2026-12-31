@@ -8,6 +8,7 @@ package io.peekandpoke.klang.viz.liveact
 import io.kotest.assertions.withClue
 import io.kotest.core.spec.style.StringSpec
 import io.kotest.matchers.shouldBe
+import io.peekandpoke.klang.viz.liveact.stage.Around
 import io.peekandpoke.klang.viz.liveact.stage.ShadowTheatre
 import io.peekandpoke.klang.workshop.threejs.uniform
 import io.peekandpoke.klang.workshop.threejs.uniformsOf
@@ -51,9 +52,9 @@ class ShadowTheatreSpec : StringSpec({
             (ShadowTheatre.HORIZON_ORDER < ShadowTheatre.LIGHTS_ORDER) shouldBe true
 
             // the horizon's shadow shows nothing until the surroundings hand their pictures over
-            shared[ShadowTheatre.AROUND_SHOWN].value.unsafeCast<Double>() shouldBe 0.0
-            (shared[ShadowTheatre.AROUND_NEAR] != undefined && shared[ShadowTheatre.AROUND_DEEP] != undefined) shouldBe true
-            (shared[ShadowTheatre.AROUND_PICK].value != undefined) shouldBe true
+            shared[Around.LAND_SHOWN].value.unsafeCast<Double>() shouldBe 0.0
+            (shared[Around.LAND_NEAR] != undefined && shared[Around.LAND_DEEP] != undefined) shouldBe true
+            (shared[Around.LAND_PICK].value != undefined) shouldBe true
             twin.things.forEach { thing ->
                 thing.scale.z shouldBe -1.0
                 thing.asDynamic().material.defines.SHADOW_THEATRE.unsafeCast<Int>() shouldBe 1

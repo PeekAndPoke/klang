@@ -171,7 +171,7 @@ Everything the band casts on the back: the ghosts, the band's shade, Sirene's ey
   distance, placed from `uWoodEyes`. All in one draw, far to near, laid over each other in the picture (they write no
   depth, and are tested against what is solid). Pinned by `jsTest/.../WoodsSpec.kt`.
 - `stage/LandAir.kt` (KLANG-00575): the light in the air, of the Dead Woods, the Desert, the Ruins and the Garden, each with its numbers and its
-  pieces of code in `stage/AirPlace.kt` (a new land: a place there, and its things read `airOver`). Before each far picture (`FarLand.ahead`) the air behind
+  pieces of code in `stage/AirPlace.kt` (a new land: a place there, a `LandAir` with it as its `FarLand.air`, and its things read `airOver`). Before each far picture (`FarLand.ahead`) the air behind
   the fence is worked out coarsely in 32 slices along the eye's rays, tiles of one picture; every tree and the ground read
   there the air before themselves (`airOver`, `airTo`), so see-through cards need no depth. The shadow is one picture of the
   wood from the light, drawn once; the light has a fixed height (`AirPlace.slope`), low, so the beams spread from a
@@ -194,8 +194,8 @@ Everything the band casts on the back: the ghosts, the band's shade, Sirene's ey
   floor's edge, the shore, the theatre's floor, `vSky`, `vShape`, `vSun`, `vRound`), each land's piece in today's
   order (the peaks, the sea, the forest, space, the ruins, the desert, the shadow theatre, the garden; each in `_vista_<land>.kt` with the land's
   measures) and the switch `vLand` (`VISTA_SWITCH_GLSL`). A function two lands use stays in the head; GLSL wants it
-  before its use, and the source stayed the same to the byte, so the head keeps what stood in it (`vRound` and
-  `uWoodEyes` too, which only the forest reads). The plateau's and the cliffs' measures, `FLOOR_EDGE_GLSL` and
+  before its use, and the source stayed the same to the byte, so the head keeps what stood in it (`vRound`
+  too, which only the forest reads). The plateau's and the cliffs' measures, `FLOOR_EDGE_GLSL` and
   `NOISE_GLSL` stay shared there; `SHORE_GLSL` lives with the sea and is read by the head. `stage/_around_painting.kt`
   paints the shapes round the audience; `stage/_around_carvings.kt` cuts the standing stones' carvings (KLANG-00563:
   26 patterns, each stone its own draw; a picture of their own, gold in the grooves).

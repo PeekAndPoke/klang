@@ -1,6 +1,6 @@
 # KLANG-00537: Live act: the vista framework, what every land implements and may change
 
-> **Status (2026-12-31): IN PROGRESS.** way A chosen by the maintainer (2026-12-31), step 1 (the sheet) built, step 2 (the drawing) next
+> **Status (2026-12-31): IN PROGRESS.** way A chosen by the maintainer (2026-12-31), the sheet and the drawing built (steps 1, 2), the shaders next (step 3)
 >
 > **Part of:** KLANG-00447 (Live act: a band on a stage, played by the song)
 
@@ -402,7 +402,11 @@ only, and a mistake in one land cannot break another.
    `VistaLook.sheet`; `VistaLook.TOUR` beside `LANDS`; `LandGrade.of(look)`, the clouds' map and the ground light's exception
    for space are gone. The lands' shader source is the same text as before.
 2. The drawing: seed, uniforms and what is borrowed handed to every land alike; the air, the shapes at the fence, the wood's
-   eyes given by the lands themselves.
+   eyes given by the lands themselves. **Built 2026-12-31**, smaller than planned: the crags at the fence are four plain
+   numbers, so they stand on the sheet; the seed reaches the one place where lands are made, any land can take it; the
+   horizon round the audience goes to all lands' uniforms (it may be made after the fence, so it cannot be handed over
+   when a land is made), under names that stand with `Around`; the wood fills its eyes before its picture (`ahead`), so no
+   new call was needed. The air's places (`AirPlace.ALL`) go with the shaders, step 3.
 3. The shaders: each land's source in its own programs only, the special light of sea, wood and shadow theatre with it; space gets
    a drawing of its own. This takes KLANG-00546 along.
 4. What Desert and Garden share in a file of their own.
@@ -456,3 +460,6 @@ customization (KLANG-00538) has its answer for lands already, the sheet; who els
   default, so a new land does not compile before it is decided; a land not on the tour that waits gives way to the tour's first).
   Eight lands from the front and the stadium, before against after: 14 of 16 pictures the same to the pixel, two differ in the
   audience's lights alone, less than two pictures of one build do.
+- 2026-12-31: step 2 built and reviewed (one round, clean; its small findings taken in, a test that the wood's eyes reach its
+  shader among them). 20 pictures before against after, the wood's open eyes among them: 19 the same to the pixel, one differs by
+  three pixels at its edge, as two pictures of one build do there.

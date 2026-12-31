@@ -133,8 +133,6 @@ $LANDS_WITH_GLOW
 uniform float uVista, uOpen, uVistaTime;
 uniform vec3 uVistaMist, uSkyLow, uSkyHigh, uLandGlow;
 $TOOLBOX_GLSL
-// the eyes in the dead wood, a pair each: how far round, how high, how far off, how open (WoodEyes)
-uniform vec4 uWoodEyes[${WoodEyes.PAIRS}];
 
 $NOISE_GLSL
 

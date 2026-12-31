@@ -10,7 +10,7 @@ import io.peekandpoke.klang.viz.liveact.theatre.TheatreLights
 /**
  * A land's sheet (KLANG-00537): every fact about it that others read, in one place, so shared code asks the sheet
  * ([VistaLook.sheet]). What is drawn there is the land's drawing (`FarLand`), not here. What differs from land to land has
- * no default, so a new land does not compile before it is decided; the defaults are what every land but space has.
+ * no default, so a new land does not compile before it is decided; the defaults are what nearly every land has.
  *
  * @property around the surrounding round the audience that belongs to the land; null: none
  * @property floorEdge which edge the theatre's floor has while the land is open (the stage's `FLOOR_EDGE_GLSL` draws
@@ -18,6 +18,7 @@ import io.peekandpoke.klang.viz.liveact.theatre.TheatreLights
  * @property grade the land's palette
  * @property clouds the clouds in its sky; null: none
  * @property lightsGround whether its horizon lights the ground at the fence ([GroundLight])
+ * @property crag the large near shape at each end of the fence (`PlaceShapes`); null: none
  * @property offers what the land offers the band's shadows, the fence and the surroundings ([SceneryManager] goes by it)
  * @property lights what burns at the theatre's aisles while the land is shown (KLANG-00526)
  * @property onTour whether the [VistaLook.Tour] shows it; one that is not (a land still being tried out) is seen only
@@ -29,6 +30,7 @@ data class LandSheet(
     val grade: LandGrade,
     val clouds: Clouds?,
     val lightsGround: Boolean,
+    val crag: Crag? = null,
     val offers: SceneryOffers = SceneryOffers.ALL,
     val lights: TheatreLights = TheatreLights.Fire,
     val onTour: Boolean = true,
@@ -39,6 +41,12 @@ data class LandSheet(
      * "Clouds are fine like this").
      */
     data class Clouds(val from: Double, val cover: Double)
+
+    /**
+     * A crag of rock, in metres: how [high] and how [wide] it is, how much of its width it has lost at its top ([narrow], 0 to
+     * 1), how far its top leans ([lean]).
+     */
+    data class Crag(val high: Double, val wide: Double, val narrow: Double, val lean: Double)
 
     /** The sheets, one for each land. */
     companion object {
@@ -60,6 +68,7 @@ data class LandSheet(
             ),
             clouds = Clouds(from = 0.47, cover = 0.85),
             lightsGround = true,
+            crag = Crag(high = 26.0, wide = 7.5, narrow = 0.35, lean = 0.8),
         )
 
         /** The peaks: cold blue and copper. */
@@ -77,6 +86,7 @@ data class LandSheet(
             ),
             clouds = Clouds(from = 0.47, cover = 0.85),
             lightsGround = true,
+            crag = Crag(high = 17.0, wide = 6.5, narrow = 0.7, lean = 1.8),
         )
 
         /** The forest: blue green and rust; its glow low and weak, a fire behind the mist more than a sky. */

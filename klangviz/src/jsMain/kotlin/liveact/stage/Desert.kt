@@ -15,9 +15,7 @@ import io.peekandpoke.klang.workshop.threejs.frustumCulled
 import io.peekandpoke.klang.workshop.threejs.setAttribute
 import io.peekandpoke.klang.workshop.threejs.translate
 import io.peekandpoke.kraft.addons.threejs.js.BufferGeometry
-import io.peekandpoke.kraft.addons.threejs.js.Camera
 import io.peekandpoke.kraft.addons.threejs.js.Mesh
-import io.peekandpoke.kraft.addons.threejs.js.WebGLRenderer
 import kotlin.math.PI
 import kotlin.math.atan2
 import kotlin.math.cos
@@ -129,7 +127,7 @@ internal class Desert(uniforms: Uniforms) : FarLand {
     override val things = listOf(sand) + stone + listOf(figure) + carved
 
     /** The light in the dust, with the shadows the statue and the stone throw in it. */
-    private val air = LandAir(
+    override val air = LandAir(
         uniforms = uniforms,
         place = AirPlace.DESERT,
         casts = (stone + figure).map { mesh ->
@@ -138,18 +136,6 @@ internal class Desert(uniforms: Uniforms) : FarLand {
             mesh to farMaterial(uniforms = uniforms, look = look, vertex = vertex, fragment = LandAir.SHADE_FRAGMENT, draw = FarDraw.SOLID)
         },
     )
-
-    override fun prepare(renderer: WebGLRenderer) {
-        air.prepare(renderer)
-    }
-
-    override fun ahead(renderer: WebGLRenderer, camera: Camera) {
-        air.draw(renderer = renderer, camera = camera)
-    }
-
-    override fun dispose() {
-        air.dispose()
-    }
 
     /** Stands [part] where the statue stands, facing the stage's middle. */
     private fun place(part: Mesh) {

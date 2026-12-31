@@ -16,9 +16,7 @@ import io.peekandpoke.klang.workshop.threejs.frustumCulled
 import io.peekandpoke.klang.workshop.threejs.setAttribute
 import io.peekandpoke.klang.workshop.threejs.translate
 import io.peekandpoke.kraft.addons.threejs.js.BufferGeometry
-import io.peekandpoke.kraft.addons.threejs.js.Camera
 import io.peekandpoke.kraft.addons.threejs.js.Mesh
-import io.peekandpoke.kraft.addons.threejs.js.WebGLRenderer
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.sin
@@ -120,7 +118,7 @@ internal class Garden(uniforms: Uniforms, seed: Int) : FarLand {
     override val things = listOf(meadow, statue, temple, trees, grass, petals) + carved
 
     /** The light in the garden's air, with the shadows the statue, the trees and the temple throw in it. */
-    private val air = LandAir(
+    override val air = LandAir(
         uniforms = uniforms,
         place = AirPlace.GARDEN,
         casts = listOf(statue to PAPER_VERTEX, temple to FAR_VERTEX).map { (mesh, vertex) ->
@@ -130,18 +128,6 @@ internal class Garden(uniforms: Uniforms, seed: Int) : FarLand {
                 .also { it.asDynamic().defines["AIR_SHADE"] = 1 }
             ),
     )
-
-    override fun prepare(renderer: WebGLRenderer) {
-        air.prepare(renderer)
-    }
-
-    override fun ahead(renderer: WebGLRenderer, camera: Camera) {
-        air.draw(renderer = renderer, camera = camera)
-    }
-
-    override fun dispose() {
-        air.dispose()
-    }
 
     /** Cards, one at each of [places] (four numbers the shader knows, `aPlace`), `position` which corner (-1 to 1). */
     private fun cards(uniforms: Uniforms, places: List<List<Double>>, vertex: String, fragment: String, order: Int): Mesh {

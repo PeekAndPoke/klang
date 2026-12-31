@@ -16,9 +16,7 @@ import io.peekandpoke.klang.workshop.threejs.frustumCulled
 import io.peekandpoke.klang.workshop.threejs.setAttribute
 import io.peekandpoke.klang.workshop.threejs.translate
 import io.peekandpoke.kraft.addons.threejs.js.BufferGeometry
-import io.peekandpoke.kraft.addons.threejs.js.Camera
 import io.peekandpoke.kraft.addons.threejs.js.Mesh
-import io.peekandpoke.kraft.addons.threejs.js.WebGLRenderer
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
@@ -118,7 +116,7 @@ internal class Ruins(uniforms: Uniforms) : FarLand {
     }
 
     /** The light in the meadow's mist, with the shadows the stones and the tree throw in it. */
-    private val air = LandAir(
+    override val air = LandAir(
         uniforms = uniforms,
         place = AirPlace.RUINS,
         casts = (listOf(stones) + carved).map { mesh ->
@@ -133,18 +131,6 @@ internal class Ruins(uniforms: Uniforms) : FarLand {
     )
 
     override val things = listOf(hills, stones, tree, grass, flies) + carved
-
-    override fun prepare(renderer: WebGLRenderer) {
-        air.prepare(renderer)
-    }
-
-    override fun ahead(renderer: WebGLRenderer, camera: Camera) {
-        air.draw(renderer = renderer, camera = camera)
-    }
-
-    override fun dispose() {
-        air.dispose()
-    }
 
     companion object {
         /** How far out the hills stand, in metres, all round the stage's middle, and how high their card is. */

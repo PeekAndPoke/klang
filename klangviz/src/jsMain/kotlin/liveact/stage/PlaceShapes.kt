@@ -32,11 +32,10 @@ internal class PlaceShapes(scene: Scene) {
         metalness = 0.0
     })
 
-    /** The shapes of each land, a group each. */
-    private val byLand: Map<VistaLook, Group> = mapOf(
-        VistaLook.Peaks to pair(material) { seed -> crag(seed, high = 17.0, wide = 6.5, narrow = 0.7, lean = 1.8) },
-        VistaLook.Ocean to pair(material) { seed -> crag(seed, high = 26.0, wide = 7.5, narrow = 0.35, lean = 0.8) },
-    )
+    /** The shapes of each land that has some ([LandSheet.crag]), a group each. */
+    private val byLand: Map<VistaLook, Group> = VistaLook.LANDS
+        .mapNotNull { land -> land.sheet.crag?.let { crag -> land to pair(crag) } }
+        .toMap()
 
     init {
         material.asDynamic().flatShading = true
@@ -61,12 +60,12 @@ internal class PlaceShapes(scene: Scene) {
         }
     }
 
-    /** A group of two shapes made by [made] in [surface], one at each end of the fence, turned toward the stage. */
-    private fun pair(surface: MeshStandardMaterial, made: (seed: Double) -> BufferGeometry): Group {
+    /** A group of two shapes as [crag] says, no two alike, one at each end of the fence, turned toward the stage. */
+    private fun pair(crag: LandSheet.Crag): Group {
         val group: Group = Three.addon.createGroup()
 
         for ((side, seed) in listOf(-1.0 to 3.0, 1.0 to 11.0)) {
-            val shape = Three.addon.createMesh(made(seed), surface)
+            val shape = Three.addon.createMesh(shaped(seed = seed, crag = crag), material)
 
             shape.position.set(side * X, 0.0, Z)
             shape.rotation.y = side * 0.4
@@ -90,11 +89,11 @@ internal class PlaceShapes(scene: Scene) {
         const val Z = Fence.END_Z - 4.0
 
         /**
-         * A crag: a ball of facets drawn up [high] m tall and [wide] m wide, [narrow] narrower toward its top, each
+         * A [crag]: a ball of facets drawn up as high and wide as it says, narrower toward its top, each
          * point pushed in or out by how its direction hashes (the same point always the same way, so the facets stay
-         * closed), its top leaning [lean] m; its foot sunk below the floor.
+         * closed), its top leaning; its foot sunk below the floor.
          */
-        fun crag(seed: Double, high: Double, wide: Double, narrow: Double, lean: Double): BufferGeometry {
+        fun shaped(seed: Double, crag: LandSheet.Crag): BufferGeometry {
             val geometry = Three.addon.create<BufferGeometry>("IcosahedronGeometry", 1.0, 2)
             val position: dynamic = geometry.asDynamic().attributes.position
             val count = position.count.unsafeCast<Int>()
@@ -105,13 +104,13 @@ internal class PlaceShapes(scene: Scene) {
                 val z = position.getZ(i).unsafeCast<Double>()
                 val up = (y + 1.0) / 2.0
                 val rough = 0.75 + 0.5 * hash(x * 3.1 + seed, y * 2.7 - seed, z * 3.7)
-                val thin = 1.0 - narrow * up
+                val thin = 1.0 - crag.narrow * up
 
                 position.setXYZ(
                     i,
-                    x * wide / 2 * thin * rough + up * up * lean * sin(seed),
-                    (up * high - 1.5) * (0.9 + 0.2 * hash(seed, x, z)),
-                    z * wide / 2 * thin * rough,
+                    x * crag.wide / 2 * thin * rough + up * up * crag.lean * sin(seed),
+                    (up * crag.high - 1.5) * (0.9 + 0.2 * hash(seed, x, z)),
+                    z * crag.wide / 2 * thin * rough,
                 )
             }
 

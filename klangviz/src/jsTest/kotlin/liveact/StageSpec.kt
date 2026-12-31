@@ -418,6 +418,17 @@ class StageSpec : StringSpec({
             again.size shouldBe 2
             again[0].unsafeCast<Any>() shouldBeSameInstanceAs first[0].unsafeCast<Any>()
             stage.onAfterRender(renderer, scene, eye)
+
+            // the wood's eyes are worked out for its picture: eight seconds in, the first pair is wide open, low on the right
+            fence.vista(look = VistaLook.Woods, open = 1.0, shade = 0.0, t = 8.0, sky = null, veil = 0.0)
+            frame()
+
+            val eyes: dynamic = band.material.uniforms.uWoodEyes.value
+
+            eyes[0].unsafeCast<Double>() shouldBe (0.62 plusOrMinus 1e-6)
+            eyes[2].unsafeCast<Double>() shouldBe (56.0 plusOrMinus 1e-6)
+            eyes[3].unsafeCast<Double>() shouldBe 1.0
+            stage.onAfterRender(renderer, scene, eye)
             open(VistaLook.Ocean, veil = 1.0)
             frame().size shouldBe 2
             stage.onAfterRender(renderer, scene, eye)

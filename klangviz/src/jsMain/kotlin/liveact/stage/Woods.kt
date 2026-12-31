@@ -9,14 +9,18 @@ import io.peekandpoke.klang.viz.liveact.Three
 import io.peekandpoke.klang.viz.liveact.theatre.TheatreTiers
 import io.peekandpoke.klang.viz.liveact.toFixed
 import io.peekandpoke.klang.workshop.threejs.ShaderMaterial
+import io.peekandpoke.klang.workshop.threejs.Uniform
 import io.peekandpoke.klang.workshop.threejs.Uniforms
 import io.peekandpoke.klang.workshop.threejs.createBufferGeometry
 import io.peekandpoke.klang.workshop.threejs.createFloat32Attribute
 import io.peekandpoke.klang.workshop.threejs.frustumCulled
 import io.peekandpoke.klang.workshop.threejs.setAttribute
+import io.peekandpoke.klang.workshop.threejs.uniform
 import io.peekandpoke.kraft.addons.threejs.js.Camera
 import io.peekandpoke.kraft.addons.threejs.js.Mesh
 import io.peekandpoke.kraft.addons.threejs.js.WebGLRenderer
+import org.khronos.webgl.Float32Array
+import org.khronos.webgl.set
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.atan2
@@ -65,6 +69,16 @@ import kotlin.math.sin
 internal class Woods(uniforms: Uniforms) : FarLand {
 
     override val look = VistaLook.Woods
+
+    /** The show's time as the lands read it, in seconds. */
+    private val time: Uniform<Double> = uniforms.asDynamic()["uVistaTime"].unsafeCast<Uniform<Double>>()
+
+    /** The eyes between the stems, four numbers a pair ([WoodEyes], the shader's `uWoodEyes`), as they are now ([glance]). */
+    private val eyes = Float32Array(4 * WoodEyes.PAIRS)
+
+    init {
+        uniforms.asDynamic()["uWoodEyes"] = uniform(eyes)
+    }
 
     /** The cards, far to near. */
     val cards: Mesh
@@ -129,7 +143,7 @@ internal class Woods(uniforms: Uniforms) : FarLand {
     }
 
     /** The light in the wood's air, with the shadows the trees throw in it. */
-    private val air = LandAir(
+    override val air = LandAir(
         uniforms = uniforms,
         place = AirPlace.WOODS,
         casts = listOf(
@@ -140,16 +154,21 @@ internal class Woods(uniforms: Uniforms) : FarLand {
 
     override val things = listOf(old, cards)
 
-    override fun prepare(renderer: WebGLRenderer) {
-        air.prepare(renderer)
-    }
-
     override fun ahead(renderer: WebGLRenderer, camera: Camera) {
-        air.draw(renderer = renderer, camera = camera)
+        glance(t = time.value)
+        super.ahead(renderer = renderer, camera = camera)
     }
 
-    override fun dispose() {
-        air.dispose()
+    /** The eyes where each pair is at [t] seconds of the show's time, and how open. */
+    private fun glance(t: Double) {
+        for (pair in 0 until WoodEyes.PAIRS) {
+            val glance = WoodEyes.at(pair = pair, t = t)
+
+            eyes[4 * pair] = glance.round.toFloat()
+            eyes[4 * pair + 1] = glance.high.toFloat()
+            eyes[4 * pair + 2] = glance.far.toFloat()
+            eyes[4 * pair + 3] = glance.open.toFloat()
+        }
     }
 
     /** A thing of the wood as the air's light sees it: how far toward the light it stands, where it covers ([LandAir]). */
@@ -545,6 +564,7 @@ void main() {
 ${Fence.SUN_GLOW}
 $VISTA_GLSL
 ${LandAir.AIR_GLSL}
+uniform vec4 uWoodEyes[${WoodEyes.PAIRS}];
 varying vec3 vWorld;
 varying vec3 vClipAt;
 varying vec2 vCardOn;

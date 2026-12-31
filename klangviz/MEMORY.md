@@ -162,7 +162,7 @@ gates the band's shadows), `ref/style.md` (how it is meant to look: the rings, t
 
 - **The architecture round** (KLANG-00534, the agenda and where it stands): the foundation is built (but for the smooth
   clock, KLANG-00542). The world is next, the lands' framework first (KLANG-00537): each land in two halves, its sheet
-  (built) and its drawing (step 2, next).
+  and its drawing (both built); each land's shaders in its own programs next (step 3).
 - KLANG-00516: the far scene, the wood's cards and every land in one shape (steps 1, 2, 4) are built; the Mac mini's
   numbers next. Step 3 (the farthest trees in a skybox) waits for them. KLANG-00515's steps 2 and 3 are taken over by
   it. KLANG-00519, the desert: its dunes still read pale from the stage in the haze.
@@ -187,7 +187,8 @@ gates the band's shadows), `ref/style.md` (how it is meant to look: the rings, t
 ## History
 
 - 2026-12-31: a land's sheet (`LandSheet`, step 1 of the lands' framework, KLANG-00537): every fact about a land that others read
-  in one place; the `when`s and the clouds' map are gone.
+  in one place; the `when`s and the clouds' map are gone. Step 2: a land gives its own air (`FarLand.air`), its crags (on the
+  sheet), the wood its eyes.
 - 2026-12-31: the band moves with how much it plays: deeper nods, an accent where a passage begins, the guitarists hunch over and
   look at their hand (KLANG-00579); blossoms no longer cut at the brook (KLANG-00576).
 - 2026-12-31: the Dead Woods' old trees grown as one piece: boughs out of the trunk, roots out of the foot (KLANG-00577).

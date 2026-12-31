@@ -45,8 +45,6 @@ import io.peekandpoke.kraft.addons.threejs.js.Scene
 import io.peekandpoke.kraft.addons.threejs.js.Vector3
 import io.peekandpoke.kraft.addons.threejs.js.WebGLRenderer
 import io.peekandpoke.kraft.utils.jsObject
-import org.khronos.webgl.Float32Array
-import org.khronos.webgl.set
 import kotlin.math.PI
 import kotlin.math.asin
 import kotlin.math.cos
@@ -174,10 +172,6 @@ class Fence internal constructor(scene: Scene, toolbox: Toolbox, seed: Int) {
      */
     private val screenShare = uniform(1.0)
     private val vistaVeil = uniform(0.0)
-
-    // the eyes in the dead wood, four numbers a pair ([WoodEyes], the shader's uWoodEyes)
-    private val woodEyes = Float32Array(4 * WoodEyes.PAIRS)
-    private val woodEyesUniform = uniform(woodEyes)
 
     // how bright the land is: the stage's light coming up in a show that opens, as the sky and the surroundings do
     // (the maintainer, 2026-12-11: the land did not fade in with the rest, it was there from the first frame)
@@ -310,7 +304,6 @@ class Fence internal constructor(scene: Scene, toolbox: Toolbox, seed: Int) {
             shader.uniforms["uOpen"] = vistaOpen
             shader.uniforms["uVistaTime"] = vistaTime
             toolbox.uniforms().forEach { (name, value) -> shader.uniforms[name] = value }
-            shader.uniforms["uWoodEyes"] = woodEyesUniform
             shader.uniforms["uVistaMist"] = uniform(vistaMist)
             shader.uniforms["uSkyLow"] = uniform(skyLow)
             shader.uniforms["uSkyHigh"] = uniform(skyHigh)
@@ -402,7 +395,6 @@ class Fence internal constructor(scene: Scene, toolbox: Toolbox, seed: Int) {
             "uVista" to vistaKind,
             "uOpen" to vistaOpen,
             "uVistaTime" to vistaTime,
-            "uWoodEyes" to woodEyesUniform,
             "uVistaMist" to uniform(vistaMist),
             "uSkyLow" to uniform(skyLow),
             "uSkyHigh" to uniform(skyHigh),
@@ -634,7 +626,7 @@ class Fence internal constructor(scene: Scene, toolbox: Toolbox, seed: Int) {
         )
     }
 
-    /** Hands the horizon round the audience to the shadow theatre, which draws its shadow ([Around.shadow]). */
+    /** Hands the horizon round the audience to the lands, for one that draws its shadow ([Around.shadow]). */
     internal fun surround(around: Around) {
         around.shadow(into = landUniforms)
     }
@@ -698,16 +690,6 @@ class Fence internal constructor(scene: Scene, toolbox: Toolbox, seed: Int) {
         val bright = LandGrade.Tone.brightness(own.glow.first, own.glow.second, own.glow.third)
 
         wireThin.value = through * (bright / THIN_FULL).coerceIn(0.0, 1.0)
-
-        // the eyes in the dead wood, where each pair is now and how open
-        for (pair in 0 until WoodEyes.PAIRS) {
-            val glance = WoodEyes.at(pair = pair, t = t)
-
-            woodEyes[4 * pair] = glance.round.toFloat()
-            woodEyes[4 * pair + 1] = glance.high.toFloat()
-            woodEyes[4 * pair + 2] = glance.far.toFloat()
-            woodEyes[4 * pair + 3] = glance.open.toFloat()
-        }
     }
 
     companion object {

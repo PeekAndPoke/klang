@@ -172,17 +172,18 @@ class Around(private val scene: Scene) {
     }
 
     /**
-     * Hands the horizon to the shadow theatre ([ShadowTheatre], KLANG-00565), which draws it once more behind its own rim, as
-     * dark shapes in its mist: its pictures (near and deep rows), which surrounding is shown and how far, under
-     * [ShadowTheatre]'s names [into] the lands' uniforms. The same objects each time, so it may be called every frame.
+     * Hands the horizon to the lands behind the fence, for one that draws it once more (the shadow theatre, KLANG-00565: as
+     * dark shapes in its mist): its pictures (near and deep rows), which surrounding is shown (a channel of the
+     * pictures) and how far, under the names [LAND_NEAR], [LAND_DEEP], [LAND_PICK] and [LAND_SHOWN] [into] the lands'
+     * uniforms. The same objects each time, so it may be called every frame.
      */
     internal fun shadow(into: Uniforms) {
         val lands = into.asDynamic()
 
-        lands[ShadowTheatre.AROUND_NEAR] = farNear
-        lands[ShadowTheatre.AROUND_DEEP] = farDeep
-        lands[ShadowTheatre.AROUND_PICK] = picked
-        lands[ShadowTheatre.AROUND_SHOWN] = shown
+        lands[LAND_NEAR] = farNear
+        lands[LAND_DEEP] = farDeep
+        lands[LAND_PICK] = picked
+        lands[LAND_SHOWN] = shown
     }
 
     /** Shows the shapes beside the stage ([visible]: the fence stands) or hides them (the wall stands before them). */
@@ -365,6 +366,12 @@ class Around(private val scene: Scene) {
     }
 
     companion object {
+        /** The names under which the lands read the horizon ([shadow]). */
+        internal const val LAND_NEAR = "uAroundNear"
+        internal const val LAND_DEEP = "uAroundDeep"
+        internal const val LAND_PICK = "uAroundPick"
+        internal const val LAND_SHOWN = "uAroundShown"
+
         /** Beside the stage: from and to how far out from its middle, how high, and where along z. */
         // out of the total's frame (some 11 m to either side there at 16:9) and clear of the band's shadows on the
         // surface behind, which the shapes would hide (the outer players' reach some 10 m out; the maintainer,
