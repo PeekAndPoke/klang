@@ -156,7 +156,9 @@ class Player(stores: SectionStores) : PlaybackEngine {
 
     // The rate the engine runs at, resolved once (the browser may refuse 48 kHz): the samples are decoded at it, so a
     // file is resampled once (KLANG-00430), and the player is started at it
-    private val engineSampleRate: Int by lazy { resolveBestSampleRate(48000) }
+    private val engineSampleRate: Deferred<Int> by lazy {
+        async { resolveBestSampleRate(48000) }.also { it.start() }
+    }
 
     // Downloaded on first need: [preloadSamples] or [ensure]
     private val samplesLazy = lazy {
@@ -170,7 +172,7 @@ class Player(stores: SectionStores) : PlaybackEngine {
                 else -> SampleCatalogue.mirrored(override)
             }
 
-            Samples.create(sampleRate = engineSampleRate, catalogue = catalogue)
+            Samples.create(sampleRate = engineSampleRate.await(), catalogue = catalogue)
         }.also { it.start() }
     }
 
@@ -218,7 +220,11 @@ class Player(stores: SectionStores) : PlaybackEngine {
                 val samples = samplesDeferred.await()
 
                 // The master volume (KLANG-00330) goes in before the audio graph exists
-                val playerOptions = KlangPlayer.Options(samples = samples, sampleRate = engineSampleRate, outputVolume = _outputVolume())
+                val playerOptions = KlangPlayer.Options(
+                    samples = samples,
+                    sampleRate = engineSampleRate.await(),
+                    outputVolume = _outputVolume(),
+                )
                 val playerInstance = klangPlayer(playerOptions)
 
                 // And once more after: a turn of the knob while the engine started

@@ -15,6 +15,8 @@ import io.peekandpoke.klang.audio_fe.samples.Samples
 import io.peekandpoke.klang.common.infra.KlangAtomicInt
 import io.peekandpoke.klang.common.infra.KlangLock
 import io.peekandpoke.klang.common.infra.withLock
+import io.peekandpoke.klang.common.logging.LogArea
+import io.peekandpoke.klang.common.logging.Logger
 import io.peekandpoke.ultra.streams.Stream
 import io.peekandpoke.ultra.streams.StreamSource
 import io.peekandpoke.ultra.streams.Unsubscribe
@@ -33,6 +35,9 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlin.math.roundToInt
+
+private val log = Logger(area = LogArea.Engine, source = "KlangPlayer")
 
 class KlangPlayer(
     /** The player config */
@@ -128,7 +133,11 @@ class KlangPlayer(
     }
 
     private var feedbackDispatcherJob: Job? = null
-    private var hasLoggedDiagnostics = false
+    private var hasLoggedOutput = false
+
+    // The audio output's stutter, told in the log (KLANG-00578); read on the feedback loop only
+    private val stutter = AudioStutterWatch()
+    private val stutterClock = KlangTime.create()
 
     // True from a refused send to the next accepted one ([sendControl]): one log line per burst. Read and written by
     // every sending thread unguarded; a race costs one log line more or less, never a command.
@@ -232,16 +241,7 @@ class KlangPlayer(
                         // The backend's position: the diagnostics carry its timeline.
                         clock.onDiagnostics(feedback)
 
-                        if (!hasLoggedDiagnostics) {
-                            hasLoggedDiagnostics = true
-                            println(
-                                "[KlangPlayer] Diagnostics: " +
-                                        "sampleRate=${feedback.sampleRate} (FE=${options.sampleRate}), " +
-                                        "baseLatency=${feedback.baseLatencyMs}ms, " +
-                                        "deviceLatency=${feedback.outputDeviceLatencyMs}ms, " +
-                                        "measuredLatency=${feedback.outputLatencyMs}ms"
-                            )
-                        }
+                        logOutput(feedback)
 
                         if (feedback.playbackId == KlangCommLink.SYSTEM_PLAYBACK_ID) {
                             withContext(callbackDispatcher) {
@@ -272,6 +272,36 @@ class KlangPlayer(
 
         println("[KlangPlayer] Init complete, backendJob=$backendJob, feedbackDispatcherJob=$feedbackDispatcherJob")
     }
+
+    /**
+     * The audio output in the log (KLANG-00578), which the app shows on a phone too: its figures once it has started up,
+     * and what it did when it stuttered, with the figures again, so two sessions can be compared.
+     */
+    private fun logOutput(diagnostics: KlangCommLink.Feedback.Diagnostics) {
+        val summary = stutter.onReport(timelineMs = diagnostics.backendNowMs, atMs = stutterClock.internalMsNow())
+
+        if (!hasLoggedOutput && stutter.settled) {
+            hasLoggedOutput = true
+            log.info("Audio output: ${outputFigures(diagnostics)}")
+        }
+
+        if (summary != null) {
+            log.warn(
+                "Audio output stutters (jumps: ${summary.jumps}): ${whole(summary.aheadMs)} ms ahead and " +
+                        "${whole(summary.behindMs)} ms behind real time, longest gap between reports " +
+                        "${whole(summary.longestGapMs)} ms; ${outputFigures(diagnostics)}"
+            )
+        }
+    }
+
+    private fun outputFigures(diagnostics: KlangCommLink.Feedback.Diagnostics): String =
+        "${diagnostics.sampleRate} Hz (asked for ${options.sampleRate}), " +
+                "base latency ${whole(diagnostics.baseLatencyMs)} ms, " +
+                "device latency ${whole(diagnostics.outputDeviceLatencyMs)} ms, " +
+                "load ${whole((1.0 - diagnostics.renderHeadroom) * 100.0)} %"
+
+    /** [value] without its fraction, "?" where the browser gave no number: rounding that throws, and ends the feedback loop. */
+    private fun whole(value: Double): String = if (value.isFinite()) value.roundToInt().toString() else "?"
 
     /**
      * Get the audio analyzer for visualization data.

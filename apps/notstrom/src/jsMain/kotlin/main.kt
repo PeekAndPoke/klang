@@ -5,6 +5,9 @@
 
 package io.peekandpoke.klang.notstrom
 
+import io.peekandpoke.klang.common.logging.BrowserConsoleListener
+import io.peekandpoke.klang.common.logging.KlangLog
+import io.peekandpoke.klang.common.logging.LogLevel
 import io.peekandpoke.kraft.addons.browserdetect.browserDetect
 import io.peekandpoke.kraft.addons.registry.addons
 import io.peekandpoke.kraft.addons.threejs.threeJs
@@ -30,6 +33,10 @@ private val kraft = kraftApp {
 }
 
 fun main() {
+    // the engine's messages, its audio output's stutter among them (KLANG-00578), to the browser's console
+    BrowserConsoleListener.least = LogLevel.Info
+    KlangLog.addListener(BrowserConsoleListener)
+
     // the mark measures the band's font at its first drawing: the app comes once the font is there
     whenNameFontReady {
         kraft.mount(selector = "#app", engine = PreactVDomEngine()) {
