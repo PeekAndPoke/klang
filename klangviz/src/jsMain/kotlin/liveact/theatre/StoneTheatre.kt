@@ -686,7 +686,7 @@ class StoneTheatre(scene: Scene, time: Uniform<Double>, level: Uniform<Double>, 
     vec3 m = normalize(n + vec3(askew.x, askew.y, askew.x - askew.y) * ASKEW);
     vec3 eye = normalize(vWorld - cameraPosition);
     vec3 r = reflect(eye, m);
-    float fresnel = METAL + (1.0 - METAL) * pow(1.0 - max(dot(-eye, m), 0.0), 5.0);
+    float fresnel = METAL + (1.0 - METAL) * pow(1.0 - clamp(dot(-eye, m), 0.0, 1.0), 5.0);
     vec3 sky = mix(uZenith, uHorizon, exp(-max(r.y, 0.0) * 3.0));
     vec3 dusk = mix(uHorizon * 0.3, vec3(0.05, 0.03, 0.015), clamp(-r.y * 4.0, 0.0, 1.0));
     vec3 around = mix(dusk, sky, step(0.0, r.y));
@@ -950,7 +950,7 @@ $NUMBERS
     float facing = abs(dot(n, eye));
     float breath = 0.85 + 0.15 * sin(uTime * 0.9 + vWorld.x * 0.7 + vWorld.z * 0.3);
     vec3 colour = uFireHue * (0.5 + 1.3 * facing * facing) * mix(1.3, 0.55, vUp) * breath;
-    colour += mix(uFireHue, vec3(1.0), 0.6) * pow(1.0 - facing, 3.0) * 0.6;
+    colour += mix(uFireHue, vec3(1.0), 0.6) * pow(max(1.0 - facing, 0.0), 3.0) * 0.6;
     gl_FragColor = vec4(colour * uLevel * uGrown, 1.0);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>

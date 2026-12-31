@@ -173,7 +173,7 @@ vec4 vPlanet(vec3 dir) {
   float sun = smoothstep(-0.05, 0.85, dot(nrm, light));
   vec3 planet = mix(vec3(0.012, 0.014, 0.038), ground, sun);
   // (its air, lit where it is day, and the edge falling back into the dark)
-  float edge = 1.0 - max(dot(nrm, -at), 0.0);
+  float edge = 1.0 - clamp(dot(nrm, -at), 0.0, 1.0);
   planet *= 1.0 - 0.55 * edge * edge;
   planet += vec3(0.85, 0.62, 0.34) * pow(edge, 4.0) * 0.16 * sun;
   // (a thin line of air round its night side, so the whole round is read)
@@ -495,7 +495,7 @@ vec3 vSpaceshipLand(vec3 eye, vec3 dir, out float cover) {
   rayLine += exp(-beside / ${(SUN_RAY * 4.0).toFixed(2)}) * 0.25;
   rayLine *= (0.7 + 0.3 * sin(deckFar * 0.08 - uVistaTime * 1.2)) * mix(1.0, 0.25, smoothstep(20.0, ${DOME.toFixed(1)}, deckFar));
   rayLine *= smoothstep(60.0, 72.0, deckFar) * step(deckFar, ${DOME.toFixed(1)});
-  float flat_ = pow(1.0 - max(dot(dir, out3), 0.0), 4.0);
+  float flat_ = pow(1.0 - clamp(dot(dir, out3), 0.0, 1.0), 4.0);
   vec3 mirrored = vec3(1.0, 0.85, 0.6) * crowd + vec3(1.0, 0.78, 0.45) * ${SUN_LIGHT.toFixed(2)} * rayLine;
   mirrored *= step(back.y, 0.0);
   vec3 dome = c * (1.0 - 0.1 * glass) + mirrored * glass * (${GLASS_MIRROR.toFixed(3)} + 0.5 * flat_);

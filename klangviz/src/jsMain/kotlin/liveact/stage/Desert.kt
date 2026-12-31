@@ -374,7 +374,7 @@ vec3 vSolidLitN(vec3 world, vec3 n, vec3 albedo) {
   vec3 sun = vSun();
   vec3 sky = mix(uSkyLow, uSkyHigh, 0.5 + 0.5 * n.y);
   vec3 light = albedo * (sky * 0.6 + uVistaMist * 0.25 + uSunGlow * 0.8 * max(dot(n, sun), 0.0));
-  float rim = pow(1.0 - max(dot(n, toEye), 0.0), 3.0) * max(dot(-toEye, sun), 0.0);
+  float rim = pow(1.0 - clamp(dot(n, toEye), 0.0, 1.0), 3.0) * max(dot(-toEye, sun), 0.0);
   light += uSunGlow * 0.6 * rim;
   return mix(light, uVistaMist * vec3(1.05, 0.97, 0.85) * 0.95, vMisty(length(world - cameraPosition), 3600.0));
 }

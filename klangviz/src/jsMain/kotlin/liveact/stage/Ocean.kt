@@ -418,7 +418,7 @@ void main() {
   vec3 toEye = normalize(cameraPosition - vWorld);
   float through = abs(dot(n, toEye));
   float dark = 1.0 - clamp(dot(uSkyLow, vec3(0.3, 0.55, 0.15)) * 2.5, 0.0, 1.0);
-  float fade = pow(1.0 - vAlong, 2.0) * smoothstep(0.0, 0.02, vAlong);
+  float fade = (1.0 - vAlong) * (1.0 - vAlong) * smoothstep(0.0, 0.02, vAlong);
   // (what is seen is the haze it lights, so it takes the sky's own hue, half and half with white)
   vec3 hue = uSkyLow / max(dot(uSkyLow, vec3(0.3, 0.55, 0.15)), 1e-3);
   vec3 c = mix(vec3(1.0), min(hue, vec3(2.0)), 0.5) * through * through * fade * (0.025 + 0.12 * dark);

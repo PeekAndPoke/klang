@@ -293,7 +293,7 @@ vec3 rimTop() {
     vec3 n = normalize(vec3(-slope.x, 1.0, -slope.y));
     vec3 eye = normalize(vWorld - cameraPosition);
     vec3 r = reflect(eye, n);
-    float fresnel = 0.02 + 0.98 * pow(1.0 - max(dot(-eye, n), 0.0), 5.0);
+    float fresnel = 0.02 + 0.98 * pow(1.0 - clamp(dot(-eye, n), 0.0, 1.0), 5.0);
     // the sky, as the sky's own light has it: bright toward the horizon
     vec3 sky = mix(uZenith, uHorizon, exp(-max(r.y, 0.0) * 3.0));
     // the crowd's lights along the bank: a faint warm shimmer where the bent ray goes low and outward

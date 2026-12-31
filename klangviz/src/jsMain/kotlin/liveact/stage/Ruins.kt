@@ -485,7 +485,9 @@ ${LandAir.AIR_GLSL}
 varying vec3 vWorld;
 varying vec3 vClipAt;
 // blades standing [wide] m apart at [x], [y] m up, [seed] their row's: how high they reach there over [y]
-float gBlades(float x, float y, float wide, float seed, float tall) {
+// (how much of a pixel [pixel] m wide they cover. Not `vCover`: it asks the pixel beside, and at the border of two blades' places
+// that is another blade's distance, seen as hairs in the air above the grass)
+float gBlades(float x, float y, float wide, float seed, float tall, float pixel) {
   float cell = floor(x / wide);
   float h = vHash(vec2(cell, seed));
   float high = tall * (0.45 + 0.55 * h);
@@ -494,15 +496,16 @@ float gBlades(float x, float y, float wide, float seed, float tall) {
   float lean = (vHash(vec2(cell, seed + 4.0)) - 0.5) * 0.3 + 0.08 + 0.18 * wind;
   // (its tip within its own place, or it is cut off there)
   float mid = (cell + 0.5) * wide + lean * wide * 1.2 * (y / high) * (y / high);
-  return vCover(max(abs(x - mid) - 0.42 * wide * (1.0 - y / high), y - high));
+  return clamp(0.5 - max(abs(x - mid) - 0.42 * wide * (1.0 - y / high), y - high) / pixel, 0.0, 1.0);
 }
 void main() {
   float y = vWorld.y;
+  float pixel = fwidth(vWorld.x) + 1e-5;
   float clump = smoothstep(0.30, 0.75, vNoise(vec2(vWorld.x * 0.22, vWorld.z)));
   float tall = 0.35 + 1.2 * clump * (0.6 + 0.4 * vNoise(vec2(vWorld.x * 1.1, vWorld.z + 2.0)));
   // (a strip's own number, whole: a hash of the place itself would differ from pixel to pixel by its last bit)
   float strip = floor(vWorld.z + 0.5);
-  float k = max(gBlades(vWorld.x, y, 0.22, strip, tall), gBlades(vWorld.x + 0.09, y, 0.15, strip + 1.0, tall * 0.75));
+  float k = max(gBlades(vWorld.x, y, 0.22, strip, tall, pixel), gBlades(vWorld.x + 0.09, y, 0.15, strip + 1.0, tall * 0.75, pixel));
   if (k <= 0.0) {
     discard;
   }

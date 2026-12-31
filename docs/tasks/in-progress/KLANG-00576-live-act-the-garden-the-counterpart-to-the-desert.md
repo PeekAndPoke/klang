@@ -47,9 +47,13 @@ distance they stand up.
 
 - 2026-12-31: created; step 1 built.
 - 2026-12-31: step 2 built. Review round 1 and 2 each found one MAJOR in the grass (hashes of unrounded varyings; hairs from
-  `fwidth` across the blades' places), both fixed. `Ruins.GRASS_FRAGMENT` has the second fault too, much fainter: open.
+  `fwidth` across the blades' places), both fixed. `Ruins.GRASS_FRAGMENT` has the second fault too, much fainter: open (fixed later that day).
 - 2026-12-31: the maintainer: "Finish the garden reviews. It is a good visual start". Review round 3 clean; fixed with it: petals
   that shot across the picture where two whirls met (their turns are added now, not chained), blossoms smeared or cut at the
   brook. Left: a few heads (some 4 px wide) sliced at the water's edge, the strip wanders and the bank is asked without it.
 - 2026-12-31: the maintainer: "The waving of the cloth in the wind of the big statues could be a bit stronger": her dress swings
   8 m (it was 5), the warrior's cape 9 (it was 5.5; at 11 it kinked). 15.7 ms a frame (median), 15.4 before, within the noise.
+- 2026-12-31: the maintainer: "Ok please fix what needs to be fixed about the garden": the two faults left are fixed. The bank is asked
+  where the wandering strip really runs, and a blossom may lean out over the water; the Ruins' grass covers its pixels as the
+  Garden's does, no hairs. With it, eight powers of numbers that rounding could push below 0 are guarded (undefined in GLSL; found by
+  Trees-Main-Dev; never seen here).

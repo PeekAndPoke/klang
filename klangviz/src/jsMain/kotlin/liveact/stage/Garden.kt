@@ -630,17 +630,21 @@ $CROWN_GLSL
 #endif
 }"""
 
+        /** How far out the strip of [far] m runs at [round_] (radians): it wanders in and out, or its foot is a line round the stage. */
+        private const val STRIP_GLSL = """
+float gStrip(float round_, float far) { return far * (0.90 + 0.22 * vNoise(vec2(round_ * 14.0, far))); }"""
+
         /** The strips' corners, their feet on the ground; a strip is higher the farther out, so its blades stay blades. */
         private val GRASS_VERTEX = """
 $NOISE_GLSL
 $LAND_GLSL
+$STRIP_GLSL
 varying vec3 vWorld;
 varying vec3 vClipAt;
 varying vec2 vStrip;
 flat varying float vFar;
 void main() {
-  // (a strip wanders in and out, or its foot is a line round the stage)
-  float r = position.z * (0.90 + 0.22 * vNoise(vec2(position.x * 14.0, position.z)));
+  float r = gStrip(position.x, position.z);
   float high = 1.45 + 0.013 * position.z;
   vec2 xz = r * vec2(sin(position.x), -cos(position.x));
   vStrip = vec2(position.x * position.z, position.y * high);
@@ -658,6 +662,7 @@ void main() {
 ${Fence.SUN_GLOW}
 $VISTA_GLSL
 $LAND_GLSL
+$STRIP_GLSL
 $LIT_GLSL
 ${LandAir.AIR_GLSL}
 varying vec3 vWorld;
@@ -692,12 +697,13 @@ void main() {
   // (the blossoms stand in the grass, not in the reeds)
   float grown = tall - 0.5 * reeds * (1.0 + 0.009 * r);
   tall *= smoothstep(1.02, 1.30, brook) * smoothstep(2.0, 6.0, gPast(xz));
-  if (tall < 0.05) {
-    discard;
-  }
   float wide = 0.12 + 0.0022 * r;
-  float k = max(sBlades(x, y, wide * 1.5, r, tall, pixel), sBlades(x + 0.07, y, wide, r + 1.0, tall * 0.78, pixel));
-  float up = clamp(y / tall, 0.0, 1.0);
+  float k = 0.0;
+  // (no blades on the water, but a blossom of the bank may lean out over it: left out here, its head was cut at the edge)
+  if (tall >= 0.05) {
+    k = max(sBlades(x, y, wide * 1.5, r, tall, pixel), sBlades(x + 0.07, y, wide, r + 1.0, tall * 0.78, pixel));
+  }
+  float up = clamp(y / max(tall, 0.05), 0.0, 1.0);
   vec3 cool = gCool(uSkyLow * 0.70 + uSkyHigh * 0.50 + uVistaMist * 0.20);
   vec3 c = vec3(0.110, 0.185, 0.080) * cool * (0.55 + 0.8 * up);
   c += vec3(0.22, 0.25, 0.085) * uLandGlow * 0.60 * up * up * (0.35 + 0.65 * clump);
@@ -710,7 +716,7 @@ void main() {
     // (whether it blooms there, and how the bank keeps it low, is asked at the place's middle, the same for all of the
     // blossom: asked at each pixel, the bank smeared a head into a slanted streak over the water)
     float at = (cell + 0.5 - 0.5 * float(i)) * place;
-    vec2 stand = r * vec2(sin(at / r), -cos(at / r));
+    vec2 stand = gStrip(at / r, r) * vec2(sin(at / r), -cos(at / r));
     float bloom = gBloom(stand) * smoothstep(0.30, 0.60, vNoise(vec2(at * 0.13, r * 0.7) + 9.0));
     float stands = grown * smoothstep(1.02, 1.30, gBrook(stand)) * smoothstep(2.0, 6.0, gPast(stand));
     float there = step(own, ${FLOWERS.toFixed(2)} * bloom) * step(0.10, stands);

@@ -181,7 +181,7 @@ vec3 vWater(vec3 eye, vec3 dir, vec3 sun, out float t) {
   vec3 n = normalize(vec3(-slope.x, 1.0, -slope.y));
   vec3 r = reflect(dir, n);
   r.y = abs(r.y);
-  float fresnel = 0.04 + 0.96 * pow(1.0 - max(-dot(dir, n), 0.0), 5.0);
+  float fresnel = 0.04 + 0.96 * pow(1.0 - clamp(-dot(dir, n), 0.0, 1.0), 5.0);
   vec3 water = SEA_BODY * dot(uVistaMist, vec3(0.3, 0.55, 0.15)) * (1.0 - fresnel) + vSky(r, sun) * SEA_MIRROR * fresnel;
   // the troughs darker than the crests, so a wave shows its height
   water *= 1.0 - ${SWELL_SHADE.toFixed(2)} * calm * (0.5 - 0.5 * sin(wave));
