@@ -185,6 +185,8 @@ gates the band's shadows), `ref/style.md` (how it is meant to look: the rings, t
 
 ## History
 
+- 2026-12-31: everything before the show in small pieces with one progress bar (KLANG-00580): `GettingReady`, `Breath`, `Rehearsal`;
+  the lands are made one a frame. The longest freeze of the page, the processor slowed six times: 4.5 s before, 1.0 s now.
 - 2026-12-31: a land's sheet (`LandSheet`, step 1 of the lands' framework, KLANG-00537): every fact about a land that others read
   in one place; the `when`s and the clouds' map are gone. Step 2: a land gives its own air (`FarLand.air`), its crags (on the
   sheet), the wood its eyes. Step 3: a land's shader code in its own programs only, no land numbers, space a `FarLand` (KLANG-00546).

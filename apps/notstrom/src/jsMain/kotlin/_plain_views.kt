@@ -9,7 +9,7 @@ import io.peekandpoke.klang.apps.common.BrowserCheck
 import io.peekandpoke.klang.apps.common.FrameStats
 import io.peekandpoke.klang.apps.common.MachineScore
 import io.peekandpoke.klang.audio_engine.KlangBenchmark
-import io.peekandpoke.klang.viz.liveact.Picture
+import io.peekandpoke.klang.viz.liveact.Readiness
 import io.peekandpoke.ultra.html.css
 import io.peekandpoke.ultra.html.onChange
 import io.peekandpoke.ultra.html.onClick
@@ -535,12 +535,24 @@ fun FlowContent.pictureTest(tenths: Int, paused: Boolean) {
     }
 }
 
-/** The band's figures as they load: how many of how many, with a bar. */
-fun FlowContent.figuresLoading(figures: Picture.Figures) {
-    kicker("The machine test · 2 of 2")
-    leadLine("Getting the band ready")
-    bodyText { +"The band's figures: ${figures.arrived} of ${figures.of}" }
-    progressBar(share = if (figures.of > 0) figures.arrived.toDouble() / figures.of else 0.0)
+/**
+ * Everything before the show (or, with a [kicker], before the picture test) as it gets ready: [what] is under way, one bar
+ * over all of it.
+ */
+fun FlowContent.gettingReady(share: Double, what: String, kicker: String? = null) {
+    kicker?.let { kicker(it) }
+    leadLine("Getting ready")
+    bodyText { +what }
+    progressBar(share = share)
+}
+
+/** What is under way while the show gets ready, in the page's words. */
+fun wordsFor(part: Readiness.Part): String = when (part) {
+    Readiness.Part.Figures -> "The band is on its way"
+    Readiness.Part.Stage -> "The stage and its lands are built"
+    Readiness.Part.Band -> "The band tunes its instruments"
+    Readiness.Part.Shaders -> "The lights are set"
+    Readiness.Part.Pictures -> "A last look around"
 }
 
 /** A thin bar, filled to [share] (0 to 1). */

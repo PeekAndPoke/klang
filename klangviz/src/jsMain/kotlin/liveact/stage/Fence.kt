@@ -413,7 +413,7 @@ class Fence internal constructor(scene: Scene, toolbox: Toolbox, seed: Int) {
     }
 
     /**
-     * Compiles the next land's program ahead, the surface behind's and the band's round the eye ([PROGRAMS]), so no
+     * Makes the next land and compiles its program ahead, the surface behind's and the band's round the eye ([PROGRAMS]), so no
      * frame of the show waits for one when its land comes: seen from [camera], in the lamps of the [scene] as they are
      * now, and where the floor is a mirror ([mirrored]) also as drawn into a picture (the mirror's: no tone mapping, so
      * another program); the lands' shapes with the first land. Call it once a frame before the show until it gives
@@ -462,6 +462,24 @@ class Fence internal constructor(scene: Scene, toolbox: Toolbox, seed: Int) {
         warmed++
 
         return false
+    }
+
+    /** How far [warm] is, 0 to 1. */
+    val warmth: Double
+        get() = warmed.toDouble() / PROGRAMS.size
+
+    /** Has the land [look] stand behind the fence while [draw] draws the stage before the show ([Rehearsal.pictures]). */
+    internal fun rehearse(look: VistaLook, draw: () -> Unit) {
+        val shown = program
+
+        try {
+            programFor(look)
+            far.need(look in VistaLook.LANDS)
+            draw()
+        } finally {
+            far.need(false)
+            programFor(shown)
+        }
     }
 
     /** How many of the programs [warm] began are not finished by the card yet. */

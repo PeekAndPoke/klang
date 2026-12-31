@@ -68,7 +68,7 @@ import kotlin.math.hypot
  * frees what it holds.
  */
 class Around(private val scene: Scene) {
-    private val group: Group = Three.addon.createGroup()
+    internal val group: Group = Three.addon.createGroup()
 
     /** The pictures: beside the stage the near shapes and the ones further back, and the horizon. */
     private val sidesPicture: CanvasTexture = picture(paintSides(row = Row.Near, width = SIDES_PIXELS_WIDE, height = SIDES_PIXELS_HIGH))

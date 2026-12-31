@@ -9,6 +9,7 @@ import io.kotest.assertions.withClue
 import io.kotest.core.spec.style.StringSpec
 import io.kotest.matchers.shouldBe
 import io.peekandpoke.klang.viz.liveact.stage.FarScene
+import io.peekandpoke.klang.viz.liveact.stage.VistaLook
 import io.peekandpoke.klang.workshop.threejs.uniform
 import io.peekandpoke.klang.workshop.threejs.uniformsOf
 import kotlin.math.cos
@@ -21,7 +22,9 @@ class LandAirSpec : StringSpec({
         withThree { three ->
             Three.addon = three
 
-            val airs = FarScene.landsOf(uniforms = uniformsOf("uVistaTime" to uniform(0.0)), seed = 7).filter { it.air != null }
+            val airs = VistaLook.LANDS.mapNotNull {
+                FarScene.landOf(look = it, uniforms = uniformsOf("uVistaTime" to uniform(0.0)), seed = 7)
+            }.filter { it.air != null }
 
             airs.isEmpty() shouldBe false
 

@@ -5,7 +5,7 @@
 
 package io.peekandpoke.klang.notstrom
 
-import io.peekandpoke.klang.viz.liveact.Picture
+import io.peekandpoke.klang.viz.liveact.Readiness
 import io.peekandpoke.klang.viz.liveact.band.Player
 import io.peekandpoke.klang.viz.liveact.band.members.Members
 import io.peekandpoke.klang.viz.liveact.meet.MeetLayout
@@ -91,8 +91,8 @@ class MeetTheBandPage(ctx: Ctx<Props>) : Component<MeetTheBandPage.Props>(ctx) {
     /** The timer that changes the words once they faded out, while it runs. */
     private var fadeTimer: Int? = null
 
-    /** How far the figures have loaded; null before the first word of it. */
-    private var figures: Picture.Figures? by value(null)
+    /** How many of how many figures have loaded; null before the first word of it. */
+    private var figures: Pair<Int, Int>? by value(null)
 
     /** Whether the window is wider than high: the words at the bottom left, else at the bottom. */
     private var wide: Boolean by value(isWide())
@@ -173,7 +173,7 @@ class MeetTheBandPage(ctx: Ctx<Props>) : Component<MeetTheBandPage.Props>(ctx) {
     }
 
     override fun VDom.render() {
-        val loading = figures?.takeUnless { it.done }
+        val (arrived, of) = figures ?: (0 to Player.entries.size)
 
         div {
             css {
@@ -190,13 +190,13 @@ class MeetTheBandPage(ctx: Ctx<Props>) : Component<MeetTheBandPage.Props>(ctx) {
                 version = props.release,
                 selected = selected,
                 samples = props.samples,
-                onFigures = { count, of -> figures = Picture.Figures(arrived = count, of = of, failed = false) },
+                onFigures = { count, of -> figures = count to of },
                 onFailed = { props.onFailed() },
             )
 
-            if (loading != null || figures == null) {
+            if (arrived < of) {
                 notstromScreen {
-                    figuresLoading(loading ?: Picture.Figures(arrived = 0, of = Player.entries.size, failed = false))
+                    gettingReady(share = arrived.toDouble() / of, what = wordsFor(Readiness.Part.Figures))
                 }
             } else {
                 member()

@@ -29,6 +29,8 @@ import io.peekandpoke.kraft.addons.threejs.js.MaterialSide
 import io.peekandpoke.kraft.addons.threejs.js.Mesh
 import io.peekandpoke.kraft.addons.threejs.js.WebGLRenderer
 import io.peekandpoke.kraft.utils.jsObject
+import org.khronos.webgl.Float32Array
+import org.khronos.webgl.Uint32Array
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.pow
@@ -298,8 +300,11 @@ internal fun farGround(look: Material, rings: Int, round: Int, reach: Double): M
  * desert's dunes); made into a mesh by [farGround].
  */
 internal fun farDisc(rings: Int, round: Int, reach: Double): dynamic {
-    val position = ArrayList<Double>(rings * round * 3)
-    val index = ArrayList<Int>((rings - 1) * round * 6)
+    // (written straight into the card's own arrays: some hundred thousand points, and the page waits meanwhile)
+    val position = Float32Array(rings * round * 3)
+    val index = Uint32Array((rings - 1) * round * 6)
+    var p = 0
+    var i = 0
 
     for (k in 0 until rings) {
         val r = farDiscRingR(k = k, rings = rings, reach = reach)
@@ -307,9 +312,9 @@ internal fun farDisc(rings: Int, round: Int, reach: Double): dynamic {
         for (j in 0 until round) {
             val a = 2 * PI * j / round
 
-            position.add(r * sin(a))
-            position.add(0.0)
-            position.add(-r * cos(a))
+            position.asDynamic()[p++] = r * sin(a)
+            position.asDynamic()[p++] = 0.0
+            position.asDynamic()[p++] = -r * cos(a)
         }
     }
 
@@ -319,13 +324,18 @@ internal fun farDisc(rings: Int, round: Int, reach: Double): dynamic {
     for (k in 0 until rings - 1) {
         for (j in 0 until round) {
             // (wound so their faces look up: the turn round goes clockwise seen from above)
-            listOf(at(k, j), at(k, j + 1), at(k + 1, j), at(k, j + 1), at(k + 1, j + 1), at(k + 1, j)).forEach { index.add(it) }
+            index.asDynamic()[i++] = at(k, j)
+            index.asDynamic()[i++] = at(k, j + 1)
+            index.asDynamic()[i++] = at(k + 1, j)
+            index.asDynamic()[i++] = at(k, j + 1)
+            index.asDynamic()[i++] = at(k + 1, j + 1)
+            index.asDynamic()[i++] = at(k + 1, j)
         }
     }
 
     return Three.addon.createBufferGeometry().also {
-        it.setAttribute("position", Three.addon.createFloat32Attribute(position.toTypedArray(), 3))
-        it.asDynamic().setIndex(index.toTypedArray())
+        it.setAttribute("position", Three.addon.create("BufferAttribute", position, 3))
+        it.asDynamic().setIndex(Three.addon.create<dynamic>("BufferAttribute", index, 1))
     }
 }
 

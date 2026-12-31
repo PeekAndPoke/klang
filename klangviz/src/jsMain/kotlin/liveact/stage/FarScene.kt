@@ -23,8 +23,10 @@ import io.peekandpoke.klang.workshop.threejs.getRenderTarget
 import io.peekandpoke.klang.workshop.threejs.setRenderTarget
 import io.peekandpoke.klang.workshop.threejs.uniform
 import io.peekandpoke.kraft.addons.threejs.js.Camera
+import io.peekandpoke.kraft.addons.threejs.js.Mesh
 import io.peekandpoke.kraft.addons.threejs.js.WebGLRenderer
 import io.peekandpoke.kraft.utils.jsObject
+import kotlin.js.Promise
 
 /**
  * The land behind the fence and all round the theatre, drawn once for each picture the stage is drawn into, before
@@ -44,7 +46,7 @@ import io.peekandpoke.kraft.utils.jsObject
  * The land's light comes from [uniforms], the same the band reads; the picture to read and its size go back into
  * them (`uLandPicture`, `uLandSize`). [seed]: the show's, for what a land leaves to chance ([Garden]).
  */
-internal class FarScene(uniforms: Uniforms, seed: Int) {
+internal class FarScene(private val uniforms: Uniforms, private val seed: Int) {
 
     /** The picture the readers read in the render being drawn, and its size in pixels. */
     private val picture: Uniform<dynamic> = uniform(null)
@@ -58,15 +60,17 @@ internal class FarScene(uniforms: Uniforms, seed: Int) {
     /** The camera the pass is drawn with: placed where the stage's camera is, for `cameraPosition`. */
     private val camera: Camera = Three.addon.createPerspectiveCamera(fov = 50.0, aspect = 1.0, near = 0.1, far = 10.0)
 
-    /** The lands, each with what stands in it, drawn over its pass while it is the land ([program]). */
-    private val lands: List<FarLand> = landsOf(uniforms = uniforms, seed = seed)
+    /**
+     * The lands made so far, each with what stands in it, drawn over its pass while it is the land ([program]). One is made when
+     * it is first asked for, which is before the show, one after the other ([Fence.warm]): all in one go held the page. (With
+     * a fence first made in the show, by a turn of the look, each comes with its first turn, and that frame waits for it.)
+     */
+    private val lands = mutableMapOf<VistaLook, FarLand>()
 
     /** Each land's pass, a program of its own. */
-    private val passes: Map<FarLand, ShaderMaterial> = lands.associateWith { passOf(uniforms = uniforms, land = it) }
+    private val passes = mutableMapOf<FarLand, ShaderMaterial>()
 
-    private val quad = Three.addon.createMesh(
-        Three.addon.createPlaneGeometry(width = 2.0, height = 2.0), passes.getValue(lands.first()),
-    )
+    private val quad = Three.addon.create<Mesh>("Mesh", Three.addon.createPlaneGeometry(width = 2.0, height = 2.0))
 
     /** The land drawn now ([program]); null: none (the wall closed). */
     private var shown: FarLand? = null
@@ -97,10 +101,6 @@ internal class FarScene(uniforms: Uniforms, seed: Int) {
         // before it by distance
         quad.renderOrder = -1000
         scene.add(quad)
-        lands.forEach { land ->
-            land.things.forEach { scene.add(it) }
-            land.show(false)
-        }
 
         // placed by hand each render, as the stage's camera stands ([before])
         camera.asDynamic().matrixAutoUpdate = false
@@ -114,9 +114,16 @@ internal class FarScene(uniforms: Uniforms, seed: Int) {
 
     /** Takes the land [look] as the one to draw: its pass, and what stands in it; none for the wall. */
     fun program(look: VistaLook) {
-        shown = lands.firstOrNull { it.look == look }
+        shown = lands[look] ?: made(look)
         shown?.let { quad.asDynamic().material = passes.getValue(it) }
-        lands.forEach { it.show(it === shown) }
+        lands.values.forEach { it.show(it === shown) }
+    }
+
+    /** Makes the land [look]; null for the wall. */
+    private fun made(look: VistaLook): FarLand? = landOf(look = look, uniforms = uniforms, seed = seed)?.also { land ->
+        lands[look] = land
+        passes[land] = passOf(uniforms = uniforms, land = land)
+        land.things.forEach { scene.add(it) }
     }
 
     /**
@@ -178,10 +185,16 @@ internal class FarScene(uniforms: Uniforms, seed: Int) {
         drawing.lastOrNull()?.let { read(it) }
     }
 
-    /** Compiles the pass's program as it is now ahead, as it will draw (into a picture); gives the card's promise. */
+    /**
+     * Compiles the pass's program as it is now ahead, as it will draw (into a picture); gives the card's promise, kept at once
+     * for the wall.
+     */
     fun compileAsync(renderer: WebGLRenderer): dynamic {
-        // (what the lands read instead of working it out, made here too: while the stage warms up, not in the show)
-        lands.forEach { it.prepare(renderer) }
+        // (the wall: no land, no pass)
+        val land = shown ?: return Promise.resolve(Unit)
+
+        // (what the land reads instead of working it out, made here too: while the stage warms up, not in the show)
+        land.prepare(renderer)
 
         val drawnTo = renderer.getRenderTarget()
         val into = made(renderer = renderer, width = 1, height = 1)
@@ -199,7 +212,7 @@ internal class FarScene(uniforms: Uniforms, seed: Int) {
     fun dispose() {
         // (what stands in the lands with it)
         scene.disposeTree()
-        lands.forEach { it.dispose() }
+        lands.values.forEach { it.dispose() }
         passes.values.forEach { it.dispose() }
         pictures.forEach { it.picture.dispose() }
         pictures.clear()
@@ -306,20 +319,17 @@ internal class FarScene(uniforms: Uniforms, seed: Int) {
     }
 
     companion object {
-        /** Every land, made (the `when` names each look, so a new land cannot be left out by accident). */
-        fun landsOf(uniforms: Uniforms, seed: Int): List<FarLand> = VistaLook.entries.mapNotNull { look ->
-            when (look) {
-                VistaLook.Ocean -> Ocean(uniforms)
-                VistaLook.Peaks -> Peaks(uniforms)
-                VistaLook.Woods -> Woods(uniforms)
-                VistaLook.Ruins -> Ruins(uniforms)
-                VistaLook.Desert -> Desert(uniforms)
-                VistaLook.ShadowTheatre -> ShadowTheatre(uniforms)
-                VistaLook.Garden -> Garden(uniforms = uniforms, seed = seed)
-                VistaLook.Spaceship -> Spaceship()
-                // (the wall and the tour are no land of their own)
-                VistaLook.Wall, VistaLook.Tour -> null
-            }
+        /** The land [look], made; null for what is no land (the `when` names each look, so a new land cannot be left out by accident). */
+        fun landOf(look: VistaLook, uniforms: Uniforms, seed: Int): FarLand? = when (look) {
+            VistaLook.Ocean -> Ocean(uniforms)
+            VistaLook.Peaks -> Peaks(uniforms)
+            VistaLook.Woods -> Woods(uniforms)
+            VistaLook.Ruins -> Ruins(uniforms)
+            VistaLook.Desert -> Desert(uniforms)
+            VistaLook.ShadowTheatre -> ShadowTheatre(uniforms)
+            VistaLook.Garden -> Garden(uniforms = uniforms, seed = seed)
+            VistaLook.Spaceship -> Spaceship()
+            VistaLook.Wall, VistaLook.Tour -> null
         }
 
         private fun passOf(uniforms: Uniforms, land: FarLand): ShaderMaterial =

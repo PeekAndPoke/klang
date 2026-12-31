@@ -163,7 +163,8 @@ class Notstrom private constructor(
          * frame, so the show keeps it up to date. [version]: the figures' release, asked for with each file
          * (`<key>.glb?v=<version>`): a release's figures may be cached for long, and a new release asks anew.
          * [arrived] is told how many of how many files have arrived, as each one does. [trials]: the band's tools for
-         * trials, the address's as the live act read them ([BandTrials]).
+         * trials, the address's as the live act read them ([BandTrials]). [piece]: called between the figures, where the page may
+         * breathe.
          */
         suspend fun load(
             show: Show,
@@ -177,6 +178,7 @@ class Notstrom private constructor(
             idles: Double = 1.0,
             trials: BandTrials,
             arrived: (count: Int, of: Int) -> Unit = { _, _ -> },
+            piece: suspend () -> Unit = {},
         ): Notstrom {
             val loaded = fetch(models = models, version = version, arrived = arrived)
             val rigs = linkedMapOf<Player, Rig>()
@@ -194,6 +196,7 @@ class Notstrom private constructor(
                 rigs[player] = rig
 
                 bodies.addAll(dress(player = player, rig = rig))
+                piece()
             }
 
             return Notstrom(

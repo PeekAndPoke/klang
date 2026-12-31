@@ -467,7 +467,9 @@ class StageSpec : StringSpec({
             // and the pass the far scene compiled, by its text; each land's as it should be (the desert's and the garden's
             // are one text: they share their air's box)
             val passes = mutableListOf<String>()
-            val passOf = FarScene.landsOf(uniforms = uniformsOf("uVistaTime" to uniform(0.0)), seed = 7)
+            val passOf = VistaLook.LANDS.mapNotNull {
+                FarScene.landOf(look = it, uniforms = uniformsOf("uVistaTime" to uniform(0.0)), seed = 7)
+            }
                 .associate { it.look to FarScene.passFragment(it) }
 
             // (the toolbox compiles its own scene this way too, and waits for the card's promise)
@@ -533,8 +535,8 @@ class StageSpec : StringSpec({
                 (if (first) shapes else emptyList()) + listOf("back $land", "band $land") +
                     (if (first) shapesInto else emptyList()) + listOf("back $land into a picture", "band $land into a picture")
             }
-            // the far scene's pass is each land's own, for the screen and for the mirror (the closed wall's is any: it is not drawn)
-            passes.drop(2).map { text -> passOf.filterValues { it == text }.keys } shouldBe
+            // the far scene's pass is each land's own, for the screen and for the mirror (the closed wall has none)
+            passes.map { text -> passOf.filterValues { it == text }.keys } shouldBe
                 VistaLook.LANDS.flatMap { look -> List(2) { passOf.filterValues { it == passOf[look] }.keys } }
             held() shouldBe (told(VistaLook.Ocean) to told(VistaLook.Ocean))
             scene.visible shouldBe false
@@ -546,6 +548,21 @@ class StageSpec : StringSpec({
             delay(10)
             fence.warm(renderer = renderer, camera = camera, scene = scene) shouldBe true
             compiled.size shouldBe 4 * looks.size + 4
+
+            // a rehearsal has its land only as long as it draws, also where the drawing fails
+            var rehearsed = "" to ""
+
+            try {
+                fence.rehearse(VistaLook.Garden) {
+                    rehearsed = held()
+                    error("the drawing fails")
+                }
+            } catch (_: IllegalStateException) {
+                // meant to
+            }
+
+            rehearsed shouldBe (told(VistaLook.Garden) to told(VistaLook.Garden))
+            held() shouldBe (told(VistaLook.Ocean) to told(VistaLook.Ocean))
 
             // the land shown is the land held; the wall closed, none
             fence.vista(look = VistaLook.Woods, open = 0.5, shade = 0.0, t = 0.0, sky = null, veil = 0.0)
@@ -596,6 +613,7 @@ class StageSpec : StringSpec({
                 frames shouldBeLessThan 100
                 // nine programs (none, eight lands), the wall's and the band's, on the screen and into the mirror
                 types shouldBe List(36) { 1 }
+                stage.prepared shouldBe (1.0 plusOrMinus 1e-9)
             } finally {
                 stage.dispose()
             }
@@ -958,6 +976,7 @@ class StageSpec : StringSpec({
                 }
 
             try {
+                plain.prepare()
                 groups(plainScene) shouldBe emptyList()
             } finally {
                 plain.dispose()
@@ -971,6 +990,9 @@ class StageSpec : StringSpec({
                 renderer = standInRenderer(),
             )
             val freed = mutableListOf<String>()
+
+            // (the surroundings are the first thing the stage makes before the show)
+            stage.prepare() shouldBe false
 
             try {
                 // floor, wall, riser and its glow, the lamps and their targets, the crowd, the terraces, the sky, the fog's

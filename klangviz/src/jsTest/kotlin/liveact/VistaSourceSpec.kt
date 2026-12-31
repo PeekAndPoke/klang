@@ -73,7 +73,9 @@ class VistaSourceSpec : StringSpec({
         withThree { three ->
             Three.addon = three
 
-            val lands = FarScene.landsOf(uniforms = uniformsOf("uVistaTime" to uniform(0.0)), seed = 7)
+            val lands = VistaLook.LANDS.mapNotNull {
+                FarScene.landOf(look = it, uniforms = uniformsOf("uVistaTime" to uniform(0.0)), seed = 7)
+            }
 
             lands.map { it.look } shouldContainAll VistaLook.LANDS
 

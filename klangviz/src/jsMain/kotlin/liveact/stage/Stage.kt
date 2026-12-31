@@ -5,6 +5,7 @@
 
 package io.peekandpoke.klang.viz.liveact.stage
 
+import io.peekandpoke.klang.viz.liveact.Breath
 import io.peekandpoke.klang.viz.liveact.Follower
 import io.peekandpoke.klang.viz.liveact.Show
 import io.peekandpoke.klang.viz.liveact.ShowStep
@@ -98,7 +99,8 @@ import kotlin.math.pow
  *
  * What a turn of the look makes is kept while the stage stands, hidden where it is not chosen (the wall and the fence,
  * the fog on the floor and the haze behind the fence, the mirror's material), so turning back costs nothing new: the
- * key x flips the whole look, and only its first turn to each side builds and compiles what that side needs.
+ * key x flips the whole look, and only its first turn to each side builds and compiles what that side needs (each land
+ * when it is first seen).
  */
 class Stage(
     private val show: Show,
@@ -156,6 +158,10 @@ class Stage(
 
     /** The surroundings, once the look had them; hidden while it has none. */
     private var around: Around? = null
+
+    /** What the surroundings stand in; made with the first [prepare], or later where a look first asks for them. */
+    internal val surroundings: Object3D?
+        get() = around?.group
 
     /**
      * The mirror in the floor, once it was chosen and the reflections were on ([LookVariants.mirrors]); on the floor
@@ -373,7 +379,6 @@ class Stage(
         sky = if (noSky) null else NightSky(scene)
         fogAsChosen()
         mirrorAsChosen()
-        aroundAsChosen()
     }
 
     /**
@@ -1002,14 +1007,39 @@ class Stage(
     }
 
     /**
-     * Makes the next piece of what the stage makes before the show ([Toolbox.step], then the lands' programs,
-     * [Fence.warm]): call it once a frame until it gives true, before the show starts (while the figures load), so no
-     * frame waits for all of it at once.
+     * Makes the next piece of what the stage makes before the show: the surroundings, the toolbox ([Toolbox.step]), then the lands with
+     * their programs ([Fence.warm]). Call it once a frame until it gives true, before the show starts (while the figures
+     * load), so no frame waits for all of it at once. How far it is: [prepared].
      */
     fun prepare(): Boolean {
+        if (around == null && variants.around != AroundLook.Off) {
+            aroundAsChosen()
+
+            return false
+        }
+
         val fence = fence ?: return toolbox.step()
 
         return toolbox.step() && fence.warm(renderer = renderer, camera = camera, scene = scene, mirrored = mirror != null)
+    }
+
+    /** How far [prepare] is, 0 to 1: the lands are most of it. */
+    val prepared: Double
+        get() = LANDS_SHARE * (fence?.warmth ?: 1.0) + (1.0 - LANDS_SHARE) * toolbox.share
+
+    /**
+     * The rehearsal, once the band stands on the stage and [prepare] is done ([Rehearsal]): every program made ([programs] is told
+     * how far), then the stage drawn once with the wall and with each land ([pictures]). The show can begin after it.
+     */
+    internal suspend fun rehearse(breath: Breath, programs: (Double) -> Unit, pictures: (Double) -> Unit) {
+        val rehearsal = Rehearsal(renderer = renderer, camera = camera, scene = scene, breath = breath)
+
+        rehearsal.programs(mirrored = mirror != null, done = programs)
+        rehearsal.pictures(
+            lands = listOf(VistaLook.Wall) + if (fence != null) VistaLook.LANDS else emptyList(),
+            with = { land, draw -> fence?.rehearse(look = land, draw = draw) ?: draw() },
+            done = pictures,
+        )
     }
 
     /**
@@ -1042,6 +1072,9 @@ class Stage(
 
             if (c <= 0.04045) c / 12.92 else ((c + 0.055) / 1.055).pow(2.4)
         }
+
+        /** How much of what the stage makes before the show ([prepare]) is the lands. */
+        private const val LANDS_SHARE = 0.85
 
         /** The drummer sits on a riser at the back, so the front of the stage is free and he is seen over the others. */
         const val RISER = 0.40

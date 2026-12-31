@@ -75,7 +75,7 @@ Everything the band casts on the back: the ghosts, the band's shade, Sirene's ey
   cut in two flat tones (`StatueCut`, traced by `tools/cut/trace.py`)). Space has no things: its pass
   draws it whole; the peaks, the desert and the garden are all things, their pass draws nothing (`SKY_ONLY_GLSL`).
   A new land: its sheet (`stage/LandSheet.kt`: everything others read about it), its line in `VistaLook`, and its file with its
-  `FarLand` (its things, their shader code, its pass where it has one), listed in `FarScene.landsOf`.
+  `FarLand` (its things, their shader code, its pass where it has one), a line in `FarScene.landOf`.
   `jsTest/.../VistaSourceSpec.kt` reads every program of every land as text: every function and constant used stands before its use, no function twice.
 - The peaks (`stage/Peaks.kt`): rows of single triangular peaks (`vRidge`, one in each of `RIDGE_CELLS` cells round a
   ring), each lit as a body (`vPeakFace`): a pyramid with its summit, its foot's corners on the ring and a front corner
@@ -199,7 +199,7 @@ Everything the band casts on the back: the ghosts, the band's shade, Sirene's ey
   26 patterns, each stone its own draw; a picture of their own, gold in the grooves).
 - One program per land for the far scene's pass, each a material of its own (`FarScene.passFragment`); a land's things are made with
   `farMaterial`. `Fence.programFor` tells the wall's and the band's material the sky of the land shown (lands alike in it share a
-  program); `Fence.warm` compiles all of them ahead, one land a frame,
+  program); `Fence.warm` makes the lands and compiles all of it ahead, one land a frame,
   from `Stage.prepare`, in the scene's lamps and fog and, with a mirror, into a picture as the mirror draws.
 - `stage/ShadowSilhouette.kt`: the band's shadow by the front lamp on the surface, made once a frame in the lamp's
   view before the surface draws (`Fence`'s `onBeforeRender`): crisp for the land's shade, softened

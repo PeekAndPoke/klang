@@ -29,6 +29,7 @@ import io.peekandpoke.klang.sprudel.SprudelPattern
 import io.peekandpoke.klang.viz.liveact.LiveAct
 import io.peekandpoke.klang.viz.liveact.Picture
 import io.peekandpoke.klang.viz.liveact.PicturePreset
+import io.peekandpoke.klang.viz.liveact.Readiness
 import io.peekandpoke.klang.viz.liveact.Score
 import io.peekandpoke.klang.viz.liveact.Show
 import io.peekandpoke.klang.viz.liveact.SongChanges
@@ -287,14 +288,14 @@ class NotstromApp(ctx: Ctx<Props>) : Component<NotstromApp.Props>(ctx) {
     /** The player, once made. */
     private var player: KlangPlayer? = null
 
-    /** What the sound's preparation does now, in plain words; null while it does nothing. */
-    private var preparing: String? by value(null)
+    /** What is prepared before the stage is there, in plain words, and how far that is of all of it; null while nothing is. */
+    private var preparing: Pair<String, Double>? by value(null)
 
-    /** How far the band's figures have loaded on the stage that is mounted; null while none loads. */
-    private var figures: Picture.Figures? by value(null)
+    /** How far the stage that is mounted has got ready; null while none is there. */
+    private var readiness: Readiness? by value(null)
 
-    /** Stops following the mounted stage's figures. */
-    private var figuresFollow: (() -> Unit)? = null
+    /** Stops following the mounted stage's [readiness]. */
+    private var readinessFollow: (() -> Unit)? = null
 
     /** What runs beside the show: the song read on. */
     private var beside: Job? = null
@@ -336,8 +337,8 @@ class NotstromApp(ctx: Ctx<Props>) : Component<NotstromApp.Props>(ctx) {
                 playerMaking?.let { giveUp(it) }
                 playerMaking = null
                 player = null
-                figuresFollow?.invoke()
-                figuresFollow = null
+                readinessFollow?.invoke()
+                readinessFollow = null
                 scope.cancel()
                 stopFading()
                 leaveFullscreen()
@@ -568,6 +569,7 @@ class NotstromApp(ctx: Ctx<Props>) : Component<NotstromApp.Props>(ctx) {
     /** What is there goes, and the machine is [test]ed or the show gets ready and begins. */
     private fun ready(test: Boolean) {
         phase = Phase.Readying
+        preparing = null
         problem = null
         beside?.cancel()
         beside = null
@@ -758,22 +760,42 @@ class NotstromApp(ctx: Ctx<Props>) : Component<NotstromApp.Props>(ctx) {
     }
 
     /**
-     * Mounts [stage] (or none), and follows how far its band's figures have loaded ([figures]): where one cannot be
-     * loaded, the start screen says so at once.
+     * Mounts [stage] (or none), and follows how far it has got ready ([readiness]): where a figure cannot be loaded, the
+     * start screen says so at once.
      */
     private fun mount(stage: Running?) {
-        figuresFollow?.invoke()
-        figuresFollow = null
-        figures = null
+        readinessFollow?.invoke()
+        readinessFollow = null
+        readiness = null
         running = stage
 
         if (stage != null) {
-            figuresFollow = stage.picture.figures.subscribeToStream { now ->
-                figures = now.takeIf { it.of > 0 }
+            readinessFollow = stage.picture.readiness.subscribeToStream { now ->
+                readiness = now
 
                 if (now.failed) {
-                    stop(problem = FIGURES_FAILED)
+                    stop(problem = NOT_READY)
                 }
+            }
+        }
+    }
+
+    /**
+     * Waits until the mounted stage has not got any further for [STAND_MS] while the page is seen (hidden, no frame comes and
+     * nothing is made): it hangs.
+     */
+    private suspend fun awaitHang() {
+        var last = readiness
+        var still = 0L
+
+        while (still < STAND_MS) {
+            delay(STAND_STEP_MS.milliseconds)
+
+            if (readiness != last || document.asDynamic().hidden == true) {
+                last = readiness
+                still = 0
+            } else {
+                still += STAND_STEP_MS
             }
         }
     }
@@ -803,7 +825,7 @@ class NotstromApp(ctx: Ctx<Props>) : Component<NotstromApp.Props>(ctx) {
 
         // not one frame: the band never stood (its figures did not load), and there is nothing to measure
         if (frames == FrameStats.none) {
-            throw NotStarted(FIGURES_FAILED)
+            throw NotStarted(NOT_READY)
         }
 
         val twice = if (PictureQuality.measuresTwice(fps1x = frames.fps, density = density)) {
@@ -950,8 +972,8 @@ class NotstromApp(ctx: Ctx<Props>) : Component<NotstromApp.Props>(ctx) {
         val stood = CompletableDeferred<Unit>()
 
         // the band stands at the first frame; a figure that failed ends the wait at once
-        val failed = stage.picture.figures.subscribeToStream { figures ->
-            if (figures.failed) {
+        val failed = stage.picture.readiness.subscribeToStream { ready ->
+            if (ready.failed) {
                 stood.complete(Unit)
                 measured.complete(Unit)
             }
@@ -963,22 +985,23 @@ class NotstromApp(ctx: Ctx<Props>) : Component<NotstromApp.Props>(ctx) {
             firstFrame?.invoke(ms)
         }
 
+        val hang = scope.launch { awaitHang() }
+
+        hang.invokeOnCompletion { stood.complete(Unit) }
+
         try {
-            // up to STAND_MS for the band to stand (late figures are waited for that long), counted while the window
-            // is there: a page hidden meanwhile draws nothing, which is no failure of the figures; the warm-up and the
-            // measure then run without that cap, as long as frames come
-            var standing = withTimeoutOrNull(STAND_MS.milliseconds) { stood.await() }
+            // waited for as long as the stage gets any further ([awaitHang]); the warm-up and the measure then run without
+            // that cap, as long as frames come
+            stood.await()
 
-            while (standing == null && !windowThere()) {
-                standing = withTimeoutOrNull(STAND_MS.milliseconds) { stood.await() }
-            }
-
-            if (standing != null) {
+            if (hang.isActive) {
+                hang.cancel()
                 measured.await()
             }
         } finally {
             // also where the test is cancelled (the page goes): nothing of it stays on the window
             failed()
+            hang.cancel()
             frameSink = null
             window.removeEventListener("blur", away)
             window.removeEventListener("focus", back)
@@ -1001,6 +1024,10 @@ class NotstromApp(ctx: Ctx<Props>) : Component<NotstromApp.Props>(ctx) {
         while (fading != null && fadeSince < OpeningFade.SCREEN_OUT) {
             delay(SCREEN_WAIT_MS.milliseconds)
         }
+
+        preparing = "The song is read" to 0.7
+        // (a frame, so it is said before the song holds the page)
+        delay(SCREEN_WAIT_MS.milliseconds)
 
         val programmed = PROGRAMME[playing]
         val song = programmed.song
@@ -1040,8 +1067,6 @@ class NotstromApp(ctx: Ctx<Props>) : Component<NotstromApp.Props>(ctx) {
             opens = true,
         )
 
-        preparing = null
-
         mount(
             Running(
                 show = Show(
@@ -1059,12 +1084,11 @@ class NotstromApp(ctx: Ctx<Props>) : Component<NotstromApp.Props>(ctx) {
         beside = scope.launch {
             launch(start = CoroutineStart.UNDISPATCHED) { reading.follow() }
 
-            // the figures load while the start screen still says that the show gets ready: where the band never stands,
-            // the start screen says so instead of waiting for ever
-            delay(STAND_MS.milliseconds)
+            // where the band never stands, the start screen says so instead of waiting for ever
+            awaitHang()
 
             if (phase == Phase.Readying) {
-                stop(problem = FIGURES_FAILED)
+                stop(problem = NOT_READY)
             }
         }
     }
@@ -1117,12 +1141,12 @@ class NotstromApp(ctx: Ctx<Props>) : Component<NotstromApp.Props>(ctx) {
 
     /** Makes the player: the sample sets' lists, then the engine. */
     private suspend fun makePlayer(): KlangPlayer {
-        preparing = "Preparing the sound: the lists of sounds"
+        preparing = "The sound: the lists of sounds" to 0.0
 
         val sampleRate = resolveBestSampleRate(48000)
         val samples = Samples.create(sampleRate = sampleRate, catalogue = SampleCatalogue.default)
 
-        preparing = "Preparing the sound: starting the engine"
+        preparing = "The sound: the engine starts" to 0.3
 
         return klangPlayer(KlangPlayer.Options(samples = samples, sampleRate = sampleRate))
     }
@@ -1222,11 +1246,11 @@ class NotstromApp(ctx: Ctx<Props>) : Component<NotstromApp.Props>(ctx) {
                 }
                 Phase.TestingSound -> overScreen(light = ScreenLight.Sound) { soundTest(soundProgress) }
                 Phase.TestingPicture -> overScreen(light = ScreenLight.Picture) {
-                    // the figures load first (their download is not measured), then the picture is measured
-                    val loading = figures
+                    // the stage gets ready first (that is not measured), then the picture is measured
+                    val ready = readiness
 
-                    if (loading != null && !loading.done) {
-                        figuresLoading(loading)
+                    if (ready != null && ready.share < 1.0) {
+                        gettingReady(share = ready.share, what = wordsFor(ready.part), kicker = "The machine test · 2 of 2")
                     } else {
                         pictureTest(tenths = pictureTenths, paused = picturePaused)
                     }
@@ -1304,15 +1328,16 @@ class NotstromApp(ctx: Ctx<Props>) : Component<NotstromApp.Props>(ctx) {
         notstromScreen(light = light, content = content)
     }
 
-    /** After a click, before the tests or the show: the sound's preparation, then the band's figures as they load. */
+    /** After a click, before the tests or the show: one bar over everything, the sound and the song first, then the stage. */
     private fun FlowContent.readying() {
-        val loading = figures
+        val ready = readiness
 
-        if (loading != null) {
-            figuresLoading(loading)
+        if (ready != null) {
+            gettingReady(share = SOUND_SHARE + (1.0 - SOUND_SHARE) * ready.share, what = wordsFor(ready.part))
         } else {
-            leadLine("Getting ready")
-            bodyText { +(preparing ?: "Preparing the show") }
+            val (what, share) = preparing ?: ("The show is prepared" to 0.0)
+
+            gettingReady(share = SOUND_SHARE * share, what = what)
         }
     }
 
@@ -1391,14 +1416,21 @@ class NotstromApp(ctx: Ctx<Props>) : Component<NotstromApp.Props>(ctx) {
          */
         const val DEMO = "First Demo"
 
-        /** What the start screen says where the band's figures did not load. */
-        const val FIGURES_FAILED = "The band could not get onto the stage (its figures did not load). Please reload the page."
+        /** What the start screen says where the band's figures did not load, or the stage got no further ([awaitHang]). */
+        const val NOT_READY = "The band could not get onto the stage. Please reload the page."
 
         /** How long the player may take to start (the samples' index, the audio context, the worklet), in milliseconds. */
         const val PLAYER_MS = 30_000L
 
-        /** How long the band's figures may take to load before the start screen gives up, in milliseconds. */
+        /**
+         * How long the stage may get no further before the show ([awaitHang]) until the start screen gives up, and how often
+         * it is looked at, in milliseconds.
+         */
         const val STAND_MS = 60_000L
+        const val STAND_STEP_MS = 500L
+
+        /** How much of the bar before the show is the sound and the song, made before the stage. */
+        const val SOUND_SHARE = 0.1
 
         /** How long a click on Start waits for the browser's detection, in milliseconds. */
         const val DETECT_MS = 10_000L

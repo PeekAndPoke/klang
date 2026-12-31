@@ -414,8 +414,9 @@ only, and a mistake in one land cannot break another.
 4. What Desert and Garden share in a file of their own. **Built 2026-12-31**: `TwinPlace`: where the statue stands and how tall,
    the temple's measures, the two spots farther off, the blocks at the fence, the box and the way of the light in the air. What
    is broken, sunk, blown or in blossom stays with its land; neither land reads the other.
-5. Measured first, built only if it pays: a land made when it is next instead of all at the start, and one set of air pictures
-   for the four lands instead of four (some 34 MB of the card's memory, reckoned, not measured).
+5. Measured first, built only if it pays: one set of air pictures for the four lands instead of four (some 34 MB of the card's
+   memory, reckoned, not measured). A land made when it is next is off: the maintainer wants the lands prepared before the show
+   (2026-12-31, KLANG-00580).
 
 The check of each step: `klangviz/tools/shots/same.py`, and each land from the front and from the stadium, before against after.
 

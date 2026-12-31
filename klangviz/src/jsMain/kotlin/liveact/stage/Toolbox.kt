@@ -87,6 +87,10 @@ internal class Toolbox(private val renderer: WebGLRenderer) {
     val ready: Boolean
         get() = bands >= BANDS
 
+    /** How much of everything is made, 0 to 1. */
+    val share: Double
+        get() = bands.toDouble() / BANDS
+
     init {
         // round the sky the picture goes on where it began, so the look across that seam blends both sides
         nebulaPicture.texture.wrapS = TextureWrapping.RepeatWrapping

@@ -60,7 +60,9 @@ The main ones:
 ## 2. How a frame flows
 
 Setup (`LiveAct.build`, `jsMain/.../LiveAct.kt`), in this order: `Stage` (made at once, `prepare()` a piece per frame while the
-figures load), `Notstrom.load` (band, loads the six `.glb` figures), `BandGlow`, `View` (camera), then `ShowClock` last, then
+figures load), `Notstrom.load` (band, loads the six `.glb` figures), `BandGlow`, then the rehearsal (`Stage.rehearse`,
+`stage/Rehearsal.kt`: every program made and each land drawn once, unseen; how far all of it is: `GettingReady`, told through
+`Picture.readiness`, KLANG-00580), then `View` (camera), `ShowClock` last, then
 `clock.start()`. The scene stays invisible until the band stands.
 
 Inputs: `Show` (`commonMain/.../Show.kt`) holds seed, the frozen time (`?t=`, or null), the current `Music`, and
@@ -166,7 +168,7 @@ Pure: `LightPlan.kt` (back rigs, `Strobe`), `WorldLook.kt` (the worlds, `?world=
 `VistaLook.kt`, `LandSheet.kt` (every fact about a land that others read), `LandGrade.kt` (a land's palette), `GroundLight.kt`, `DeadTree.kt` (grows the wood's old trees), `WoodEyes.kt`,
 `VistaNoise.kt`.
 Drawing: `Stage.kt` (`Stage`: builds and runs it all), `Wall.kt`, `Fence.kt`, `Riser.kt`, `GroundFog.kt`,
-`MirrorFloor.kt`, `Around.kt`, `PlaceBand.kt`, `PlaceShapes.kt`, `Toolbox.kt`, `FarScene.kt` (the land drawn once a
+`MirrorFloor.kt`, `Around.kt`, `PlaceBand.kt`, `PlaceShapes.kt`, `Toolbox.kt`, `Rehearsal.kt` (before the show), `FarScene.kt` (the land drawn once a
 picture), `FarLand.kt` (the lands' shared shape: `FarLand`, `farMaterial`, `FarRing`), one file per land (`Ocean.kt`,
 `Peaks.kt`, `Woods.kt`, `Ruins.kt`, `Desert.kt`, `Garden.kt` (with `GardenCut.kt`; what it shares with the Desert in `TwinPlace.kt`), `ShadowTheatre.kt` with its wall and fires in `Balustrade.kt`, `Spaceship.kt`), `ShadowSilhouette.kt`, `_around_painting.kt`, `_vista_painting.kt` (the
 vista's shared shader head `VISTA_GLSL`), and the own code of the lands whose pass draws something beside

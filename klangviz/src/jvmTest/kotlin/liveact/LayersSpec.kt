@@ -111,7 +111,7 @@ private val LAYERS: List<List<String>> = listOf(
     // the root's helpers, which everything reads
     listOf(
         "Three.kt", "LiveActMath.kt", "Follower.kt", "Lead.kt", "Oversampling.kt", "ShowStep.kt", "FrameCost.kt",
-        "Switch.kt",
+        "Switch.kt", "Breath.kt",
     ),
     // the leaves; `files` (what the band fetches) reads nothing of the live act
     listOf("song", "sound", "triggers", "files"),
@@ -129,7 +129,7 @@ private val LAYERS: List<List<String>> = listOf(
     // the hub and what it alone needs
     listOf(
         "LiveAct.kt", "Picture.kt", "ShowClock.kt", "AudioFileTransport.kt", "SongChanges.kt", "Bench.kt",
-        "Trials.kt", "PicturePreset.kt",
+        "Trials.kt", "PicturePreset.kt", "GettingReady.kt",
     ),
 )
 

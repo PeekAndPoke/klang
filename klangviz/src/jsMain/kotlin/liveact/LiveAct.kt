@@ -271,6 +271,9 @@ class LiveAct(ctx: Ctx<Props>) : Component<LiveAct.Props>(ctx) {
     private val scope = MainScope()
     private var running: Running? = null
 
+    /** The band, from the moment it stands on the stage: before the show is [running]. */
+    private var band: Notstrom? = null
+
     /** How the players' eyes take colour as they play. */
     private val eyeWarmth = EyeWarmth()
 
@@ -520,9 +523,10 @@ class LiveAct(ctx: Ctx<Props>) : Component<LiveAct.Props>(ctx) {
                 running?.let {
                     it.view.dispose()
                     it.clock.dispose()
-                    it.band.dispose()
                 }
                 running = null
+                band?.dispose()
+                band = null
                 shadowEyes.forEach { it.dispose() }
                 shadowEyes = emptyList()
                 // the bodies get their suits back first: the scene frees what they wear
@@ -621,16 +625,28 @@ class LiveAct(ctx: Ctx<Props>) : Component<LiveAct.Props>(ctx) {
         // the pixels as the oversampling and `?soft` ask for them (the stage starts with the screen's own), and the size
         sample()
 
+        // how far everything before the show is, for an app's progress bar
+        val ready = GettingReady { props.picture?.tellReadiness(it) }
+
         // what the stage makes before the show, a piece a frame while the figures load: in one go it held up the page
         val preparing = scope.launch {
-            while (!stage.prepare()) {
-                window.awaitAnimationFrame()
+            // (first a frame, so the page shows that it is on its way)
+            window.awaitAnimationFrame()
+
+            orWithout("prepared") {
+                while (!stage.prepare()) {
+                    ready.done(part = Readiness.Part.Stage, share = 0.99 * stage.prepared)
+                    window.awaitAnimationFrame()
+                }
             }
+
+            ready.done(Readiness.Part.Stage)
         }
 
         scope.launch {
             // what the scene holds before the band comes: what the band adds is the band's ([BandGlow])
             val stageOnly = ctx.scene.children.toSet()
+            val breath = Breath()
             val band = try {
                 Notstrom.load(
                     show = show,
@@ -643,7 +659,8 @@ class LiveAct(ctx: Ctx<Props>) : Component<LiveAct.Props>(ctx) {
                     viewer = viewer,
                     idles = score.idles,
                     trials = trials.band,
-                    arrived = { count, of -> props.picture?.tellFigures(Picture.Figures(arrived = count, of = of, failed = false)) },
+                    arrived = { count, of -> ready.done(part = Readiness.Part.Figures, share = count.toDouble() / of) },
+                    piece = { breath.piece() },
                 )
             } catch (e: CancellationException) {
                 throw e
@@ -651,7 +668,7 @@ class LiveAct(ctx: Ctx<Props>) : Component<LiveAct.Props>(ctx) {
                 // without its figures there is no show: the stage stays dark, and the reason is said where a
                 // developer looks
                 console.error("The live act's band could not be made (its figures are looked for in '${props.models}')", e)
-                props.picture?.let { it.tellFigures(it.figures().copy(failed = true)) }
+                ready.failed()
 
                 return@launch
             }
@@ -661,10 +678,30 @@ class LiveAct(ctx: Ctx<Props>) : Component<LiveAct.Props>(ctx) {
             // the band's own light comes up with the stage's, but the eyes of those whose sheet has them lit from the
             // first moment
             val glow = BandGlow(
-                objects = ctx.scene.children.filter { it !in stageOnly },
+                objects = ctx.scene.children.filter { it !in stageOnly && it !== stage.surroundings },
                 kept = band.rigs.filterKeys { Members.of(it).dress.litEyes }.values.mapNotNull { it.eyes }.toSet(),
             )
 
+            ready.done(Readiness.Part.Band)
+            // the show starts only once the stage has made all it makes before it (with a fast load, the figures can
+            // stand before)
+            preparing.join()
+            // what they wear, then all of it rehearsed unseen, so the show's first picture waits for little: what is made only
+            // with the first pose or the first light (the hands' bodies, the fog's maps, the lacquer's room)
+            this@LiveAct.band = band
+            breath.frame()
+            eyesAsChosen()
+            skinAsChosen()
+            orWithout("rehearsed") {
+                stage.rehearse(
+                    breath = breath,
+                    programs = { ready.done(part = Readiness.Part.Shaders, share = it) },
+                    pictures = { ready.done(part = Readiness.Part.Pictures, share = it) },
+                )
+            }
+            ready.done(Readiness.Part.Shaders)
+            ready.done(Readiness.Part.Pictures)
+            breath.frame()
             val view = View(
                 show = show,
                 scene = ctx.scene,
@@ -677,9 +714,6 @@ class LiveAct(ctx: Ctx<Props>) : Component<LiveAct.Props>(ctx) {
                 sheet = score.camera,
                 trials = trials.camera,
             )
-            // the show starts only once the stage has made all it makes before it (with a fast load, the figures can
-            // stand before)
-            preparing.join()
             // the clock last: it starts to listen to the music and to the page's keys, and from here on nothing can
             // fail before it is kept (and with it given up on unmount)
             val clock = ShowClock(
@@ -701,9 +735,18 @@ class LiveAct(ctx: Ctx<Props>) : Component<LiveAct.Props>(ctx) {
                 it.clock = { lastT }
                 it.take = ::change
             }
-            eyesAsChosen()
-            skinAsChosen()
             ctx.scene.visible = true
+        }
+    }
+
+    /** Runs [work], which only saves the show from waiting: where it fails, the reason is said, and the show goes on without it. */
+    private suspend fun orWithout(what: String, work: suspend () -> Unit) {
+        try {
+            work()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Throwable) {
+            console.error("The live act could not be $what before the show", e)
         }
     }
 
@@ -1119,7 +1162,7 @@ class LiveAct(ctx: Ctx<Props>) : Component<LiveAct.Props>(ctx) {
      */
     private fun eyesAsChosen() {
         val wanted = variants.eyes == EyesLook.Shadow
-        val rigs = running?.band?.rigs
+        val rigs = band?.rigs
         val into = scene
 
         if (wanted && shadowEyes.isEmpty() && rigs != null && into != null && GhostEyes !in score.resting) {
@@ -1138,7 +1181,7 @@ class LiveAct(ctx: Ctx<Props>) : Component<LiveAct.Props>(ctx) {
      */
     private fun skinAsChosen() {
         val wanted = variants.skin == SkinLook.Lacquer
-        val band = running?.band
+        val band = band
         val drawer = renderer
 
         if (wanted && lacquer == null && band != null && drawer != null) {
