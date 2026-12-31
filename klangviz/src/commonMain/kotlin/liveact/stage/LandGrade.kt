@@ -176,15 +176,15 @@ data class LandGrade(
             glowBright = 1.5,
         )
 
-        /** The garden: a fresh blue green and a rose gold; the mist cool and light, so the meadow stays green in it. */
+        /** The garden: a deep blue green evening and a rose light, the blossom's own colour. */
         private val garden = LandGrade(
-            mist = Tone(red = 0.50, green = 1.02, blue = 0.86, share = 0.95),
-            low = Tone(red = 0.34, green = 0.98, blue = 0.98, share = 1.0),
-            high = Tone(red = 0.08, green = 0.72, blue = 1.15, share = 1.0),
-            glow = Tone(red = 2.25, green = 1.12, blue = 0.52, share = 1.0),
-            glowBright = 2.4,
+            mist = Tone(red = 0.60, green = 0.86, blue = 0.92, share = 0.95),
+            low = Tone(red = 0.42, green = 0.88, blue = 1.02, share = 1.0),
+            high = Tone(red = 0.06, green = 0.60, blue = 1.05, share = 1.0),
+            glow = Tone(red = 2.30, green = 1.08, blue = 0.70, share = 1.0),
+            glowBright = 2.2,
             dusk = 0.9,
-            calm = 1.7,
+            calm = 2.1,
         )
 
         /** The grade of the land [look]; the closed wall, the tour and space (no air, no haze) have none. */

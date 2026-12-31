@@ -21,7 +21,6 @@ import io.peekandpoke.kraft.addons.threejs.js.Mesh
 import io.peekandpoke.kraft.addons.threejs.js.WebGLRenderer
 import kotlin.math.atan2
 import kotlin.math.cos
-import kotlin.math.pow
 import kotlin.math.sin
 
 /**
@@ -31,18 +30,24 @@ import kotlin.math.sin
  *
  * The same picture, answered, so the two are known as a pair: she stands where he stands and is as tall ([statue]), his
  * broken temple is whole ([temple]), his half sunk blocks lie level ([carved]), blossoming trees stand where his
- * pyramids are ([PAPER_TREES]), his dunes are meadow ([meadow]) and his blown sand is petals ([petals]). Life comes from her: a brook
+ * pyramids are ([TREES]), his dunes are meadow ([meadow]) and his blown sand is petals ([petals]). Life comes from her: a brook
  * from her feet to the stage, the blossom thickest along it.
  *
  * She is a young woman alone, or a mother who helps a child up, by the show's [seed] ("Both at random choice", the maintainer):
  * one of them all through a show, the same in every run of that show.
  *
- * What moves: her dress and hair, slowly, as large as they are; petals on the wind; the flowers near by, and the crowns.
+ * She and the temple are flat, as the warrior is; the land round them has form, as in the [Ruins] (the maintainer, 2026-12-31:
+ * "make the garden match the realism levels of the other scenes... now it sticks out as unfinished"): ragged crowns, blades,
+ * light from one side. Two tones, a deep blue green and the evening's rose; the blossom is the one accent.
+ *
+ * What moves: her dress and hair, slowly, as large as they are; the petals, dancing in small whirls ([DANCE_GLSL]); the grass and
+ * the crowns.
  *
  * Cost: the meadow a disc of [GROUND_RINGS] x [GROUND_ROUND], three heights a corner (two noises each, four beyond the
- * middle distance), and for a pixel three noises and the nine places of the drifts' net; the cuts some 4100 triangles, all flat
- * colours; [PLANTS] and [PETALS] small cards.
- * The light in the air is [LandAir]'s, its cost there.
+ * middle distance), and some ten noises a pixel; a tree's pixel 13 masses, four noises and eleven limbs, and the trees are drawn a
+ * second time for the shadow; the grass ten see-through strips over each other, for a pixel four noises, two rows of
+ * blades and two of blossoms; every corner of a petal that drifts by works out all of the [WHIRLS]. The light in the air is
+ * [LandAir]'s, its cost there.
  */
 internal class Garden(uniforms: Uniforms, seed: Int) : FarLand {
 
@@ -54,9 +59,19 @@ internal class Garden(uniforms: Uniforms, seed: Int) : FarLand {
         rings = GROUND_RINGS, round = GROUND_ROUND, reach = GROUND_R,
     )
 
-    /** The statue, and the trees: flat cuts, each facing the stage's middle. */
-    val statue: Mesh = paper(uniforms = uniforms, cuts = Cuts().also { it.woman(mother = isMother(seed)) })
-    val trees: Mesh = paper(uniforms = uniforms, cuts = Cuts().also { cuts -> PAPER_TREES.forEach { cuts.tree(it) } })
+    /** The statue: a flat cut in two tones, as the warrior is, facing the stage's middle. */
+    val statue: Mesh = Three.addon.createMesh(
+        woman(mother = isMother(seed)),
+        farMaterial(uniforms = uniforms, look = look, vertex = PAPER_VERTEX, fragment = PAPER_FRAGMENT, draw = FarDraw.SOLID),
+    ).also {
+        it.frustumCulled = false
+    }
+
+    /** The blossoming trees, far to near: a card each, facing the stage's middle. */
+    val trees: Mesh = cards(
+        uniforms = uniforms, places = TREES.map { listOf(it.x, it.z, it.high, if (it.mirrored) -1.0 else 1.0) },
+        vertex = TREE_VERTEX, fragment = TREE_FRAGMENT, order = 1,
+    )
 
     /** The temple beside her, as it was before it broke. */
     val temple: Mesh = Three.addon.createMesh(
@@ -82,26 +97,38 @@ internal class Garden(uniforms: Uniforms, seed: Int) : FarLand {
         }
     }
 
-    /** The flowers and tufts of grass near by, far to near. */
-    val plants: Mesh = cards(
-        uniforms = uniforms, places = plantPlaces(), vertex = PLANT_VERTEX, fragment = PLANT_FRAGMENT, order = 1,
-    )
+    /** The grass near by with its blossoms, in strips round the stage, far to near. */
+    val grass: Mesh = Three.addon.createMesh(
+        strips(),
+        farMaterial(uniforms = uniforms, look = look, vertex = GRASS_VERTEX, fragment = GRASS_FRAGMENT, draw = FarDraw.OVER),
+    ).also {
+        it.frustumCulled = false
+        it.renderOrder = 2
+    }
 
     /** What the wind carries. */
     val petals: Mesh = cards(
-        uniforms = uniforms, places = List(PETALS) { listOf(hash01(it * 3.1 + 0.7), hash01(it * 5.3 + 1.9), hash01(it * 7.7 + 4.1), 0.0) },
-        vertex = PETAL_VERTEX, fragment = PETAL_FRAGMENT, order = 2,
+        uniforms = uniforms,
+        places = List(PETALS + WHIRLS * WHIRL_PETALS) {
+            val whirl = if (it < PETALS) -1.0 else (it % WHIRLS).toDouble()
+
+            listOf(hash01(it * 3.1 + 0.7), hash01(it * 5.3 + 1.9), hash01(it * 7.7 + 4.1), whirl)
+        },
+        vertex = PETAL_VERTEX, fragment = PETAL_FRAGMENT, order = 3,
     )
 
-    override val things = listOf(meadow, statue, trees, temple, plants, petals) + carved
+    override val things = listOf(meadow, statue, temple, trees, grass, petals) + carved
 
     /** The light in the garden's air, with the shadows the statue, the trees and the temple throw in it. */
     private val air = LandAir(
         uniforms = uniforms,
         place = AirPlace.GARDEN,
-        casts = listOf(statue to PAPER_VERTEX, trees to PAPER_VERTEX, temple to FAR_VERTEX).map { (mesh, vertex) ->
+        casts = listOf(statue to PAPER_VERTEX, temple to FAR_VERTEX).map { (mesh, vertex) ->
             mesh to farMaterial(uniforms = uniforms, look = look, vertex = vertex, fragment = LandAir.SHADE_FRAGMENT, draw = FarDraw.SOLID)
-        },
+        } + (
+            trees to farMaterial(uniforms = uniforms, look = look, vertex = TREE_VERTEX, fragment = TREE_FRAGMENT, draw = FarDraw.SOLID)
+                .also { it.asDynamic().defines["AIR_SHADE"] = 1 }
+            ),
     )
 
     override fun prepare(renderer: WebGLRenderer) {
@@ -116,15 +143,7 @@ internal class Garden(uniforms: Uniforms, seed: Int) : FarLand {
         air.dispose()
     }
 
-    /** A mesh of [cuts]. */
-    private fun paper(uniforms: Uniforms, cuts: Cuts): Mesh = Three.addon.createMesh(
-        cuts.geometry(),
-        farMaterial(uniforms = uniforms, look = look, vertex = PAPER_VERTEX, fragment = PAPER_FRAGMENT, draw = FarDraw.SOLID),
-    ).also {
-        it.frustumCulled = false
-    }
-
-    /** Small cards, one at each of [places] (four numbers the shader knows, `aPlace`), `aCorner` which corner (-1 to 1). */
+    /** Cards, one at each of [places] (four numbers the shader knows, `aPlace`), `position` which corner (-1 to 1). */
     private fun cards(uniforms: Uniforms, places: List<List<Double>>, vertex: String, fragment: String, order: Int): Mesh {
         val place = ArrayList<Double>()
         val corner = ArrayList<Double>()
@@ -149,23 +168,80 @@ internal class Garden(uniforms: Uniforms, seed: Int) : FarLand {
         }
     }
 
-    /**
-     * A thing that stands: how far off and round (radians, to the right of straight behind the stage) and how high; a tree
-     * turned the other way, or with the spear ([BlossomTree]).
-     */
-    class Stands(val r: Double, val round: Double, val high: Double, val mirrored: Boolean = false, val shoot: Boolean = false) {
+    /** A tree: how far off and round (radians, to the right of straight behind the stage), how high, which way its crown leans. */
+    class Stands(val r: Double, val round: Double, val high: Double, val mirrored: Boolean = false) {
         val x: Double get() = r * sin(round)
         val z: Double get() = -r * cos(round)
     }
 
-    /** Flat pieces standing in the land, laid over each other in the order they come. */
-    private class Cuts {
-        private val position = ArrayList<Double>()
-        private val stands = ArrayList<Double>()
-        private val color = ArrayList<Double>()
+    companion object {
+        /** Whether the show of [seed] has the mother (else the young woman). */
+        fun isMother(seed: Int): Boolean = hash01(seed * 12.9 + 4.7) < 0.5
 
-        /** The statue, a [mother] with her child or a young woman alone. */
-        fun woman(mother: Boolean) {
+        /** Whether a brook runs from her feet. A trial, to be judged in the show (the maintainer, 2026-12-30). */
+        private const val BROOK = true
+
+        /** How many of the places in the grass carry a blossom where it blooms the most: to be judged in the show too. */
+        private const val FLOWERS = 0.75
+
+        /** How many petals drift by, how many whirls dance at a time, and how many petals each of them has. */
+        const val PETALS = 260
+        const val WHIRLS = 3
+        const val WHIRL_PETALS = 200
+
+        /** The meadow's mesh: how far out, its rings and its steps round. */
+        private const val GROUND_R = 14_000.0
+        private const val GROUND_RINGS = 220
+        private const val GROUND_ROUND = 512
+
+        /** How far the wind swings her dress at its hem, in metres. */
+        private const val CLOTH_SWING = 8.0
+
+        /**
+         * The trees, far to near. The last stands on a knoll of its own ([KNOLL]), the first thing behind the fence. Two at her side; two
+         * where the pyramids stand in the desert, as tall as they.
+         */
+        val TREES = listOf(
+            Stands(r = Desert.PYRAMIDS[1].r, round = Desert.PYRAMIDS[1].round, high = Desert.PYRAMIDS[1].high, mirrored = true),
+            Stands(r = Desert.PYRAMIDS[0].r, round = Desert.PYRAMIDS[0].round, high = Desert.PYRAMIDS[0].high),
+            Stands(r = 1040.0, round = -0.40, high = 46.0, mirrored = true),
+            Stands(r = 900.0, round = -0.13, high = 30.0),
+            Stands(r = 320.0, round = 0.62, high = 26.0, mirrored = true),
+            Stands(r = 210.0, round = -0.78, high = 24.0),
+            Stands(r = 135.0, round = 0.30, high = 21.0),
+        ).sortedByDescending { it.r }
+        private val KNOLL = TREES.last()
+
+        /** A crown's masses of blossom, back to front: middle, half width and half height, in shares of the tree's height. */
+        private val CROWN = listOf(
+            listOf(-0.30, 0.66, 0.17, 0.09), listOf(0.02, 0.80, 0.22, 0.12), listOf(0.34, 0.68, 0.18, 0.09),
+            listOf(-0.15, 0.78, 0.16, 0.10), listOf(0.20, 0.80, 0.17, 0.10), listOf(-0.42, 0.57, 0.11, 0.055),
+            listOf(0.50, 0.58, 0.12, 0.055), listOf(-0.22, 0.62, 0.13, 0.065), listOf(0.05, 0.68, 0.14, 0.075),
+            listOf(0.27, 0.62, 0.13, 0.065), listOf(-0.05, 0.87, 0.13, 0.07), listOf(0.40, 0.52, 0.09, 0.04),
+            listOf(-0.33, 0.50, 0.08, 0.038),
+        )
+        private val CROWN_GLSL = CROWN.mapIndexed { i, mass ->
+            "  crown[$i] = vec4(${mass.joinToString(", ") { it.toFixed(3) }});"
+        }.joinToString("\n")
+
+        /**
+         * The strips of grass: how far out each stands (far to near), and how far round they reach (radians). All of them stand
+         * before the tree on its knoll, since the trees are drawn first; the petals are drawn last, over what stands before
+         * them too, and are too small for that to be seen.
+         */
+        private val GRASS_R = listOf(118.0, 96.0, 78.0, 62.0, 50.0, 40.0, 32.5, 27.0, 23.0, 20.0)
+        private const val GRASS_ROUND = 1.35
+        private const val GRASS_STEPS = 90
+
+        // The papers' colours, linear, and how much of the horizon's light they take
+        private val HER_DARK = listOf(0.10, 0.15, 0.13, 0.0)
+        private val HER_LIT = listOf(0.66, 0.52, 0.32, 0.9)
+
+        /** The statue's corners, a [mother] with her child or a young woman alone. */
+        private fun woman(mother: Boolean): BufferGeometry {
+            val position = ArrayList<Double>()
+            val stands = ArrayList<Double>()
+            val color = ArrayList<Double>()
             val whole = if (mother) GardenCut.MOTHER else GardenCut.YOUNG
             val lit = if (mother) GardenCut.MOTHER_LIT else GardenCut.YOUNG_LIT
             val metres = Desert.STATUE_HIGH / 1000
@@ -180,89 +256,39 @@ internal class Garden(uniforms: Uniforms, seed: Int) : FarLand {
             for ((outlines, tone) in listOf(whole to HER_DARK, lit to HER_LIT)) {
                 val before = if (tone === HER_LIT) 1.5 else 0.0
 
-                outlines.forEach { outline ->
+                for (outline in outlines) {
                     for ((x, y) in cutTriangles(StatueCut.corners(outline))) {
-                        corner(at = HER, x = x * metres, y = y * metres, z = before, wind = wind(x = x, y = y), tone = tone)
+                        position.addAll(listOf(x * metres, y * metres, before))
+                        stands.addAll(listOf(Desert.STATUE_X, Desert.STATUE_Z, wind(x = x, y = y)))
+                        color.addAll(tone)
                     }
                 }
             }
-        }
 
-        fun tree(at: Stands) {
-            BlossomTree(seed = (at.r * 7).toInt(), mirrored = at.mirrored, shoot = at.shoot).pieces.forEachIndexed { i, piece ->
-                for ((x, y) in cutTriangles(piece.corners)) {
-                    corner(
-                        at = at, x = x * at.high, y = y * at.high, z = at.r * LAYER * i,
-                        wind = 0.012 * at.high * smooth((y - 0.4) / 0.6), tone = TREE_TONES.getValue(piece.tone),
-                    )
-                }
+            return Three.addon.createBufferGeometry().also {
+                it.setAttribute("position", Three.addon.createFloat32Attribute(position.toTypedArray(), 3))
+                it.setAttribute("aStands", Three.addon.createFloat32Attribute(stands.toTypedArray(), 3))
+                it.setAttribute("aTone", Three.addon.createFloat32Attribute(color.toTypedArray(), 4))
             }
         }
 
-        /** A corner of the thing that stands [at] a place: across, up and before it, how far the [wind] swings it, all in metres. */
-        private fun corner(at: Stands, x: Double, y: Double, z: Double, wind: Double, tone: List<Double>) {
-            position.addAll(listOf(x, y, z))
-            stands.addAll(listOf(at.x, at.z, wind))
-            color.addAll(tone)
+        /** The strips' corners: how far round (radians), up (0 the foot, 1 the top), how far out. */
+        private fun strips(): BufferGeometry {
+            val position = ArrayList<Double>()
+
+            for (r in GRASS_R) {
+                for (k in 0 until GRASS_STEPS) {
+                    val a = GRASS_ROUND * (2.0 * k / GRASS_STEPS - 1.0)
+                    val b = GRASS_ROUND * (2.0 * (k + 1) / GRASS_STEPS - 1.0)
+
+                    position.addAll(listOf(a, 0.0, r, b, 0.0, r, b, 1.0, r, a, 0.0, r, b, 1.0, r, a, 1.0, r))
+                }
+            }
+
+            return Three.addon.createBufferGeometry().also {
+                it.setAttribute("position", Three.addon.createFloat32Attribute(position.toTypedArray(), 3))
+            }
         }
-
-        fun geometry(): BufferGeometry = Three.addon.createBufferGeometry().also {
-            it.setAttribute("position", Three.addon.createFloat32Attribute(position.toTypedArray(), 3))
-            it.setAttribute("aStands", Three.addon.createFloat32Attribute(stands.toTypedArray(), 3))
-            it.setAttribute("aTone", Three.addon.createFloat32Attribute(color.toTypedArray(), 4))
-        }
-    }
-
-    companion object {
-        /** Whether the show of [seed] has the mother (else the young woman). */
-        fun isMother(seed: Int): Boolean = hash01(seed * 12.9 + 4.7) < 0.5
-
-        /** Whether a brook runs from her feet. A trial, to be judged in the show (the maintainer, 2026-12-30). */
-        private const val BROOK = true
-
-        /** How many flowers and tufts stand near by, and how many petals the wind carries: to be judged in the show too. */
-        const val PLANTS = 2600
-        const val PETALS = 260
-
-        /** The meadow's mesh: how far out, its rings and its steps round. */
-        private const val GROUND_R = 14_000.0
-        private const val GROUND_RINGS = 220
-        private const val GROUND_ROUND = 512
-
-        /** How far a piece of a tree lies before the last, by its distance: enough for the depth to tell them apart. */
-        private const val LAYER = 0.0006
-
-        /** How far the wind swings her dress at its hem, in metres. */
-        private const val CLOTH_SWING = 5.0
-
-        /**
-         * The trees. The great one at the right, on a knoll of its own ([KNOLL]), is level 2, the first thing behind the fence; it bears
-         * the warrior's spear. Two at her side; two where the pyramids stand in the desert, as tall as they.
-         */
-        val PAPER_TREES = listOf(
-            Stands(r = Desert.PYRAMIDS[1].r, round = Desert.PYRAMIDS[1].round, high = Desert.PYRAMIDS[1].high, mirrored = true),
-            Stands(r = Desert.PYRAMIDS[0].r, round = Desert.PYRAMIDS[0].round, high = Desert.PYRAMIDS[0].high),
-            Stands(r = 1040.0, round = -0.40, high = 46.0, mirrored = true),
-            Stands(r = 900.0, round = -0.13, high = 30.0),
-            Stands(r = 320.0, round = 0.62, high = 26.0, mirrored = true),
-            Stands(r = 210.0, round = -0.78, high = 24.0),
-            Stands(r = 135.0, round = 0.30, high = 19.0, shoot = true),
-        )
-        private val KNOLL = PAPER_TREES.last()
-
-        /** Her place and height: the warrior's. */
-        private val HER = Stands(r = Desert.STATUE_R, round = Desert.STATUE_ROUND, high = Desert.STATUE_HIGH)
-
-        // The papers' colours, linear, and how much of the horizon's light they take
-        private val HER_DARK = listOf(0.10, 0.15, 0.13, 0.0)
-        private val HER_LIT = listOf(0.66, 0.52, 0.32, 0.9)
-        private val TREE_TONES = mapOf(
-            BlossomTree.Tone.WOOD to listOf(0.10, 0.11, 0.10, 0.0),
-            BlossomTree.Tone.WOOD_LIT to listOf(0.55, 0.38, 0.22, 0.8),
-            BlossomTree.Tone.SHADE to listOf(0.50, 0.17, 0.25, 0.10),
-            BlossomTree.Tone.BODY to listOf(0.88, 0.36, 0.42, 0.35),
-            BlossomTree.Tone.LIGHT to listOf(1.0, 0.66, 0.60, 0.8),
-        )
 
         /** The temple as the desert's was ([Desert.COLUMNS]), each column whole, its beams and a flat roof on them. */
         private fun temple(): List<BufferGeometry> {
@@ -296,15 +322,6 @@ internal class Garden(uniforms: Uniforms, seed: Int) : FarLand {
 
         private const val CARVED_WIDE = 4.2
         private const val CARVED_HIGH = 2.1
-
-        /** Where the flowers and tufts stand: x, z, a number of its own, and 1 for a flower, 0 for a tuft; far to near. */
-        private fun plantPlaces(): List<List<Double>> = List(PLANTS) { i ->
-            // evenly over the picture from the stadium, so thinner far off
-            val r = 1.0 / (1.0 / 20.0 + (1.0 / 230.0 - 1.0 / 20.0) * hash01(i * 2.17 + 0.3).pow(0.75))
-            val a = (hash01(i * 4.73 + 1.1) - 0.5) * 2.5
-
-            listOf(r * sin(a), -r * cos(a), hash01(i * 6.91 + 2.6), if (hash01(i * 9.37 + 3.3) < 0.55) 1.0 else 0.0)
-        }.sortedBy { it[1] }
 
         /** The ground's height (`gGround`), where the brook runs (`gBrook`) and where it blooms (`gBloom`), at [xz]. */
         private val LAND_GLSL = """
@@ -375,9 +392,9 @@ void main() {
 }"""
 
         /**
-         * The meadow: broad flat greens, paler the farther, light on the slopes toward the sun; blossom in drifts, flat patches in the
-         * places of a net that is wider the farther out (by the land's own middle, so nothing changes as the eye moves); the brook
-         * with the horizon's light in it.
+         * The meadow: a dark grey green in the evening's shade, its slopes toward the sun in the light; tufts, and blossom in loose
+         * flecks. Both are laid out by the angle round the stage and the logarithm of the distance, so seen from the audience they
+         * stand up as grass does and do not lie in stripes. The brook mirrors the sky between broken banks.
          */
         val GROUND_FRAGMENT = """
 ${Fence.SUN_GLOW}
@@ -388,60 +405,37 @@ ${LandAir.AIR_GLSL}
 varying vec3 vWorld;
 varying vec3 vClipAt;
 varying vec3 vUp;
-
-// the drift at [p], nets [size] m wide, where [bloom] says how many: its colour and cover; [soft]: a pixel, in metres
-vec4 gDrifts(vec2 p, float size, float bloom, float soft) {
-  vec4 best = vec4(0.0);
-  vec2 q = p / size;
-  vec2 c = floor(q);
-  for (int y = -1; y <= 1; y++) {
-    for (int x = -1; x <= 1; x++) {
-      vec2 k = c + vec2(float(x), float(y));
-      float own = vHash(k + size);
-      if (own > bloom) {
-        continue;
-      }
-      vec2 d = q - k - vec2(vHash(k + 3.7), vHash(k + 57.3));
-      float a = atan(d.y, d.x);
-      float wide = (0.30 + 0.42 * vHash(k + 91.1)) * (1.0 + 0.16 * sin(a * 3.0 + own * 40.0) + 0.10 * sin(a * 7.0 + own * 90.0));
-      float in_ = (wide - length(d)) * size / soft;
-      if (in_ > 0.0) {
-        float pick = vHash(k + 23.9);
-        vec3 col = pick < 0.40 ? vec3(0.72, 0.27, 0.34) : (pick < 0.66 ? vec3(0.86, 0.56, 0.50) : vec3(0.60, 0.17, 0.25));
-        col = pick < 0.84 ? col : vec3(0.85, 0.63, 0.25);
-        best = vec4(col, max(best.a, min(in_, 1.0)));
-      }
-    }
-  }
-  return best;
-}
-
 void main() {
   vec2 xz = vWorld.xz;
   vec3 way = vWorld - cameraPosition;
   float t = length(way);
-  float r = max(length(xz), 24.0);
+  float r = max(length(xz), 12.0);
+  // (round the stage, the seam behind the audience, and outward)
+  vec2 p = vec2(atan(xz.x, -xz.y), log(r));
+  float pixel = max(fwidth(p.x), 1e-5);
+  float fine = clamp(1.5 - pixel * 330.0, 0.0, 1.0);
+  float blades = vNoise(vec2(p.x * 330.0, p.y * 9.0));
+  float tufts = 0.6 * vNoise(vec2(p.x * 46.0, p.y * 13.0)) + 0.4 * vNoise(vec2(p.x * 120.0, p.y * 24.0) + 7.0);
   vec3 n = normalize(vUp);
-  vec3 green = mix(vec3(0.085, 0.235, 0.050), vec3(0.20, 0.38, 0.075), smoothstep(90.0, 500.0, r));
-  green = mix(green, vec3(0.22, 0.38, 0.14), smoothstep(700.0, 3000.0, r));
-  green *= 0.82 + 0.36 * smoothstep(0.35, 0.65, vNoise(xz / (6.0 + 0.05 * r) + 11.0));
+  // (tufts catch the light on the side toward the sun)
+  n = normalize(n + vec3(-0.8, 0.0, -0.35) * 0.55 * (tufts - 0.5 + 0.5 * fine * (blades - 0.5)));
+  vec3 green = mix(vec3(0.095, 0.160, 0.070), vec3(0.155, 0.220, 0.095), smoothstep(80.0, 700.0, r));
+  green *= 0.55 + 0.75 * tufts + 0.35 * fine * (blades - 0.5);
   float bloom = gBloom(xz);
-  float brook = gBrook(xz);
-  // (each ring's net twice as wide as the last; the drifts fade where two rings meet)
-  float ring = log2(r / 24.0);
-  float level = floor(ring);
-  float seam = smoothstep(0.0, 0.10, ring - level) * smoothstep(1.0, 0.90, ring - level);
-  float soft = t * 0.0014 / max(abs(way.y) / t, 0.05);
-  vec4 drift = gDrifts(xz, 3.4 * exp2(level), bloom * 0.85 * smoothstep(1.2, 2.2, brook), soft);
-  vec3 albedo = mix(green, drift.rgb, drift.a * seam * 0.72);
+  float brook = gBrook(xz) + 0.35 * (vNoise(xz * 0.45) - 0.5) + 0.2 * fine * (blades - 0.5);
+  // the blossom: loose fields, broken into flecks
+  float field = smoothstep(0.62 - 0.34 * bloom, 0.86 - 0.24 * bloom, vNoise(vec2(p.x * 13.0, p.y * 5.0) + 3.0));
+  float flecks = 0.55 * vNoise(vec2(p.x * 210.0, p.y * 44.0) + 11.0) + 0.45 * vNoise(vec2(p.x * 95.0, p.y * 26.0) + 5.0);
+  float drift = field * smoothstep(0.50, 0.66, flecks) * smoothstep(0.02, 0.2, bloom) * smoothstep(1.1, 1.9, brook);
+  vec3 albedo = mix(green, vec3(0.60, 0.300, 0.390) * (0.7 + 0.6 * tufts), 0.80 * drift);
   vec3 c = gLit(albedo, n, t);
-  if (brook < 1.4) {
-    // the brook: the sky over the horizon in it, a few flat glints; a dark bank
-    float run = sin(xz.y * 0.55 / (1.0 + r * 0.004) + 2.0 * sin(xz.x * 0.33) + uVistaTime * 0.9);
-    vec3 water = uSkyHigh * 1.5 + uSkyLow * 0.35 + uLandGlow * 0.10;
-    water += uLandGlow * 0.55 * smoothstep(0.74, 0.90, run) * smoothstep(0.95, 0.5, brook);
-    float edge = clamp((1.0 - brook) * 6.0 / soft, 0.0, 1.0);
-    c = mix(c * mix(0.62, 1.0, smoothstep(1.0, 1.4, brook)), water, edge);
+  if (brook < 1.5) {
+    // the sky in it, brighter and warmer the flatter it is seen; a dark bank
+    float flat_ = 1.0 - clamp(abs(way.y) / t * 5.0, 0.0, 1.0);
+    float run = vNoise(vec2(xz.x * 0.5 + 0.3 * sin(xz.y * 0.4), xz.y * 0.16 + uVistaTime * 0.55));
+    vec3 water = mix(uSkyHigh * 0.9 + uSkyLow * 0.18, uSkyLow * 0.62 + uLandGlow * 0.16, flat_) * (0.72 + 0.5 * run);
+    float edge = smoothstep(1.02, 0.86, brook);
+    c = mix(c * mix(0.45, 1.0, smoothstep(1.0, 1.5, brook)), water, edge);
   }
   c = gHazed(c, way, t, 2600.0);
   c = vFloorBeyond(t, xz, c * airGround(vWorld), 10.0, 2.0);
@@ -541,93 +535,278 @@ void main() {
   gl_FragColor = vec4(c, 1.0);
 }"""
 
-        /**
-         * A flower or a tuft: its card stands on the meadow and turns to the eye, swaying from its foot; larger than life, and
-         * never smaller than a pixel or two. None on the theatre's floor, in the brook, and no flower where the meadow does not bloom.
-         */
-        private val PLANT_VERTEX = """
+        /** A tree's card: its foot on the ground, facing the stage's middle; `vOwn` in shares of its height, y from the foot. */
+        private val TREE_VERTEX = """
 $NOISE_GLSL
 $LAND_GLSL
-uniform float uVistaTime;
 attribute vec4 aPlace;
 varying vec3 vWorld;
 varying vec3 vClipAt;
-varying vec2 vAt;
-varying float vOwn;
-varying float vFlower;
+varying vec2 vOwn;
+// the tree's number, and which way it is turned: flat, since a hash of a number that differs by its last bit is another
+flat varying vec2 vTree;
 void main() {
-  vec2 xz = aPlace.xy;
-  float own = aPlace.z;
-  vOwn = own;
-  vFlower = aPlace.w;
-  vAt = vec2(position.x, position.y * 0.5 + 0.5);
-  float kept = vFlower > 0.5 ? gBloom(xz) * (1.5 * smoothstep(0.35, 0.65, vNoise(xz / 9.0 + 21.0))) : 0.8;
-  float there = step(vHash(xz), kept) * step(2.5, gPast(xz)) * step(1.3, gBrook(xz));
-  float t = length(vec3(xz.x, 0.0, xz.y) - cameraPosition);
-  float high = (vFlower > 0.5 ? 0.50 + 0.45 * own : 0.40 + 0.55 * own) * there;
-  float half_ = max(high * (vFlower > 0.5 ? 0.42 : 0.55), t * 0.0016 * there);
-  vec3 right = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]);
-  vWorld = vec3(xz.x, gGround(xz) + vAt.y * max(high, half_ * 1.6), xz.y);
-  float sway = sin(uVistaTime * 1.1 - xz.x * 0.09 + xz.y * 0.05 + own * 1.5) * (0.6 + 0.4 * sin(uVistaTime * 0.23 - xz.x * 0.03));
-  vWorld += normalize(vec3(right.x, 0.0, right.z)) * (position.x * half_ + 0.13 * high * vAt.y * vAt.y * (sway + 0.6));
+  vec2 at = vec2(position.x * 0.74, position.y * 0.54 + 0.48);
+  vOwn = vec2(at.x * aPlace.w, at.y);
+  vTree = vec2(aPlace.x * 0.37, aPlace.w);
+  vec2 back = normalize(aPlace.xy);
+  vWorld = vec3(aPlace.x, gGround(aPlace.xy) + at.y * aPlace.z, aPlace.y);
+  vWorld.xz += vec2(-back.y, back.x) * at.x * aPlace.z;
   gl_Position = projectionMatrix * viewMatrix * vec4(vWorld, 1.0);
   vClipAt = gl_Position.xyw;
 }"""
 
-        val PLANT_FRAGMENT = """
+        /**
+         * A tree in blossom, drawn as the Ruins' great tree: a leaning trunk, boughs seen between many small ragged masses with sky
+         * in their gaps, the light from one side broken by the same noise. Each its own by its place.
+         */
+        val TREE_FRAGMENT = """
 ${Fence.SUN_GLOW}
 $VISTA_GLSL
 $LIT_GLSL
 ${LandAir.AIR_GLSL}
 varying vec3 vWorld;
 varying vec3 vClipAt;
-varying vec2 vAt;
-varying float vOwn;
-varying float vFlower;
+varying vec2 vOwn;
+flat varying vec2 vTree;
+// how far [p] lies from a limb from [a] to [b], [ra] thick at its foot and [rb] at its end
+float tLimb(vec2 p, vec2 a, vec2 b, float ra, float rb) {
+  vec2 ab = b - a;
+  float h = clamp(dot(p - a, ab) / dot(ab, ab), 0.0, 1.0);
+  return length(p - a - ab * h) - mix(ra, rb, h);
+}
 void main() {
-  vec3 green = mix(vec3(0.05, 0.13, 0.035), vec3(0.20, 0.32, 0.08), vAt.y * vAt.y);
-  vec3 c = green;
-  float k;
-  if (vFlower > 0.5) {
-    // (a stem, and an open blossom of five petals over it, seen a little from above)
-    k = vCover(max(abs(vAt.x) - 0.07, vAt.y - 0.62)) * step(vAt.y, 0.62);
-    vec2 q = vec2(vAt.x, (vAt.y - 0.68) * 3.1);
-    float a = atan(q.y, q.x) + vOwn * 6.0;
-    float head = vCover(length(q) - 0.95 * (0.72 + 0.28 * abs(cos(a * 2.5))));
-    float pick = fract(vOwn * 17.3);
-    vec3 petal = pick < 0.36 ? vec3(0.90, 0.45, 0.50) : (pick < 0.62 ? vec3(1.0, 0.80, 0.70) : vec3(0.76, 0.22, 0.31));
-    petal = pick < 0.84 ? petal : vec3(0.95, 0.70, 0.27);
-    petal = mix(petal * 0.72, petal, smoothstep(-0.5, 0.4, q.y));
-    petal = mix(petal, vec3(0.85, 0.55, 0.15), vCover(length(q) - 0.26));
-    c = mix(c, petal * 1.25, head);
-    k = max(k, head);
-  } else {
-    // (three blades from one foot)
-    float up = vAt.y;
-    float lean = up * up;
-    float w = 0.15 * (1.0 - up);
-    k = vCover(abs(vAt.x + 0.12 + 0.55 * lean) - w);
-    k = max(k, vCover(abs(vAt.x - 0.05 * lean) - w));
-    k = max(k, vCover(max(abs(vAt.x - 0.12 - 0.70 * lean) - w, up - 0.82)));
+  vec2 p = vOwn;
+  float own = vTree.x;
+  // (a turned tree has its wind and its light from the same side as the others)
+  float side = vTree.y;
+  p.x -= side * 0.022 * p.y * p.y * (0.6 + sin(uVistaTime * 0.55 + own) + 0.4 * sin(uVistaTime * 1.3 + own * 2.0));
+  float fine = clamp(1.4 - max(fwidth(p.x), fwidth(p.y)) * 70.0, 0.0, 1.0);
+  vec2 q = p + vec2(0.05 * (vNoise(vec2(p.y * 7.0, own)) - 0.5), 0.0);
+  float limb = tLimb(q, vec2(0.02, -0.04), vec2(-0.03, 0.20), 0.046, 0.030);
+  limb = min(limb, tLimb(q, vec2(-0.03, 0.20), vec2(0.02, 0.38), 0.030, 0.022));
+  limb = min(limb, tLimb(q, vec2(-0.02, 0.26), vec2(-0.18, 0.46), 0.021, 0.013));
+  limb = min(limb, tLimb(q, vec2(-0.18, 0.46), vec2(-0.40, 0.56), 0.013, 0.005));
+  limb = min(limb, tLimb(q, vec2(-0.17, 0.45), vec2(-0.16, 0.74), 0.011, 0.004));
+  limb = min(limb, tLimb(q, vec2(0.02, 0.37), vec2(-0.02, 0.82), 0.018, 0.005));
+  limb = min(limb, tLimb(q, vec2(0.01, 0.34), vec2(0.22, 0.52), 0.020, 0.012));
+  limb = min(limb, tLimb(q, vec2(0.22, 0.52), vec2(0.48, 0.58), 0.012, 0.004));
+  limb = min(limb, tLimb(q, vec2(0.20, 0.50), vec2(0.22, 0.78), 0.011, 0.004));
+  limb = min(limb, tLimb(q, vec2(0.02, 0.03), vec2(0.13, -0.03), 0.024, 0.006));
+  limb = min(limb, tLimb(q, vec2(0.01, 0.03), vec2(-0.10, -0.03), 0.024, 0.006));
+  vec3 cool = gCool(uSkyLow * 0.70 + uSkyHigh * 0.55 + uVistaMist * 0.30);
+  float k = vCover(limb);
+  float bark = smoothstep(0.35, 0.75, vNoise(q * vec2(60.0, 9.0)) - 5.0 * side * q.x * step(q.y, 0.36));
+  vec3 c = mix(vec3(0.13, 0.11, 0.11) * cool, vec3(0.30, 0.19, 0.13) * uLandGlow, 0.8 * bark);
+  // (the blossom's ragged edge, the same for all masses; far off only its coarse half, or it would shimmer)
+  float leaf = 1.1 * vNoise(p * 26.0 + own) + 0.55 - 0.85 + fine * 0.95 * (vNoise(p * 70.0 + 3.0) - 0.5);
+  vec4 crown[${CROWN.size}];
+$CROWN_GLSL
+  for (int i = 0; i < ${CROWN.size}; i++) {
+    float id = float(i);
+    vec2 stir = 0.006 * sin(uVistaTime * vec2(0.71, 0.93) + id * vec2(1.9, 2.7) + own);
+    vec2 moved = 0.07 * (vec2(vHash(vec2(id, own)), vHash(vec2(own, id + 3.0))) - 0.5);
+    vec2 o = (p - crown[i].xy - moved + stir) / crown[i].zw;
+    float cover = vCover((length(o) - 1.12) + leaf * 0.85);
+    float lit = dot(o, vec2(-0.62 * side, 0.70)) + 0.75 * leaf;
+    vec3 petals = vec3(0.86, 0.330, 0.400) * cool * (0.62 + 0.45 * step(-0.35, lit) + 0.35 * step(0.05, lit));
+    petals = mix(petals, vec3(0.46, 0.420, 0.560) * uLandGlow, 0.85 * smoothstep(0.38, 0.58, lit));
+    c = mix(c, petals, cover);
+    k = max(k, cover);
+  }
+#ifdef AIR_SHADE
+  if (k < 0.5) {
+    discard;
+  }
+  gl_FragColor = vec4(dot(vWorld, AIR_TO), 0.0, 0.0, 1.0);
+#else
+  if (k <= 0.0) {
+    discard;
+  }
+  vec3 way = vWorld - cameraPosition;
+  float t = length(way);
+  c = gHazed(c, way, t, 5200.0);
+  gl_FragColor = airOver(vec4(c * k, k), vClipAt, vWorld);
+#endif
+}"""
+
+        /** The strips' corners, their feet on the ground; a strip is higher the farther out, so its blades stay blades. */
+        private val GRASS_VERTEX = """
+$NOISE_GLSL
+$LAND_GLSL
+varying vec3 vWorld;
+varying vec3 vClipAt;
+varying vec2 vStrip;
+flat varying float vFar;
+void main() {
+  // (a strip wanders in and out, or its foot is a line round the stage)
+  float r = position.z * (0.90 + 0.22 * vNoise(vec2(position.x * 14.0, position.z)));
+  float high = 1.45 + 0.013 * position.z;
+  vec2 xz = r * vec2(sin(position.x), -cos(position.x));
+  vStrip = vec2(position.x * position.z, position.y * high);
+  vFar = position.z;
+  vWorld = vec3(xz.x, gGround(xz) - 0.05 + position.y * high, xz.y);
+  gl_Position = projectionMatrix * viewMatrix * vec4(vWorld, 1.0);
+  vClipAt = gl_Position.xyw;
+}"""
+
+        /**
+         * A strip of grass: blades with the light in their tips, in tufts, reeds along the brook; between them small blossoms seen from
+         * the side, in loose groups, each on its stem and of its own height, most in the shade and few in the light.
+         */
+        val GRASS_FRAGMENT = """
+${Fence.SUN_GLOW}
+$VISTA_GLSL
+$LAND_GLSL
+$LIT_GLSL
+${LandAir.AIR_GLSL}
+varying vec3 vWorld;
+varying vec3 vClipAt;
+varying vec2 vStrip;
+// how far out the strip stands, its dice too: flat, since a hash of a number that differs by its last bit is another
+flat varying float vFar;
+float sWind(float x, float seed) {
+  return sin(uVistaTime * 1.1 - x * 0.16 + seed) * (0.6 + 0.4 * sin(uVistaTime * 0.23 - x * 0.03));
+}
+// how much of a pixel [pixel] m wide a shape covers whose edge is [d] m off. Not `vCover`: it asks the pixel beside, and at the
+// border of two blades' places that is another blade's distance, seen as hairs in the air above the grass
+float sCover(float d, float pixel) { return clamp(0.5 - d / pixel, 0.0, 1.0); }
+// blades standing [wide] m apart at [x], [y] m up: how much of the pixel they cover (a tip within its own place)
+float sBlades(float x, float y, float wide, float seed, float tall, float pixel) {
+  float cell = floor(x / wide);
+  float high = tall * (0.40 + 0.60 * vHash(vec2(cell, seed)));
+  float lean = (vHash(vec2(cell, seed + 4.0)) - 0.5) * 0.3 + 0.08 + 0.18 * sWind(x, seed);
+  float mid = (cell + 0.5) * wide + lean * wide * 1.2 * (y / high) * (y / high);
+  return sCover(max(abs(x - mid) - 0.40 * wide * (1.0 - y / high), y - high), pixel);
+}
+void main() {
+  float x = vStrip.x;
+  float y = vStrip.y;
+  float r = vFar;
+  float pixel = fwidth(vStrip.x) + 1e-5;
+  vec2 xz = vWorld.xz;
+  float brook = gBrook(xz);
+  float clump = smoothstep(0.30, 0.75, vNoise(vec2(x * 0.22, r)));
+  float reeds = smoothstep(2.3, 1.35, brook);
+  float tall = (0.10 + 0.85 * clump * (0.6 + 0.4 * vNoise(vec2(x * 1.1, r + 2.0))) + 0.5 * reeds) * (1.0 + 0.009 * r);
+  // (the blossoms stand in the grass, not in the reeds)
+  float grown = tall - 0.5 * reeds * (1.0 + 0.009 * r);
+  tall *= smoothstep(1.02, 1.30, brook) * smoothstep(2.0, 6.0, gPast(xz));
+  if (tall < 0.05) {
+    discard;
+  }
+  float wide = 0.12 + 0.0022 * r;
+  float k = max(sBlades(x, y, wide * 1.5, r, tall, pixel), sBlades(x + 0.07, y, wide, r + 1.0, tall * 0.78, pixel));
+  float up = clamp(y / tall, 0.0, 1.0);
+  vec3 cool = gCool(uSkyLow * 0.70 + uSkyHigh * 0.50 + uVistaMist * 0.20);
+  vec3 c = vec3(0.110, 0.185, 0.080) * cool * (0.55 + 0.8 * up);
+  c += vec3(0.22, 0.25, 0.085) * uLandGlow * 0.60 * up * up * (0.35 + 0.65 * clump);
+  // the blossoms: two rows of places, one head at most in each
+  for (int i = 0; i < 2; i++) {
+    float seed = r + 11.0 + 5.0 * float(i);
+    float place = 0.34 + 0.0055 * r;
+    float cell = floor(x / place + 0.5 * float(i));
+    float own = vHash(vec2(cell, seed));
+    // (whether it blooms there, and how the bank keeps it low, is asked at the place's middle, the same for all of the
+    // blossom: asked at each pixel, the bank smeared a head into a slanted streak over the water)
+    float at = (cell + 0.5 - 0.5 * float(i)) * place;
+    vec2 stand = r * vec2(sin(at / r), -cos(at / r));
+    float bloom = gBloom(stand) * smoothstep(0.30, 0.60, vNoise(vec2(at * 0.13, r * 0.7) + 9.0));
+    float stands = grown * smoothstep(1.02, 1.30, gBrook(stand)) * smoothstep(2.0, 6.0, gPast(stand));
+    float there = step(own, ${FLOWERS.toFixed(2)} * bloom) * step(0.10, stands);
+    float pick = vHash(vec2(cell, seed + 1.0));
+    float size = (0.055 + 0.030 * pick) * (1.0 + 0.016 * r);
+    float high = stands * (0.55 + 0.75 * vHash(vec2(cell, seed + 2.0))) + size;
+    float mid = at + 0.4 * (vHash(vec2(cell, seed + 3.0)) - 0.5) * place;
+    mid += 0.10 * place * sWind(x, seed) * (y / high);
+    float stem = there * sCover(max(abs(x - mid) - 0.010 - 0.0004 * r, y - high), pixel);
+    c = mix(c, vec3(0.09, 0.11, 0.06) * cool, stem * (1.0 - k));
+    // (a cup, open at the top, its rim uneven)
+    vec2 q = vec2(x - mid, y - high) / size;
+    float rim = 0.55 + 0.20 * abs(sin(q.x * 4.0 + pick * 9.0));
+    float head = there * sCover(size * max(length(q * vec2(0.85, 1.0)) - 1.0, q.y - rim), pixel);
+    float light = step(0.62, vHash(vec2(cell, seed + 6.0)));
+    vec3 petal = mix(vec3(0.88, 0.270, 0.350), vec3(1.00, 0.60, 0.62), step(0.60, pick));
+    vec3 lit = petal * (cool * (0.55 + 0.35 * clamp(q.y + 0.5, 0.0, 1.0)) + uLandGlow * 0.62 * light * smoothstep(0.3, -0.5, q.x));
+    c = mix(c, lit, head);
+    k = max(k, max(stem, head));
   }
   if (k <= 0.0) {
     discard;
   }
   vec3 way = vWorld - cameraPosition;
   float t = length(way);
-  c = gLit(c, normalize(vec3(-0.45, 0.85, 0.0)), t) * airGround(vWorld);
+  c *= airGround(vWorld);
   c = gHazed(c, way, t, 2600.0);
   gl_FragColor = airOver(vec4(c * k, k), vClipAt, vWorld);
 }"""
 
         /**
-         * A petal: the wind carries it from the left to the right, rising and sinking, turning
-         * over; it grows out of nothing at one side and is gone at the other. Larger than life, so it is seen.
+         * The dance (the maintainer, 2026-12-31: the petals "should 'dance' in the wind in turbolences and little 'tornados'"; after
+         * gfx-playground, GFX-00065), worked out from the time alone. `dWhirl`: a whirl that rises, wanders with the wind, dies
+         * down and comes again elsewhere; `dWhirled`: a petal in one of the two ribbons round its slim funnel; `dSwept`: the
+         * way of a petal flying past bent round the whirls; `dTumble`: loops, wide in a gust.
+         */
+        private val DANCE_GLSL = """
+struct Whirl { vec2 at; float power; float high; float spin; float seed; };
+Whirl dWhirl(float slot) {
+  float lives = 13.0 + 6.0 * vHash(vec2(slot, 5.0));
+  float t = uVistaTime / lives + vHash(vec2(slot, 6.0)) + slot / $WHIRLS.0;
+  float age = fract(t);
+  vec2 n = vec2(slot * 7.0 + 1.0, mod(floor(t), 997.0));
+  float far = mix(48.0, 150.0, vHash(n));
+  float round_ = mix(-0.55, 0.62, vHash(n + vec2(0.0, 0.31)));
+  Whirl w;
+  w.at = far * vec2(sin(round_), -cos(round_));
+  w.at += vec2(1.6 * age * lives + 2.0 * sin(uVistaTime * 0.45 + far), 2.5 * sin(uVistaTime * 0.31 + far * 2.0));
+  w.power = smoothstep(0.0, 0.22, age) * (1.0 - smoothstep(0.76, 1.0, age));
+  w.high = (0.12 + 0.06 * vHash(n + vec2(0.0, 0.57))) * (far + 45.0);
+  w.spin = vHash(n + vec2(0.0, 0.73)) < 0.5 ? -1.0 : 1.0;
+  w.seed = vHash(n + vec2(0.0, 0.89)) * 6.28;
+  return w;
+}
+// where it is, and how much of it is there
+vec4 dWhirled(vec3 own, float slot) {
+  Whirl w = dWhirl(slot);
+  float up = fract(own.x + uVistaTime * (0.07 + 0.05 * own.y));
+  float loose = 1.0 - w.power;
+  float r = w.high * (0.035 + 0.21 * pow(up, 1.3)) * (0.88 + 0.24 * own.z) * (1.0 + 2.2 * loose);
+  float a = 3.14 * step(0.5, fract(own.y * 37.0)) + (fract(own.z * 53.0) - 0.5) * (0.75 + 5.0 * loose);
+  a += w.seed + w.spin * (uVistaTime * 1.5 + 11.0 * sqrt(up));
+  vec2 sway = w.high * 0.10 * up * vec2(sin(uVistaTime * 0.8 + up * 2.6 + w.seed), cos(uVistaTime * 0.6 + up * 2.1 + w.seed));
+  vec2 p = w.at + sway + r * vec2(cos(a), sin(a));
+  float y = max(0.5 + w.high * up * w.power + 0.4 * sin(uVistaTime * 2.1 + 6.28 * own.z), 0.3);
+  float there = smoothstep(0.0, 0.05, up) * (1.0 - smoothstep(0.8, 1.0, up)) * smoothstep(0.0, 0.35, w.power);
+  return vec4(p.x, gGround(p) + y, p.y, there);
+}
+// (each whirl is asked where the petal would be without any: one after the other they multiplied its speed where two met,
+// and it shot across the picture)
+vec2 dSwept(vec2 p) {
+  vec2 swept = p;
+  for (int i = 0; i < $WHIRLS; i++) {
+    Whirl w = dWhirl(float(i));
+    vec2 d = p - w.at;
+    float a = w.spin * 5.0 * w.power * exp(-dot(d, d) / (w.high * w.high * 0.8));
+    swept += vec2(d.x * cos(a) - d.y * sin(a), d.x * sin(a) + d.y * cos(a)) - d;
+  }
+  return swept;
+}
+vec3 dTumble(vec3 p, vec3 own) {
+  float gust = smoothstep(-0.2, 0.9, sin(p.x * 0.045 - uVistaTime * 0.55 + 2.0 * sin(p.z * 0.025)));
+  float a = uVistaTime * (1.3 + 0.8 * own.z) + 6.28 * fract(own.x * 41.0);
+  float r = (0.7 - 0.014 * p.z) * (0.25 + 1.2 * gust) * (0.5 + fract(own.y * 29.0));
+  return p + r * vec3(1.3 * cos(a) + 0.5 * sin(a * 2.3 + p.z), sin(a) + 0.4 * sin(a * 1.7 + p.x * 0.1), 0.8 * sin(a * 0.7));
+}"""
+
+        /**
+         * A petal: drifting by from the left to the right, looping in the gusts and swept round the whirls, or one of a whirl's own
+         * ([DANCE_GLSL]); it turns over as it flies. Larger than life, so it is seen; never before the fence.
          */
         private val PETAL_VERTEX = """
 $NOISE_GLSL
 $LAND_GLSL
 uniform float uVistaTime;
+$DANCE_GLSL
 attribute vec4 aPlace;
 varying vec3 vWorld;
 varying vec3 vClipAt;
@@ -636,19 +815,29 @@ varying float vOwn;
 void main() {
   float t = uVistaTime;
   float own = aPlace.z * 61.0;
-  float z = -24.0 - 230.0 * aPlace.x * aPlace.x;
-  float reach = 34.0 - 0.85 * z;
-  float way = fract(aPlace.y + t * (2.2 + 2.2 * aPlace.z) / (2.0 * reach));
-  float x = (way * 2.0 - 1.0) * reach;
+  float there = 1.0;
   vOwn = aPlace.z;
   vAt = position.xy;
-  float up = 1.2 + (3.0 - 0.075 * z) * fract(own * 0.37) + (0.8 - 0.004 * z) * sin(t * 0.35 + x * 0.06 + own);
-  vWorld = vec3(x, gGround(vec2(x, z)) + up, z);
+  if (aPlace.w >= 0.0) {
+    vec4 p = dWhirled(aPlace.xyz, aPlace.w);
+    vWorld = p.xyz;
+    there = 0.8 * p.w;
+  } else {
+    float z = -24.0 - 230.0 * aPlace.x * aPlace.x;
+    float reach = 34.0 - 0.85 * z;
+    float way = fract(aPlace.y + t * (2.2 + 2.2 * aPlace.z) / (2.0 * reach));
+    float x = (way * 2.0 - 1.0) * reach;
+    float up = 1.6 + (3.0 - 0.075 * z) * fract(own * 0.37);
+    vec3 p = dTumble(vec3(x, up, z), aPlace.xyz);
+    p.xz = dSwept(p.xz);
+    vWorld = vec3(p.x, gGround(p.xz) + max(p.y, 0.3), p.z);
+    there = smoothstep(0.0, 0.08, way) * smoothstep(1.0, 0.92, way);
+  }
   float far = length(vWorld - cameraPosition);
-  float size = max(0.17 + 0.13 * fract(own * 0.71), far * 0.0016);
-  size *= smoothstep(0.0, 0.08, way) * smoothstep(1.0, 0.92, way) * step(3.0, gPast(vec2(x, z)));
-  float a = own + t * (0.4 + 0.7 * fract(own * 0.53));
-  float turned = 0.35 + 0.65 * abs(cos(t * (0.6 + 0.6 * fract(own * 0.19)) + own));
+  float size = max(0.12 + 0.10 * fract(own * 0.71), far * 0.0013);
+  size *= there * smoothstep(5.0, 11.0, gPast(vWorld.xz));
+  float a = own + t * (0.6 + 1.2 * fract(own * 0.53));
+  float turned = 0.35 + 0.65 * abs(cos(t * (0.8 + fract(own * 0.19)) + own));
   vec2 q = vec2(position.x * 1.35, position.y * 0.8 * turned) * size;
   q = vec2(q.x * cos(a) - q.y * sin(a), q.x * sin(a) + q.y * cos(a));
   vec3 right = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]);
@@ -674,7 +863,7 @@ void main() {
     discard;
   }
   float pick = fract(vOwn * 13.7);
-  vec3 c = pick < 0.4 ? vec3(0.95, 0.66, 0.64) : pick < 0.75 ? vec3(0.88, 0.40, 0.46) : vec3(1.0, 0.85, 0.74);
+  vec3 c = pick < 0.4 ? vec3(0.70, 0.46, 0.46) : pick < 0.75 ? vec3(0.62, 0.30, 0.35) : vec3(0.80, 0.64, 0.58);
   c *= gCool(uSkyLow * 0.8 + uSkyHigh * 0.5 + uVistaMist * 0.4) + uLandGlow * 0.40;
   gl_FragColor = airOver(vec4(c * k, k), vClipAt, vWorld);
 }"""

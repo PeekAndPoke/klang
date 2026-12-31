@@ -74,7 +74,8 @@ class VistaSourceSpec : StringSpec({
     "nor in the programs that read a land's air too" {
         listOf(
             FarScene.FRAGMENT, Woods.CARD_FRAGMENT, Woods.OLD_FRAGMENT, Desert.SAND_FRAGMENT, Desert.FIGURE_FRAGMENT, Desert.STONE_FRAGMENT,
-            Garden.GROUND_FRAGMENT, Garden.PAPER_FRAGMENT, Garden.TEMPLE_FRAGMENT, Garden.CARVED_FRAGMENT, Garden.PLANT_FRAGMENT,
+            Garden.GROUND_FRAGMENT, Garden.PAPER_FRAGMENT, Garden.TEMPLE_FRAGMENT, Garden.CARVED_FRAGMENT,
+            Garden.TREE_FRAGMENT, Garden.GRASS_FRAGMENT,
             Garden.PETAL_FRAGMENT,
             Ruins.HILLS_FRAGMENT, Ruins.STONE_FRAGMENT, Ruins.CARVED_FRAGMENT, Ruins.TREE_FRAGMENT, Ruins.GRASS_FRAGMENT,
             LandAir.PARTS_FRAGMENT,

@@ -22,7 +22,7 @@ class GardenSpec : StringSpec({
     }
 
     "no tree stands before the statue, as seen from the stage" {
-        for (tree in Garden.PAPER_TREES.filter { it.r < Desert.STATUE_R }) {
+        for (tree in Garden.TREES.filter { it.r < Desert.STATUE_R }) {
             // half her width with her hair and dress, and half the tree's, as angles
             val half = atan2(0.5 * Desert.STATUE_HIGH, Desert.STATUE_R) + atan2(0.7 * tree.high, tree.r)
 

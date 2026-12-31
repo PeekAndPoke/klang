@@ -15,21 +15,27 @@ desert behind. The opposite is a blossoming garden where the heroine is a kind w
 - The statue wears a long dress that blows in the wind, in the style of the desert's (the maintainer, GFX-00065).
 - A mother with her child or a young woman: "Both at random choice". One of them all through a show, by its seed.
 - The reduced style of the concepts is liked. Whether the meadow is too busy and whether the brook stays is judged in the
-  show: `Garden.PLANTS`, `Garden.PETALS` and `Garden.BROOK` are one constant each.
+  show: `Garden.FLOWERS`, `Garden.PETALS` and `Garden.BROOK` are one constant each.
+- The maintainer on step 1 (2026-12-31, to Trees-Main-Dev, passed on by it): "The flower petals should "dance" in the wind in
+  turbolences and little "tornados"", and "We have to also make the garden match the realism levels of the other scenes...
+  now it sticks out as unfinished."
 
 ## The work
 
 1. **The Garden** (`?vista=garden`, on the tour after the Desert): done, see `klangviz/ref/scenery.md`. It answers the Desert
    place by place: statue, temple, carved blocks, trees for pyramids, meadow for dunes, petals for sand.
-2. **The land of both**, desert and garden in one, the sand turning into petals and the border moving with the music: later,
+2. **Real as the other lands, and the dance:** done. Trees, grass and meadow made by the Ruins' method instead of flat cuts and
+   open flower faces; two tones and one accent; whirls after gfx-playground's `DANCE`. The statue and the temple stay flat.
+3. **The land of both**, desert and garden in one, the sand turning into petals and the border moving with the music: later,
    not started.
 
-What came over from gfx-playground: the two figures' outlines (`GardenCut`) and the tree's numbers (`BlossomTree`); the
-ground, the flowers and the petals are written anew after its ideas (drifts of blossom in the ground far off, single
-flowers only near by).
+What came over from gfx-playground: the two figures' outlines (`GardenCut`) and the dance of the petals. The rest is written
+anew.
 
 Lessons: with all of the land's blue green in the light, pinks turn grey and stones teal; the garden's things take that
-light with half its colour (`gCool`).
+light with half its colour (`gCool`). A flat motif works only where the land round it has form: flat trees and flowers round a
+flat statue read as unfinished. Flecks laid out in metres lie in stripes when seen flat; by angle and the logarithm of the
+distance they stand up.
 
 ## Acceptance
 
@@ -40,3 +46,10 @@ light with half its colour (`gCool`).
 ## History
 
 - 2026-12-31: created; step 1 built.
+- 2026-12-31: step 2 built. Review round 1 and 2 each found one MAJOR in the grass (hashes of unrounded varyings; hairs from
+  `fwidth` across the blades' places), both fixed. `Ruins.GRASS_FRAGMENT` has the second fault too, much fainter: open.
+- 2026-12-31: the maintainer: "Finish the garden reviews. It is a good visual start". Review round 3 clean; fixed with it: petals
+  that shot across the picture where two whirls met (their turns are added now, not chained), blossoms smeared or cut at the
+  brook. Left: a few heads (some 4 px wide) sliced at the water's edge, the strip wanders and the bank is asked without it.
+- 2026-12-31: the maintainer: "The waving of the cloth in the wind of the big statues could be a bit stronger": her dress swings
+  8 m (it was 5), the warrior's cape 9 (it was 5.5; at 11 it kinked). 15.7 ms a frame (median), 15.4 before, within the noise.

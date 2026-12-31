@@ -15,7 +15,7 @@ need a common naming of the vistas, i always forget what we already have"). In t
 | 3 | **the Dead Woods** | `woods` | `Woods` | the trees in the wind, eyes that blink and change place, light and shadow in the drifting mist |
 | 4 | **the Ruins** | `ruins` | `Ruins` | fireflies, the great tree in the wind, the grass, clouds |
 | 5 | **the Desert** | `desert` | `Desert` | the statue's cloth in the wind, faint streaks of sand, clouds |
-| 6 | **the Garden** | `garden` | `Garden` | her dress and hair in the wind, petals, the flowers near by, the brook, clouds |
+| 6 | **the Garden** | `garden` | `Garden` | her dress and hair in the wind, petals dancing in small whirls, grass and blossoms, the trees, the brook, clouds |
 | 7 | **the Shadow Theatre** | `shadow` | `ShadowTheatre` | cold flames, the crowd's lights, the firs |
 | 8 | **the Spaceship** | `ship` | `Spaceship` | a few vessels far off, very slow, now and then one leaves in a jump (`vJump`), shooting stars, drifting gas, the running lights, the other ship |
 
@@ -97,6 +97,7 @@ Everything the band casts on the back: the ghosts, the band's shade, Sirene's ey
   that stood here before is gone (2026-12-29; it lives in git, KLANG-00529).
 - The forest (`stage/Woods.kt`): before the ranks of cards three old dead trees and a fallen trunk, solid meshes grown by
   `DeadTree` (commonMain, its spec beside it); the great one stands in a clearing no stem of the ranks enters.
+  A tree is a list of branches, each one skin, that begin inside their bearer and join it in a hollow (KLANG-00577).
   The light behind the stage stands in the air in beams, and the trees throw their shadows through it (`stage/LandAir.kt`,
   KLANG-00575).
 - The spaceship (`_vista_spaceship.kt`): the frames are worn metal and belong to the stage; outside a planet of pale gold
@@ -111,8 +112,11 @@ Everything the band casts on the back: the ghosts, the band's shade, Sirene's ey
   known as a pair: a woman where the warrior stands, as tall; his broken temple whole; his sunk blocks level, with
   blossoms carved; blossoming trees where the pyramids are; a meadow for the dunes, petals for the sand. A mother with her child
   or a young woman, by the show's seed (`Garden.isMother`; `&seed=3` the mother, `&seed=1` the young woman). The figure
-  (`GardenCut`, made in gfx-playground, GFX-00065) and the trees (`BlossomTree`) are flat cuts in one shader. Far off the
-  blossom is colour in the ground (`gDrifts`), near by single flowers (`PLANTS`); `BROOK` turns the brook off.
+  (`GardenCut`, made in gfx-playground, GFX-00065) is a flat cut in two tones; the land round it has form, made as the
+  Ruins' is: the trees cards with ragged crowns lit from one side (`TREE_FRAGMENT`), near by strips of grass with small
+  blossoms (`GRASS_FRAGMENT`, how many: `FLOWERS`), farther off tufts and flecks in the ground, laid out by angle and the
+  logarithm of the distance so that they stand up instead of lying in stripes. The petals dance (`DANCE_GLSL`): a few whirls
+  at a time that rise, wander and die down, all from the show's time. `BROOK` turns the brook off.
 - A land's palette (`stage/LandGrade.kt`, 2026-12-29; the rules in `ref/style.md`): the hour's sky is one warm grey for
   all lands. `LandGrade.of(look).of(sky)` makes the land's own of it (`LandSky`): the mist, the low and the high sky on
   the cool side, and the light along the horizon on the warm side (`uLandGlow`), as warm as the hour lets it be; a

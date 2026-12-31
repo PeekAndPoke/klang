@@ -182,6 +182,8 @@ gates the band's shadows), `ref/style.md` (how it is meant to look: the rings, t
 
 ## History
 
+- 2026-12-31: the Dead Woods' old trees grown as one piece: boughs out of the trunk, roots out of the foot (KLANG-00577).
+- 2026-12-31: the Garden made as real as the Ruins (trees, grass, meadow), its petals dance in whirls (KLANG-00576).
 - 2026-12-31: the Garden, the eighth land, the Desert's counterpart (`stage/Garden.kt`, KLANG-00576).
 - 2026-12-31: the Ruins have light in their mist too, with long shadows on the meadow (`AirPlace.RUINS`, KLANG-00575).
 - 2026-12-30: the Desert has light in its dust too; the wood's air is now any land's (`LandAir`, `AirPlace`, KLANG-00575).
