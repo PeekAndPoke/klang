@@ -58,6 +58,8 @@ import kotlin.math.sin
  *   out at its card's corners, not at every pixel (way 4; CARD_VERTEX). The picture is the same to the pixel.
  * - 2026-12-29: the old trees, one draw, made up for by the stems the clearing leaves out: no dearer than before (the
  *   development machine, 1600 by 900, from the front by day).
+ * - 2026-12-31: the old trees grown as one piece (KLANG-00577), some 23,000 triangles, about twice as many, in the picture
+ *   and in the air's shadows: 15.6 ms a frame before and after (the same machine and size, a bench step each).
  * - 2026-12-17, in: the same for a conifer's own numbers (8 of its 26; the rest change from tier to tier).
  */
 internal class Woods(uniforms: Uniforms) : FarLand {
@@ -114,7 +116,11 @@ internal class Woods(uniforms: Uniforms) : FarLand {
     init {
         val geometry = Three.addon.createBufferGeometry()
 
-        geometry.setAttribute("position", Three.addon.createFloat32Attribute(oldTrees().toTypedArray(), 3))
+        val skin = oldTrees()
+
+        geometry.setAttribute("position", Three.addon.createFloat32Attribute(skin.places.toTypedArray(), 3))
+        geometry.setAttribute("aBark", Three.addon.createFloat32Attribute(skin.bark.toTypedArray(), 2))
+        geometry.setAttribute("aLimbOut", Three.addon.createFloat32Attribute(skin.rounds.toTypedArray(), 3))
         old = Three.addon.createMesh(
             geometry,
             farMaterial(uniforms = uniforms, look = look, vertex = OLD_VERTEX, fragment = OLD_FRAGMENT, draw = FarDraw.SOLID),
@@ -218,35 +224,50 @@ internal class Woods(uniforms: Uniforms) : FarLand {
 
         val OLD = listOf(
             Stands(
-                tree = DeadTree.Tree(seed = 11, trunk = 6.4, thick = 2.5, boughs = 5, reach = 11.5, forks = 2, roots = 10, spread = 8.5),
+                tree = DeadTree.Tree(
+                    seed = 11, trunk = 9.5, thick = 2.0, lean = 2.6, boughs = 5, low = 0.52, first = -1.0, reach = 13.0, forks = 2,
+                    roots = 11, spread = 10.5,
+                ),
                 x = 9.0, z = -38.0,
             ),
             Stands(
-                tree = DeadTree.Tree(seed = 4, trunk = 19.0, thick = 2.7, boughs = 3, reach = 7.0, forks = 1, roots = 9, spread = 8.0),
+                tree = DeadTree.Tree(
+                    seed = 4, trunk = 20.0, thick = 2.1, lean = 1.6, boughs = 4, low = 0.62, first = 1.0, reach = 8.5, forks = 1,
+                    roots = 9, spread = 9.5,
+                ),
                 x = -25.5, z = -23.0,
             ),
             Stands(
-                tree = DeadTree.Tree(seed = 9, trunk = 21.0, thick = 2.4, boughs = 3, reach = 7.0, forks = 1, roots = 8, spread = 7.5),
+                tree = DeadTree.Tree(
+                    seed = 9, trunk = 22.0, thick = 1.9, lean = -1.8, boughs = 4, low = 0.58, first = -1.0, reach = 8.5, forks = 1,
+                    roots = 9, spread = 9.0,
+                ),
                 x = 27.5, z = -25.0,
             ),
         )
 
-        /** All old trees' corners where they stand, and the trunk that fell before them, broken in two. */
-        private fun oldTrees(): List<Double> {
-            val corners = ArrayList<Double>()
-
-            for (stands in OLD) {
-                DeadTree.mesh(DeadTree.grow(stands.tree)).forEachIndexed { i, v ->
-                    corners.add(v + (if (i % 3 == 0) stands.x else if (i % 3 == 2) stands.z else 0.0))
-                }
-            }
-
-            fun lies(x0: Double, z0: Double, x1: Double, z1: Double, thick: Double, thin: Double, high: Double) = DeadTree.Limb(
-                from = DeadTree.At(x = x0, y = thick * 0.7 + high, z = z0), to = DeadTree.At(x = x1, y = thin * 0.7, z = z1),
-                thick = thick, thin = thin,
+        /** All old trees' skin where they stand, and the trunk that fell before them, broken in two. */
+        private fun oldTrees(): DeadTree.Skin {
+            fun DeadTree.Branch.movedTo(stands: Stands) = copy(
+                knots = knots.map { it.copy(at = it.at + DeadTree.At(x = stands.x, y = 0.0, z = stands.z)) },
             )
 
-            corners += DeadTree.mesh(
+            fun lies(x0: Double, z0: Double, x1: Double, z1: Double, thick: Double, thin: Double, high: Double): DeadTree.Branch {
+                val from = DeadTree.At(x = x0, y = thick * 0.7 + high, z = z0)
+                val to = DeadTree.At(x = x1, y = thin * 0.7, z = z1)
+
+                return DeadTree.Branch(
+                    knots = List(LOG_PIECES + 1) { i ->
+                        val t = i.toDouble() / LOG_PIECES
+
+                        DeadTree.Knot(at = from + (to - from) * t, thick = thick + (thin - thick) * t)
+                    },
+                    sides = 11, snapped = true,
+                )
+            }
+
+            val trees = OLD.map { stands -> DeadTree.mesh(DeadTree.grow(stands.tree).map { it.movedTo(stands) }) }
+            val logs = DeadTree.mesh(
                 listOf(
                     lies(x0 = -19.0, z0 = -20.0, x1 = -12.6, z1 = -18.6, thick = 1.05, thin = 0.9, high = 0.5),
                     lies(x0 = -12.2, z0 = -18.9, x1 = -5.5, z1 = -20.6, thick = 0.85, thin = 0.5, high = 0.1),
@@ -255,8 +276,15 @@ internal class Woods(uniforms: Uniforms) : FarLand {
                 ),
             )
 
-            return corners
+            val all = trees + logs
+
+            return DeadTree.Skin(
+                places = all.flatMap { it.places }, bark = all.flatMap { it.bark }, rounds = all.flatMap { it.rounds },
+            )
         }
+
+        /** The pieces a fallen trunk is made of. */
+        private const val LOG_PIECES = 4
 
         /** How far round from straight behind the stage the stems stand, in radians: on the plateau, and beyond it. */
         const val STEMS_INSIDE = 1.1
@@ -379,7 +407,7 @@ internal class Woods(uniforms: Uniforms) : FarLand {
         const val FIR_WIND = 0.075
         const val OLD_WIND = 1.5
 
-        /** How high the old trees' crowns reach, in metres: their lean grows up to here. */
+        /** How high the great old tree's crown reaches, in metres: the old trees' lean grows up to a little above it. */
         private const val OLD_HIGH = 24.0
 
         /** How far a pair of eyes' card reaches to either side of its middle, and up and down, in metres. */
@@ -568,6 +596,10 @@ void main() {
         /** The old trees' corners: the crowns lean in the wind, the trunks and the roots stand. */
         private val OLD_VERTEX = """
 uniform float uVistaTime;
+attribute vec2 aBark;
+attribute vec3 aLimbOut;
+varying vec2 vBark;
+varying vec3 vLimbOut;
 varying vec3 vWorld;
 varying vec3 vClipAt;
 ${Around.WIND_GLSL}
@@ -577,6 +609,8 @@ void main() {
   p.x += ${OLD_WIND.toFixed(2)} * windSway(p.x, up, uVistaTime, 0.6);
   p.y += ${(OLD_WIND * 0.35).toFixed(2)} * windSway(p.x * 2.0, up, uVistaTime, 2.9);
   vWorld = p;
+  vBark = aBark;
+  vLimbOut = aLimbOut;
   gl_Position = projectionMatrix * viewMatrix * vec4(vWorld, 1.0);
   vClipAt = gl_Position.xyw;
 }"""
@@ -590,17 +624,26 @@ ${Fence.SUN_GLOW}
 $VISTA_GLSL
 ${LandAir.AIR_GLSL}
 $LAND_LIT_GLSL
+varying vec2 vBark;
+varying vec3 vLimbOut;
 varying vec3 vWorld;
 varying vec3 vClipAt;
 void main() {
-  vec3 n = normalize(cross(dFdx(vWorld), dFdy(vWorld)));
+  vec3 dx = dFdx(vWorld);
+  vec3 dy = dFdy(vWorld);
+  vec3 n = normalize(cross(dx, dy));
   if (dot(n, cameraPosition - vWorld) < 0.0) {
     n = -n;
   }
-  vec2 face = vec2(vWorld.x + 0.6 * vWorld.z, vWorld.y);
-  vec2 bark = vHewn(face * vec2(2.6, 0.32)) + 0.6 * vHewn(face * vec2(6.5, 0.9) + 7.0);
-  n = normalize(n + vec3(0.30 * bark.x, 0.12 * bark.y, 0.0));
-  vec3 wood = vec3(0.27, 0.19, 0.145) * (1.0 + 0.30 * bark.x) * (0.75 + 0.5 * vNoise(face * vec2(0.9, 0.25)));
+  // hewn in planes, but round as a whole: half the light goes by the face, half by the branch (by the face alone the light
+  // stopped at some faces and not at their neighbours, a chequered trunk)
+  n = normalize(n + 1.1 * vLimbOut);
+  // the way round the branch at this pixel: where the bark's way along it stands still
+  vec3 round_ = dx * dFdy(vBark.y) - dy * dFdx(vBark.y);
+  round_ /= max(length(round_), 1e-6);
+  vec2 bark = vHewn(vBark * vec2(2.6, 0.32)) + 0.6 * vHewn(vBark * vec2(6.5, 0.9) + 7.0);
+  n = normalize(n + 0.32 * bark.x * round_ + vec3(0.0, 0.10 * bark.y, 0.0));
+  vec3 wood = vec3(0.27, 0.19, 0.145) * (1.0 + 0.30 * bark.x) * (0.75 + 0.5 * vNoise(vBark * vec2(0.9, 0.25)));
   float moss = smoothstep(0.25, 0.8, n.y) + 0.9 * exp(-max(vWorld.y, 0.0) * 0.55);
   moss *= smoothstep(0.35, 0.65, vNoise(vWorld.xz * 0.8 + vWorld.y * 0.35));
   wood = mix(wood, vec3(0.16, 0.16, 0.055), clamp(moss, 0.0, 1.0) * 0.8);
