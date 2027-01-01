@@ -90,7 +90,7 @@ let glassGrit  = makeGlass(pickupGrit)
 let morseKey = (() => {
   return Ign.square()
     .crush(5)
-    .highpass(1000)
+    .highpass(300)
     .bandpass(2000, 7.0)
     .lowpass(3500)
     .adsr(0.03, 0.09, 0.2, 0.25)
@@ -317,7 +317,7 @@ let glass = x => x
   .apply(
     clean => clean.sound(glassClean).adsrOff(),
     grit => grit.sound(glassGrit).adsrOff()
-      .ignp("bits", "1.9".add(berlin.range(-1, 1).mul(0.75).slow(4)))
+      .ignp("bits", "1.8".add(berlin.range(-1, 1).mul(0.75).slow(4)))
       .gain(saw.range(0.2, 1.0).slow(64).pow(1.1).mul(1.2))
       .vibrato(rate = "0.51".add(perlin.div(20)), semitones = 0.06)
       .pan(saw.range(0.5, 0.1).slow(64)).superimpose(pan(saw.range(0.5, 0.9).slow(64)))
@@ -386,7 +386,7 @@ export arp = n(arp_pat)
 export morse = n("0").morse("Schön ist es auf der Welt zu sein!")
   .scale("C5:major").scaleTranspose("0 -2 2 2".slow(32))
   .sound(morseKey).adsrOff().analog(2)
-  .gain(0.39).clip(0.35).pan(berlin.slow(2))
+  .gain(0.45).clip(0.50).pan(berlin.slow(2))
   .cylinder(1).body(material = "membrane").tag("morse")
 
 // Bass line  -------------------------------------------------------------------------------------------------------------
@@ -458,10 +458,10 @@ let bassRush = stack(
 )
 
 export bass = stack(bassStory, bassRush)
-  .sound(bassCrack)
+  .sound(bassCrack).ignp("sub", 0.9)
   .adsr(0.003, 5.00, 0.00, 0.015).clip(0.80).hpf(35)
-  .gain(0.19).pan(0.5)
-  .cylinder(4).duck(8, 0.3, 0.08).tag("bass")        // makes way for the kick (cylinder 8)
+  .gain(0.20).pan(0.5)
+  .cylinder(4).duck(8, 0.3, 0.06).tag("bass")        // makes way for the kick (cylinder 8)
 
 // Drums  -----------------------------------------------------------------------------------------------------------------
 
@@ -557,16 +557,16 @@ export song = stack(
   shore
   , // Master
   master(Katalyst(k => k
-    .reverb(0.10, 9, 6500)
     .mul(0.80)
     .oversampleAtLeast(8, r => r
       .bands(b => b
-        .band(low => low.mul(1.00)).cut(150)
-        .band(mid => mid.distort(0.15, "soft").mul(0.90)).cut(5000)
-        .band(low => low.mul(1.00).reverb(0.2, 0.8))
+        .band(low => low.mul(1.00).shape("soft")).cut(600)
+        .band(mid => mid.distort(0.08, "hard").mul(0.90)).cut(5000)
+        .band(hi => hi.mul(1.00).shape("soft"))
       ) // the glue on the mids only: the kick and the hats stay clean
     )
-    .mul(3.5)
+    .reverb(wet = 0.20, size = 9.5, lowpass = 10000)
+    .mul(3.8)
     .limiter(threshold = -3.0, ratio = 20.0, knee = 2.0, attack = 0.005, release = 0.10, lookahead = 0.005)
   ))
 )

@@ -35,7 +35,7 @@ import * from "sprudel"
 
 let feel      =  10        // analog drift of the guitars, as in Der Schmetterling
 let drunk     =   1        // two guitarists, sober this time, mostly
-let snareHz   = 262        // where does the snare sit? c4, the key (400 with the snare before it, 2026-12-30)
+let snareHz   = 282        // where does the snare sit? c4, the key (400 with the snare before it, 2026-12-30)
 let kickLevel = 2.6        // how loud is the kick?
 let snareMetal = 0.95     // how much "peng" does the snare have? 0 is none
 let songScale = "c3:minor" // which scale to play the song in
@@ -55,8 +55,8 @@ let pickupSingle = Ign.fn(x => x
 
 // Humbucker at the bridge: a lower, broader resonance, fat and dark, hot output that pushes the amp harder.
 let pickupHumbucker = Ign.fn(x => x
-  .lowpass(3500, 1.40)                              // the peak, low and wide
-  .mul(1.2))                                       // hot output
+  .lowpass(3300, 1.50)                              // the peak, low and wide
+  .mul(1.0))                                       // hot output
 
 // Humbucker at the neck: darker still, and the neck position cancels the 4th harmonic (the hollow, woody tell).
 let pickupNeck = Ign.fn(x => x
@@ -73,10 +73,10 @@ let pedalStock = Kat.fn(x => x)
 let pedalScreamer = Kat.fn(x => x.parallel(
     clean => clean,
     dirt => dirt
-      .highpass(420)
-      .distort(0.25, "soft")
+      .highpass(200)
+      .distort(0.15, "hard")
       // .lowpass(4000, 1.0) // the tone knob, half way
-      .mul(0.55)  // the clipper only ever sees the mids, the clean bass carries, both aligned
+      .mul(0.65)  // the clipper only ever sees the mids, the clean bass carries, both aligned
   )
   .mul(0.55))                                       // level
 
@@ -116,8 +116,8 @@ let preampCrunch = Kat.fn(x => x
 let preampHighGain = Kat.fn(x => x
   .mul(0.9)
   .highpass(80)                                    // tight: no bass into the gain stages
-  .distort(0.15, "tube").highpass(80)
-  .distort(0.15, "softsat").highpass(80)
+  .distort(0.30, "tube").highpass(80)
+  .distort(0.10, "soft").highpass(80)
   .distort(0.45, "hard")
   .mul(0.80))                                      // volume
 
@@ -147,13 +147,13 @@ let cabStock = Kat.fn(x => x.lowpass(5000).lowpass(5000))
 let cab4x12 = Kat.fn(x => x
   .eq(e => e
     .band(freq =  120, q = 0.7, db =   3.00)        // thump: closed-back box resonance
-    .band(freq =  320, q = 0.7, db =   2.70)        // roar:  low mids
-    .band(freq =  700, q = 0.7, db =   2.00)        // roar:  low mids
-    .band(freq = 1000, q = 0.7, db =  -1.50)        // roar:  low mids
-    .band(freq = 2700, q = 1.0, db =   3.30)        // bark:  the upper-mid speaker peak
+    .band(freq =  320, q = 0.7, db =   2.80)        // roar:  low mids
+    .band(freq =  800, q = 0.7, db =   2.30)        // roar:  low mids
+    .band(freq = 1000, q = 0.7, db =  -1.00)        // roar:  low mids
+    .band(freq = 2700, q = 1.0, db =   3.10)        // bark:  the upper-mid speaker peak
   )
   .lowpass(5000, 0.707, x => x.passes(2))          // the wall: 36 dB/oct, the fizz is gone
-  .highpass(105, 0.707, x => x.passes(1))
+  .highpass(100, 0.707, x => x.passes(1))
 )
 
 // 1x12 open back: the open back cancels the bass, the top chimes and rolls off late and soft.
@@ -246,7 +246,7 @@ let bassCrack = (() => {
 
   // Harmonics: sine partials at 2f .. 6f, gain 1/n, the fundamental left to the sub above. On the
   // low E that is 82 to 328 Hz, the band a small speaker can play and the ear folds back into 41 Hz.
-  let harmonics = Ign.sine(x => x.harmonics(6, 1.05).fundamental(0).analog(pAnalog).analogSpread(0.05)).mul(pHarm)
+  let harmonics = Ign.sine(x => x.harmonics(8, 0.90).fundamental(0).analog(pAnalog).analogSpread(0.05)).mul(pHarm)
 
   // the pluck: the string's upper partials, bright at the hit and gone in 60 ms (a saw, its low end left to the above)
   let pluck = Ign.saw(x => x.analog(pAnalog)).highpass(400).lowpass(3000, 0.8).adsr(0.001, 0.06, 0.0, 0.02).mul(0.6)
@@ -370,7 +370,7 @@ let metalSnare = (() => {
 let cleanStages  = Kat.fn(x => x.serial(pedalStock, preampClean, powerStock, cab1x12))
 let brightStages = Kat.fn(x => x.serial(pedalBoost, preampCrunch, powerPushPull, cab4x12))
 let deepStages   = Kat.fn(x => x.serial(pedalStock, preampClean, powerClassA, cab4x12))
-let heavyStages  = Kat.fn(x => x.serial(pedalScreamer, preampHighGain, powerPushPull, cab4x12))
+let heavyStages  = Kat.fn(x => x.serial(pedalScreamer, preampHighGain, powerStock, cab4x12))
 
 // A line's own low cut and top cut, behind its amp. They were the voice's hpf and lpf after the rig per note; on the
 // voice now they would filter what goes INTO the amp. Slots, because the parts move them: katp("amp.hp", ...) and
@@ -535,7 +535,7 @@ export sing = notes => n(notes.add(7))
 export soar = notes => n(notes.add(14))
   .sound(bright).adsrOff().unison(voices = 7, spread = 0.06)
   .ignp("decay", 3.0).clip(1.0)
-  .pregain(0.8).gain(0.5).pan(0.5)
+  .pregain(0.85).gain(0.5).pan(0.5)
   .apply(soarBus).tag("soar")
 
 // Swell: volume-knob swells, the thing inside stretching. Doubled on the left, a little late.
@@ -619,8 +619,8 @@ export kick = pat => sound("bd").struct(pat)
 export snare = pat => sound(pat)
   .sound(metalSnare).adsrOff().freq(snareHz)
   .gain(0.50).pan(0.575)
-  .lpf(freq = "13000".add(saw(0, 1200).slow(12)), q = 0.5)
-  .delay(0.33, pure(4/65).div(cps), 0.85, 24) // Snare needs it own cylinder for the dalay!
+  .lpf(freq = "13500".add(saw(0, 1200).slow(12)), q = 0.5)
+  .delay(0.35, pure(4/65).div(cps), 0.75, 24) // Snare needs it own cylinder for the dalay!
   .cylinder(12).apply(drumRoom).late(perlin(0.001, 0.0015)).tag("snare")
 
 export hats = pat => sound(pat)
@@ -632,10 +632,10 @@ export hats = pat => sound(pat)
 // Bass: the Schmetterling's bass guitar, on every kick, on the chord's root two octaves down.
 export bassGuitar = (roots, pat) => n(roots.add(-14)).struct(pat)
   .sound(bassCrack).velocity("0.98 0.94 0.96 0.94")
-  .ignp("sub", 0.95).ignp("harmonics", 1.00)
-  .adsr(0.003, 8.00, 0.0, 0.040).hpf(30)
+  .ignp("sub", 0.80).ignp("harmonics", 1.00)
+  .adsr(0.003, 7.00, 0.0, 0.040).hpf(30)
   .clip(0.90).gain(0.70)
-  .cylinder(15).duck(11, 0.3, 0.08).tag("bass")    // makes way for the kick (cylinder 11)
+  .cylinder(15).duck(11, 0.2, 0.06).tag("bass")    // makes way for the kick (cylinder 11)
 
 // Every line carries a tag with its own name (spin, sing, soar, swell, beat, chug, wings, strike, chime, strum, kick,
 // snare, hats, bass): the band of the live act reads the song by them and plays what it hears (who plays which is the
@@ -702,7 +702,7 @@ let breakingOpen = stack(
 // The melody steps aside and the cocoon's own thread unravels over the heavy wall: the arpeggio an octave up, leading,
 // in the centre between the wings.
 let unravelling = stack(
-  spin(cocoonArp.add(7)).ply(2).katp("gain.gain", 0.40 * spinTrim).pregain(1.5).gain(0.7).hpf(500, 0.7).superimpose(
+  spin(cocoonArp.add(7)).ply(2).katp("gain.gain", 0.40 * spinTrim).pregain(1.5).gain(0.8).hpf(600, 0.7).superimpose(
     pan(0.25).transpose(12),
     pan(0.75).transpose(12),
   ),
@@ -777,16 +777,16 @@ let heavyDrums = arrange(
 
 export song = stack(
   arrange(
-    [8, spinning],
-    [4, answering],
-    [4, quickening],
-    [4, stretching],
-    [4, holdingBreath],
+    // [8, spinning],
+    // [4, answering],
+    // [4, quickening],
+    // [4, stretching],
+    // [4, holdingBreath],
     [12, heavyBlock],
     [12, stack(heavyBlock, heavyDrums)],
-    [12, flyingOff],
-    [4, lastChord],
-    [2, silence]
+    // [12, flyingOff],
+    // [4, lastChord],
+    // [2, silence]
   )
     .scale(songScale)
     .analog(feel)
@@ -796,19 +796,19 @@ export song = stack(
     .pan(sine(-0.7, 0.7).slow(6)).legato(2)
     .bpf(perlin(1400, 1800).slow(17.sqrt()), 0.7)
     .apply(drumRoom)
- 
+
   ,
   master(Katalyst(k => k
-    .reverb(0.10, 7.5, 8500)
-    .mul(0.30) // the "saturation" knob
+    .mul(0.50) // the "saturation" knob: as hard as in Der Schmetterling (0.85 there, this mix arrives 5.5 dB hotter)
     .oversampleAtLeast(8, r => r
       .bands(b => b
-        .band(low => low.mul(1.00)).cut(120)
-        .band(mid => mid.distort(0.10, "soft").mul(0.92)).cut(5000)
-        .band(low => low.mul(1.00))
+        .band(low => low.mul(1.00).shape("soft")).cut(600)
+        .band(mid => mid.distort(0.08, "hard").mul(0.90)).cut(5000)
+        .band(hi => hi.mul(1.00).shape("soft"))
       ) // the glue on the mids only: the kick and the hats stay clean
     )
-    .mul(4.80)
+    .reverb(wet = 0.20, size = 7, lowpass = 10000)
+    .mul(3.60) // level: as loud as with the master before it (2027-01-01)
     .limiter(threshold = -3.0, ratio = 20.0, knee = 2.0, attack = 0.005 , release = 0.10, lookahead = 0.005)
   ))
 )
