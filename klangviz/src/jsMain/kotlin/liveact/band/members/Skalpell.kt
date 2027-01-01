@@ -39,7 +39,9 @@ val SKALPELL: Member = Member(
             parts = Traits.Parts(head = 0.9, trunk = 1.5, knees = 0.7, sway = 1.2),
         ),
     ),
-    bearing = Bearing(lean = -0.05, bang = 0.14, bounce = 0.025),
+    // [bang]: about two thirds of what it was (the maintainer, 2027-01-01, of the guitar players' nods: "too strong... not in
+    // frequency but amplitude")
+    bearing = Bearing(lean = -0.05, bang = 0.09, bounce = 0.025),
     // he answers a look. Where his part pauses: he tunes up now and then (a chance every 15 s, half of them taken,
     // held three and a half to five seconds) and shakes out his fretting hand (every 9 s, half, two to three seconds)
     skills = listOf(

@@ -52,3 +52,7 @@ neck; Wucht's bow at rest comes in at once; the heads' slow wander may halve at 
   out (18 in a hundred, often two in a row) and Klaue's fits (0.3 between them). Now none is left out, a faint one is 0.6
   (`Traits.faint`), Klaue's calm is 0.7, a passage's deeper nods wear off over three bars: no such bar left. The hunch is 0.6 of
   what it was, the look at the hand goes 0.65 of the way (it was 0.9) and comes about a third less often.
+- 2027-01-01: the maintainer: "The nods of the guitar players are too strong... not in frequency but amplitude". Worked out from the
+  recording, the head's own turn at a typical nod had gone from about 5 to 15 degrees (Klaue, up to 33) and from 5 to 9 (Skalpell) since
+  this ticket began. `Bearing.bang` down: Klaue 0.24 to 0.12, Skalpell 0.14 to 0.09; typical nods now 8 and 6 degrees, the deepest 16 and
+  10. When and how evenly they nod is untouched. Beben (about 2 degrees) stays.

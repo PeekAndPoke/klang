@@ -186,6 +186,7 @@ gates the band's shadows), `ref/style.md` (how it is meant to look: the rings, t
 
 ## History
 
+- 2027-01-01: the two guitar players nod less deep, not less often (`Bearing.bang`, KLANG-00579).
 - 2026-12-31: her dress and hair blow as cloth and sink when the wind drops (KLANG-00576); the nods no longer break off, the hunch and the
   look at the hand milder (KLANG-00579); no caravan for now.
 - 2026-12-31: everything before the show in small pieces with one progress bar (KLANG-00580): `GettingReady`, `Breath`, `Rehearsal`;

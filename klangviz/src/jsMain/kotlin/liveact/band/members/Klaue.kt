@@ -43,7 +43,9 @@ val KLAUE: Member = Member(
         ),
     ),
     // he dances from one leg to the other (the maintainer, 2026-11-17)
-    bearing = Bearing(lean = 0.10, bang = 0.24, bounce = 0.028, step = 0.6),
+    // [bang]: about half of what it was (the maintainer, 2027-01-01, of the guitar players' nods: "too strong... not in
+    // frequency but amplitude")
+    bearing = Bearing(lean = 0.10, bang = 0.12, bounce = 0.028, step = 0.6),
     // left-handed: he strums with his left hand, the neck of his guitar to his right (the maintainer, 2026-11-21: "Can
     // we make the manager left-handed?")
     hand = Side.L,
