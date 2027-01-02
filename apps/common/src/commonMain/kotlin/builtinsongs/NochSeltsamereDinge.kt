@@ -386,7 +386,7 @@ export arp = n(arp_pat)
 export morse = n("0").morse("Schön ist es auf der Welt zu sein!")
   .scale("C5:major").scaleTranspose("0 -2 2 2".slow(32))
   .sound(morseKey).adsrOff().analog(2)
-  .gain(0.45).clip(0.50).pan(berlin.slow(2))
+  .gain(0.47).clip(0.50).pan(berlin.slow(2))
   .cylinder(1).body(material = "membrane").tag("morse")
 
 // Bass line  -------------------------------------------------------------------------------------------------------------
@@ -517,7 +517,11 @@ export midtom = stack(
 // Claps  -----------------------------------------------------------------------------------------------------------------
 
 export claps = sound("cp ~ cp ~ ~ cp cp ~  cp ~ ~ ~ cp cp ~ ~").slow(4).cylinder(0).gain(0.17).legato(2.0)
-  .bpf(sine.range(2000, 2200).fast(3.14)).hpf(600)
+  .hpf(600)
+  .apply(
+    pan(0.0).bpf(sine.range(2000, 2200).fast(2.71)),
+    pan(1.0).bpf(sine.range(2000, 2200).fast(3.14)),
+  )
   .tag("claps")
 
 // Shore  -----------------------------------------------------------------------------------------------------------------
