@@ -485,6 +485,39 @@ class Notstrom private constructor(
      */
     val settled: Boolean get() = leaving.isEmpty() && arriving.isEmpty() && eased == null && turned.isEmpty()
 
+    /** What is drawn of [player]'s hands; null before they were first placed. */
+    internal fun handsOf(player: Player): Object3D? = hands.getValue(player).drawn
+
+    /**
+     * Everything in the scene that is [player]'s: the figure, its hands (once they are placed, [placeHands]), the
+     * instrument and what it is played with, the snakes of her shadow. For showing one member alone.
+     */
+    internal fun belongingsOf(player: Player): List<Object3D> {
+        val things = mutableListOf(rig(player).root)
+
+        handsOf(player)?.let { things.add(it) }
+        snakes.filter { it.rig === rig(player) }.forEach { things.addAll(it.drawn) }
+        strings.filter { it.first == player }.forEach { (_, strung) -> things.add(strung.instrument.group) }
+
+        if (cast.drums.player == player) {
+            things.add(drummer.kit.group)
+            things.addAll(drummer.kit.sticks.values)
+        }
+
+        if (cast.marimba?.player == player) {
+            marimba?.marimba?.let { bars ->
+                things.add(bars.group)
+                things.addAll(bars.mallets.values.flatten())
+            }
+        }
+
+        if (cast.trumpet?.player == player) {
+            frontwoman?.trumpet?.let { things.add(it.group) }
+        }
+
+        return things
+    }
+
     /**
      * The band leaves the scene (the live act is unmounted): the instruments that go or come just now get their
      * own materials back, so that freeing the scene frees those and not only the copies they wear ([Veil]).

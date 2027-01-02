@@ -66,14 +66,20 @@ class Mover(private val show: Show, private val seed: Double, val traits: Traits
     /**
      * One beat's nod at [beat]: round on both sides, down a little faster than up. The [livelier] the playing, the more the
      * lesser beats count too, so a fast run is nodded on every beat.
+     *
+     * Where the beat is quicker than [QUICK] the bar's second and fourth have half the nod of the beat before, however lively the
+     * playing: full nods that quick make the figures look small, and none there at all looks like half the song's tempo (the
+     * maintainer, 2027-01-01).
      */
     private fun one(index: Int, beat: Double, livelier: Double): Double {
         val c = traits
         val mine = show.own(index, seed)
 
         val full = if (show.own(index, seed + 7) < c.faint) FAINT else 1.0
-        val counts = c.beats[((index % 4) + 4) % 4]
-        val weight = (counts + (1 - counts) * EVERY_BEAT * livelier) * (1 - c.chance * 0.6 + c.chance * 1.2 * mine)
+        val between = show.bpm > QUICK && index.mod(2) == 1
+        val counts = c.beats[(if (between) index - 1 else index).mod(4)]
+        val share = if (between) IN_BETWEEN else 1.0
+        val weight = share * (counts + (1 - counts) * EVERY_BEAT * livelier) * (1 - c.chance * 0.6 + c.chance * 1.2 * mine)
         val phase = beat - index - c.lag - (show.own(index, seed + 3) - 0.5) * 0.12 * c.chance
 
         return full * weight * exp(-(phase * phase) / (if (phase < 0) 0.030 else 0.110))
@@ -151,6 +157,10 @@ class Mover(private val show: Show, private val seed: Double, val traits: Traits
         const val NOD_LEAST = 0.65
         const val NOD_LIVELY = 0.85
         const val NOD_FRESH = 0.3
+
+        /** Above this pace, in beats a minute, the nods between the strong beats are only [IN_BETWEEN] as deep. */
+        const val QUICK = 100.0
+        const val IN_BETWEEN = 0.5
 
         /** How deep a faint nod is beside a full one. */
         const val FAINT = 0.6

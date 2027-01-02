@@ -64,3 +64,7 @@ distance they stand up.
 - 2026-12-31: the maintainer: "The hair is somehow too horizontal", then: "the wind blows the hair fully horizontally all the time... It
   never falls". The wind comes and goes now, some 13 s from gust to gust: at a lull her hair, the shawl and the hair knot sink in a bow
   from where they are held and hang, a gust lifts them; the dress slackens with it (`Garden.Streams`, `BENT_*`, `HANGS`).
+- 2027-01-01: the maintainer: "the hair of the woman works the other way around. The hair should hang on top first and be waved at the
+  ends first", and of the old cut bent down: "the hair still does not hang from the head". In the cut it streamed level. Now what hangs
+  (her hair, the mother's shawl and the tail of her hair) is drawn in cuts of its own as it hangs in still air (`GardenCut`), and the
+  wind turns it out of the upright, the more the lower (`Garden.Hangs`).

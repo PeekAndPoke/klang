@@ -6,6 +6,7 @@
 package io.peekandpoke.klang.viz.liveact.stage
 
 import io.peekandpoke.klang.viz.liveact.Three
+import io.peekandpoke.klang.viz.liveact.glsl
 import io.peekandpoke.klang.viz.liveact.hash01
 import io.peekandpoke.klang.viz.liveact.smooth
 import io.peekandpoke.klang.viz.liveact.toFixed
@@ -193,32 +194,32 @@ internal class Garden(uniforms: Uniforms, seed: Int) : FarLand {
         private const val GROUND_ROUND = 512
 
         /**
-         * How far the wind swings her dress at its hem, her long hair and shawl at their ends, and the knot of the mother's
-         * hair, in metres; and the longest edge of her cut's triangles (thousandths of her height): only corners move, so
-         * with fewer her cloth is a board. The maintainer, 2026-12-31: "The hair and the dress of the woman is still too static."
+         * How far the wind swings her dress at its hem, in metres; and the longest edge of her cut's triangles (thousandths of
+         * her height): only corners move, so with fewer her cloth is a board. The maintainer, 2026-12-31: "The hair and the
+         * dress of the woman is still too static."
          */
         private const val CLOTH_SWING = 12.0
-        private const val HAIR_SWING = 10.0
-        private const val KNOT_SWING = 4.0
         private const val CLOTH_EDGE = 40.0
 
         /**
-         * What streams out from her head and shoulders, in thousandths of her height: it is held at ([rootX], [rootY]) and [long];
-         * [limp] is how far it falls when the wind drops, 1 as far as her long hair.
+         * A cut that hangs in the wind ([cut], and [lit] its planes that catch the light), drawn as it hangs in still air:
+         * held at ([rootX], [rootY]), [long] down from there, in thousandths of her height. What is above its root stands still.
          */
-        private class Streams(val rootX: Double, val rootY: Double, val long: Double, val limp: Double)
+        private class Hangs(val cut: List<String>, val lit: List<String>, val rootX: Double, val rootY: Double, val long: Double)
 
-        private val HAIR = Streams(rootX = 130.0, rootY = 920.0, long = 270.0, limp = 1.0)
-        private val SHAWL = Streams(rootX = 130.0, rootY = 790.0, long = 218.0, limp = 0.75)
-        private val KNOT = Streams(rootX = 20.0, rootY = 945.0, long = 70.0, limp = 0.6)
+        private val HAIR = Hangs(
+            cut = GardenCut.YOUNG_HAIR, lit = GardenCut.YOUNG_HAIR_LIT, rootX = 85.0, rootY = 925.0, long = 325.0,
+        )
+        private val SHAWL = Hangs(cut = GardenCut.SHAWL, lit = GardenCut.SHAWL_LIT, rootX = 85.0, rootY = 790.0, long = 250.0)
+        private val TAIL = Hangs(cut = GardenCut.TAIL, lit = emptyList(), rootX = 0.0, rootY = 930.0, long = 110.0)
 
         /**
-         * How far her hair is bent down from level over its length, in radians: in the strongest gust, and as the wind drops; and
-         * where the bend ends, since from there on it hangs straight.
+         * How far the wind lifts the ends of what hangs, as it drops and in the strongest gust, in radians out of the upright; and
+         * the bits the way down is added up in.
          */
-        private const val BENT_GUST = 0.25
-        private const val BENT_LULL = 2.6
-        private const val HANGS = 1.45
+        private const val LIFT_LULL = 0.06
+        private const val LIFT_GUST = 1.11
+        private const val BITS = 12
 
         /**
          * The trees, far to near. The last stands on a knoll of its own ([KNOLL]), the first thing behind the fence. Two at her side; two
@@ -265,44 +266,41 @@ internal class Garden(uniforms: Uniforms, seed: Int) : FarLand {
             val position = ArrayList<Double>()
             val winds = ArrayList<Double>()
             val color = ArrayList<Double>()
-            val whole = if (mother) GardenCut.MOTHER else GardenCut.YOUNG
-            val lit = if (mother) GardenCut.MOTHER_LIT else GardenCut.YOUNG_LIT
             val metres = TwinPlace.STATUE_HIGH / 1000
 
-            // her cloth and her hair are in the wind; her arms, her feet and the mother's step (up to 82) are not
+            // her cloth is in the wind; her arms, her feet and the mother's step (up to 82) are not
             fun wind(x: Double, y: Double): Double = when {
                 y < 520.0 -> CLOTH_SWING * smooth((x - 20.0) / 440.0) * smooth((y - 85.0) / 90.0) * smooth((520.0 - y) / 160.0)
-                mother && y > 880.0 -> KNOT_SWING * smooth((x - 20.0) / 70.0)
-                y > 735.0 -> HAIR_SWING * smooth((x - 130.0) / 235.0)
                 else -> 0.0
             }
 
-            fun streams(y: Double): Streams? = when {
-                y <= 735.0 -> null
-                !mother -> HAIR
-                y > 880.0 -> KNOT
-                else -> SHAWL
-            }
+            // one paper before the other, toward the stage
+            var before = 0.0
 
-            for ((outlines, tone) in listOf(whole to HER_DARK, lit to HER_LIT)) {
-                val before = if (tone === HER_LIT) 1.5 else 0.0
-
+            fun lay(outlines: List<String>, tone: List<Double>, hangs: Hangs?) {
                 for (outline in outlines) {
                     for ((x, y) in finer(cutTriangles(StatueCut.corners(outline)), longest = CLOTH_EDGE)) {
-                        val held = streams(y)
-
                         position.addAll(listOf(x * metres, y * metres, before))
                         winds.addAll(
-                            listOf(
-                                wind(x = x, y = y),
-                                if (held == null) 0.0 else max(0.0, x - held.rootX) * metres,
-                                if (held == null) 0.0 else held.rootY * metres,
-                                if (held == null) 0.0 else held.limp / (held.long * metres),
-                            )
+                            if (hangs == null) {
+                                listOf(wind(x = x, y = y), 0.0, 0.0, 0.0)
+                            } else {
+                                listOf(0.0, max(0.0, hangs.rootY - y) * metres, hangs.rootX * metres, 1 / (hangs.long * metres))
+                            }
                         )
                         color.addAll(tone)
                     }
                 }
+
+                before += 1.5
+            }
+
+            lay(outlines = if (mother) GardenCut.MOTHER else GardenCut.YOUNG, tone = HER_DARK, hangs = null)
+            lay(outlines = if (mother) GardenCut.MOTHER_LIT else GardenCut.YOUNG_LIT, tone = HER_LIT, hangs = null)
+
+            for (hangs in if (mother) listOf(SHAWL, TAIL) else listOf(HAIR)) {
+                lay(outlines = hangs.cut, tone = HER_DARK, hangs = hangs)
+                lay(outlines = hangs.lit, tone = HER_LIT, hangs = hangs)
             }
 
             return Three.addon.createBufferGeometry().also {
@@ -478,12 +476,13 @@ void main() {
 }"""
 
         /**
-         * The cut's corners, turned to the stage's middle, what is loose in the wind. The wind comes and goes: as it drops her hair,
-         * the shawl and the hair knot sink, each in a bow from where it is held, and the dress slackens; a gust lifts them again
-         * (the maintainer, 2026-12-31: "the wind blows the hair fully horizontally all the time... It never falls").
+         * The cut's corners, turned to the stage's middle, what is loose in the wind. Her hair, the shawl and the tail of the mother's
+         * hair hang straight down from where they are held, and the wind takes their ends first and lifts them (the maintainer,
+         * 2027-01-01: "The hair should hang on top first and be waved at the ends first"). The wind comes and goes: as it drops
+         * they fall, and the dress slackens.
          *
-         * `aWind`: how far the waves swing it (metres); for what streams out its way from where it is held, that place's height, and
-         * its limpness per metre of its length (0: the dress and the body).
+         * `aWind`: how far the waves swing the dress (metres); for what hangs how far below its root it is, where the root is from side to
+         * side, and 1 over its length (metres).
          */
         private val PAPER_VERTEX = """
 $NOISE_GLSL
@@ -504,15 +503,21 @@ void main() {
   // the wind's strength, 0 to 1: some 13 seconds from gust to gust, no two alike
   float gust = 0.5 + 0.5 * sin(t * 0.48 + 1.3 * sin(t * 0.19));
   float swing = aWind.x * (0.45 + 0.55 * gust);
-  if (aWind.w > 0.0) {
-    // a bow of one bend, straight on from where it hangs, nearly keeps its length; the end follows the wind later than the root
-    float late = 0.5 + 0.5 * sin(t * 0.48 - 0.018 * aWind.y + 1.3 * sin(t * 0.19));
-    float bend = aWind.w * mix(${BENT_LULL.toFixed(2)}, ${BENT_GUST.toFixed(2)}, late);
-    float a = min(bend * aWind.y, ${HANGS.toFixed(2)});
-    float on = aWind.y - a / bend;
-    float off = p.y - aWind.z + swing * wave;
-    p.x += sin(a) / bend + on * cos(a) - aWind.y + off * sin(a);
-    p.y = aWind.z - (1.0 - cos(a)) / bend - on * sin(a) + off * cos(a);
+  if (aWind.y > 0.0) {
+    // the lower, the more the wind turns it out of the upright, and the later; the outer locks more than the inner. The way
+    // down is added up bit by bit, so it keeps its length
+    float down = aWind.y * aWind.w;
+    float off = p.x - aWind.z;
+    float late = 0.5 + 0.5 * sin(t * 0.48 - 0.9 * down + 1.3 * sin(t * 0.19));
+    float lift = mix(${LIFT_LULL.toFixed(2)}, ${LIFT_GUST.toFixed(2)}, late) + 1.6 * late * off * aWind.w;
+    vec2 at = vec2(aWind.z, p.y + aWind.y);
+    float a = 0.0;
+    for (int i = 0; i < $BITS; i++) {
+      float v = (float(i) + 0.5) / ${glsl(BITS.toDouble())} * down;
+      a = lift * smoothstep(0.18, 1.0, v) + 0.2 * smoothstep(0.25, 1.0, v) * sin(t * 1.5 - v * 4.0) * (0.4 + 0.6 * late);
+      at += aWind.y / ${glsl(BITS.toDouble())} * vec2(sin(a), -cos(a));
+    }
+    p.xy = at + off * vec2(cos(a), sin(a));
   } else {
     p.x += 0.35 * swing * sin(t * 0.83 + p.y * 0.05) - 0.55 * aWind.x * (1.0 - gust);
     p.y += swing * wave - 0.25 * aWind.x * (1.0 - gust);

@@ -32,7 +32,8 @@ gates the band's shadows), `ref/style.md` (how it is meant to look: the rings, t
   (`lively`, notes a second) and where a denser passage begins (`starts`; `accent` up before it and down on its first
   note, `fresh` for the nods after). `Mover.nod` takes both; each player adds the accent to trunk, head and knees. With a lot
   to play the string players hunch (`Bearing.hunch`, Sirene's 0.3) and look at the fretting hand (`FretGlance`).
-  Nods are continuous: none is left out, and between a headbanger's fits he nods on (`MoverSpec`).
+  Nods are continuous: none is left out, and between a headbanger's fits he nods on (`MoverSpec`). Above 100 beats a minute
+  the nods on the bar's second and fourth are half as deep: quick full nods make the figures look small (`Mover.QUICK`).
 - **The packages and which way they point** (KLANG-00549): the world (`WorldLook`, `GhostLight`, its time, course
   and visits) lives in `lights`; `SceneryQueue` beside `SceneryManager` in `stage`; `TheatreLights` in `theatre`.
   The parts stand in layers, each reading only what stands before it (KLANG-00541; `LayersSpec` holds the list): the
@@ -186,6 +187,9 @@ gates the band's shadows), `ref/style.md` (how it is meant to look: the rings, t
 
 ## History
 
+- 2027-01-01: action figures in the shop, turning in a popup, a switch on the back for the eyes (KLANG-00581, `figurine/`).
+- 2027-01-01: her hair hangs from the head and the wind takes its ends first (KLANG-00576); hands and single players shown more often,
+  in every free-camera song (`CameraSheet.HANDS_AFTER`, `ANGLE_SHARE`); half nods on the beats between in quick songs (KLANG-00579).
 - 2027-01-01: the two guitar players nod less deep, not less often (`Bearing.bang`, KLANG-00579).
 - 2026-12-31: her dress and hair blow as cloth and sink when the wind drops (KLANG-00576); the nods no longer break off, the hunch and the
   look at the hand milder (KLANG-00579); no caravan for now.

@@ -52,7 +52,7 @@ import kotlin.math.sin
  * The bodies are one mesh drawn many times over (a piece of a snake's body each), the heads one more and the tongues
  * one more, so they cost three draws for the picture and three for each lamp's shadow.
  */
-class ShadowHair(private val rig: Rig, shown: Boolean) {
+class ShadowHair(val rig: Rig, shown: Boolean) {
     private val hair = MedusaHair()
 
     /** The pieces of one snake's body: one between each two joints. */
@@ -61,6 +61,9 @@ class ShadowHair(private val rig: Rig, shown: Boolean) {
     private val mesh: InstancedMesh
     private val heads: InstancedMesh
     private val tongues: InstancedMesh
+
+    /** All of the snakes, beside the figure in its scene. */
+    val drawn: List<Object3D> get() = listOf(mesh, heads, tongues)
 
     /** How long the head's bone is and how large the head, in the world. */
     private val bone: Double

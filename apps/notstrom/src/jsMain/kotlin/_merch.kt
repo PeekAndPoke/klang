@@ -13,10 +13,33 @@ import io.peekandpoke.klang.viz.liveact.band.Player
 const val BUY_MERCH = "Buy Merch"
 
 /** The small note under the shirts: the shop is pretend. */
-const val NOT_FOR_SALE = "Not for sale yet. The shirts are mock-ups, nothing here can be bought or charged."
+const val NOT_FOR_SALE = "Not for sale yet. The shirts and the figures are mock-ups, nothing here can be bought or charged."
 
 /** The price each shirt is labelled with (a label only). */
 const val SHIRT_PRICE = "29 EUR"
+
+/** The price each action figure is labelled with (a label only). */
+const val FIGURE_PRICE = "89 EUR"
+
+/** What the open action figure says of itself. */
+const val FIGURE_SAYS = "Drag to turn. The small switch on the back turns the eyes off and on."
+
+/** What stands in an action figure's place where it could not be made. */
+const val FIGURE_FAILED = "The figure did not load. Please reload the page."
+
+/**
+ * An action figure of [player] (the maintainer, 2027-01-01: "We need 'action figures' of the musicians in the shop"): on a
+ * round base, with what they play in the band. Its picture is a still of the turning figure the shop opens.
+ */
+data class Figure(val player: Player) {
+    val name: String get() = player.name
+
+    /** "Action figure with lead guitar". */
+    val words: String get() = "Action figure with " + playsIn(player).lowercase()
+
+    /** The still in the shop's grid (`src/jsMain/resources/shop-pictures`). */
+    val picture: String get() = "shop-pictures/figure-${player.key}.jpg"
+}
 
 /** Where the shirts' pictures lie, beside the page (`src/jsMain/resources/shirts`); the thumbnails in `thumbs/`. */
 const val SHIRTS_DIR = "shirts/"
@@ -127,6 +150,9 @@ val SHIRTS: List<Shirt> = MERCH_BAND.flatMap { player ->
         shirtColoursOf(part).map { colour -> Shirt(player = player, part = part, colour = colour) }
     }
 }
+
+/** The shop's action figures: one of each member. */
+val FIGURES: List<Figure> = MERCH_BAND.map { Figure(it) }
 
 /** The picture [by] steps from [at] among [count] pictures, round at both ends (0 where there are none). */
 fun pictureStep(at: Int, by: Int, count: Int): Int {

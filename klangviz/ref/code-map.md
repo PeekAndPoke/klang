@@ -15,7 +15,7 @@ box and takes the page for its own: keys, a click anywhere, one per page.
 It is hosted by `apps/notstrom` (module `:apps:notstrom`, depends on `:klangviz`). A small second host is `klangviz-demo`.
 Pages of `apps/notstrom` (`apps/notstrom/src/jsMain/kotlin/nav.kt`, object `Nav`):
 - `/` start screen with the machine test (`NotstromApp`); `/show` the show itself (start screen first, since sound needs a click).
-- `/band` "Meet the Band" (`MeetTheBandPage`, wraps `meet/MeetTheBand`); `/merch` pretend shop (`MerchPage`); `/meet-the-team` the team and its open
+- `/band` "Meet the Band" (`MeetTheBandPage`, wraps `meet/MeetTheBand`); `/merch` pretend shop (`MerchPage`, its action figures wrap `figurine/ActionFigure`); `/meet-the-team` the team and its open
   positions (`TeamPage`).
 - `/dev` index of dev pages and switches (`DevIndexPage`); `/dev/hands` and `/dev/hands/{preset}` (`HandsPage`, wraps `hands/HandsBench`);
   `/dev/guitar-hand` (`GuitarHandPage`, wraps `hands/FrettingBench`); `/dev/walk` (`WalkPage`, wraps `walk/WalkBench`).
@@ -217,7 +217,7 @@ Fields:
 - `strolls` (computed): the one who walks about the stage (trumpet player, else a string player with `GuitarStroll`).
 
 Scores present, in `jsMain/.../scores/`:
-- `DER_SCHMETTERLING`: the full band with marimba and trumpet; free camera with `handsAfter = 0.4`; ghosts and glow visits. Its plot and eye
+- `DER_SCHMETTERLING`: the full band with marimba and trumpet; free camera; ghosts and glow visits. Its plot and eye
   contact are reused by the other two. The app's studio plays every other song with it too.
 - `KOKON` (with `KOKON_FILM`): guitars, bass and drums, no marimba, no trumpet, nobody strolls. Camera is a film of 23 cues over 66 bars,
   one cue per turn of the song. `idles = 0.08`, rests `GhostEyes` and `GuitarStroll`, ghosts only. Own plot (half circle, most sit on the

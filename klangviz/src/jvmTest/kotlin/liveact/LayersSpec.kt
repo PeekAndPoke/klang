@@ -125,7 +125,7 @@ private val LAYERS: List<List<String>> = listOf(
     listOf("camera"),
     // the score (read by the scores, it reads the band, the camera, the lights)
     listOf("Score.kt"),
-    listOf("meet", "scores"),
+    listOf("figurine", "meet", "scores"),
     // the hub and what it alone needs
     listOf(
         "LiveAct.kt", "Picture.kt", "ShowClock.kt", "AudioFileTransport.kt", "SongChanges.kt", "Bench.kt",

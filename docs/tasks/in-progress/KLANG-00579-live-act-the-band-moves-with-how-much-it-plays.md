@@ -56,3 +56,7 @@ neck; Wucht's bow at rest comes in at once; the heads' slow wander may halve at 
   recording, the head's own turn at a typical nod had gone from about 5 to 15 degrees (Klaue, up to 33) and from 5 to 9 (Skalpell) since
   this ticket began. `Bearing.bang` down: Klaue 0.24 to 0.12, Skalpell 0.14 to 0.09; typical nods now 8 and 6 degrees, the deepest 16 and
   10. When and how evenly they nod is untouched. Beben (about 2 degrees) stays.
+- 2027-01-01: the maintainer: "the nods are a bit too fast, which makes the figures look small." First one nod to two beats, each twice
+  as long: "the half tempo nods do not work. Is it possible to have half intensity nods inbetween?" Now above 100 beats a minute (Der
+  Schmetterling 142, Noch seltsamere Dinge 124) the bar's second and fourth have half the nod of the beat before, in a fast run
+  too; Kokon (76) as it was (`Mover.QUICK`, `IN_BETWEEN`).

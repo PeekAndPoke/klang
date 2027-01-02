@@ -69,4 +69,12 @@ class MerchSpec : StringSpec({
         pictureStep(at = 2, by = -1, count = 3) shouldBe 1
         pictureStep(at = 0, by = 1, count = 0) shouldBe 0
     }
+
+    "one action figure of each member, each with what they play and a picture of its own" {
+        FIGURES.map { it.player }.toSet() shouldBe Player.entries.toSet()
+        FIGURES.size shouldBe Player.entries.size
+
+        Figure(Player.Rune).words shouldBe "Action figure with marimba"
+        Figure(Player.Rune).picture shouldBe "shop-pictures/figure-rune.jpg"
+    }
 })

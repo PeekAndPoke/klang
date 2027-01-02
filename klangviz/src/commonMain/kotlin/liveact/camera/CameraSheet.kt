@@ -24,22 +24,27 @@ import kotlin.math.floor
  */
 data class CameraSheet(
     val kinds: Map<RoundKind, Double> = KIND_WEIGHTS,
-    val handsAfter: Double = 0.0,
+    val handsAfter: Double = HANDS_AFTER,
     val film: CameraFilm? = null,
 ) {
     companion object {
         /**
-         * The weights the kinds of rounds had before the camera had a sheet (KLANG-00489): the arc behind the crowd
-         * as much as the reverse total. Over a long show they come out a little evened by the memory: looks about one
-         * in five, a circle, an arc and a flight each a little more than one in six, the reverse total and the arc
-         * behind the crowd each about one in seven.
+         * How often a look after a portrait shows that player's hands: three times in five (the maintainer, 2027-01-01: "we need
+         * more often closeups of the hands playing and or single musicians. Not too much but a bit more often"; until then
+         * two in five in one song and never in the others).
+         */
+        const val HANDS_AFTER = 0.6
+
+        /**
+         * The weights of the kinds of rounds. Looks, where single players are shown three times more in a row, weighs the most
+         * (the same wish; it was 0.25): with the memory ([Rounds.drawn]) that makes about one round in four looks.
          */
         val KIND_WEIGHTS: Map<RoundKind, Double> = mapOf(
             RoundKind.Circle to 0.2,
             RoundKind.Arc to 0.2,
             RoundKind.Flight to 0.2,
             RoundKind.Reverse to 0.15,
-            RoundKind.Looks to 0.25,
+            RoundKind.Looks to 0.6,
             RoundKind.Crowd to 0.15,
         )
     }

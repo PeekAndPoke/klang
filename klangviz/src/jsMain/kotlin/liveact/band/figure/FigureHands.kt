@@ -24,10 +24,11 @@ import io.peekandpoke.klang.viz.liveact.vec
 import io.peekandpoke.klang.workshop.threejs.Quaternion
 import io.peekandpoke.klang.workshop.threejs.addScaledVector
 import io.peekandpoke.klang.workshop.threejs.applyQuaternion
+import io.peekandpoke.klang.workshop.threejs.createColor
 import io.peekandpoke.klang.workshop.threejs.distanceTo
 import io.peekandpoke.klang.workshop.threejs.getWorldQuaternion
+import io.peekandpoke.kraft.addons.threejs.js.Object3D
 import io.peekandpoke.kraft.addons.threejs.js.Vector3
-import io.peekandpoke.klang.workshop.threejs.createColor
 
 /**
  * A figure's two hands with fingers (KLANG-00495), drawn where the figure's hands are: the jointed hands of the
@@ -78,6 +79,9 @@ class FigureHands(private val rig: Rig) {
 
     /** The hands' drawings: made at the first placing. */
     private var bodies: HandBodies? = null
+
+    /** What is drawn of the hands, beside the figure in its scene; null before the first placing. */
+    val drawn: Object3D? get() = bodies?.group
 
     /** This frame's wishes and holds, by side; none where the player said nothing. */
     private val wishes = mutableMapOf<Side, Wish>()

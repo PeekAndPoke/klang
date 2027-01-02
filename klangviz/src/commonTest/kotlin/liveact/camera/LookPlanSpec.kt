@@ -709,8 +709,8 @@ class LookPlanSpec : StringSpec({
         )
         chosen(seed = 7) shouldBe listOf(
             "Flight: Sirene/2 Rune/0 stage/1 Skalpell/3 Klaue/0",
-            "Crowd: Klaue/2 stage/0 stage/7 Skalpell/3 Beben/3",
-            "Reverse: Skalpell/2 stage/10 Skalpell/1 Skalpell/2 Beben/2",
+            "Crowd: Klaue/2 Wucht/2 stage/2 Skalpell/3 Beben/3",
+            "Looks: Skalpell/2 Klaue/1 Skalpell/1 Skalpell/2 Beben/2",
             "Flight: stage/4 Beben/2 Klaue/2 Beben/0 Klaue/2",
         )
 

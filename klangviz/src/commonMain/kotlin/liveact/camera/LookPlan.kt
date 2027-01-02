@@ -193,7 +193,7 @@ class Rounds(
     /** The next look the angle draws have not looked at yet, by its place in the order shown ([slotOf]). */
     private var angleCursor = 0
 
-    /** Whether the seed makes the look number [i] of round [n] the stage from another angle: about one look in five. */
+    /** Whether the seed makes the look number [i] of round [n] the stage from another angle ([ANGLE_SHARE]). */
     fun isAngle(n: Int, i: Int): Boolean = chance(n = if (n < 0) n else n % DRAWN_ROUNDS, i = i, salt = 1) < ANGLE_SHARE
 
     /**
@@ -450,8 +450,11 @@ data class CameraMemory(
 /** Never drawn ([Rounds]). */
 private const val NEVER = Int.MIN_VALUE
 
-/** The share of looks the seed makes the stage from another angle ([Rounds.isAngle]): about one in five. */
-internal const val ANGLE_SHARE = 0.2
+/**
+ * The share of looks the seed makes the stage from another angle ([Rounds.isAngle]): about one in seven (one in five until the
+ * maintainer wished for single players more often, 2027-01-01).
+ */
+internal const val ANGLE_SHARE = 0.14
 
 /**
  * From how many of the angles that waited longest an angle is drawn ([Rounds.angle]): the maintainer's "3-5", so no
@@ -629,7 +632,7 @@ private fun choose(
         }
     }
 
-    // about one look in five is the stage from another angle, the one that waited long
+    // now and then a look is the stage from another angle, the one that waited long
     if (rounds.isAngle(n = n, i = i)) {
         return Chosen(what = Subject.Angle(ANGLES[rounds.angle(n = n, i = i)]), plan = before)
     }
