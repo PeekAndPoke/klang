@@ -27,3 +27,6 @@ Each of the six opens, turns, can be dragged, and a tap on the switch puts the e
 ## History
 
 - 2027-01-01: created; built, each switch tapped in stills of all six.
+- 2027-01-02: the maintainer: "We need to display two of each at the same time, one from the front and one from the back, so that
+  switching the eyes on and of is immediately visible to the user." One figure drawn twice a frame, the table turned between. Then they
+  asked for the two to spin in opposite directions: so one shows its back whenever the other shows its face.

@@ -97,7 +97,8 @@ internal class EyeSwitch(private val stage: Object3D) {
     /**
      * On the back of the figure [rig] as it is posed now, in the small of the back: where a ray from behind first meets
      * the skin, turned as the skin is round there (the mean of a few rays: one triangle alone may lie askew), and lifted over
-     * what bulges beside it under the plate's ends (the muscles along the spine). [skin]: what the rays may meet. Gives whether there is a back to put it on; where there is none, no switch is seen.
+     * what bulges beside it under the plate's ends (the muscles along the spine). [skin]: what the rays may meet. Gives whether
+     * there is a back to put it on; where there is none, no switch is seen.
      */
     fun sitOn(rig: Rig, skin: Array<Object3D>): Boolean {
         val ahead = vec(0.0, 0.0, 1.0).transformDirection(rig.root.asDynamic().matrixWorld)

@@ -339,13 +339,13 @@ class MerchPage(ctx: NoProps) : PureComponent(ctx) {
         }
     }
 
-    /** [shown] over the page, turning: the figure itself ([ActionFigure]), what it is, the arrows to the others and the cross. */
+    /** [shown] over the page: the figure itself, its front and its back ([ActionFigure]), its name, the arrows and the cross. */
     private fun FlowContent.turning(shown: Figure) {
         overlay(what = "figure") {
             div {
                 css {
                     put("position", "relative")
-                    put("width", "min(92vw, 900px)")
+                    put("width", "min(92vw, 1200px)")
                     put("height", "calc(100vh - 150px)")
                     put("border-radius", "6px")
                     put("overflow", "hidden")

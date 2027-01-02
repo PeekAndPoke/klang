@@ -43,7 +43,7 @@ import kotlin.math.max
  * The band is posed once for each figure shown, with the turntable at rest: the players put their instruments and hands
  * in the world's measure. What turns after that is the table with everything on it ([turn]); no player is asked again.
  *
- * Cost: no pose, no light and no land is worked out per frame; a frame draws one figure, its instrument, the base and
+ * Cost: no pose, no light and no land is worked out per frame; a draw is one figure, its instrument, the base and
  * one shadow map. Making it takes what the show's band takes (about half a second, more on a slow machine).
  */
 internal class Figurine private constructor(
@@ -148,8 +148,13 @@ internal class Figurine private constructor(
         table.rotation.y = angle - facing
     }
 
-    /** Whether a pointer at [x], [y] (see [EyeSwitch.hitBy]) is on the switch. */
-    fun onSwitch(x: Double, y: Double, camera: Camera): Boolean = switch.hitBy(x = x, y = y, camera = camera, before = skin)
+    /** Whether a pointer at [x], [y] (see [EyeSwitch.hitBy]) is on the switch where the table stands at [angle]. */
+    fun onSwitch(x: Double, y: Double, camera: Camera, angle: Double): Boolean {
+        turn(angle)
+        table.asDynamic().updateMatrixWorld(true)
+
+        return switch.hitBy(x = x, y = y, camera = camera, before = skin)
+    }
 
     /** Flips the switch of the one shown: their eyes go out, or on again. Each figure keeps its own. */
     fun flip() {

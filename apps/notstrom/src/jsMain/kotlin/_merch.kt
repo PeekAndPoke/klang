@@ -22,7 +22,7 @@ const val SHIRT_PRICE = "29 EUR"
 const val FIGURE_PRICE = "89 EUR"
 
 /** What the open action figure says of itself. */
-const val FIGURE_SAYS = "Drag to turn. The small switch on the back turns the eyes off and on."
+const val FIGURE_SAYS = "The small switch on the back turns the eyes off and on. Drag to turn."
 
 /** What stands in an action figure's place where it could not be made. */
 const val FIGURE_FAILED = "The figure did not load. Please reload the page."

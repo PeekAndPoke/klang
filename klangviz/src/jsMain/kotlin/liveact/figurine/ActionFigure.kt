@@ -33,11 +33,15 @@ import kotlinx.html.style
 import org.w3c.dom.HTMLElement
 import org.w3c.dom.events.Event
 import org.w3c.dom.events.MouseEvent
+import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.hypot
 
 /**
- * [player] as an action figure: on a round base, with the instrument they play in [score], turning slowly. A drag turns it
- * by hand; the small switch on its back turns its eyes off and on.
+ * [player] as an action figure: on a round base, with the instrument they play in [score], seen from the front and, beside it, from
+ * the back (the maintainer, 2027-01-02: "so that switching the eyes on and off is immediately visible"). They turn slowly in
+ * opposite directions, so while one shows the face the other shows the back. A drag turns both by hand;
+ * the small switch on the back turns the eyes off and on.
  *
  * [models] is the address of the folder that holds the figures (ending in a slash); [version] the figures' release, asked
  * for with each file (as for the live act). [onFigures]: told how many of the six figures' files have arrived, as each one
@@ -69,6 +73,9 @@ fun Tag.ActionFigure(
  * The action figure as a component: it fills its box. Another [Props.player] handed in takes the place on the table at once: all
  * six are made together ([Figurine]). Which eyes are off is kept while the component is mounted. Everything it makes
  * is freed when it goes, as "Meet the Band" does it.
+ *
+ * The front and the back are one figure drawn twice each frame, the table turned to the other between, so the lamps light both alike.
+ * Cost: two draws of what [Figurine] says, and its shadow map twice.
  */
 class ActionFigure(ctx: Ctx<Props>) : Component<ActionFigure.Props>(ctx) {
 
@@ -96,11 +103,18 @@ class ActionFigure(ctx: Ctx<Props>) : Component<ActionFigure.Props>(ctx) {
 
     private val table = Turntable(start = START)
 
+    /** The front's half of the picture and the back's: side by side, or one over the other where that shows them larger. */
+    private var front = Half()
+    private var back = Half()
+
     /** The pointer that holds the table, where it was last, and how far it has gone since it came down. */
     private var pointer: Int? = null
     private var lastX = 0.0
     private var lastY = 0.0
     private var gone = 0.0
+
+    /** 1 where the pointer holds the front's half, -1 where the back's, which turns the other way: the one held follows the hand. */
+    private var way = 1.0
 
     private var box: HTMLElement? = null
 
@@ -115,6 +129,7 @@ class ActionFigure(ctx: Ctx<Props>) : Component<ActionFigure.Props>(ctx) {
             lastX = e.clientX.toDouble()
             lastY = e.clientY.toDouble()
             gone = 0.0
+            way = if (holdsBack(e)) -1.0 else 1.0
             table.grab()
             // the drag goes on outside the box; a pointer the browser does not know (a made-up one) is not captured
             runCatching { box?.asDynamic()?.setPointerCapture(idOf(event)) }
@@ -135,7 +150,7 @@ class ActionFigure(ctx: Ctx<Props>) : Component<ActionFigure.Props>(ctx) {
 
             // (the small way a finger slips in a tap is no drag)
             if (gone > TAP) {
-                table.drag(dx)
+                table.drag(dx * way)
                 box?.style?.cursor = "grabbing"
             }
         }
@@ -244,25 +259,53 @@ class ActionFigure(ctx: Ctx<Props>) : Component<ActionFigure.Props>(ctx) {
     }
 
     private fun step(dt: Double) {
-        val figure = figurine ?: return
+        if (figurine == null) {
+            return
+        }
 
         if (shown != null && shown != props.player) {
             present()
         }
 
         table.step(dt)
-        figure.turn(table.angle)
+
+        // the front here; the back is what the component draws after this
+        draw(half = front, angle = table.angle)
+        scene?.let { s -> camera?.let { c -> renderer?.render(s, c) } }
+        draw(half = back, angle = PI - table.angle)
+    }
+
+    /** What is drawn next goes into [half], the table at [angle]. */
+    private fun draw(half: Half, angle: Double) {
+        figurine?.turn(angle)
+        // (from the picture's foot up, as WebGL counts)
+        renderer?.asDynamic()?.setViewport(half.x, half.y, half.wide, half.high)
+        renderer?.asDynamic()?.setScissor(half.x, half.y, half.wide, half.high)
+        renderer?.asDynamic()?.setScissorTest(true)
+    }
+
+    /** Whether a pointer is in the back's half. */
+    private fun holdsBack(event: MouseEvent): Boolean {
+        val rect = box?.getBoundingClientRect() ?: return false
+        val x = event.clientX - rect.left
+        val y = rect.bottom - event.clientY
+
+        return x >= back.x && x < back.x + back.wide && y >= back.y && y < back.y + back.high
     }
 
     private fun onSwitch(event: MouseEvent): Boolean {
         val rect = box?.getBoundingClientRect() ?: return false
         val lens = camera ?: return false
+        val x = event.clientX - rect.left
+        val y = rect.bottom - event.clientY
 
-        return figurine?.onSwitch(
-            x = (event.clientX - rect.left) / rect.width * 2 - 1,
-            y = 1 - (event.clientY - rect.top) / rect.height * 2,
-            camera = lens,
-        ) == true
+        // (either may show the back: the figure can be turned all the way round)
+        return listOf(front to table.angle, back to PI - table.angle).any { (half, angle) ->
+            val at = (x - half.x) / half.wide * 2 - 1
+            val up = (y - half.y) / half.high * 2 - 1
+
+            abs(at) <= 1 && abs(up) <= 1 && figurine?.onSwitch(x = at, y = up, camera = lens, angle = angle) == true
+        }
     }
 
     /** The picture follows the box's size, and the camera stands where the figure and its base fill it. */
@@ -278,17 +321,22 @@ class ActionFigure(ctx: Ctx<Props>) : Component<ActionFigure.Props>(ctx) {
         renderer?.setSize(width, height)
         camera?.let { lens ->
             val figure = figurine
+            val beside = Half(x = width / 2.0, wide = width / 2.0, high = height.toDouble())
+            val below = Half(wide = width.toDouble(), high = height / 2.0)
 
-            lens.aspect = width.toDouble() / height.toDouble()
+            // the way round in which a figure comes out larger: pixels to a metre where it stands
+            if (figure == null || beside.high / figure.away(beside) >= below.high / figure.away(below)) {
+                front = beside.copy(x = 0.0)
+                back = beside
+            } else {
+                front = below.copy(y = below.high)
+                back = below
+            }
+
+            lens.aspect = front.wide / front.high
 
             if (figure != null) {
-                // (seen from a little above, the base's near and far edge add to the height)
-                val away = ROOM * figureDistance(
-                    radius = figure.radius,
-                    height = figure.height + 2 * figure.radius * ABOVE,
-                    fov = FOV,
-                    aspect = lens.aspect,
-                )
+                val away = figure.away(front)
 
                 lens.position.set(0.0, figure.height / 2 + away * ABOVE, away)
                 lens.lookAt(0.0, figure.height / 2, 0.0)
@@ -298,6 +346,18 @@ class ActionFigure(ctx: Ctx<Props>) : Component<ActionFigure.Props>(ctx) {
         }
     }
 
+    /** How far off the camera stands for all of the figure to fill [half]. */
+    private fun Figurine.away(half: Half): Double = ROOM * figureDistance(
+        radius = radius,
+        // (seen from a little above, the base's near and far edge add to the height)
+        height = height + 2 * radius * ABOVE,
+        fov = FOV,
+        aspect = half.wide / half.high,
+    )
+
+    /** A part of the picture, in pixels from its left and from its foot. */
+    private data class Half(val x: Double = 0.0, val y: Double = 0.0, val wide: Double = 1.0, val high: Double = 1.0)
+
     private companion object {
         /** The lens, in degrees from top to bottom: a long one, as a small thing is photographed. */
         const val FOV = 24.0
@@ -306,7 +366,7 @@ class ActionFigure(ctx: Ctx<Props>) : Component<ActionFigure.Props>(ctx) {
         const val ROOM = 1.08
         const val ABOVE = 0.16
 
-        /** How the table stands at first, in radians: turned a little to a side. */
+        /** How the front stands at first, in radians: turned a little to a side; the back mirrors it. */
         const val START = -0.35
 
         /** How far a pointer may slip, in pixels, and still have tapped. */
