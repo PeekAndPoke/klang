@@ -42,7 +42,7 @@ let pickupSingle = Ign.fn(x => x
 
 // Humbucker at the bridge: a lower, broader resonance, fat and dark, hot output that pushes the amp harder.
 let pickupHumbucker = Ign.fn(x => x
-  .lowpass(3300, 1.50)                              // the peak, low and wide
+  .lowpass(3000, 1.40)                              // the peak, low and wide
   .mul(1.0))                                       // hot output
 
 // Humbucker at the neck: darker still, and the neck position cancels the 4th harmonic (the hollow, woody tell).
@@ -135,7 +135,7 @@ let cab4x12 = Kat.fn(x => x
   .eq(e => e
     .band(freq =  120, q = 0.7, db =   2.80)        // thump: closed-back box resonance
     .band(freq =  320, q = 0.7, db =   2.50)        // roar:  low mids
-    .band(freq =  850, q = 0.7, db =   2.30)        // roar:  low mids
+    .band(freq =  800, q = 0.7, db =   2.20)        // roar:  low mids
     .band(freq = 1000, q = 0.7, db =  -1.20)        // roar:  low mids
     .band(freq = 2700, q = 1.0, db =   3.10)        // bark:  the upper-mid speaker peak
   )
@@ -294,13 +294,13 @@ let trumpet2 = (() => {
     .pitchEnvelope(-0.5, x => x.adsr(0.005, 0.040, 0, 0))              // the scoop into the note
     .tremolo(30, 0.40)                                                 // the growl from the throat
     .oversampleAtLeast(4, y => y
-      .distort(0.60, "asym")                                           // the lips: one-sided, before the bell
+      .distort(0.30, "asym")                                           // the lips: one-sided, before the bell
+      .distort(0.30, "soft")                                           // the lips: one-sided, before the bell
       .coarse(3)
       .plus(breath)
     )
     .eq(e => e.band(1200, 1.2, 4.0).band(2800, 1.5, 3.0))            // the bell's two peaks
     .mul(0.32)
-    .shape("soft")
     .classic()
 })()
 
@@ -712,7 +712,7 @@ export song = stack(
       ) // the glue on the mids only: the kick and the hats stay clean
     )    
     .reverb(wet = 0.20, size = 7, lowpass = 10000)      
-    .mul(4.80)
+    .mul(4.50)
     .limiter(threshold = -3.0, ratio = 20.0, knee = 2.0, attack = 0.005 , release = 0.10, lookahead = 0.005)
   ))
 )
