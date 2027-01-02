@@ -6,6 +6,8 @@
 package io.peekandpoke.klang.viz.liveact.stage
 
 import io.peekandpoke.klang.viz.liveact.theatre.TheatreLights
+import kotlin.math.cos
+import kotlin.math.sin
 
 /**
  * A land's sheet (KLANG-00537): every fact about it that others read, in one place, so shared code asks the sheet
@@ -19,6 +21,7 @@ import io.peekandpoke.klang.viz.liveact.theatre.TheatreLights
  * @property clouds the clouds in its sky; null: none
  * @property lightsGround whether its horizon lights the ground at the fence ([GroundLight])
  * @property light the sun or the moon in its sky
+ * @property sun where that stands
  * @property crag the large near shape at each end of the fence (`PlaceShapes`); null: none
  * @property offers what the land offers the band's shadows, the fence and the surroundings ([SceneryManager] goes by it)
  * @property lights what burns at the theatre's aisles while the land is shown (KLANG-00526)
@@ -31,6 +34,7 @@ data class LandSheet(
     val grade: LandGrade,
     val clouds: Clouds?,
     val lightsGround: Boolean,
+    val sun: SunPlace,
     val light: SkyLight = SkyLight.Sun,
     val crag: Crag? = null,
     val offers: SceneryOffers = SceneryOffers.ALL,
@@ -50,7 +54,18 @@ data class LandSheet(
      */
     data class Crag(val high: Double, val wide: Double, val narrow: Double, val lean: Double)
 
-    /** What stands in a land's sky over the horizon behind the stage. */
+    /**
+     * Where a land's light stands, at every hour: [round] radians round from straight behind the stage, to the right for more,
+     * and [high] radians over the horizon. Never in the middle: until 2027-01-02 it stood there in every land, over the
+     * drummer's head, and each land had to be darkened for it (the maintainer: "The human eye does not like staring at the
+     * sun"). So it stands behind the land's motif, or toward the picture's edge, or outside of it.
+     */
+    data class SunPlace(val round: Double, val high: Double) {
+        /** The way there, one long: x to the right as the audience sees it, y up, z toward the audience. */
+        val way: Triple<Double, Double, Double> = Triple(sin(round) * cos(high), sin(high), -cos(round) * cos(high))
+    }
+
+    /** What stands in a land's sky. */
     enum class SkyLight {
         /** The hour's sun or moon, a glow with no edge. */
         Sun,
@@ -65,7 +80,14 @@ data class LandSheet(
     /** The sheets, one for each land. */
     companion object {
         /** No land: the closed wall, and the tour, which is each of its lands in turn. */
-        val none = LandSheet(around = null, floorEdge = 0.0, grade = LandGrade.none, clouds = null, lightsGround = false)
+        val none = LandSheet(
+            around = null,
+            floorEdge = 0.0,
+            grade = LandGrade.none,
+            clouds = null,
+            lightsGround = false,
+            sun = SunPlace(round = 0.0, high = 0.05),
+        )
 
         /** The sea: deep teal and amber. */
         val ocean = LandSheet(
@@ -82,6 +104,8 @@ data class LandSheet(
             ),
             clouds = Clouds(from = 0.47, cover = 0.85),
             lightsGround = true,
+            // low over the sea behind the arch, seen through it, its path on the water beside the band
+            sun = SunPlace(round = 0.27, high = 0.028),
             light = SkyLight.Disc,
             crag = Crag(high = 26.0, wide = 7.5, narrow = 0.35, lean = 0.8),
         )
@@ -101,6 +125,8 @@ data class LandSheet(
             ),
             clouds = Clouds(from = 0.47, cover = 0.85),
             lightsGround = true,
+            // behind the great peak on the right
+            sun = SunPlace(round = 0.35, high = 0.06),
             crag = Crag(high = 17.0, wide = 6.5, narrow = 0.7, lean = 1.8),
         )
 
@@ -121,6 +147,8 @@ data class LandSheet(
             ),
             clouds = Clouds(from = 0.47, cover = 0.85),
             lightsGround = true,
+            // behind the great tree
+            sun = SunPlace(round = 0.22, high = 0.045),
         )
 
         /** The ruins: night blue and a late orange. */
@@ -138,6 +166,8 @@ data class LandSheet(
             ),
             clouds = Clouds(from = 0.47, cover = 0.85),
             lightsGround = true,
+            // behind the old tree and the columns
+            sun = SunPlace(round = -0.31, high = 0.075),
         )
 
         /**
@@ -157,6 +187,8 @@ data class LandSheet(
             ),
             clouds = Clouds(from = 0.53, cover = 0.6),
             lightsGround = true,
+            // behind the warrior, as far round as he stands (`TwinPlace.STATUE_ROUND`): a halo round him
+            sun = SunPlace(round = -0.28, high = 0.1),
         )
 
         /** The garden: a deep blue green evening and a rose light, the blossom's own colour. */
@@ -174,6 +206,8 @@ data class LandSheet(
             ),
             clouds = Clouds(from = 0.49, cover = 0.75),
             lightsGround = true,
+            // outside the picture on the right, so its light comes in from the side
+            sun = SunPlace(round = 0.55, high = 0.08),
         )
 
         /**
@@ -192,6 +226,8 @@ data class LandSheet(
             ),
             clouds = null,
             lightsGround = true,
+            // behind the firs on the right
+            sun = SunPlace(round = 0.28, high = 0.1),
             light = SkyLight.ColdMoon,
         )
 
@@ -206,6 +242,8 @@ data class LandSheet(
             grade = LandGrade.none,
             clouds = null,
             lightsGround = false,
+            // (no land light: space has a white dwarf of its own, `_vista_spaceship.kt`)
+            sun = SunPlace(round = 0.00, high = 0.05),
             offers = SceneryOffers(screen = false, fence = false, surroundings = false),
             lights = TheatreLights.BlueCrystals,
         )

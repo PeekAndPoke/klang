@@ -145,8 +145,8 @@ internal const val SHORE_FARTHEST = PLATEAU + SHORE_WATERLINE + 12.0 + SHORE_WAN
  */
 internal val VISTA_OCEAN_GLSL = """$VISTA_GLSL
 $SHORE_GLSL
-// the sea all round the plateau, below its shore: open water to a flat horizon, the moon's path on it behind the
-// drummer (the shore, the rocks and the lighthouse are [Ocean]'s things)
+// the sea all round the plateau, below its shore: open water to a flat horizon, the sun's or the moon's path
+// on it (the shore, the rocks and the lighthouse are [Ocean]'s things)
 const float SEA = ${Ocean.LEVEL.toFixed(1)};
 
 $SURF_GLSL

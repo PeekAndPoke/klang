@@ -81,8 +81,8 @@ Everything the band casts on the back: the ghosts, the band's shade, Sirene's ey
   ring), each lit as a body (`vPeakFace`): a pyramid with its summit, its foot's corners on the ring and a front corner
   set to one side, so the arete leans; the point's face gives the normal, tilted by flat planes in three sizes that fan
   out from the summit (`vHewn`, since 2026-12-29; soft noises before it looked like dripping wax). The light
-  (`vPeakSun`) stands over the horizon behind the stage, nearer than the peaks, so each is lit on its side toward the
-  middle. One motif: the giant on the left, clearer than its distance (`GIANT_CLEAR`), the ridges before it low
+  (`vPeakSun`) stands over the horizon toward the land's sun, nearer than the peaks, so each is lit on its side toward
+  it. One motif: the giant on the left, clearer than its distance (`GIANT_CLEAR`), the ridges before it low
   (`GIANT_FREE`). The nearest hills are broken stone with a lit crest (`vRimFace`). The valley's sides reach in from
   either side ring by ring (`vValleyBend`, `vValley`); the river lies on a flat floor in `vPeaksGround`, falling
   `RIVER_FALL` m a kilometre, and carries the horizon's light toward the stage.
@@ -116,6 +116,10 @@ Everything the band casts on the back: the ghosts, the band's shade, Sirene's ey
   blossoms (`GRASS_FRAGMENT`, how many: `FLOWERS`), farther off tufts and flecks in the ground, laid out by angle and the
   logarithm of the distance so that they stand up instead of lying in stripes. The petals dance (`DANCE_GLSL`): a few whirls
   at a time that rise, wander and die down, all from the show's time. `BROOK` turns the brook off.
+- A land's sun (`LandSheet.sun`, 2027-01-02, KLANG-00582): where it stands, how far round and how high, at every hour; never in
+  the middle. `Fence.vista` hands the way there to the shaders (`uLandSun`): `vSun()` for the sky, the haze, the clouds and the
+  sea's path, `vSunPlace` for the lit sides (`vLandLit`, `vPeakSun`), `AirPlace.round` for the beams. The closed wall's glow
+  behind the drummer (`uSunAt`) is another light and stays in the middle.
 - A land's palette (`LandSheet.grade`, a `stage/LandGrade.kt`, 2026-12-29; the rules in `ref/style.md`): the hour's sky is one warm grey for
   all lands. `look.sheet.grade.of(sky)` makes the land's own of it (`LandSky`): the mist, the low and the high sky on
   the cool side, and the light along the horizon on the warm side (`uLandGlow`), as warm as the hour lets it be; a

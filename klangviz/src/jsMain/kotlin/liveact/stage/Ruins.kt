@@ -142,13 +142,11 @@ internal class Ruins(uniforms: Uniforms) : FarLand {
          */
         val AIR = AirPlace(
             slope = 0.10,
+            round = LandSheet.ruins.sun.round,
             wide = 95.0,
             top = 36.0,
             front = -11.0,
             back = -135.0,
-            shadeX = 100.0,
-            shadeFoot = -15.0,
-            shadeTop = 37.0,
             texel = 0.09765625,
             from = 700.0,
             near = 0.7,
@@ -447,7 +445,7 @@ void main() {
 
         /**
          * The tree on its card: a trunk that forks low, and a crown of masses laid over each other, each with one light
-         * side toward the middle and one in shade, in three tones (the style's level 2: a large thing in few planes).
+         * side up toward the sun on its left and one in shade, in three tones (the style's level 2: a large thing in few planes).
          */
         val TREE_FRAGMENT = """
 ${Fence.SUN_GLOW}
@@ -478,7 +476,7 @@ void main() {
   limb = min(limb, tLimb(q, vec2(0.0, 0.8), vec2(-2.6, -0.2), 0.5, 0.15));
   vec3 cool = uSkyLow * 0.8 + uSkyHigh * 0.7 + uVistaMist * 0.25;
   float k = vCover(limb);
-  float bark = smoothstep(0.1, 0.7, vNoise(q * vec2(2.4, 0.4)) + 0.25 * q.x);
+  float bark = smoothstep(0.1, 0.7, vNoise(q * vec2(2.4, 0.4)) - 0.25 * q.x);
   vec3 c = mix(vec3(0.20, 0.18, 0.16) * cool, vec3(0.34, 0.25, 0.18) * uLandGlow, bark);
   // (the leaves' ragged edge, the same for all masses)
   float leaf = 1.1 * vNoise(p * 1.7) + 0.75 * vNoise(p * 4.6 + 3.0) - 0.85;
@@ -488,7 +486,7 @@ $CROWN_GLSL
     vec2 stir = vec2(0.16, 0.07) * sin(uVistaTime * vec2(0.71, 0.93) + float(i) * vec2(1.9, 2.7));
     vec2 o = (p - crown[i].xy + stir) / crown[i].zw;
     float cover = vCover((length(o) - 1.0) * crown[i].w + leaf * 0.7);
-    float lit = dot(o, vec2(0.72, 0.62)) + 0.55 * leaf;
+    float lit = dot(o, vec2(-0.45, 0.82)) + 0.55 * leaf;
     vec3 leaves = vec3(0.13, 0.17, 0.12) * cool * (0.8 + 0.5 * step(-0.35, lit));
     leaves = mix(leaves, vec3(0.30, 0.25, 0.10) * uLandGlow, 0.9 * smoothstep(0.42, 0.56, lit));
     c = mix(c, leaves, cover);
@@ -545,7 +543,10 @@ void main() {
   vec3 way = vWorld - cameraPosition;
   float up = clamp(y / tall, 0.0, 1.0);
   vec3 cool = uSkyLow * 0.7 + uSkyHigh * 0.5 + uVistaMist * 0.2;
-  float under = 0.4 + 0.6 * exp(-vWorld.x * vWorld.x / 700.0);
+  vec3 sun = vSun();
+  // (under the sun, as the meadow's light)
+  float beside = dot(vWorld.xz, vec2(-sun.z, sun.x));
+  float under = 0.4 + 0.6 * exp(-beside * beside / 700.0);
   vec3 c = vec3(0.13, 0.16, 0.10) * cool * (0.5 + 0.8 * up) + vec3(0.30, 0.24, 0.10) * uLandGlow * 0.55 * up * up * under;
   c *= airGround(vWorld);
   float t = length(way);
@@ -677,12 +678,12 @@ vec2 aAt(float s) {
 }
 // how far round from straight behind the stage: 0 there, 1 behind the audience
 float aAside(vec2 xz) { return 0.5 + 0.5 * normalize(xz).y; }
-// the slope right behind the ruins: low where the light stands, rising to either side
+// the slope right behind the ruins: low in the middle, rising to either side
 float aSlope(vec2 xz) {
   float side = smoothstep(0.004, 0.10, aAside(xz));
   return 0.5 + 8.0 * side + (1.5 + 6.0 * side) * vFbm(xz * 0.030 + vec2(3.0, 9.0));
 }
-// two ranges of hills, long and soft, falling toward the light
+// two ranges of hills, long and soft, falling toward the middle
 float aNear(vec2 xz) { return 2.0 + (6.0 + 13.0 * smoothstep(0.0, 0.14, aAside(xz))) * vFbm(xz * 0.021 + vec2(1.0, 4.0)); }
 float aFar(vec2 xz) { return 3.0 + (9.0 + 15.0 * smoothstep(0.0, 0.16, aAside(xz))) * vFbm(xz * 0.015 + vec2(7.0, 1.0)); }
 // the trees on the slope at [s] along the ring, [y] high: in groups with gaps between them, a cypress (a slim flame) or

@@ -24,12 +24,10 @@ import io.peekandpoke.kraft.addons.threejs.js.Camera
 import io.peekandpoke.kraft.addons.threejs.js.Mesh
 import io.peekandpoke.kraft.addons.threejs.js.WebGLRenderer
 import io.peekandpoke.kraft.utils.jsObject
-import kotlin.math.cos
-import kotlin.math.sin
 
 /**
  * Light in the air of a land (KLANG-00575), the same work for each land that has it, with its own numbers ([place]): the low
- * light behind the stage falls through drifting mist or dust past what stands there, so it stands in beams and the things
+ * light behind the fence falls through drifting mist or dust past what stands there, so it stands in beams and the things
  * throw their shadows through the air. After gfx-playground's `AirLight` (GFX-00064): its scattering, its mist in banks, its
  * shadow looked up and not marched for.
  *
@@ -41,8 +39,8 @@ import kotlin.math.sin
  * each pixel up to its depth, would need a depth from them.
  *
  * The shadow is a picture of [casts] seen from the light ([shade]): how far toward the light the nearest thing stands.
- * Drawn once: the light of the air has one place ([AirPlace.slope]), whatever the hour. What sways a little in the wind has a
- * shadow that does not.
+ * Drawn once: the light of the air has one place ([AirPlace.slope], [AirPlace.round]), whatever the
+ * hour. What sways a little in the wind has a shadow that does not.
  *
  * What the Dead Woods taught (the maintainer, 2026-12-30), for every land: the light low, so the beams spread from a place
  * seen in the picture; little air, or it hides what stands in it; its colour partly the mist's own; dark things behind it.
@@ -166,13 +164,7 @@ internal class LandAir(
             from.add(cast)
         }
 
-        // straight against the light, from beyond the last things; seen from there +x lies to the left
-        val eye = Three.addon.create<Camera>(
-            "OrthographicCamera", -place.shadeX, place.shadeX, place.shadeTop, place.shadeFoot, 1.0, place.from * 1.5,
-        )
-
-        eye.position.set(0.0, place.from * sin(place.high), -place.from * cos(place.high))
-        eye.asDynamic().lookAt(0.0, 0.0, 0.0)
+        val eye = place.eye()
 
         val r: dynamic = renderer
         val clear: dynamic = Three.addon.create<dynamic>("Color")
@@ -273,7 +265,7 @@ vec2 airWay(vec3 eye, vec3 dir) {
 
 // how much of the light passes all that stands in the land and reaches [p]
 float airPast(vec3 p) {
-  vec2 across = vec2(-p.x, -p.y * AIR_TO.z + p.z * AIR_TO.y);
+  vec2 across = airAcross(p);
   vec2 at = (across - AIR_SHADE_LOW) / (AIR_SHADE_HIGH - AIR_SHADE_LOW) * AIR_SHADE_SIZE - 0.5;
   ivec2 base = ivec2(floor(at));
   vec2 f = fract(at);
@@ -290,7 +282,7 @@ float airPast(vec3 p) {
 // how much of the light reaches [p]: past what stands there, and through the gaps of what is not drawn
 float airLit(vec3 p) {
   float gaps = 1.0;
-  vec2 across = vec2(-p.x, -p.y * AIR_TO.z + p.z * AIR_TO.y);
+  vec2 across = airAcross(p);
 ${place.gaps.trim('\n')}
   return airPast(p) * gaps;
 }

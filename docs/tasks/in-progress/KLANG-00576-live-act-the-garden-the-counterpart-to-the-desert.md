@@ -68,3 +68,5 @@ distance they stand up.
   ends first", and of the old cut bent down: "the hair still does not hang from the head". In the cut it streamed level. Now what hangs
   (her hair, the mother's shawl and the tail of her hair) is drawn in cuts of its own as it hangs in still air (`GardenCut`), and the
   wind turns it out of the upright, the more the lower (`Garden.Hangs`).
+- 2027-01-02: the maintainer: "the trees need to swing in the wind for sure". They leaned by 2 in 100 of their height; now a gust bends
+  them by up to some 15 and the boughs rock in it. The light comes from the right, outside the picture (KLANG-00582).

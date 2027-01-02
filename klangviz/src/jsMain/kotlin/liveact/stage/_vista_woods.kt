@@ -14,7 +14,7 @@ internal val VISTA_WOODS_GLSL = """$VISTA_GLSL
 // the forest all round, a dead wood on flat ground (the maintainer, 2026-12-12: no cliff, "a flat surface where
 // the trees stand on far into the distance ... fainter and fainter ... undurchdringlich"): the plateau runs on level
 // into it, rank behind rank of bare stems from just behind the fence, each paler, until only the fog is left; their
-// tops broken off under an open sky; light falling in beams through the mist behind the drummer, eyes low on the right
+// tops broken off under an open sky; light falling in beams through the mist from behind the great tree, eyes low on the right
 vec3 vFog() { return uVistaMist * vec3(0.75, 1.0, 1.08); }
 
 // what everything in the wood fades into the farther it lies, looking along [dir]: the sky's own colour at the horizon

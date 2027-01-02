@@ -7,18 +7,18 @@ package io.peekandpoke.klang.viz.liveact
 
 import io.kotest.assertions.withClue
 import io.kotest.core.spec.style.StringSpec
+import io.kotest.matchers.doubles.plusOrMinus
 import io.kotest.matchers.shouldBe
 import io.peekandpoke.klang.viz.liveact.stage.FarScene
 import io.peekandpoke.klang.viz.liveact.stage.VistaLook
 import io.peekandpoke.klang.workshop.threejs.uniform
 import io.peekandpoke.klang.workshop.threejs.uniformsOf
-import kotlin.math.cos
-import kotlin.math.sin
+import kotlin.math.abs
 
 /** The light in a land's air (KLANG-00575): what no still shows at once when a number is tuned. */
 class LandAirSpec : StringSpec({
 
-    "the shadow's picture holds all of the air: outside of it its edge would be smeared into false streaks" {
+    "the shadow's picture holds all of the air, and the land reads a place where the light's view drew it" {
         withThree { three ->
             Three.addon = three
 
@@ -30,16 +30,27 @@ class LandAirSpec : StringSpec({
 
             for (land in airs) {
                 val place = land.air!!.place
+                val eye: dynamic = place.eye()
+                val across = acrossOf(place.numbers())
+
+                eye.updateMatrixWorld(true)
 
                 for (x in listOf(-place.wide, place.wide)) {
                     for (y in listOf(0.0, place.top)) {
                         for (z in listOf(place.front, place.back)) {
-                            // how high the corner lies as the light sees it
-                            val up = y * cos(place.high) + z * sin(place.high)
+                            val seen = three.create<dynamic>("Vector3", x, y, z).project(eye)
+                            val right = seen.x.unsafeCast<Double>()
+                            val up = seen.y.unsafeCast<Double>()
 
-                            withClue("${land.look}, corner $x, $y, $z: $x across, $up up") {
-                                (x > -place.shadeX && x < place.shadeX) shouldBe true
-                                (up > place.shadeFoot && up < place.shadeTop) shouldBe true
+                            withClue("${land.look}, corner $x, $y, $z: seen at $right, $up") {
+                                (abs(right) < 1 && abs(up) < 1) shouldBe true
+
+                                val (aside, high) = across(x, y, z)
+
+                                // (five places behind the point in the shader's numbers, over some 100 m)
+                                aside shouldBe (right * place.shadeX plusOrMinus 0.01)
+                                high shouldBe
+                                    (place.shadeFoot + (up + 1) / 2 * (place.shadeTop - place.shadeFoot) plusOrMinus 0.01)
                             }
                         }
                     }
@@ -48,3 +59,23 @@ class LandAirSpec : StringSpec({
         }
     }
 })
+
+/** The shader's own `airAcross`, run here: its GLSL is plain arithmetic, so it reads as JavaScript. */
+private fun acrossOf(numbers: String): (Double, Double, Double) -> Pair<Double, Double> {
+    val body = numbers.substringAfter("vec2 airAcross(vec3 p) {").substringBefore("}")
+        .replace("float ", "var ")
+        .replace("vec2(", "Array.of(")
+    val acrossHere: dynamic = js("Function")("p", body)
+
+    return { x, y, z ->
+        val place = js("({})")
+
+        place.x = x
+        place.y = y
+        place.z = z
+
+        val at: dynamic = acrossHere(place)
+
+        at[0].unsafeCast<Double>() to at[1].unsafeCast<Double>()
+    }
+}

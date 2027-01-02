@@ -187,6 +187,8 @@ gates the band's shadows), `ref/style.md` (how it is meant to look: the rings, t
 
 ## History
 
+- 2027-01-02: each land's sun has its own place, never the middle (KLANG-00582, `LandSheet.sun`); the garden's trees swing in gusts
+  (KLANG-00576); an action figure is seen from the front and the back at once, turning in opposite directions (KLANG-00581).
 - 2027-01-01: action figures in the shop, turning in a popup, a switch on the back for the eyes (KLANG-00581, `figurine/`).
 - 2027-01-01: her hair hangs from the head and the wind takes its ends first (KLANG-00576); hands and single players shown more often,
   in every free-camera song (`CameraSheet.HANDS_AFTER`, `ANGLE_SHARE`); half nods on the beats between in quick songs (KLANG-00579).

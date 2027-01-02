@@ -99,19 +99,17 @@ internal object TwinPlace {
     }
 
     /**
-     * The light in the air there, which stands over the ridge behind the stage: its box, its way and its shadows are the
-     * same, how thick the air is ([thick]) and of what colour ([light]) is each land's own. [thick] finds `in_` at hand: 1
-     * inside the box, 0 at its edges and round the stage.
+     * The light in the air there: its box and its height are the same; where it comes from ([round], [LandSheet.sun]), how
+     * thick the air is ([thick]) and of what colour ([light]) is each land's own. [thick] finds `in_` at hand: 1 inside the
+     * box, 0 at its edges and round the stage.
      */
-    fun air(thick: String, light: String) = AirPlace(
+    fun air(round: Double, thick: String, light: String) = AirPlace(
         slope = 0.10,
+        round = round,
         wide = 800.0,
         top = 240.0,
         front = -45.0,
         back = -1450.0,
-        shadeX = 820.0,
-        shadeFoot = -148.0,
-        shadeTop = 242.0,
         texel = 0.8,
         from = 3000.0,
         near = 4.0,

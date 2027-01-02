@@ -286,7 +286,7 @@ internal class Peaks(uniforms: Uniforms) : FarLand {
 
         /**
          * Where the light on the peaks comes from ([RIDGE_FRAGMENT]'s `vPeakSun`): this far out along the way to the
-         * peak and this high, shares of the peak's own distance, straight behind the stage.
+         * peak and this high, shares of the peak's own distance, toward the land's sun ([LandSheet.sun]).
          */
         const val PEAK_SUN_OUT = 0.60
         const val PEAK_SUN_HIGH = 0.30
@@ -703,11 +703,12 @@ uniform float uOutlineBaked;
 varying vec3 vWorld;
 varying vec3 vRing;
 
-// where the light on a peak standing at [at], [dist] m out, comes from: the land's light over the horizon behind the
-// stage, taken as a place some way before the peaks, so every mountain is lit on its side toward the middle and lies in
-// shade on the other: the land leads the eye to the stage (`ref/style.md`, "The horizon is the light")
+// where the light on a peak standing at [at], [dist] m out, comes from: the land's sun, taken as a place some way before
+// the peaks, so every mountain is lit on its side toward it and lies in shade on the other (`ref/style.md`, "The horizon
+// is the light")
 vec3 vPeakSun(vec3 at, float dist) {
-  return normalize(vec3(-at.x, ${PEAK_SUN_HIGH.toFixed(2)} * dist, -${PEAK_SUN_OUT.toFixed(2)} * dist - at.z));
+  vec2 place = vSunPlace(${PEAK_SUN_OUT.toFixed(2)} * dist);
+  return normalize(vec3(place.x - at.x, ${PEAK_SUN_HIGH.toFixed(2)} * dist, place.y - at.z));
 }
 
 // the light of a peak's face at [at] on ring [i] (its [dist], its [slope]), from the peak it lies on ([peak], vRidge):
@@ -770,8 +771,9 @@ vec3 vPeakFace(vec3 at, float angle, float dist, float slope, float i, vec4 peak
   float snow = smoothstep(line - 25.0, line + 25.0, at.y);
 
   // one warm side and one cool one: the horizon's light on the planes toward it, the sky's on the others
-  // (the light stands behind the stage: the ranges behind the audience get little of it, as their sky does)
-  vec3 lamp = (uLandGlow * 1.05 + uSunGlow * 0.5) * mix(0.22, 1.0, smoothstep(-0.6, 0.7, cos(angle)));
+  // (the ranges away from the sun, behind the audience, get little of it, as their sky does)
+  float toward = dot(vec2(sin(angle), -cos(angle)), vSunPlace(1.0));
+  vec3 lamp = (uLandGlow * 1.05 + uSunGlow * 0.5) * mix(0.22, 1.0, smoothstep(-0.6, 0.7, toward));
   vec3 shade = uSkyLow * 0.9 + uSkyHigh * 0.8 + uVistaMist * 0.35;
   float grain = 1.0 + 0.22 * g2.y + 0.16 * g3.y;
   vec3 rock = mix(vec3(0.42, 0.42, 0.44) * shade, vec3(0.80, 0.60, 0.50) * lamp, sun) * grain;
@@ -796,7 +798,7 @@ vec3 vRimFace(vec3 at, float angle, float dist, float above) {
   float under = max(-above, 0.0);
   float crest = exp(-under * 1.1);
   float sink = exp(-under * 0.34);
-  float toSun = pow(max(cos(angle), 0.0), 2.0);
+  float toSun = pow(max(dot(vec2(sin(angle), -cos(angle)), vSunPlace(1.0)), 0.0), 2.0);
   vec3 light = (uSkyLow * 0.55 + uSkyHigh * 0.4 + uVistaMist * 0.12) * mix(0.18, 0.75, lean) * sink;
   light += uLandGlow * vec3(0.9, 0.8, 0.7) * (0.05 * lean * sink + 0.30 * crest * smoothstep(0.3, 0.8, lean)) * mix(0.35, 1.0, toSun);
   return mix(light, uVistaMist * 0.95, vMisty(dist, 1600.0));

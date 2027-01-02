@@ -12,6 +12,7 @@ import io.kotest.matchers.doubles.shouldBeLessThan
 import io.kotest.matchers.doubles.shouldBeLessThanOrEqual
 import io.kotest.matchers.shouldBe
 import io.peekandpoke.klang.viz.liveact.stage.Desert
+import io.peekandpoke.klang.viz.liveact.stage.LandSheet
 import io.peekandpoke.klang.viz.liveact.stage.TwinPlace
 import kotlin.math.hypot
 import kotlin.math.sqrt
@@ -25,6 +26,10 @@ class DesertSpec : StringSpec({
         TwinPlace.TEMPLE_TOP shouldBeLessThanOrEqual TwinPlace.STATUE_HIGH / 3
         Desert.COLUMNS.flatten().forEach { (3.0 + it) shouldBeLessThanOrEqual TwinPlace.TEMPLE_TOP - 4.0 }
         Desert.AVENUE.forEach { it.third shouldBeLessThanOrEqual TwinPlace.STATUE_HIGH / 3 }
+    }
+
+    "the sun stands right behind the statue, so its halo is round it" {
+        LandSheet.desert.sun.round shouldBe TwinPlace.STATUE_ROUND
     }
 
     "the ruins stand on the level ground round the statue, and each pyramid on its own" {

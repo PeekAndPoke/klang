@@ -154,6 +154,9 @@ class Fence internal constructor(scene: Scene, toolbox: Toolbox, seed: Int) {
     private val skyHigh = vec()
     private val landGlow = vec()
 
+    /** The way to the land's light ([LandSheet.sun]). */
+    private val landSun = vec()
+
     /** The land's light on the ground at the fence, whole ([GroundLight]), as the land's own ground takes it. */
     private val landGround = vec()
 
@@ -306,6 +309,7 @@ class Fence internal constructor(scene: Scene, toolbox: Toolbox, seed: Int) {
             shader.uniforms["uSkyLow"] = uniform(skyLow)
             shader.uniforms["uSkyHigh"] = uniform(skyHigh)
             shader.uniforms["uLandGlow"] = uniform(landGlow)
+            shader.uniforms["uLandSun"] = uniform(landSun)
             shader.uniforms["uGroundLight"] = uniform(landGround)
             shader.uniforms["uShadowReady"] = shadowReady
             shader.uniforms["uVistaShade"] = vistaShade
@@ -397,6 +401,7 @@ class Fence internal constructor(scene: Scene, toolbox: Toolbox, seed: Int) {
             "uSkyLow" to uniform(skyLow),
             "uSkyHigh" to uniform(skyHigh),
             "uLandGlow" to uniform(landGlow),
+            "uLandSun" to uniform(landSun),
             "uGroundLight" to uniform(landGround),
             "uVistaLevel" to vistaLevel,
             CLOUDS_UNIFORM to uniform(cloudsPicture),
@@ -694,6 +699,10 @@ class Fence internal constructor(scene: Scene, toolbox: Toolbox, seed: Int) {
         skyLow.set(own.low.first, own.low.second, own.low.third)
         skyHigh.set(own.high.first, own.high.second, own.high.third)
         landGlow.set(own.glow.first, own.glow.second, own.glow.third)
+
+        val (sx, sy, sz) = look.sheet.sun.way
+
+        landSun.set(sx, sy, sz)
 
         val through = GroundLight.through(open = open, veil = veil)
         val (gr, gg, gb) = if (look.sheet.lightsGround) GroundLight.of(own) else Triple(0.0, 0.0, 0.0)

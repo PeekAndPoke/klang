@@ -15,8 +15,8 @@ import kotlin.math.floor
  *
  * Three things are known of each place: how thick the big [billows] are, how thick the fine [wisps] (another field,
  * laid over the first at another size and pace, so the clouds change as they drift), and how much of the sun's light
- * the billows catch there ([lit]). The sun always stands the same way from the sky's picture (toward smaller v:
- * behind the drummer), so that light is known before the show too.
+ * the billows catch there ([lit]). The sun always stands the same way from the sky's picture (toward smaller v; the
+ * picture is turned with the land's sun), so that light is known before the show too.
  */
 object SkyClouds {
 

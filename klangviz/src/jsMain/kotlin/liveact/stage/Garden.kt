@@ -160,6 +160,7 @@ internal class Garden(uniforms: Uniforms, seed: Int) : FarLand {
     companion object {
         /** The Garden: a thin morning mist in the hollows of the meadow in place of the Desert's dust ([TwinPlace.air]). */
         val AIR = TwinPlace.air(
+            round = LandSheet.garden.sun.round,
             thick = """
   vec2 q = vec2(p.x - 1.4 * uVistaTime + 0.7 * p.y, p.z + 1.3 * p.y);
   float bank = smoothstep(0.40, 0.72, 0.66 * vNoise(q / 170.0) + 0.34 * vNoise(q / 52.0 + 31.0)) * exp(-p.y / 16.0);
@@ -395,12 +396,13 @@ float gBloom(vec2 xz) {
   return (0.24 + 0.76 * exp(-off * off * 0.8)) * mix(0.35, 1.0, ahead) * (1.0 - smoothstep(1100.0, 2200.0, length(xz)));
 }"""
 
-        /** The garden's light on something of colour [albedo] facing [n]: from the left and a little behind, as the desert's. */
+        /** The garden's light on something of colour [albedo] facing [n]: from the right,
+         * where its sun stands outside the picture ([LandSheet.sun]). */
         private val LIT_GLSL = """
 // (the sky's light with half its colour: all of its blue green on them, the pinks were grey)
 vec3 gCool(vec3 c) { return mix(vec3(dot(c, vec3(0.3, 0.55, 0.15))), c, 0.45); }
 vec3 gLit(vec3 albedo, vec3 n, float t) {
-  float direct = smoothstep(0.05, 0.60, dot(n, normalize(vec3(-0.8, 0.45, -0.35))));
+  float direct = smoothstep(0.05, 0.60, dot(n, normalize(vec3(0.8, 0.45, -0.35))));
   vec3 shade = gCool(mix(uSkyLow, uSkyHigh, 0.5 + 0.5 * n.y) * 0.9 + uVistaMist * 0.45);
   vec3 light = uLandGlow * 0.60 + uSunGlow * 0.6;
   // (near the fence in the evening's shade, so the stage stays the brightest thing)
@@ -451,7 +453,7 @@ void main() {
   float tufts = 0.6 * vNoise(vec2(p.x * 46.0, p.y * 13.0)) + 0.4 * vNoise(vec2(p.x * 120.0, p.y * 24.0) + 7.0);
   vec3 n = normalize(vUp);
   // (tufts catch the light on the side toward the sun)
-  n = normalize(n + vec3(-0.8, 0.0, -0.35) * 0.55 * (tufts - 0.5 + 0.5 * fine * (blades - 0.5)));
+  n = normalize(n + vec3(0.8, 0.0, -0.35) * 0.55 * (tufts - 0.5 + 0.5 * fine * (blades - 0.5)));
   vec3 green = mix(vec3(0.095, 0.160, 0.070), vec3(0.155, 0.220, 0.095), smoothstep(80.0, 700.0, r));
   green *= 0.55 + 0.75 * tufts + 0.35 * fine * (blades - 0.5);
   float bloom = gBloom(xz);
@@ -553,7 +555,7 @@ void main() {
   gl_FragColor = airOver(vec4(c, 1.0), vClipAt, vWorld);
 }"""
 
-        /** The temple: pale stone, one light side toward the middle and one in shade. */
+        /** The temple: pale stone, one light side toward the sun and one in shade. */
         val TEMPLE_FRAGMENT = """
 ${Fence.SUN_GLOW}
 $VISTA_GLSL
@@ -644,7 +646,15 @@ void main() {
   float own = vTree.x;
   // (a turned tree has its wind and its light from the same side as the others)
   float side = vTree.y;
-  p.x -= side * 0.022 * p.y * p.y * (0.6 + sin(uVistaTime * 0.55 + own) + 0.4 * sin(uVistaTime * 1.3 + own * 2.0));
+  // (the wind comes in gusts, as on the statue's dress: it bends the whole tree, the more the higher, which swings back; the
+  // boughs rock in it, the outer ones more, each part of the crown in its own time. The maintainer, 2027-01-02: "the trees need to
+  // swing in the wind for sure")
+  float t_ = uVistaTime;
+  float gust = 0.5 + 0.5 * sin(t_ * 0.48 + 1.3 * sin(t_ * 0.19) - own);
+  float lean = 0.015 + 0.095 * gust + (0.020 + 0.040 * gust) * sin(t_ * 1.05 + own) + 0.012 * sin(t_ * 2.1 + own * 2.0);
+  p.x -= side * lean * p.y * p.y;
+  float loose = smoothstep(0.25, 0.60, p.y) * (0.5 + 1.6 * abs(p.x)) * (0.35 + 0.65 * gust);
+  p += loose * vec2(0.016, 0.026) * sin(t_ * vec2(1.6, 1.35) + p.x * vec2(4.0, 6.0) + p.y * 3.0 + own * vec2(1.0, 1.7));
   float fine = clamp(1.4 - max(fwidth(p.x), fwidth(p.y)) * 70.0, 0.0, 1.0);
   vec2 q = p + vec2(0.05 * (vNoise(vec2(p.y * 7.0, own)) - 0.5), 0.0);
   float limb = tLimb(q, vec2(0.02, -0.04), vec2(-0.03, 0.20), 0.046, 0.030);
@@ -660,7 +670,7 @@ void main() {
   limb = min(limb, tLimb(q, vec2(0.01, 0.03), vec2(-0.10, -0.03), 0.024, 0.006));
   vec3 cool = gCool(uSkyLow * 0.70 + uSkyHigh * 0.55 + uVistaMist * 0.30);
   float k = vCover(limb);
-  float bark = smoothstep(0.35, 0.75, vNoise(q * vec2(60.0, 9.0)) - 5.0 * side * q.x * step(q.y, 0.36));
+  float bark = smoothstep(0.35, 0.75, vNoise(q * vec2(60.0, 9.0)) + 5.0 * side * q.x * step(q.y, 0.36));
   vec3 c = mix(vec3(0.13, 0.11, 0.11) * cool, vec3(0.30, 0.19, 0.13) * uLandGlow, 0.8 * bark);
   // (the blossom's ragged edge, the same for all masses; far off only its coarse half, or it would shimmer)
   float leaf = 1.1 * vNoise(p * 26.0 + own) + 0.55 - 0.85 + fine * 0.95 * (vNoise(p * 70.0 + 3.0) - 0.5);
@@ -668,11 +678,11 @@ void main() {
 $CROWN_GLSL
   for (int i = 0; i < ${CROWN.size}; i++) {
     float id = float(i);
-    vec2 stir = 0.006 * sin(uVistaTime * vec2(0.71, 0.93) + id * vec2(1.9, 2.7) + own);
+    vec2 stir = (0.005 + 0.007 * gust) * sin(t_ * vec2(1.31, 1.73) + id * vec2(1.9, 2.7) + own);
     vec2 moved = 0.07 * (vec2(vHash(vec2(id, own)), vHash(vec2(own, id + 3.0))) - 0.5);
     vec2 o = (p - crown[i].xy - moved + stir) / crown[i].zw;
     float cover = vCover((length(o) - 1.12) + leaf * 0.85);
-    float lit = dot(o, vec2(-0.62 * side, 0.70)) + 0.75 * leaf;
+    float lit = dot(o, vec2(0.62 * side, 0.70)) + 0.75 * leaf;
     vec3 petals = vec3(0.86, 0.330, 0.400) * cool * (0.62 + 0.45 * step(-0.35, lit) + 0.35 * step(0.05, lit));
     petals = mix(petals, vec3(0.46, 0.420, 0.560) * uLandGlow, 0.85 * smoothstep(0.38, 0.58, lit));
     c = mix(c, petals, cover);
@@ -797,7 +807,7 @@ void main() {
     float head = there * sCover(size * max(length(q * vec2(0.85, 1.0)) - 1.0, q.y - rim), pixel);
     float light = step(0.62, vHash(vec2(cell, seed + 6.0)));
     vec3 petal = mix(vec3(0.88, 0.270, 0.350), vec3(1.00, 0.60, 0.62), step(0.60, pick));
-    vec3 lit = petal * (cool * (0.55 + 0.35 * clamp(q.y + 0.5, 0.0, 1.0)) + uLandGlow * 0.62 * light * smoothstep(0.3, -0.5, q.x));
+    vec3 lit = petal * (cool * (0.55 + 0.35 * clamp(q.y + 0.5, 0.0, 1.0)) + uLandGlow * 0.62 * light * smoothstep(-0.3, 0.5, q.x));
     c = mix(c, lit, head);
     k = max(k, max(stem, head));
   }

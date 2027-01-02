@@ -18,10 +18,11 @@ vec3 vLand(vec3 eye, vec3 dir, vec3 sun, out float cover) {
     cover = 1.0;
     float t = -eye.y / dir.y;
     vec2 at = eye.xz + dir.xz * t;
-    // dark grass in patches, the horizon's light lying on it under the sky's middle, and the farther the more haze
+    // dark grass in patches, the horizon's light lying on it under the sun, and the farther the more haze
     float patch_ = 0.55 * vNoise(at * 0.12) + 0.45 * vNoise(at * vec2(0.35, 1.1));
+    float beside = dot(at, vec2(-sun.z, sun.x));
     vec3 grass = vec3(0.17, 0.20, 0.12) * (uSkyLow * 0.8 + uSkyHigh * 0.5 + uVistaMist * 0.2) * (0.6 + 0.8 * patch_);
-    grass += vec3(0.30, 0.22, 0.10) * uLandGlow * 0.30 * smoothstep(0.35, 0.8, patch_) * exp(-at.x * at.x / 900.0);
+    grass += vec3(0.30, 0.22, 0.10) * uLandGlow * 0.30 * smoothstep(0.35, 0.8, patch_) * exp(-beside * beside / 900.0);
     grass = mix(grass, vHaze(dir, sun, t, 400.0), vMisty(t, 260.0));
     // (the mist on the meadow only: the land never lights the theatre's floor, KLANG-00517)
     return vFloorBeyond(t, at, grass + uVistaMist * vRuinsMist(dir), 12.0, 2.0);

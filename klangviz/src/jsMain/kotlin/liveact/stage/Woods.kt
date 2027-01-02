@@ -212,13 +212,11 @@ internal class Woods(uniforms: Uniforms) : FarLand {
          */
         val AIR = AirPlace(
             slope = 0.08,
+            round = LandSheet.woods.sun.round,
             wide = 95.0,
             top = 42.0,
             front = -11.0,
             back = -125.0,
-            shadeX = 100.0,
-            shadeFoot = -13.0,
-            shadeTop = 43.0,
             texel = 0.09765625,
             from = 700.0,
             near = 0.7,
@@ -686,7 +684,7 @@ void main() {
 
         /**
          * The old trees' wood: grey bark in long planes, moss where it looks up and on the roots; lit from behind the
-         * stage as all solid things are, so they stand dark before the light with one bright side toward the middle.
+         * stage as all solid things are, so they stand dark before the light with one bright side toward the sun.
          */
         val OLD_FRAGMENT = """
 ${Fence.SUN_GLOW}

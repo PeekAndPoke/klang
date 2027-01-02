@@ -49,6 +49,9 @@ lean into this direction."* What the pictures do:
    one. Far: each level cooler and paler, until the last one takes on the horizon's colour.
 3. **Two main colours a land**, one warm and one cool, and they meet at the horizon. Never grey against grey.
 4. **The land stays darker than the stage**, but for the narrow glow at the horizon.
+5. **The sun never stands in the middle** (the maintainer, 2027-01-02: "The human eye does not like staring at the sun"). It
+   stood over the drummer's head in every land, and each land was darkened again and again for it. Now it stands behind the
+   motif, toward the picture's edge or outside of it, in each land elsewhere (`LandSheet.sun`).
 
 Read off the peaks (`lands-peaks-1.jpg`), from the top down: sky `#344158`, lower sky `#7e645e`, glow `#ecbe7f`,
 far ridges `#aea397`, near rock `#24211e`.
@@ -70,8 +73,9 @@ far ridges `#aea397`, near rock `#24211e`.
 
 1. **One motif a land, off the middle.** The snow giant, the crag with the lighthouse. Everything near it steps back,
    and the haze spares it: it stands clearer than its distance allows. Two motifs cancel each other.
-2. **The land leads to the stage.** Its light stands behind the stage, so every mountain and rock is lit on its side
-   toward the middle and dark on the other. From any seat the bright sides point at the band.
+2. **One light, and everything follows it.** What stands is lit on its side toward the land's sun and dark on the other; the
+   haze, the clouds, the beams and the path on the water come from there too. (Until 2027-01-02 that was the middle of every
+   land, so that the bright sides pointed at the band; the sun itself then drew the eye away from it.)
 3. **What stands before the light lies in shade.** The level right outside gets the sky's cold light and a thin warm
    crest, no more. That is how it can be detailed and still not compete.
 4. **Flat planes are the hand of the land.** Stone is cut into few planes with straight edges, large ones, smaller ones

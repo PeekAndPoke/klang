@@ -14,7 +14,7 @@ import io.peekandpoke.klang.viz.liveact.toFixed
 // has them, and for the sea its level water), so it moves against the fence as the camera moves, as a land far off
 // does. Everything farther lies deeper in the mist; the sky above is the sky's own (SkyLight), so the surface's top
 // edge does not show against it (over the open ground, where the sky is the night sky as made, a land with a dusk of its
-// own, [LandGrade.dusk], brings its light along); the sun is the one that glows behind the drummer.
+// own, [LandGrade.dusk], brings its light along); the sun stands where the land has it ([vSun]).
 //
 // The wall opens ([vistaOpen]) from the top down in ragged patches, as mist thins, across its whole width.
 
@@ -90,8 +90,9 @@ vec3 vNoiseSlope(vec2 p) {
 /**
  * The land's light on the ground at the fence ([GroundLight]), for the theatre's own floor (Stage, [MirrorFloor]) and the
  * painted ground beyond it alike, so the two meet without a step: `vGroundLit(at, edge)`, the light at x, z. All of it
- * from the floor's [edge] outward, gone toward the stage before its rim; brightest under the light behind the stage;
- * uneven, as trodden earth is. After [FLOOR_EDGE_GLSL], [NOISE_GLSL] and [STAGE_EDGE_GLSL].
+ * from the floor's [edge] outward, gone toward the stage before its rim; brightest right behind the stage, whichever
+ * way the land's sun stands (the floor's materials do not know it); uneven, as trodden earth is.
+ * After [FLOOR_EDGE_GLSL], [NOISE_GLSL] and [STAGE_EDGE_GLSL].
  *
  * Cost: two noises and two exponentials for a pixel of the floor behind the stage and of the land's ground.
  */
@@ -128,7 +129,7 @@ gl_FragColor.rgb += linearToOutputTexel(groundShine).rgb;"""
  */
 internal val VISTA_GLSL = """
 uniform float uVista, uOpen, uVistaTime;
-uniform vec3 uVistaMist, uSkyLow, uSkyHigh, uLandGlow;
+uniform vec3 uVistaMist, uSkyLow, uSkyHigh, uLandGlow, uLandSun;
 $TOOLBOX_GLSL
 
 $NOISE_GLSL
@@ -236,27 +237,31 @@ vec3 vSky(vec3 dir, vec3 sun) {
   return c;
 }
 
-$SKY_CLOUDS_GLSL
+// the way to the sun (or the moon) of the land ([LandSheet.sun]); the wall and the band round the eye take the same one
+vec3 vSun() { return uLandSun; }
 
-// the sun (or the moon), where it glows on the surface behind the drummer, as far off as the sky; the wall and the band
-// round the eye take the same one
-vec3 vSun() { return normalize(vec3(0.0, (uSunAt.y - 1.0) / 20.0 + 0.03, -1.0)); }"""
+// where the land's light stands for a thing at [at], from above: [behind] m out toward the sun. So what stands to its left is
+// lit on the right, and the other way round
+vec2 vSunPlace(float behind) { return normalize(uLandSun.xz) * behind; }
+
+$SKY_CLOUDS_GLSL"""
 
 /**
  * `vLandLit`: the land's light on a solid thing, a stone of colour [albedo] at [world], its face looking along [n]. As on
- * the peaks (`Peaks`' `vPeakSun`): the light over the horizon behind the stage, as a place before the farthest things, so
- * each is lit on its side toward the middle and lies in the sky's cold shade on the other; [behind] how far behind the
- * stage that place lies, in shares of the thing's own distance. It goes into the haze, which
+ * the peaks (`Peaks`' `vPeakSun`): the light over the horizon where the land's sun stands, as a place before the farthest
+ * things, so each is lit on its side toward it and lies in the sky's cold shade on the other; [behind] how far out
+ * that place lies, in shares of the thing's own distance. It goes into the haze, which
  * takes the horizon's colour from about [far] m on and hides all at some [thick] m. After [VISTA_GLSL].
  */
 internal const val LAND_LIT_GLSL = """
 vec3 vLandLit(vec3 world, vec3 n, vec3 albedo, float behind, float far, float thick) {
   float dist = length(world.xz);
-  vec3 to = normalize(vec3(-world.x, 0.3 * dist, -behind * dist - world.z));
+  vec2 place = vSunPlace(behind * dist);
+  vec3 to = normalize(vec3(place.x - world.x, 0.3 * dist, place.y - world.z));
   float sun = smoothstep(0.15, 0.5, dot(n, to));
   vec3 shade = mix(uSkyLow, uSkyHigh, 0.5 + 0.5 * n.y) * 1.1 + uVistaMist * 0.35;
-  // (the light stands behind the stage: what lies behind the audience gets little of it, as its sky does)
-  float turned = mix(0.22, 1.0, smoothstep(-0.6, 0.7, -world.z / max(dist, 1.0)));
+  // (what lies away from the sun, behind the audience, gets little of it, as its sky does)
+  float turned = mix(0.22, 1.0, smoothstep(-0.6, 0.7, dot(world.xz, vSunPlace(1.0)) / max(dist, 1.0)));
   vec3 light = albedo * mix(shade, (uLandGlow * 1.2 + uSunGlow * 0.3) * turned, sun);
   vec3 way = world - cameraPosition;
   float t = length(way);

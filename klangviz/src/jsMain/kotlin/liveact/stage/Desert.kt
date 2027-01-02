@@ -29,7 +29,7 @@ import kotlin.math.sqrt
  * to it and a broken temple colonnade at its side; two pyramids farther off ([stone]: two meshes, the ruins and the
  * pyramids; no part higher than half the statue, the maintainer, 2026-12-15). Where the statue, the temple and the
  * pyramids stand: [TwinPlace]. A cloth from the statue's shoulders blows in the wind, slowly, the one thing that moves at that
- * distance (the maintainer, 2026-12-13). Lit live by the land's light, the sun behind it as it is behind the drummer, so it stands
+ * distance (the maintainer, 2026-12-13). Lit live by the land's light, the sun right behind it, so it stands
  * mostly as a dark shape in the haze. Near by, one great dune comes in from the side with a long curved crest
  * (`vNearDune`), and right outside the fence lie carved blocks and pieces of a column, half sunk ([carved]; 2026-12-29).
  *
@@ -144,6 +144,7 @@ internal class Desert(uniforms: Uniforms) : FarLand {
          * dunes would lay all of them in shade, and the maintainer likes them golden.
          */
         val AIR = TwinPlace.air(
+            round = LandSheet.desert.sun.round,
             // dust as high as the statue's knees, drifting along the ground's wind
             thick = """
   vec2 q = vec2(p.x - 1.6 * uVistaTime + 0.7 * p.y, p.z - 3.4 * uVistaTime + 1.3 * p.y);

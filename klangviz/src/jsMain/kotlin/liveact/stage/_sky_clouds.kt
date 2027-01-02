@@ -111,7 +111,10 @@ vec3 vSkyClouds(vec3 dir, vec3 sun) {
   }
   float up = dir.y;
   // where the eye's ray meets the ceiling; toward the sun is toward smaller y here, as the picture is lit
-  vec2 at = dir.xz / (up + ${CLOUD_BEND.toFixed(3)}) * ${CLOUD_SCALE.toFixed(3)};
+  // (so the picture is turned with the sun)
+  vec2 round_ = vSunPlace(1.0);
+  vec2 turned = vec2(dot(dir.xz, vec2(-round_.y, round_.x)), -dot(dir.xz, round_));
+  vec2 at = turned / (up + ${CLOUD_BEND.toFixed(3)}) * ${CLOUD_SCALE.toFixed(3)};
   vec4 big = texture2D($CLOUDS_UNIFORM, at + uVistaTime * vec2(${CLOUD_DRIFT.toFixed(4)}, ${(CLOUD_DRIFT * 0.3).toFixed(5)}));
   vec4 fine = texture2D($CLOUDS_UNIFORM, at * 2.3 + uVistaTime * vec2(${WISP_DRIFT.toFixed(4)}, ${(-WISP_DRIFT * 0.4).toFixed(5)}));
   float thick = big.r * 0.72 + fine.g * 0.28;
