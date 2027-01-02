@@ -501,7 +501,7 @@ export lowtom = stack(
   onDrums("[~ ~ lt lt]*4", x => inRush(x, 9, 11)),
   onDrums("~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ lt ~ ~ ~ lt", x => calmBars(x, wait * 8, drumsOut))
 )
-  .sound(metalTom).adsrOff().note("a2").ignp("ring", 0.55).gain(0.7).pan(0.62)
+  .sound(metalTom).adsrOff().note("a2").ignp("ring", 0.55).gain(0.65).pan(0.62)
   .hpf(50)
   .cylinder(6).tag("lowtom")
 
@@ -510,7 +510,7 @@ export midtom = stack(
   onDrums("[mt mt ~ ~]*4", x => inRush(x, 9, 11)),
   onDrums("~ ~ ~ ~ ~ mt ~ ~ ~ ~ ~ ~ ~ mt ~ ~", x => calmBars(x, wait * 10, drumsOut))
 )
-  .sound(metalTom).adsrOff().note("e3").ignp("ring", 0.35).gain(0.7).pan(0.45)
+  .sound(metalTom).adsrOff().note("e3").ignp("ring", 0.35).gain(0.65).pan(0.45)
   .hpf(70)
   .cylinder(6).tag("midtom")
 
